@@ -15,6 +15,7 @@ import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js
 import { appState } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
+import { createDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 
 const TIMER_STORAGE_KEY = 'mabosal_grade_funnel_deadline_v1';
 const DEFAULT_COUNTDOWN_MS = 3 * 60 * 60 * 1000 - 77 * 1000; // 02:58:43 시작
@@ -23,6 +24,7 @@ const sessionEngine = new MabosalSessionEngine();
 
 let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
+let currentSnapshotToken = '';
 let countdownInterval: number | null = null;
 let loadingTimeouts: number[] = [];
 
@@ -206,6 +208,18 @@ function runAnalysisAndLoading(container: HTMLElement): void {
     appState.setCalendarType(formState.calendarType);
     appState.setLeapMonth(formState.isLeapMonth);
     appState.setSession(res.data);
+
+    const snap = createDestinySnapshot({
+      userName: displayName,
+      gender: formState.gender,
+      calendarType: formState.calendarType,
+      isLeapMonth: formState.isLeapMonth,
+      birthDate: resolved.solarDate,
+      birthTime: birthTimeVal,
+      personaId: 'mabosal_classic',
+      tier: 'FREE',
+    });
+    currentSnapshotToken = snap.token;
   } catch {
     // 저장소 예외는 퍼널 진행을 막지 않음
   }
@@ -343,10 +357,14 @@ function bindEvents(container: HTMLElement): void {
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 기존 무료 4섹션 결과지 열기
-  container.querySelector('#gf-btn-open-free-report')?.addEventListener('click', () => {
-    appState.setActiveTierTab('FREE');
-    navigateTo('/result');
+  // 전용 운명 설계서 웹 뷰어(/r/:token) 열기
+  container.querySelector('#gf-btn-open-destiny-viewer')?.addEventListener('click', () => {
+    if (currentSnapshotToken) {
+      navigateTo(`/r/${currentSnapshotToken}`);
+    } else {
+      appState.setActiveTierTab('FREE');
+      navigateTo('/result');
+    }
   });
 
   // 다시 측정하기

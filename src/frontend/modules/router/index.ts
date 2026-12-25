@@ -47,12 +47,19 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
     ogDescription: '내 타고난 그릇과 평생의 기운 흐름을 빈틈없이 분석해 드립니다.',
   },
   'page-grade': {
-    title: '내 사주 희소성 등급 테스트 & 무료 웹툰 풀이 | 마보살',
-    description: '하늘이 내린 사주를 찾습니다. 생년월일시 여덟 글자로 상위 % 희소성 등급과 마보살 1:1 웹툰 무료 풀이를 바로 확인해 보세요.',
-    keywords: '사주 등급 테스트, 희소 사주, 무료 사주 웹툰, 마보살, 사주팔자 등급, AI 사주',
+    title: '내 사주 희소성 등급 테스트 & 1:1 무료 사주풀이 | 마보살',
+    description: '하늘이 내린 사주를 찾습니다. 생년월일시 여덟 글자로 상위 % 희소성 등급과 마보살 1:1 무료 사주풀이를 바로 확인해 보세요.',
+    keywords: '사주 등급 테스트, 희소 사주, 무료 사주풀이, 마보살, 사주팔자 등급, AI 사주',
     canonicalPath: '/grade',
-    ogTitle: '당신의 사주는 상위 몇 %일까? | 마보살 무료 웹툰 사주',
-    ogDescription: '30초 간편 입력으로 확인하는 희소성 등급과 마보살 1:1 웹툰 풀이.',
+    ogTitle: '당신의 사주는 상위 몇 %일까? | 마보살 정통 사주',
+    ogDescription: '30초 간편 입력으로 확인하는 희소성 등급과 마보살 1:1 정밀 사주풀이.',
+  },
+  'destiny-report': {
+    title: '당신의 운명 설계서 | 마보살 전용 사주 리포트',
+    description: '사주 원국표, 핵심 능력치 상위 %, 오행 분석과 부별 정밀 풀이가 담긴 나만의 고유 운명 설계서입니다.',
+    canonicalPath: '/r',
+    ogTitle: '당신의 운명 설계서 | 마보살',
+    ogDescription: '고유 링크로 언제든 다시 열람하는 마보살 전용 사주 완전 분석판.',
   },
   'page-fortune': {
     title: '2027 신년운세 | 정미년(丁未年) 신년 총운 & 12절기 월운 비책 - 마보살',
@@ -230,6 +237,12 @@ export function parseRouteFromLocation(): { view: AppViewType; pathname: string;
     return { view: 'ebook-reader', pathname, params };
   }
 
+  if (pathname === '/r' || pathname.startsWith('/r/')) {
+    const token = pathname.replace(/^\/r\/?/, '').split('/')[0];
+    if (token) params.token = decodeURIComponent(token);
+    return { view: 'destiny-report', pathname, params };
+  }
+
   return { view: 'landing', pathname, params };
 }
 
@@ -293,6 +306,10 @@ export function getViewPath(view: AppViewType): string {
     case 'report': return '/result';
     case 'partner': return '/partner';
     case 'ebook-reader': return '/reader';
+    case 'destiny-report':
+      return typeof window !== 'undefined' && window.location.pathname.startsWith('/r/')
+        ? window.location.pathname
+        : '/r';
     default: return '/';
   }
 }
@@ -395,6 +412,7 @@ export function navigateTo(target: AppViewType | string, options?: { replace?: b
     else if (pathOnly === '/result' || pathOnly === '/report') targetView = 'result';
     else if (pathOnly === '/consult') targetView = 'consult';
     else if (pathOnly === '/reader') targetView = 'ebook-reader';
+    else if (pathOnly === '/r' || pathOnly.startsWith('/r/')) targetView = 'destiny-report';
     else targetView = 'landing';
   } else {
     targetView = target as AppViewType;

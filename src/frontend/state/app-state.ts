@@ -38,6 +38,7 @@ export type AppViewType =
   | 'cart' 
   | 'checkout'
   | 'ebook-reader'
+  | 'destiny-report'
   | 'subscription';
 
 export interface ChatMessage {

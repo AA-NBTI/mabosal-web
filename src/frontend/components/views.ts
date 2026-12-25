@@ -148,19 +148,16 @@ export function renderHeader(state: AppStateData): string {
  </div>
  </div>
 
- <!-- PC 모드 글로벌 카테고리 네비게이션 (종합사주, 사주등급, 스터디, 스토어) -->
+ <!-- PC 모드 글로벌 집중 네비게이션 (천기문식 단일 전환 흐름 집중) -->
  <nav class="pc-header-nav" aria-label="메인 카테고리">
+        <a href="/" class="pc-nav-item ${currentView === 'landing' || currentView === 'page-grade' ? 'active' : ''}" data-nav="/" id="pc-nav-grade" style="text-decoration: none; color: var(--primary);">
+           내 사주 등급
+        </a>
         <a href="/saju" class="pc-nav-item ${currentView === 'page-saju' ? 'active' : ''}" data-nav="/saju" id="pc-nav-saju" style="text-decoration: none;">
-           종합사주
+           전체 사주풀이
         </a>
-        <a href="/grade" class="pc-nav-item ${currentView === 'page-grade' ? 'active' : ''}" data-nav="/grade" id="pc-nav-grade" style="text-decoration: none; color: var(--primary);">
-           사주등급·웹툰
-        </a>
-        <a href="/study" class="pc-nav-item ${currentView === 'study' ? 'active' : ''}" data-nav="/study" id="pc-nav-study" style="text-decoration: none;">
-           스터디
-        </a>
-        <a href="/store" class="pc-nav-item ${currentView === 'store' ? 'active' : ''}" data-nav="/store" id="pc-nav-store" style="text-decoration: none;">
-           스토어
+        <a href="/member-dashboard" class="pc-nav-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" id="pc-nav-myreport" style="text-decoration: none;">
+           내 리포트
         </a>
  </nav>
 
@@ -292,8 +289,8 @@ ${(() => {
  사주 체험 시작
  </button>
  <a href="/grade" data-nav="/grade" id="btn-hero-grade-funnel" style="padding: 0.8rem 1.7rem; font-size: 0.98rem; font-weight: 800; border-radius: 9999px; justify-content: center; background: rgba(242, 202, 80, 0.12); color: var(--primary); border: 1.5px solid rgba(242, 202, 80, 0.55); text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; transition: transform 0.2s, background 0.2s;">
- <span class="material-symbols-outlined" style="font-size: 19px;">auto_stories</span>
- 내 사주 등급·웹툰 무료체험
+ <span class="material-symbols-outlined" style="font-size: 19px;">auto_awesome</span>
+ 내 사주 등급 무료 확인
  </a>
  </div>
  
@@ -2203,6 +2200,15 @@ export function renderFooter(): string {
         <button type="button" id="btn-footer-refund" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">취소/환불 규정</button>
         <span style="color: rgba(255,255,255,0.12);">|</span>
         <button type="button" id="btn-footer-support" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">고객센터 (051-208-8746)</button>
+      </div>
+
+      <!-- 기존 부가 서비스 조용한 아카이브 링크 (메인 전환 이탈 방지 + 자산 보존) -->
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: center; width: 100%; font-size: 0.74rem; opacity: 0.8;">
+        <a href="/store" data-nav="/store" style="color: #64748b; text-decoration: none;">마보살 스토어</a>
+        <span style="color: rgba(255,255,255,0.1);">·</span>
+        <a href="/study" data-nav="/study" style="color: #64748b; text-decoration: none;">명리 스터디</a>
+        <span style="color: rgba(255,255,255,0.1);">·</span>
+        <a href="/calendar" data-nav="/calendar" style="color: #64748b; text-decoration: none;">길일·마기 달력</a>
       </div>
 
       <!-- 정식 사업자 법정 정보 (모노톤 플랫 규격) -->

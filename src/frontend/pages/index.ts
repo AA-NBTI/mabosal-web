@@ -18,6 +18,7 @@ export * from './AnalyzePage.js';
 export * from './ResultPage.js';
 export * from './ConsultPage.js';
 export * from './EbookReaderPage.js';
+export * from './DestinyReportPage.js';
 
 import { PageModule } from './types.js';
 import { HomePage } from './HomePage.js';
@@ -39,6 +40,7 @@ import { AnalyzePage } from './AnalyzePage.js';
 import { ResultPage } from './ResultPage.js';
 import { ConsultPage } from './ConsultPage.js';
 import { EbookReaderPage } from './EbookReaderPage.js';
+import { DestinyReportPage } from './DestinyReportPage.js';
 
 export const PAGE_REGISTRY: Record<string, PageModule> = {
   '/': HomePage,
@@ -62,9 +64,13 @@ export const PAGE_REGISTRY: Record<string, PageModule> = {
   '/report': ResultPage,
   '/consult': ConsultPage,
   '/reader': EbookReaderPage,
+  '/r': DestinyReportPage,
 };
 
 export function getPageByPathname(pathname: string): PageModule {
   const pathOnly = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  if (pathOnly === '/r' || pathOnly.startsWith('/r/')) {
+    return DestinyReportPage;
+  }
   return PAGE_REGISTRY[pathOnly] || HomePage;
 }

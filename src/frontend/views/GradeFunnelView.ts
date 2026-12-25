@@ -250,7 +250,7 @@ function renderIntroStage(): string {
     <section class="gf-stage gf-intro">
       <div class="gf-badge-pill">
         <span class="material-symbols-outlined" style="font-size:15px;">auto_awesome</span>
-        마보살 정통 명리 데이터 감정 · 무료 사주 등급 테스트
+        뻔하지 않은 사주풀이 · 마보살 정통 명리 감정
       </div>
       <h1 class="gf-hero-title">
         하늘이 내린 사주를 찾습니다.<br/>
@@ -258,11 +258,11 @@ function renderIntroStage(): string {
       </h1>
       <p class="gf-hero-sub">
         뻔한 띠별 운세가 아닙니다. 생년월일시 여덟 글자와 21개 마(魔) 신호를 정밀 판독해<br/>
-        마보살이 직접 1:1 웹툰 대화로 당신의 <strong>희소성 등급(상위 %)</strong>을 짚어드립니다.
+        마보살이 1:1 대화로 당신의 <strong>희소성 등급(상위 %)</strong>과 숨은 운명을 짚어드립니다.
       </p>
 
       <div class="gf-teaser-frame">
-        <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사 캐릭터" class="gf-teaser-img" />
+        <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사" class="gf-teaser-img" />
         <div class="gf-teaser-overlay">
           <div class="gf-speech-bubble gf-bubble-preview">
             "여덟 글자만 펼쳐봐도 네가 왜 요즘 답답한지, 그리고 언제 판이 뒤집히는지 다 보인다."
@@ -281,7 +281,7 @@ function renderIntroStage(): string {
         </div>
         <div class="gf-metric-chip">
           <strong>0원</strong>
-          <span>웹툰 무료 체험</span>
+          <span>1:1 무료 감정 체험</span>
         </div>
       </div>
 
@@ -409,7 +409,7 @@ function renderStep3(form: GradeFunnelFormState): string {
 function renderStep4(form: GradeFunnelFormState): string {
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(4, '어떻게 불러드리면 될까요?', '마보살이 이름을 부르며 1:1 웹툰 풀이를 시작합니다.')}
+      ${renderStepHeader(4, '어떻게 불러드리면 될까요?', '마보살이 이름을 부르며 1:1 사주 풀이를 시작합니다.')}
 
       <div class="gf-input-box" style="margin-bottom: 1.25rem;">
         <label for="gf-user-name">이름 또는 닉네임</label>
@@ -420,7 +420,7 @@ function renderStep4(form: GradeFunnelFormState): string {
 
       <button type="button" id="gf-btn-submit" class="gf-primary-btn gf-pulse-btn">
         <span class="material-symbols-outlined" style="font-size:20px;">auto_awesome</span>
-        내 사주 등급과 웹툰 풀이 보기
+        내 사주 등급과 무료 풀이 보기
       </button>
     </section>
   `;
@@ -591,10 +591,10 @@ function renderWebtoonStage(
         </div>
       </div>
 
-      <!-- 2. 마보살 5컷 세로 스크롤 웹툰 -->
+      <!-- 2. 마보살 1:1 대화형 무료 사주 풀이 -->
       <div class="gf-webtoon-header">
         <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);">auto_stories</span>
-        <span>마보살 1:1 무료 웹툰 풀이 (총 5컷)</span>
+        <span>마보살 1:1 정밀 감정 풀이</span>
       </div>
 
       <div class="gf-webtoon-feed">
@@ -603,8 +603,8 @@ function renderWebtoonStage(
             (cut, idx) => `
           <article class="gf-cut-card ${idx === cuts.length - 1 ? 'is-cliffhanger' : ''}">
             <div class="gf-cut-media">
-              <img src="${cut.img}" alt="마보살 웹툰 ${idx + 1}컷 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-              <span class="gf-cut-index">CUT 0${idx + 1} · ${cut.mood}</span>
+              <img src="${cut.img}" alt="마보살 사주 감정 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+              <span class="gf-cut-index">제${idx + 1}장 · ${cut.mood}</span>
             </div>
             <div class="gf-cut-dialogues">
               ${cut.lines
@@ -624,46 +624,26 @@ function renderWebtoonStage(
           .join('')}
       </div>
 
-      <!-- 3. 유료 본편 압도적 목차 미리보기 & 결제 유도 -->
+      <!-- 3. 유료 본편(다중 페르소나 운명 설계서) 목차 미리보기 & 결제 유도 -->
       <div id="gf-upgrade-section" class="gf-upgrade-box">
         <div class="gf-upgrade-badge">
           <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
-          ${name}님 전용 봉인 해제 · 전체 사주 설계서
+          ${name}님 전용 봉인 해제 · 당신의 운명 설계서
         </div>
         <h3 class="gf-upgrade-title">
-          무료 웹툰에서 끊긴 <span class="gf-gold-text">귀인·마기 방비·월별 승부처</span><br/>
-          전체 설계서에서 바로 확인하세요
+          무료 풀이에서 끊긴 <span class="gf-gold-text">귀인·마기 방비·월별 승부처</span><br/>
+          전용 운명 설계서에서 바로 확인하세요
         </h3>
         <p class="gf-upgrade-sub">
-          방금 분석한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 일주 원국 데이터 그대로 즉시 열람되며, 소장용 PDF 출력까지 지원합니다.
+          방금 분석한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 일주 원국 데이터 그대로 전용 웹 뷰어와 고유 링크로 평생 소장할 수 있습니다.
         </p>
 
         <div class="gf-plan-grid">
-          <!-- 입문 13챕터 (19,900원) -->
-          <div class="gf-plan-card">
-            <div class="gf-plan-head">
-              <span class="gf-plan-tag">입문 추천 · 13 CHAPTERS</span>
-              <h4>마보살 정통 입문 사주 진단서</h4>
-              <div class="gf-plan-price">19,900원</div>
-            </div>
-            <ul class="gf-toc-list">
-              ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
-            </ul>
-            <div class="gf-plan-cta">
-              ${renderStoreProductButton({
-                productId: 'prod-saju-entry-promo',
-                label: '정통 입문 진단서 열기 (19,900원)',
-                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
-                extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
-              })}
-            </div>
-          </div>
-
-          <!-- 정통 심층 18챕터 (34,900원 - 베스트) -->
+          <!-- 정통 심층 18챕터 (34,900원 - 메인 베스트) -->
           <div class="gf-plan-card is-featured">
             <div class="gf-plan-head">
-              <span class="gf-plan-tag featured">BEST · 18 CHAPTERS</span>
-              <h4>마보살 정통 심층 사주 리포트</h4>
+              <span class="gf-plan-tag featured">메인 BEST · 마보살</span>
+              <h4>마보살의 정통사주 (운명 설계서)</h4>
               <div class="gf-plan-price">34,900원</div>
             </div>
             <ul class="gf-toc-list">
@@ -672,17 +652,79 @@ function renderWebtoonStage(
             <div class="gf-plan-cta">
               ${renderStoreProductButton({
                 productId: 'prod-paid-saju-premium',
-                label: '정통 심층 전체풀이 열기 (34,900원)',
+                label: '정통사주 전체 풀이 열기 (34,900원)',
                 style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
                 extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
+              })}
+            </div>
+          </div>
+
+          <!-- 입문 13챕터 (19,900원) -->
+          <div class="gf-plan-card">
+            <div class="gf-plan-head">
+              <span class="gf-plan-tag">입문 추천 · 마보살</span>
+              <h4>마보살의 입문 사주 진단서</h4>
+              <div class="gf-plan-price">19,900원</div>
+            </div>
+            <ul class="gf-toc-list">
+              ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+            <div class="gf-plan-cta">
+              ${renderStoreProductButton({
+                productId: 'prod-saju-entry-promo',
+                label: '입문 진단서 열기 (19,900원)',
+                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
+                extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
+              })}
+            </div>
+          </div>
+
+          <!-- 다중 페르소나: 연애·재회보감 -->
+          <div class="gf-plan-card">
+            <div class="gf-plan-head">
+              <span class="gf-plan-tag">연애 특화 · 도화선녀</span>
+              <h4>도화선녀의 연애·재회보감</h4>
+              <div class="gf-plan-price">34,900원</div>
+            </div>
+            <ul class="gf-toc-list">
+              <li>반복되는 연애 패턴 & 속마음 해독</li>
+              <li>이상형·인연 도래 시기 & 재회 골든타임</li>
+            </ul>
+            <div class="gf-plan-cta">
+              ${renderStoreProductButton({
+                productId: 'prod-report-relation',
+                label: '연애·재회보감 열기 (34,900원)',
+                style: 'width:100%; padding:0.78rem 1rem; font-weight:700; font-size:0.88rem; border-radius:10px;',
+                extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
+              })}
+            </div>
+          </div>
+
+          <!-- 다중 페르소나: 2인 궁합보감 -->
+          <div class="gf-plan-card">
+            <div class="gf-plan-head">
+              <span class="gf-plan-tag">2인 정밀 · 청운도사</span>
+              <h4>청운도사의 2인 궁합보감</h4>
+              <div class="gf-plan-price">42,900원</div>
+            </div>
+            <ul class="gf-toc-list">
+              <li>두 사람의 오행 조화·합충 정밀 대조</li>
+              <li>연애에서 결혼까지 갈등 해법 & 인연 수명</li>
+            </ul>
+            <div class="gf-plan-cta">
+              ${renderStoreProductButton({
+                productId: 'prod-report-chemistry',
+                label: '2인 궁합보감 열기 (42,900원)',
+                style: 'width:100%; padding:0.78rem 1rem; font-weight:700; font-size:0.88rem; border-radius:10px;',
+                extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
               })}
             </div>
           </div>
         </div>
 
         <div class="gf-secondary-actions">
-          <button type="button" id="gf-btn-open-free-report" class="gf-ghost-btn">
-            기존 무료 요약 진단서(4섹션)도 함께 보기
+          <button type="button" id="gf-btn-open-destiny-viewer" class="gf-ghost-btn is-gold">
+            내 전용 운명 설계서 미리보기 (고유 링크)
           </button>
           <button type="button" id="gf-btn-retry" class="gf-ghost-btn">
             다른 생년월일로 다시 측정하기
