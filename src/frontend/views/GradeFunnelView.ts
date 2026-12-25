@@ -313,10 +313,42 @@ function renderStepHeader(stepNum: number, title: string, subtitle: string): str
   `;
 }
 
+function formatBirthDigitsDisplay(y: string, m: string, d: string): string {
+  const digits = `${(y || '').padStart(4, '').slice(0, 4)}${m ? String(m).padStart(2, '0') : ''}${d ? String(d).padStart(2, '0') : ''}`.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)} . ${digits.slice(4)}`;
+  return `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`;
+}
+
+const SIJIN_OPTIONS: { code: string; name: string; hanja: string; range: string; sampleTime: string; startMin: number; endMin: number }[] = [
+  { code: 'ja', name: '자시', hanja: '子時', range: '23:30 ~ 01:29', sampleTime: '00:30', startMin: 23 * 60 + 30, endMin: 1 * 60 + 29 },
+  { code: 'chuk', name: '축시', hanja: '丑時', range: '01:30 ~ 03:29', sampleTime: '02:30', startMin: 1 * 60 + 30, endMin: 3 * 60 + 29 },
+  { code: 'in', name: '인시', hanja: '寅時', range: '03:30 ~ 05:29', sampleTime: '04:30', startMin: 3 * 60 + 30, endMin: 5 * 60 + 29 },
+  { code: 'myo', name: '묘시', hanja: '卯時', range: '05:30 ~ 07:29', sampleTime: '06:30', startMin: 5 * 60 + 30, endMin: 7 * 60 + 29 },
+  { code: 'jin', name: '진시', hanja: '辰時', range: '07:30 ~ 09:29', sampleTime: '08:30', startMin: 7 * 60 + 30, endMin: 9 * 60 + 29 },
+  { code: 'sa', name: '사시', hanja: '巳時', range: '09:30 ~ 11:29', sampleTime: '10:30', startMin: 9 * 60 + 30, endMin: 11 * 60 + 29 },
+  { code: 'o', name: '오시', hanja: '午時', range: '11:30 ~ 13:29', sampleTime: '12:30', startMin: 11 * 60 + 30, endMin: 13 * 60 + 29 },
+  { code: 'mi', name: '미시', hanja: '未時', range: '13:30 ~ 15:29', sampleTime: '14:30', startMin: 13 * 60 + 30, endMin: 15 * 60 + 29 },
+  { code: 'sin', name: '신시', hanja: '申時', range: '15:30 ~ 17:29', sampleTime: '16:30', startMin: 15 * 60 + 30, endMin: 17 * 60 + 29 },
+  { code: 'yu', name: '유시', hanja: '酉時', range: '17:30 ~ 19:29', sampleTime: '18:30', startMin: 17 * 60 + 30, endMin: 19 * 60 + 29 },
+  { code: 'sul', name: '술시', hanja: '戌時', range: '19:30 ~ 21:29', sampleTime: '20:30', startMin: 19 * 60 + 30, endMin: 21 * 60 + 29 },
+  { code: 'hae', name: '해시', hanja: '亥時', range: '21:30 ~ 23:29', sampleTime: '22:30', startMin: 21 * 60 + 30, endMin: 23 * 60 + 29 },
+];
+
+function detectActiveSijinCode(timeStr: string, isUnknown: boolean): string {
+  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return '';
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const mins = hh * 60 + mm;
+  if (mins >= 23 * 60 + 30 || mins <= 1 * 60 + 29) return 'ja';
+  const found = SIJIN_OPTIONS.find(s => s.code !== 'ja' && mins >= s.startMin && mins <= s.endMin);
+  return found?.code || '';
+}
+
 function renderStep1(form: GradeFunnelFormState): string {
+  const formatted = formatBirthDigitsDisplay(form.birthYear, form.birthMonth, form.birthDay);
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(1, '태어난 생년월일을 알려주세요', '양력·음력만 정확하면 여덟 글자의 뼈대가 세워집니다.')}
+      ${renderStepHeader(1, '태어난 생년월일 8자리를 입력해 주세요', '숫자만 연속으로 입력하면 자동으로 정렬됩니다. (예: 19930815)')}
 
       <div class="gf-cal-toggle">
         <button type="button" class="gf-seg-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
@@ -330,19 +362,19 @@ function renderStep1(form: GradeFunnelFormState): string {
         </label>
       ` : ''}
 
-      <div class="gf-date-grid">
-        <div class="gf-input-box">
-          <label for="gf-birth-year">출생 연도</label>
-          <input id="gf-birth-year" type="number" inputmode="numeric" min="1920" max="2026" placeholder="1993" value="${escapeHtml(form.birthYear)}" />
-        </div>
-        <div class="gf-input-box">
-          <label for="gf-birth-month">월</label>
-          <input id="gf-birth-month" type="number" inputmode="numeric" min="1" max="12" placeholder="08" value="${escapeHtml(form.birthMonth)}" />
-        </div>
-        <div class="gf-input-box">
-          <label for="gf-birth-day">일</label>
-          <input id="gf-birth-day" type="number" inputmode="numeric" min="1" max="31" placeholder="15" value="${escapeHtml(form.birthDay)}" />
-        </div>
+      <div class="gf-onebox-wrap">
+        <label for="gf-birth-digits" class="gf-field-label">생년월일 8자리 (YYYYMMDD)</label>
+        <input
+          id="gf-birth-digits"
+          type="text"
+          inputmode="numeric"
+          autocomplete="bday"
+          maxlength="14"
+          class="gf-big-digit-input"
+          placeholder="1993 . 08 . 15"
+          value="${escapeHtml(formatted)}"
+        />
+        <span class="gf-input-hint" id="gf-birth-hint">연도 4자리 + 월 2자리 + 일 2자리를 한 번에 입력하세요</span>
       </div>
 
       <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
@@ -356,18 +388,46 @@ function renderStep1(form: GradeFunnelFormState): string {
 }
 
 function renderStep2(form: GradeFunnelFormState): string {
+  const activeSijin = detectActiveSijinCode(form.birthTime, form.isUnknownTime);
+  const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(2, '태어난 시간을 알고 계신가요?', '시주(時柱)가 들어가면 말년운과 숨은 귀인까지 더 정밀해집니다.')}
+      ${renderStepHeader(2, '태어난 시간대를 눌러주세요', '12시진 중 하나를 고르거나, 정확한 시각 4자리(예: 1430)를 입력할 수 있습니다.')}
 
-      <div class="gf-time-wrap ${form.isUnknownTime ? 'disabled' : ''}">
-        <label for="gf-birth-time" class="gf-field-label">태어난 시각 (24시간 기준)</label>
-        <input id="gf-birth-time" type="time" class="gf-time-input" value="${escapeHtml(form.birthTime || '12:00')}" ${form.isUnknownTime ? 'disabled' : ''} />
+      <div class="gf-time-inline">
+        <label for="gf-time-digits" class="gf-field-label">정확한 시각 직접 입력 (선택 · 24시간 4자리)</label>
+        <input
+          id="gf-time-digits"
+          type="text"
+          inputmode="numeric"
+          maxlength="5"
+          class="gf-time-digit-input"
+          placeholder="예: 14:30 (1430 입력)"
+          value="${escapeHtml(timeDisplay)}"
+        />
+      </div>
+
+      <div class="gf-sijin-grid">
+        ${SIJIN_OPTIONS.map(
+          s => `
+          <button
+            type="button"
+            class="gf-sijin-card ${activeSijin === s.code ? 'active' : ''}"
+            data-sijin-time="${s.sampleTime}"
+          >
+            <div class="gf-sijin-head">
+              <strong>${s.name}</strong>
+              <span>${s.hanja}</span>
+            </div>
+            <small>${s.range}</small>
+          </button>
+        `
+        ).join('')}
       </div>
 
       <button type="button" id="gf-toggle-unknown-time" class="gf-unknown-btn ${form.isUnknownTime ? 'active' : ''}">
-        <span class="material-symbols-outlined" style="font-size:18px;">${form.isUnknownTime ? 'check_box' : 'check_box_outline_blank'}</span>
-        태어난 시간을 모르겠어요 (삼주 기반 정밀 판독)
+        <span class="material-symbols-outlined" style="font-size:18px;">help_outline</span>
+        태어난 시간을 모르겠어요 (바로 다음 단계로)
       </button>
 
       <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
@@ -383,7 +443,7 @@ function renderStep2(form: GradeFunnelFormState): string {
 function renderStep3(form: GradeFunnelFormState): string {
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(3, '성별을 선택해 주세요', '대운(大運)이 순행할지 역행할지 결정하는 핵심 기준입니다.')}
+      ${renderStepHeader(3, '성별을 선택해 주세요', '선택하시면 바로 마지막 단계로 넘어갑니다.')}
 
       <div class="gf-gender-grid">
         <button type="button" class="gf-gender-card ${form.gender === 'female' ? 'active' : ''}" data-gender="female">

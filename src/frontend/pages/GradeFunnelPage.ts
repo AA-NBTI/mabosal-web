@@ -284,19 +284,87 @@ function bindEvents(container: HTMLElement): void {
     formState.isLeapMonth = leapEl.checked;
   });
 
-  // Step 2: 시간 모름 토글
+  // Step 1: 8자리 생년월일 원스톱 포맷팅 입력
+  const birthDigitsInput = container.querySelector('#gf-birth-digits') as HTMLInputElement | null;
+  const syncBirthDigits = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
+    formState.birthYear = digits.slice(0, 4);
+    formState.birthMonth = digits.length >= 6 ? String(Number(digits.slice(4, 6))) : digits.slice(4, 6);
+    formState.birthDay = digits.length === 8 ? String(Number(digits.slice(6, 8))) : digits.slice(6, 8);
+
+    let formatted = digits;
+    if (digits.length > 6) formatted = `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`;
+    else if (digits.length > 4) formatted = `${digits.slice(0, 4)} . ${digits.slice(4, 6)}`;
+    if (birthDigitsInput && birthDigitsInput.value !== formatted) {
+      birthDigitsInput.value = formatted;
+    }
+
+    const hintEl = container.querySelector('#gf-birth-hint');
+    if (hintEl && digits.length === 8) {
+      const check = resolveSolarBirthDate(formState);
+      hintEl.textContent = check.ok
+        ? `✓ ${formState.calendarType === 'lunar' ? '음력' : '양력'} ${formState.birthYear}년 ${formState.birthMonth}월 ${formState.birthDay}일 확인됨`
+        : (check.error || '날짜를 다시 확인해 주세요.');
+    }
+  };
+  birthDigitsInput?.addEventListener('input', () => {
+    syncBirthDigits(birthDigitsInput.value);
+  });
+  birthDigitsInput?.addEventListener('keydown', (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      (container.querySelector('#gf-btn-next') as HTMLButtonElement | null)?.click();
+    }
+  });
+
+  // Step 2: 4자리 시각 직접 입력 (예: 1430 -> 14:30)
+  const timeDigitsInput = container.querySelector('#gf-time-digits') as HTMLInputElement | null;
+  timeDigitsInput?.addEventListener('input', () => {
+    const digits = timeDigitsInput.value.replace(/\D/g, '').slice(0, 4);
+    const formatted = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2, 4)}` : digits;
+    if (timeDigitsInput.value !== formatted) {
+      timeDigitsInput.value = formatted;
+    }
+    if (digits.length === 4) {
+      const hh = Number(digits.slice(0, 2));
+      const mm = Number(digits.slice(2, 4));
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        formState.birthTime = `${digits.slice(0, 2)}:${digits.slice(2, 4)}`;
+        formState.isUnknownTime = false;
+      }
+    }
+  });
+  timeDigitsInput?.addEventListener('keydown', (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      (container.querySelector('#gf-btn-next') as HTMLButtonElement | null)?.click();
+    }
+  });
+
+  // Step 2: 12시진 원클릭 카드 선택 -> 즉시 시간 반영 후 다음 단계로
+  container.querySelectorAll('.gf-sijin-card[data-sijin-time]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sample = btn.getAttribute('data-sijin-time') || '12:30';
+      formState.birthTime = sample;
+      formState.isUnknownTime = false;
+      currentStage = 'step3';
+      rerender(container);
+    });
+  });
+
+  // Step 2: 시간 모름 원클릭 -> 바로 다음 단계로
   container.querySelector('#gf-toggle-unknown-time')?.addEventListener('click', () => {
-    const timeInput = container.querySelector('#gf-birth-time') as HTMLInputElement | null;
-    if (timeInput?.value) formState.birthTime = timeInput.value;
-    formState.isUnknownTime = !formState.isUnknownTime;
+    formState.isUnknownTime = true;
+    currentStage = 'step3';
     rerender(container);
   });
 
-  // Step 3: 성별 선택
+  // Step 3: 성별 선택 -> 원클릭 즉시 마지막 단계로 자동 전환
   container.querySelectorAll('.gf-gender-card[data-gender]').forEach(card => {
     card.addEventListener('click', () => {
       const g = card.getAttribute('data-gender') as 'female' | 'male';
       formState.gender = g;
+      currentStage = 'step4';
       rerender(container);
     });
   });
@@ -304,23 +372,31 @@ function bindEvents(container: HTMLElement): void {
   // 다음 버튼 (Step 1~3)
   container.querySelector('#gf-btn-next')?.addEventListener('click', () => {
     if (currentStage === 'step1') {
-      const y = (container.querySelector('#gf-birth-year') as HTMLInputElement | null)?.value.trim() || '';
-      const m = (container.querySelector('#gf-birth-month') as HTMLInputElement | null)?.value.trim() || '';
-      const d = (container.querySelector('#gf-birth-day') as HTMLInputElement | null)?.value.trim() || '';
-      formState.birthYear = y;
-      formState.birthMonth = m;
-      formState.birthDay = d;
+      if (birthDigitsInput) syncBirthDigits(birthDigitsInput.value);
       const check = resolveSolarBirthDate(formState);
       if (!check.ok) {
-        showInlineError(container, check.error || '생년월일을 정확히 입력해 주세요.');
+        showInlineError(container, check.error || '생년월일 8자리를 정확히 입력해 주세요. (예: 19930815)');
+        birthDigitsInput?.focus();
         return;
       }
       currentStage = 'step2';
       rerender(container);
     } else if (currentStage === 'step2') {
-      const timeInput = container.querySelector('#gf-birth-time') as HTMLInputElement | null;
-      if (!formState.isUnknownTime && timeInput?.value) {
-        formState.birthTime = timeInput.value;
+      if (timeDigitsInput && timeDigitsInput.value.trim()) {
+        const digits = timeDigitsInput.value.replace(/\D/g, '');
+        if (digits.length === 4) {
+          const hh = Number(digits.slice(0, 2));
+          const mm = Number(digits.slice(2, 4));
+          if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+            showInlineError(container, '시각은 00:00 ~ 23:59 사이 4자리로 입력해 주세요.');
+            return;
+          }
+          formState.birthTime = `${digits.slice(0, 2)}:${digits.slice(2, 4)}`;
+          formState.isUnknownTime = false;
+        } else {
+          showInlineError(container, '정확한 시각 4자리(예: 1430)를 입력하거나 아래 12시진 중 하나를 눌러주세요.');
+          return;
+        }
       }
       currentStage = 'step3';
       rerender(container);

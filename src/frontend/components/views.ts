@@ -148,16 +148,11 @@ export function renderHeader(state: AppStateData): string {
  </div>
  </div>
 
- <!-- PC 모드 글로벌 집중 네비게이션 (천기문식 단일 전환 흐름 집중) -->
+ <!-- PC 모드 초슬림 집중 네비게이션 (천기문식 단일 전환 흐름 + 구매자 재열람 '내 운명서' 단독 배치) -->
  <nav class="pc-header-nav" aria-label="메인 카테고리">
-        <a href="/" class="pc-nav-item ${currentView === 'landing' || currentView === 'page-grade' ? 'active' : ''}" data-nav="/" id="pc-nav-grade" style="text-decoration: none; color: var(--primary);">
-           내 사주 등급
-        </a>
-        <a href="/saju" class="pc-nav-item ${currentView === 'page-saju' ? 'active' : ''}" data-nav="/saju" id="pc-nav-saju" style="text-decoration: none;">
-           전체 사주풀이
-        </a>
-        <a href="/member-dashboard" class="pc-nav-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" id="pc-nav-myreport" style="text-decoration: none;">
-           내 리포트
+        <a href="/member-dashboard" class="pc-nav-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" id="pc-nav-myreport" style="text-decoration: none; color: var(--primary); display: inline-flex; align-items: center; gap: 0.32rem;">
+           <span class="material-symbols-outlined" style="font-size: 16px;">auto_stories</span>
+           내 운명서
         </a>
  </nav>
 

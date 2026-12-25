@@ -3271,3 +3271,128 @@ html, body {
 .drv-toc-row.unlocked .drv-toc-status {
   color: #4ade80;
 }
+
+
+/* =========================================================================
+   입력 UX 개편: 8자리 생년월일 원스톱 + 12시진 원클릭 카드 그리드
+   ========================================================================= */
+.gf-onebox-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+
+.gf-big-digit-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.05rem 1.15rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(242, 202, 80, 0.35);
+  background: rgba(11, 14, 23, 0.9);
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gf-big-digit-input:focus {
+  border-color: var(--primary, #f2ca50);
+  box-shadow: 0 0 0 3px rgba(242, 202, 80, 0.16);
+}
+
+.gf-input-hint {
+  font-size: 0.78rem;
+  color: #9aa7bd;
+  text-align: center;
+}
+
+.gf-time-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.95rem;
+}
+
+.gf-time-digit-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.82rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(11, 14, 23, 0.88);
+  color: #ffffff;
+  font-size: 1.08rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+
+.gf-time-digit-input:focus {
+  border-color: var(--primary, #f2ca50);
+}
+
+.gf-sijin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.gf-sijin-card {
+  padding: 0.68rem 0.45rem;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(11, 14, 23, 0.78);
+  color: #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  transition: all 0.16s ease;
+}
+
+.gf-sijin-card:hover {
+  border-color: rgba(242, 202, 80, 0.5);
+  background: rgba(242, 202, 80, 0.1);
+}
+
+.gf-sijin-card.active {
+  border-color: var(--primary, #f2ca50);
+  background: rgba(242, 202, 80, 0.2);
+  box-shadow: 0 0 14px rgba(242, 202, 80, 0.2);
+}
+
+.gf-sijin-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28rem;
+}
+
+.gf-sijin-head strong {
+  font-size: 0.9rem;
+  color: #ffffff;
+}
+
+.gf-sijin-head span {
+  font-family: var(--font-serif, serif);
+  font-size: 0.74rem;
+  color: var(--primary, #f2ca50);
+}
+
+.gf-sijin-card small {
+  font-size: 0.69rem;
+  color: #9aa7bd;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .gf-sijin-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
