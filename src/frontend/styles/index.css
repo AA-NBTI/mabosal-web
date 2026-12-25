@@ -3867,3 +3867,159 @@ html, body {
     padding: 0.85rem 0.85rem 1rem;
   }
 }
+
+
+/* =========================================================================
+   유료 사주풀이 본문 디자인 시스템 통일 (신규 스토리 UI와 100% 일체화)
+   ========================================================================= */
+.result-view-container {
+  max-width: 640px !important;
+  font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+
+.narrative-section-card {
+  background: linear-gradient(160deg, rgba(16, 21, 35, 0.96), rgba(11, 14, 24, 0.98)) !important;
+  border: 1px solid rgba(242, 202, 80, 0.24) !important;
+  border-radius: 20px !important;
+  padding: 1.35rem 1.25rem 1.5rem !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+}
+
+.section-narrative-body {
+  font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  color: #e6ebf5;
+  gap: 0.65rem !important;
+}
+
+.msb-prose-h1 {
+  font-family: var(--font-serif, serif);
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--primary, #f2ca50);
+  margin: 0.5rem 0 0.8rem;
+  line-height: 1.4;
+}
+
+.msb-prose-sub {
+  font-family: var(--font-serif, serif);
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: #fde68a;
+  margin: 1.25rem 0 0.45rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--primary, #f2ca50);
+  line-height: 1.45;
+}
+
+.msb-prose-p {
+  margin: 0.4rem 0;
+  font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  font-size: 0.96rem;
+  line-height: 1.82;
+  color: #e2e8f0;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+.msb-prose-strong {
+  color: var(--primary, #f2ca50);
+  font-weight: 700;
+}
+
+.msb-prose-em {
+  color: #cbd5e1;
+  font-style: normal;
+  background: rgba(242, 202, 80, 0.1);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.msb-prose-quote {
+  margin: 0.9rem 0;
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(242, 202, 80, 0.07);
+  border: 1px solid rgba(242, 202, 80, 0.32);
+  border-left: 4px solid var(--primary, #f2ca50);
+  font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+}
+
+.msb-quote-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--primary, #f2ca50);
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.msb-prose-quote p {
+  margin: 0.25rem 0;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: #f8fafc;
+}
+
+.msb-prose-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.msb-prose-list li {
+  position: relative;
+  padding: 0.68rem 0.85rem 0.68rem 2rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.93rem;
+  line-height: 1.72;
+  color: #e6ebf5;
+  word-break: keep-all;
+}
+
+.msb-prose-list li::before {
+  content: '✦';
+  position: absolute;
+  left: 0.75rem;
+  top: 0.68rem;
+  color: var(--primary, #f2ca50);
+  font-size: 0.82rem;
+}
+
+.msb-prose-olist {
+  padding-left: 1.3rem;
+  margin: 0.6rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+  line-height: 1.78;
+  color: #e6ebf5;
+}
+
+.msb-prose-olist li::marker {
+  color: var(--primary, #f2ca50);
+  font-weight: 800;
+}
+
+.msb-prose-hr {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 1rem 0;
+}
+
+@media (max-width: 640px) {
+  .narrative-section-card {
+    padding: 1.1rem 0.95rem 1.25rem !important;
+    border-radius: 16px !important;
+  }
+  .msb-prose-p,
+  .msb-prose-list li {
+    font-size: 0.92rem;
+    line-height: 1.78;
+  }
+}

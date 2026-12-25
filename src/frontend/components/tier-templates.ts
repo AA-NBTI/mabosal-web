@@ -1759,8 +1759,8 @@ function escapeHtml(text: string): string {
 
 function formatInline(text: string): string {
   return text
-    .replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--text-gold); font-weight: 600;">$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em style="color: var(--text-secondary);">$1</em>');
+    .replace(/\*\*(.*?)\*\*/g, '<strong class="msb-prose-strong">$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em class="msb-prose-em">$1</em>');
 }
 
 function renderBlockLines(lines: string[]): string {
@@ -1782,8 +1782,9 @@ function renderBlockLines(lines: string[]): string {
   const flushQuote = () => {
     if (!inQuote || quoteBuffer.length === 0) return;
     html += `
-      <blockquote style="border-left: 3px solid var(--primary); background: var(--surface-container-high); padding: 1rem 1.35rem; border-radius: 0 10px 10px 0; margin: 1rem 0; color: #dfe2f1; font-size: 0.98rem; line-height: 1.8; font-family: var(--font-serif); box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);">
-        ${quoteBuffer.map(q => `<p style="margin: 0.35rem 0;">${formatInline(q)}</p>`).join('')}
+      <blockquote class="msb-prose-quote">
+        <span class="msb-quote-eyebrow">마보살 핵심 판독</span>
+        ${quoteBuffer.map(q => `<p>${formatInline(q)}</p>`).join('')}
       </blockquote>
     `;
     quoteBuffer = [];
@@ -1806,7 +1807,7 @@ function renderBlockLines(lines: string[]): string {
     if (line.startsWith('# ')) {
       flushQuote(); flushTable();
       const title = line.replace(/^#\s*/, '');
-      html += `<h2 style="font-size: 1.45rem; font-weight: 700; color: var(--text-gold); margin: 0.5rem 0 0.85rem 0;">${formatInline(title)}</h2>`;
+      html += `<h2 class="msb-prose-h1">${formatInline(title)}</h2>`;
       continue;
     }
 
@@ -1816,14 +1817,14 @@ function renderBlockLines(lines: string[]): string {
       if (inList) { html += '</ul>'; inList = false; }
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       const sub = line.replace(/^###\s*/, '');
-      html += `<h4 style="color: var(--text-gold); font-size: 1.05rem; font-weight: 700; margin: 1.25rem 0 0.45rem 0;">${formatInline(sub)}</h4>`;
+      html += `<h4 class="msb-prose-sub">${formatInline(sub)}</h4>`;
       continue;
     }
 
     // 구분선 (---)
     if (line === '---') {
       flushQuote(); flushTable();
-      html += `<hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 1.25rem 0;" />`;
+      html += `<hr class="msb-prose-hr" />`;
       continue;
     }
 
@@ -1851,15 +1852,15 @@ function renderBlockLines(lines: string[]): string {
       flushTable();
     }
 
-    // 불릿 리스트 (- 또는 • 또는 *)
+    // 불릿 리스트 (- 또는 • 또는 *) -> 마보살 체크 카드 리스트
     if (line.startsWith('- ') || line.startsWith('• ') || line.startsWith('* ')) {
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       if (!inList) {
-        html += '<ul style="padding-left: 1.3rem; margin: 0.5rem 0; line-height: 1.85; color: #e2e8f0; font-size: 0.96rem; font-family: var(--font-serif); letter-spacing: -0.015em;">';
+        html += '<ul class="msb-prose-list">';
         inList = true;
       }
       const item = line.replace(/^[-•*]\s*/, '');
-      html += `<li style="margin-bottom: 0.35rem;">${formatInline(item)}</li>`;
+      html += `<li>${formatInline(item)}</li>`;
       continue;
     }
 
@@ -1868,18 +1869,18 @@ function renderBlockLines(lines: string[]): string {
     if (numMatch) {
       if (inList) { html += '</ul>'; inList = false; }
       if (!inOrderedList) {
-        html += '<ol style="padding-left: 1.3rem; margin: 0.5rem 0; line-height: 1.85; color: #e2e8f0; font-size: 0.96rem; font-family: var(--font-serif); letter-spacing: -0.015em;">';
+        html += '<ol class="msb-prose-olist">';
         inOrderedList = true;
       }
-      html += `<li style="margin-bottom: 0.35rem;">${formatInline(numMatch[2])}</li>`;
+      html += `<li>${formatInline(numMatch[2])}</li>`;
       continue;
     }
 
     if (inList) { html += '</ul>'; inList = false; }
     if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
 
-    // 일반 문단
-    html += `<p style="margin: 0.65rem 0; line-height: 1.88; color: #e2e8f0; font-size: 0.98rem; font-family: var(--font-serif); letter-spacing: -0.015em;">${formatInline(line)}</p>`;
+    // 일반 문단 (신규 모던 산세리프 통일)
+    html += `<p class="msb-prose-p">${formatInline(line)}</p>`;
   }
 
   if (inList) html += '</ul>';
