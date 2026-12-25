@@ -698,88 +698,154 @@ function renderWebtoonStage(
           방금 분석한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 일주 원국 데이터 그대로 전용 웹 뷰어와 고유 링크로 평생 소장할 수 있습니다.
         </p>
 
-        <div class="gf-plan-grid">
-          <!-- 정통 심층 18챕터 (34,900원 - 메인 베스트) -->
-          <div class="gf-plan-card is-featured">
-            <div class="gf-plan-head">
-              <span class="gf-plan-tag featured">메인 BEST · 마보살</span>
-              <h4>마보살의 정통사주 (운명 설계서)</h4>
-              <div class="gf-plan-price">34,900원</div>
+        <div class="gf-showcase-stack">
+          <!-- 1화면: 마보살의 정통사주 (운명 설계서 · 34,900원 · 메인 BEST) -->
+          <article class="gf-showcase-slide is-featured">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-classic.jpg" alt="마보살의 정통사주 운명 설계서" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag featured">메인 BEST · 마보살 · 18 CHAPTERS</span>
+                <h4>마보살의 정통사주 — 운명 설계서</h4>
+                <div class="gf-showcase-price">34,900원</div>
+              </div>
             </div>
-            <ul class="gf-toc-list">
-              ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
-            </ul>
-            <div class="gf-plan-cta">
-              ${renderStoreProductButton({
-                productId: 'prod-paid-saju-premium',
-                label: '정통사주 전체 풀이 열기 (34,900원)',
-                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
-                extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
-              })}
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"${name}, 네 여덟 글자와 12개월 월운, 재물·일·귀인의 판을 한 권에 전부 열어두었다. 올해 어디서 승부를 걸고 어디서 멈춰야 할지 이 한 권이면 충분하다."</p>
+              </div>
+              <ul class="gf-toc-list">
+                ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
+              </ul>
+              <div class="gf-plan-cta">
+                ${renderStoreProductButton({
+                  productId: 'prod-paid-saju-premium',
+                  label: '마보살 정통사주 전체 풀이 열기 (34,900원)',
+                  style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
+                  extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
+                })}
+              </div>
             </div>
-          </div>
+          </article>
 
-          <!-- 입문 13챕터 (19,900원) -->
-          <div class="gf-plan-card">
-            <div class="gf-plan-head">
-              <span class="gf-plan-tag">입문 추천 · 마보살</span>
-              <h4>마보살의 입문 사주 진단서</h4>
-              <div class="gf-plan-price">19,900원</div>
+          <!-- 2화면: 마보살의 입문 사주 진단서 (19,900원) -->
+          <article class="gf-showcase-slide">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-entry.jpg" alt="마보살의 입문 사주 진단서" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag">입문 추천 · 마보살 · 13 CHAPTERS</span>
+                <h4>마보살의 입문 사주 진단서</h4>
+                <div class="gf-showcase-price">19,900원</div>
+              </div>
             </div>
-            <ul class="gf-toc-list">
-              ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
-            </ul>
-            <div class="gf-plan-cta">
-              ${renderStoreProductButton({
-                productId: 'prod-saju-entry-promo',
-                label: '입문 진단서 열기 (19,900원)',
-                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
-                extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
-              })}
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"처음 사주를 제대로 마주하는 이라면, 네 원국표와 오행 균형·강점·현실 전략 13장을 부담 없이 시작해 보거라."</p>
+              </div>
+              <ul class="gf-toc-list">
+                ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
+              </ul>
+              <div class="gf-plan-cta">
+                ${renderStoreProductButton({
+                  productId: 'prod-saju-entry-promo',
+                  label: '입문 사주 진단서 열기 (19,900원)',
+                  style: 'width:100%; padding:0.92rem 1.2rem; font-weight:800; font-size:0.94rem; border-radius:12px;',
+                  extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
+                })}
+              </div>
             </div>
-          </div>
+          </article>
 
-          <!-- 다중 페르소나: 연애·재회보감 -->
-          <div class="gf-plan-card">
-            <div class="gf-plan-head">
-              <span class="gf-plan-tag">연애 특화 · 도화선녀</span>
-              <h4>도화선녀의 연애·재회보감</h4>
-              <div class="gf-plan-price">34,900원</div>
+          <!-- 3화면: 도화선녀의 연애·재회보감 (34,900원) -->
+          <article class="gf-showcase-slide">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-love.jpg" alt="도화선녀의 연애 재회보감" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag">연애·재회 특화 · 도화선녀</span>
+                <h4>도화선녀의 연애·재회보감</h4>
+                <div class="gf-showcase-price">34,900원</div>
+              </div>
             </div>
-            <ul class="gf-toc-list">
-              <li>반복되는 연애 패턴 & 속마음 해독</li>
-              <li>이상형·인연 도래 시기 & 재회 골든타임</li>
-            </ul>
-            <div class="gf-plan-cta">
-              ${renderStoreProductButton({
-                productId: 'prod-report-relation',
-                label: '연애·재회보감 열기 (34,900원)',
-                style: 'width:100%; padding:0.78rem 1rem; font-weight:700; font-size:0.88rem; border-radius:10px;',
-                extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
-              })}
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">도화선녀</span>
+                <p>"왜 매번 비슷한 사랑에서 마음이 다치는지, 그리고 지금 떠오르는 그 인연과 다시 닿을 골든타임이 언제인지 붉은 실을 따라 짚어드릴게요."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li>반복되는 연애 패턴 & 상대방 속마음 정밀 해독</li>
+                <li>나를 살리는 이상형·인연 도래 시기 & 재회 골든타임 처방</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${renderStoreProductButton({
+                  productId: 'prod-report-relation',
+                  label: '연애·재회보감 열기 (34,900원)',
+                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                  extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
+                })}
+              </div>
             </div>
-          </div>
+          </article>
 
-          <!-- 다중 페르소나: 2인 궁합보감 -->
-          <div class="gf-plan-card">
-            <div class="gf-plan-head">
-              <span class="gf-plan-tag">2인 정밀 · 청운도사</span>
-              <h4>청운도사의 2인 궁합보감</h4>
-              <div class="gf-plan-price">42,900원</div>
+          <!-- 4화면: 청운도사의 2인 궁합보감 (42,900원) -->
+          <article class="gf-showcase-slide">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-chemistry.jpg" alt="청운도사의 2인 궁합보감" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag">2인 정밀 궁합 · 청운도사</span>
+                <h4>청운도사의 2인 궁합보감</h4>
+                <div class="gf-showcase-price">42,900원</div>
+              </div>
             </div>
-            <ul class="gf-toc-list">
-              <li>두 사람의 오행 조화·합충 정밀 대조</li>
-              <li>연애에서 결혼까지 갈등 해법 & 인연 수명</li>
-            </ul>
-            <div class="gf-plan-cta">
-              ${renderStoreProductButton({
-                productId: 'prod-report-chemistry',
-                label: '2인 궁합보감 열기 (42,900원)',
-                style: 'width:100%; padding:0.78rem 1rem; font-weight:700; font-size:0.88rem; border-radius:10px;',
-                extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
-              })}
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">청운도사</span>
+                <p>"두 사람의 여덟 글자를 한 거울에 비춰보면 어디서 서로를 살리고 어디서 부딪히는지 숨김없이 드러납니다. 연애에서 결혼까지의 지도를 열어보세요."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li>두 사람의 오행 보완·합충(合沖) 구조 정밀 대조</li>
+                <li>갈등 유발 트리거 해법 & 결혼·동반자 인연 수명 분석</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${renderStoreProductButton({
+                  productId: 'prod-report-chemistry',
+                  label: '2인 궁합보감 열기 (42,900원)',
+                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                  extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
+                })}
+              </div>
             </div>
-          </div>
+          </article>
+
+          <!-- 5화면: 마보살의 상충·마기 방비서 (49,000원) -->
+          <article class="gf-showcase-slide">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-conflict.jpg" alt="마보살의 상충 마기 방비서" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag">갈등·마기 특화 · 마보살 · 20 CHAPTERS</span>
+                <h4>마보살의 상충·마기 방비서</h4>
+                <div class="gf-showcase-price">49,000원</div>
+              </div>
+            </div>
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"이유 없이 일이 꼬이고 사람과 부딪히는 시기에는 원국 안의 상충·마(魔)가 움직이고 있는 법. 정면으로 맞서지 말고 부채로 바람을 돌리는 방비책을 익히거라."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li>원국 상충·파·해 및 주의 신살(망신·구설·손재) 정밀 위치 규명</li>
+                <li>퇴사 vs 잔류 4주 점검표 & 인간관계 갈등 방어 실전 대화법</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${renderStoreProductButton({
+                  productId: 'prod-saju-conflict',
+                  label: '상충·마기 방비서 열기 (49,000원)',
+                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                  extraAttrs: 'data-title="마보살 상충·마·살 특화 분석 리포트" data-price="49000"',
+                })}
+              </div>
+            </div>
+          </article>
         </div>
 
         <div class="gf-secondary-actions">

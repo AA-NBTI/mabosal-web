@@ -15,6 +15,7 @@ import { UserOrderService } from '../modules/order/user-order-service.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPaidReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
+import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
 import {
  renderDaewunLifeCycleChart,
  renderSplineMonthlyChart,
@@ -111,6 +112,13 @@ export function renderPaidResultView(state: AppStateData): string {
  </div>
 
 
+
+ ${renderMabosalStoryBanner({
+   image: '/assets/webtoon/scene-classic.jpg',
+   badge: '마보살의 정통사주 · 운명 설계서 18 CHAPTERS',
+   title: `${userName}님의 운명 설계서를 봉인 해제하다`,
+   dialogue: `"${userName}, 4주 8자 원국에서 12개월 월운과 재물·직장·인연의 승부처까지 모두 정리해 두었다. 중요한 결정을 앞두고 있을 때마다 이 설계서를 다시 펼쳐보거라."`,
+ })}
 
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}

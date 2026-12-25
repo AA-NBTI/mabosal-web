@@ -20,6 +20,7 @@ import {
 } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
+import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
 import {
   renderCheonmyeongwonFiveElementsMultiBar,
   renderCheonmyeongwonDayMasterArchetype,
@@ -107,6 +108,13 @@ export function renderEntryResultView(state: AppStateData): string {
           4주 8자 원국과 오행 분포를 바탕으로 핵심 기질, 올해 전환점, 실행 전략 13개 챕터를 온전히 수록한 입문 완결본입니다.
         </p>
       </div>
+
+      ${renderMabosalStoryBanner({
+        image: '/assets/webtoon/scene-entry.jpg',
+        badge: '마보살 정통 입문 진단 · 13 CHAPTERS',
+        title: `${userName}님의 여덟 글자, 첫 획을 긋다`,
+        dialogue: `"${userName}, 네 사주 원국표와 오행 균형, 그리고 지금 반드시 짚고 가야 할 현실 행동 전략 13장을 차근차근 펼쳐 보이겠다."`,
+      })}
 
       ${tocHtml}
 

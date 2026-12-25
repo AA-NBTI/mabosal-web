@@ -16,6 +16,7 @@ import { appState } from '../state/app-state.js';
 import { buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPremiumReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
+import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
 import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype } from '../components/VisualCharts.js';
 
 export function renderPremiumResultView(state: AppStateData): string {
@@ -101,6 +102,13 @@ export function renderPremiumResultView(state: AppStateData): string {
  원국·격국·신살·대운·세운 전수 분석, 현실 딜레마 A/B 대조표, 업무 변경 기록표 양식, 4주차 단계별 실행 로드맵 완결판입니다.
  </p>
  </div>
+
+ ${renderMabosalStoryBanner({
+   image: '/assets/webtoon/scene-classic.jpg',
+   badge: 'VIP 통합 마스터 · 29 CHAPTERS',
+   title: `${userName}님을 위한 최고위 운명 완결판`,
+   dialogue: `"${userName}, 평생 대운의 큰 물줄기부터 현실 딜레마 A/B 대조, 4주 실행 로드맵까지 단 한 글자도 빼놓지 않고 29장에 담아냈다."`,
+ })}
 
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}

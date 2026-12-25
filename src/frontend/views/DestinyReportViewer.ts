@@ -153,7 +153,7 @@ export function renderDestinyReportViewer(params: {
     tabBodyHtml = `
       <div class="drv-panel">
         <div class="drv-motion-banner">
-          <img src="/assets/webtoon/cut-01-greet.jpg" alt="운명 프로필 비주얼" class="drv-kenburns-img" />
+          <img src="/assets/webtoon/scene-classic.jpg" alt="운명 프로필 비주얼" class="drv-kenburns-img" />
           <div class="drv-motion-caption">
             <span class="drv-cap-tag">DESTINY PROFILE · 운명 설계서</span>
             <h2>${name}님의 사주 완전 분석판</h2>
@@ -222,7 +222,7 @@ export function renderDestinyReportViewer(params: {
     tabBodyHtml = `
       <div class="drv-panel">
         <div class="drv-motion-banner">
-          <img src="/assets/webtoon/cut-02-read.jpg" alt="1부 나라는 사람" class="drv-kenburns-img" />
+          <img src="/assets/webtoon/scene-entry.jpg" alt="1부 나라는 사람" class="drv-kenburns-img" />
           <div class="drv-motion-caption">
             <span class="drv-cap-tag">PART 01 · 나라는 사람</span>
             <h2>${escapeHtml(profile.dayPillarText)} 일주의 본원과 숨은 기질</h2>
@@ -240,7 +240,7 @@ export function renderDestinyReportViewer(params: {
     tabBodyHtml = `
       <div class="drv-panel">
         <div class="drv-motion-banner">
-          <img src="/assets/webtoon/cut-03-surprise.jpg" alt="2부 재물과 일" class="drv-kenburns-img" />
+          <img src="/assets/webtoon/scene-wealth.jpg" alt="2부 재물과 일" class="drv-kenburns-img" />
           <div class="drv-motion-caption">
             <span class="drv-cap-tag">PART 02 · 돈과 일, 사업의 그릇</span>
             <h2>재물이 모이는 통로와 승부처 분석</h2>
@@ -282,7 +282,7 @@ export function renderDestinyReportViewer(params: {
     tabBodyHtml = `
       <div class="drv-panel">
         <div class="drv-motion-banner">
-          <img src="/assets/webtoon/cut-05-cliffhanger.jpg" alt="3부 인연과 귀인" class="drv-kenburns-img" />
+          <img src="/assets/webtoon/scene-love.jpg" alt="3부 인연과 귀인" class="drv-kenburns-img" />
           <div class="drv-motion-caption">
             <span class="drv-cap-tag">PART 03 · 인연·연애·귀인의 지도</span>
             <h2>나를 살리는 귀인과 피해야 할 인연</h2>
@@ -324,7 +324,7 @@ export function renderDestinyReportViewer(params: {
     tabBodyHtml = `
       <div class="drv-panel">
         <div class="drv-motion-banner">
-          <img src="/assets/webtoon/cut-04-warning.jpg" alt="4부 전환점과 마기 방비" class="drv-kenburns-img" />
+          <img src="/assets/webtoon/scene-conflict.jpg" alt="4부 전환점과 마기 방비" class="drv-kenburns-img" />
           <div class="drv-motion-caption">
             <span class="drv-cap-tag">PART 04 · 올해 전환점 & 마(魔) 방비 처방</span>
             <h2>흐름을 막는 마기를 걷어내는 현실 전략</h2>
