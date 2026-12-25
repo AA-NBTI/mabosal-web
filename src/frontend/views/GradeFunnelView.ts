@@ -9,6 +9,7 @@
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { FiveElement } from '../../core/types.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import { AuthService } from '../state/auth-service.js';
 
 export type GradeFunnelStage =
   | 'intro'
@@ -128,15 +129,14 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
   const dayPillarText = `${pillars.day.stem}${pillars.day.branch}`;
   const dayEl: FiveElement = fact.day_element || '목';
 
-  const dist = (fact.five_elements as any)?.counts || (fact.five_elements as any)?.distribution || {};
-  const elements: FiveElement[] = ['목', '화', '토', '금', '수'];
-  const elCounts = elements.map(el => ({
-    el,
-    val: Number(dist[el] ?? 0),
-  }));
-  elCounts.sort((a, b) => b.val - a.val);
-  const strongestEl = elCounts[0]?.el || dayEl;
-  const weakestEl = elCounts[elCounts.length - 1]?.el || '수';
+  // FiveElementsAnalysis 실제 필드(dominantElement, weakestElement, distribution[el].percentage) 직접 사용
+  const fe = fact.five_elements;
+  const strongestEl: FiveElement = fe?.dominantElement || dayEl;
+  const weakestEl: FiveElement =
+    (fe?.missingElements && fe.missingElements.length > 0 ? fe.missingElements[0] : fe?.weakestElement) || '수';
+  const strongestPct = Math.round(fe?.distribution?.[strongestEl]?.percentage ?? 32);
+  const weakestPct = Math.round(fe?.distribution?.[weakestEl]?.percentage ?? 5);
+  const imbalanceScore = Math.round(fe?.imbalanceScore ?? 30);
 
   const harmoniesCount = fact.branch_harmonies?.length ?? 0;
   const clashesCount = fact.branch_clashes?.length ?? 0;
@@ -146,16 +146,17 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
   const nobleSignal = session.signalSet?.signals?.['ma_noble'];
   const nobleActivated = Boolean(nobleSignal?.activation?.isActivated);
 
-  const seed = hashSeed(`${dayPillarText}-${pillars.year.stem}${pillars.month.branch}-${harmoniesCount}-${clashesCount}`);
+  const seed = hashSeed(`${dayPillarText}-${pillars.year.stem}${pillars.year.branch}-${pillars.month.stem}${pillars.month.branch}-${pillars.hour ? pillars.hour.stem + pillars.hour.branch : 'X'}`);
 
-  // 희소성 점수 계산 (원국 합/충 구조 + 귀인마 + 활성 신호 + 오행 특이도)
+  // 희소성 점수 계산 (실제 오행 편중도 + 합/충 구조 + 귀인마 + 활성 신호 + 일주 시드)
   const rarityScore = clamp(
-    74 +
+    72 +
       Math.min(harmoniesCount * 4, 12) +
       (nobleActivated ? 6 : 0) +
       Math.min(dominantSignals.length * 2, 8) +
+      Math.min(Math.round(imbalanceScore / 15), 6) +
       (clashesCount > 0 ? 3 : 0) +
-      (seed % 7) - 3,
+      (seed % 9) - 4,
     68,
     99
   );
@@ -192,56 +193,66 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
     topPercent = Number((8.5 + (seed % 30) * 0.1).toFixed(1));
   }
 
-  const strengthRaw = String((fact.day_master_strength as any)?.category || (fact.day_master_strength as any)?.level || '');
-  const strengthLabel = strengthRaw.includes('STRONG') || strengthRaw.includes('신강')
-    ? '신강(身强) · 주도형'
-    : strengthRaw.includes('WEAK') || strengthRaw.includes('신약')
-      ? '신약(身弱) · 전략·협력형'
-      : '중화(中和) · 균형형';
+  const reportStrength = session.userReport?.basicStructure?.dayMasterStrength;
+  const strengthRaw = String(
+    reportStrength?.classification ||
+      (fact.day_master_strength as any)?.category ||
+      (fact.day_master_strength as any)?.level ||
+      ''
+  );
+  const strengthLabel = strengthRaw.includes('강') || strengthRaw.includes('STRONG')
+    ? `${strengthRaw || '신강'} · 주도형`
+    : strengthRaw.includes('약') || strengthRaw.includes('WEAK')
+      ? `${strengthRaw || '신약'} · 전략·협력형`
+      : `${strengthRaw || '중화'} · 균형형`;
 
   const dominantMaName = dominantSignals[0]?.koreanName || activeSignals[0]?.koreanName || '재물마(財物魔)';
   const cautionMaName =
     overburdenedSignals[0]?.koreanName ||
-    session.signalSet?.signals?.['ma_gossip']?.koreanName ||
+    (clashesCount > 0 ? '상충·변동마' : session.signalSet?.signals?.['ma_gossip']?.koreanName) ||
     dominantSignals[1]?.koreanName ||
     '구설·변동마';
 
   const makeAbility = (label: string, base: number, color: string): GradeAbilityItem => {
-    const score = clamp(Math.round(base), 68, 97);
-    const pct = Number(clamp((100 - score) * 0.42 + 0.8, 1.2, 24.0).toFixed(1));
+    const score = clamp(Math.round(base), 65, 98);
+    const pct = Number(clamp((100 - score) * 0.42 + 0.8, 1.1, 28.0).toFixed(1));
     return { label, score, topPercent: pct, color };
   };
 
-  const wealthActive = session.signalSet?.signals?.['ma_wealth']?.activation?.isActivated ? 7 : 0;
-  const bizActive = session.signalSet?.signals?.['ma_business']?.activation?.isActivated ? 6 : 0;
-  const careerActive = session.signalSet?.signals?.['ma_career']?.activation?.isActivated ? 5 : 0;
+  const wealthActive = session.signalSet?.signals?.['ma_wealth']?.activation?.isActivated ? 9 : 0;
+  const bizActive = session.signalSet?.signals?.['ma_business']?.activation?.isActivated ? 7 : 0;
+  const careerActive = session.signalSet?.signals?.['ma_career']?.activation?.isActivated ? 6 : 0;
+  const strengthBonus = Math.round(((reportStrength?.score ?? 50) - 50) * 0.18);
 
   const abilities: GradeAbilityItem[] = [
-    makeAbility('결단·돌파력', 79 + (dayEl === '금' || dayEl === '화' ? 9 : 4) + (seed % 7), '#f2ca50'),
-    makeAbility('재물·사업 감각', 76 + wealthActive + bizActive + ((seed >> 2) % 8), '#4ade80'),
-    makeAbility('직관·판독력', 78 + (dayEl === '수' || dayEl === '목' ? 8 : 4) + careerActive + ((seed >> 3) % 6), '#60a5fa'),
-    makeAbility('귀인·인연복', 75 + (nobleActivated ? 12 : 4) + harmoniesCount * 3 + ((seed >> 4) % 6), '#c084fc'),
+    makeAbility('결단·돌파력', 76 + strengthBonus + (strongestEl === '금' || strongestEl === '화' ? 8 : 3) + (seed % 8), '#f2ca50'),
+    makeAbility('재물·사업 감각', 74 + wealthActive + bizActive + Math.round(strongestPct * 0.12) + ((seed >> 2) % 7), '#4ade80'),
+    makeAbility('직관·판독력', 75 + (dayEl === '수' || dayEl === '목' ? 8 : 3) + careerActive + ((seed >> 3) % 7), '#60a5fa'),
+    makeAbility('귀인·인연복', 73 + (nobleActivated ? 12 : 3) + harmoniesCount * 4 + ((seed >> 4) % 7), '#c084fc'),
   ];
 
   const traitSet = ELEMENT_TRAIT[dayEl] || ELEMENT_TRAIT['목'];
+  const dayMasterMeaning = session.userReport?.basicStructure?.dayMaster?.meaning;
+  const flowHeadline = session.userReport?.flowSummary?.headline;
+  const balanceStatus = session.userReport?.basicStructure?.fiveElementsDistribution?.balanceStatus;
 
   return {
     gradeCode,
     gradeTitle,
-    gradeTagline,
+    gradeTagline: flowHeadline || gradeTagline,
     topPercent,
     dayPillarText,
     dayElementKor: ELEMENT_KOR[dayEl],
-    strongestElementKor: ELEMENT_SHORT[strongestEl],
-    weakestElementKor: ELEMENT_SHORT[weakestEl],
+    strongestElementKor: `${ELEMENT_SHORT[strongestEl]} ${strongestPct}%`,
+    weakestElementKor: `${ELEMENT_SHORT[weakestEl]} ${weakestPct}%`,
     strengthLabel,
     dominantMaName,
     cautionMaName,
     nobleActivated,
     abilities,
-    coreTraitHook: traitSet.trait,
-    rareTalentHook: traitSet.talent,
-    cautionHook: `${cautionMaName}와 ${ELEMENT_SHORT[weakestEl]} 기운의 불균형`,
+    coreTraitHook: dayMasterMeaning || traitSet.trait,
+    rareTalentHook: balanceStatus || traitSet.talent,
+    cautionHook: `${cautionMaName}와 부족한 ${ELEMENT_SHORT[weakestEl]}(${weakestPct}%) 기운`,
   };
 }
 
@@ -542,6 +553,15 @@ function renderWebtoonStage(
   const name = escapeHtml(userName || '의뢰인');
   const profile = computeSajuGradeProfile(session);
   const pillars = session.fact.four_pillars;
+  const isAdmin = AuthService.getCurrentUser().role === 'admin';
+
+  // 실제 엔진(MabosalFinalUserReport)의 개인화 해석 문장을 5컷에 직접 연결
+  const report = session.userReport;
+  const keyTendency = report?.flowSummary?.keyTendency || '';
+  const rsiExplain = report?.flowSummary?.rsiBandStatus?.userExplanation || '';
+  const topTheme = report?.themes?.[0];
+  const cautionTheme = report?.themes?.find(t => t.actionableCaution) || report?.themes?.[1];
+  const coreVerdict = report?.finalSynthesis?.coreStructureVerdict || '';
 
   const cuts = [
     {
@@ -549,8 +569,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '첫인사',
       lines: [
-        `${name}, 네가 팔자를 봐달라고 직접 찾아왔구나.`,
-        `여덟 글자를 펼쳐보니 첫눈에 평범한 판이 아니야. <strong>${escapeHtml(profile.dayPillarText)} 일주</strong>에 ${escapeHtml(profile.strengthLabel)} 기운이 선명하게 박혀 있네.`,
+        `${name}, 네가 팔자를 봐달라고 직접 찾아왔구나. 년주 <strong>${escapeHtml(pillars.year.stem + pillars.year.branch)}</strong>·월주 <strong>${escapeHtml(pillars.month.stem + pillars.month.branch)}</strong>·일주 <strong>${escapeHtml(profile.dayPillarText)}</strong> 배열이 선명히 펼쳐졌다.`,
+        `${keyTendency ? escapeHtml(keyTendency) : `네 원국은 ${escapeHtml(profile.strengthLabel)} 기운에 주도 오행 ${escapeHtml(profile.strongestElementKor)}이 강하게 자리 잡고 있네.`}`,
       ],
     },
     {
@@ -558,8 +578,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '본성 간파',
       lines: [
-        `네 타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong>의 기운이야. 겉으로는 차분해 보여도 속에는 <em>${escapeHtml(profile.coreTraitHook)}</em>이 강하게 흐르고 있어.`,
-        `그래서 네가 세상에서 제일 싫어하는 말이 뭔지 알아? "네가 뭘 안다고 그래" — 네 기준을 함부로 재단당할 때 제일 속이 뒤집히는 팔자지.`,
+        `네 타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong> — <em>${escapeHtml(profile.coreTraitHook)}</em>의 기질이야. 오행은 <strong>${escapeHtml(profile.strongestElementKor)}</strong>이 중심을 이끌고 있고, 반대로 <strong>${escapeHtml(profile.weakestElementKor)}</strong>이 비어 있구나.`,
+        `${topTheme?.summary ? `특히 <strong>${escapeHtml(topTheme.title)}</strong> 영역에서 "${escapeHtml(topTheme.summary)}" 흐름이 강하게 읽힌다.` : `그래서 남들이 네 기준을 함부로 재단할 때 제일 답답함을 느끼는 팔자지.`}`,
       ],
     },
     {
@@ -567,8 +587,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '희소성 발견',
       lines: [
-        `잠깐... 원국 안쪽 배열을 다시 보니 이건 쉽게 나오는 그릇이 아닌데?`,
-        `상위 <strong>${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 해당하는 <strong>${escapeHtml(profile.rareTalentHook)}</strong>이 원국 깊숙이 숨어 있어. 특히 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 이미 깨어나고 있구나.`,
+        `잠깐... 원국 안쪽 구조를 보니 이건 쉽게 나오는 판이 아닌데? <strong>상위 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong> 원국이야.`,
+        `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 숨어 있고, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 이미 깨어나고 있구나.`}`,
       ],
     },
     {
@@ -576,8 +596,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '마(魔)의 경고',
       lines: [
-        `그런데 문제는 말이야... <strong>그 귀한 팔자를 지금 절반도 못 쓰고 있어.</strong>`,
-        `네 원국에서 <strong>${escapeHtml(profile.cautionHook)}</strong>이(가) 결정적인 순간마다 발목을 잡고 있거든. 이걸 모르고 올해 승부를 걸면 애써 쌓은 공이 한순간에 새어나갈 수 있어.`,
+        `그런데 문제는 말이야... <strong>그 귀한 팔자를 지금 절반도 못 쓰고 있어.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
+        `${cautionTheme?.actionableCaution ? `네 원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치면 크게 돌아가게 돼.` : `네 원국에서 <strong>${escapeHtml(profile.cautionHook)}</strong>이(가) 결정적인 순간마다 발목을 잡고 있거든.`}`,
       ],
     },
     {
@@ -690,6 +710,16 @@ function renderWebtoonStage(
           <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
           ${name}님 전용 봉인 해제 · 당신의 운명 설계서
         </div>
+        ${
+          isAdmin
+            ? `
+          <div class="gf-admin-banner">
+            <span class="material-symbols-outlined" style="font-size:18px;">admin_panel_settings</span>
+            <span><strong>최고 관리자 프리패스 활성</strong> — 결제 없이 아래 모든 유료 사주풀이와 전용 운명 설계서(/r/:token)를 즉시 열람할 수 있습니다.</span>
+          </div>
+        `
+            : ''
+        }
         <h3 class="gf-upgrade-title">
           무료 풀이에서 끊긴 <span class="gf-gold-text">귀인·마기 방비·월별 승부처</span><br/>
           전용 운명 설계서에서 바로 확인하세요
@@ -724,6 +754,7 @@ function renderWebtoonStage(
                   style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
                   extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
                 })}
+                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 결제 없이 정통사주 전체 보기</button>` : ''}
               </div>
             </div>
           </article>
@@ -753,6 +784,7 @@ function renderWebtoonStage(
                   style: 'width:100%; padding:0.92rem 1.2rem; font-weight:800; font-size:0.94rem; border-radius:12px;',
                   extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
                 })}
+                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="ENTRY">관리자 프리패스 · 결제 없이 입문 진단서 보기</button>` : ''}
               </div>
             </div>
           </article>
@@ -783,6 +815,7 @@ function renderWebtoonStage(
                   style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
                   extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
                 })}
+                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="LOVE_REUNION">관리자 프리패스 · 결제 없이 연애·재회보감 보기</button>` : ''}
               </div>
             </div>
           </article>
@@ -813,6 +846,7 @@ function renderWebtoonStage(
                   style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
                   extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
                 })}
+                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="CHEMISTRY">관리자 프리패스 · 결제 없이 2인 궁합보감 보기</button>` : ''}
               </div>
             </div>
           </article>
@@ -843,6 +877,7 @@ function renderWebtoonStage(
                   style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
                   extraAttrs: 'data-title="마보살 상충·마·살 특화 분석 리포트" data-price="49000"',
                 })}
+                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="CONFLICT_MALSAL">관리자 프리패스 · 결제 없이 상충·마기 방비서 보기</button>` : ''}
               </div>
             </div>
           </article>

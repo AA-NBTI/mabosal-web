@@ -12,7 +12,9 @@ import {
 } from '../views/GradeFunnelView.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
-import { appState } from '../state/app-state.js';
+import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
+import { generateAllProductOutputs, type CommonCaseInput } from '../../modules/product-output/index.js';
+import { appState, type ProductTierTab } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
 import { createDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
@@ -25,6 +27,7 @@ const sessionEngine = new MabosalSessionEngine();
 let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
 let currentSnapshotToken = '';
+let hydratedOnce = false;
 let countdownInterval: number | null = null;
 let loadingTimeouts: number[] = [];
 
@@ -73,6 +76,8 @@ function clearTimers(): void {
 }
 
 function hydrateFromExistingUserProfile(): void {
+  if (hydratedOnce) return;
+  hydratedOnce = true;
   const saved = UserSajuStore.getProfile();
   if (!saved) return;
   if (saved.userName && !formState.userName) {
@@ -208,6 +213,39 @@ function runAnalysisAndLoading(container: HTMLElement): void {
     appState.setCalendarType(formState.calendarType);
     appState.setLeapMonth(formState.isLeapMonth);
     appState.setSession(res.data);
+
+    // 유료 결과지(Entry/Paid/Conflict/Premium)가 방금 입력한 사주와 100% 일치하도록 전체 출력 세트 생성
+    try {
+      const generator = new ProductGenerator();
+      const latestProduct = generator.generateProduct(
+        {
+          birthDate: resolved.solarDate,
+          birthTime: birthTimeVal || undefined,
+          gender: formState.gender,
+          currentEvent: '올해 전반적인 흐름과 현실 조언',
+          userTrouble: '올해 전반적인 흐름과 현실 조언',
+          targetYear: new Date().getFullYear(),
+        },
+        { insightDepth: 5, prescription: true }
+      );
+      appState.setLatestProduct(latestProduct);
+
+      const commonInput: CommonCaseInput = {
+        solarBirthDate: resolved.solarDate,
+        birthTime: birthTimeVal,
+        isUnknownTime: formState.isUnknownTime,
+        gender: formState.gender,
+        calendarType: formState.calendarType,
+        isLeapMonth: formState.isLeapMonth,
+        birthRegion: '서울',
+        coreTrouble: '올해 전반적인 운의 흐름과 기회를 알고 싶어요.',
+        desiredQuestion: '앞으로 어떤 선택을 하는 것이 가장 유리할까요?',
+        targetYear: new Date().getFullYear(),
+      };
+      appState.setProductOutputSet(generateAllProductOutputs(commonInput));
+    } catch {
+      // 보조 산출물 예외는 기본 세션 진행을 막지 않음
+    }
 
     const snap = createDestinySnapshot({
       userName: displayName,
@@ -431,6 +469,16 @@ function bindEvents(container: HTMLElement): void {
   container.querySelector('#gf-btn-sticky-cta')?.addEventListener('click', () => {
     const target = container.querySelector('#gf-upgrade-section');
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // 최고 관리자 프리패스: 결제 과정 없이 모든 유료 사주풀이 화면 즉시 열람
+  container.querySelectorAll('.gf-admin-preview-btn[data-admin-tier]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tier = btn.getAttribute('data-admin-tier') as ProductTierTab;
+      if (!tier) return;
+      appState.setActiveTierTab(tier);
+      navigateTo('/result');
+    });
   });
 
   // 전용 운명 설계서 웹 뷰어(/r/:token) 열기

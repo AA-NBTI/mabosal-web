@@ -3525,3 +3525,99 @@ html, body {
   line-height: 1.65;
   color: #e6ebf5;
 }
+
+
+/* =========================================================================
+   최고 관리자 프리패스 배너/버튼 & 모바일 화면 정밀 최적화
+   ========================================================================= */
+.gf-admin-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1rem;
+  margin: 0 0 1.2rem;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.gf-admin-preview-btn {
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.72rem 1rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(74, 222, 128, 0.6);
+  background: rgba(34, 197, 94, 0.12);
+  color: #86efac;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.gf-admin-preview-btn:hover {
+  background: rgba(34, 197, 94, 0.22);
+}
+
+.drv-tabs::-webkit-scrollbar {
+  display: none;
+}
+.drv-tabs {
+  scrollbar-width: none;
+}
+
+@media (max-width: 640px) {
+  .grade-funnel-root {
+    padding: 0.85rem 0.75rem calc(5.8rem + env(safe-area-inset-bottom, 0px));
+  }
+  .gf-step-card {
+    padding: 1.25rem 1rem;
+    border-radius: 16px;
+  }
+  .gf-hero-title {
+    font-size: 1.48rem;
+  }
+  .gf-hero-sub {
+    font-size: 0.84rem;
+  }
+  .gf-big-digit-input {
+    font-size: 1.25rem;
+    padding: 0.9rem 0.75rem;
+  }
+  .gf-upgrade-box {
+    padding: 1.25rem 0.9rem;
+    border-radius: 16px;
+  }
+  .gf-showcase-overlay h4 {
+    font-size: 1.12rem;
+  }
+  .gf-showcase-body {
+    padding: 0.95rem 0.95rem 1.15rem;
+  }
+  .gf-sticky-bar {
+    padding: 0.65rem 0.85rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  }
+  .gf-sticky-cta-btn {
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+  }
+  .drv-root {
+    padding: 0.75rem 0.75rem 4rem;
+  }
+  .drv-kenburns-img {
+    height: 185px;
+  }
+  .drv-motion-caption h2,
+  .msb-story-title {
+    font-size: 1.18rem;
+  }
+  .drv-article-card {
+    padding: 1.1rem 1rem;
+    font-size: 0.9rem;
+  }
+}

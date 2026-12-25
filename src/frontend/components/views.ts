@@ -220,9 +220,11 @@ export function renderHeader(state: AppStateData): string {
 export function renderFloatingBottomDock(currentView: string): string {
  const showConsult = ModuleRegistry.isEnabled('feature_dock_consult');
  const showPartner = ModuleRegistry.isEnabled('feature_dock_partner');
+ const hideOnFocusedFunnel =
+   currentView === 'landing' || currentView === 'page-grade' || currentView === 'destiny-report';
 
  return `
- <nav class="floating-bottom-dock" id="floating-bottom-dock">
+ <nav class="floating-bottom-dock" id="floating-bottom-dock" style="${hideOnFocusedFunnel ? 'display: none !important;' : ''}">
  <button type="button" class="dock-tab-btn ${currentView === 'landing' ? 'active' : ''}" id="dock-btn-home">
  <span class="material-symbols-outlined dock-icon">home</span>
  <span>홈</span>
@@ -2264,15 +2266,20 @@ export function renderMobileNavDrawer(state: AppStateData): string {
   <div id="mobile-nav-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); z-index: 99; transition: opacity 0.2s ease;"></div>
   <div id="mobile-nav-drawer" style="display: none; position: fixed; top: 58px; left: 0; width: 100%; background: rgba(12, 15, 23, 0.98); border-bottom: 2px solid var(--primary); z-index: 101; box-shadow: 0 16px 36px rgba(0,0,0,0.85); flex-direction: column; padding: 0.5rem 0; box-sizing: border-box; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);">
     <nav style="display: flex; flex-direction: column; width: 100%;">
-      <a href="/saju" class="mobile-drawer-item ${currentView === 'page-saju' ? 'active' : ''}" data-nav="/saju" style="padding: 0.9rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'page-saju' ? 'var(--primary)' : '#ffffff'}; font-weight: 700; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
-           종합사주
+      <a href="/" class="mobile-drawer-item ${currentView === 'landing' || currentView === 'page-grade' ? 'active' : ''}" data-nav="/" style="padding: 0.95rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'landing' || currentView === 'page-grade' ? 'var(--primary)' : '#ffffff'}; font-weight: 800; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
+           <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">auto_awesome</span>
+           내 사주 등급 확인
       </a>
-      <a href="/study" class="mobile-drawer-item ${currentView === 'study' ? 'active' : ''}" data-nav="/study" style="padding: 0.9rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'study' ? 'var(--primary)' : '#ffffff'}; font-weight: 700; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
-           스터디
+      <a href="/member-dashboard" class="mobile-drawer-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" style="padding: 0.95rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'member-dashboard' ? 'var(--primary)' : '#ffffff'}; font-weight: 800; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
+           <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">auto_stories</span>
+           내 운명서
       </a>
-      <a href="/store" class="mobile-drawer-item ${currentView === 'store' ? 'active' : ''}" data-nav="/store" style="padding: 0.9rem 1.75rem; color: ${currentView === 'store' ? 'var(--primary)' : '#ffffff'}; font-weight: 700; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
-           스토어
-      </a>
+      <div style="display: flex; gap: 1rem; padding: 0.8rem 1.75rem; font-size: 0.8rem; color: #94a3b8; flex-wrap: wrap;">
+        <a href="/saju" class="mobile-drawer-item" data-nav="/saju" style="color: #94a3b8; text-decoration: none;">전체 사주풀이</a>
+        <a href="/store" class="mobile-drawer-item" data-nav="/store" style="color: #94a3b8; text-decoration: none;">스토어</a>
+        <a href="/study" class="mobile-drawer-item" data-nav="/study" style="color: #94a3b8; text-decoration: none;">스터디</a>
+        <a href="/calendar" class="mobile-drawer-item" data-nav="/calendar" style="color: #94a3b8; text-decoration: none;">달력</a>
+      </div>
     </nav>
   </div>
   `;
