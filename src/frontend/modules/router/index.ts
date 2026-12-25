@@ -46,6 +46,14 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
     ogTitle: '마보살 종합 사주 감정 | 4대 정밀 분석 리포트',
     ogDescription: '내 타고난 그릇과 평생의 기운 흐름을 빈틈없이 분석해 드립니다.',
   },
+  'page-grade': {
+    title: '내 사주 희소성 등급 테스트 & 무료 웹툰 풀이 | 마보살',
+    description: '하늘이 내린 사주를 찾습니다. 생년월일시 여덟 글자로 상위 % 희소성 등급과 마보살 1:1 웹툰 무료 풀이를 바로 확인해 보세요.',
+    keywords: '사주 등급 테스트, 희소 사주, 무료 사주 웹툰, 마보살, 사주팔자 등급, AI 사주',
+    canonicalPath: '/grade',
+    ogTitle: '당신의 사주는 상위 몇 %일까? | 마보살 무료 웹툰 사주',
+    ogDescription: '30초 간편 입력으로 확인하는 희소성 등급과 마보살 1:1 웹툰 풀이.',
+  },
   'page-fortune': {
     title: '2027 신년운세 | 정미년(丁未年) 신년 총운 & 12절기 월운 비책 - 마보살',
     description: '2027년 정미년(丁未年) 화기운과 조토가 내 사주에 미치는 영향! 상반기·하반기 대운 전환과 12개월 월별 기회 및 위험 완벽 분석.',
@@ -200,6 +208,7 @@ export function parseRouteFromLocation(): { view: AppViewType; pathname: string;
   }
 
   if (pathname === '/saju') return { view: 'page-saju', pathname, params };
+  if (pathname === '/grade') return { view: 'page-grade', pathname, params };
   if (pathname === '/fortune') return { view: 'page-fortune', pathname, params };
   if (pathname === '/career') return { view: 'page-career', pathname, params };
   if (pathname === '/wealth') return { view: 'page-wealth', pathname, params };
@@ -227,6 +236,7 @@ export function parseRouteFromLocation(): { view: AppViewType; pathname: string;
 function mapParamToView(param: string): AppViewType {
   switch (param) {
     case 'saju': return 'page-saju';
+    case 'grade': return 'page-grade';
     case 'fortune': return 'page-fortune';
     case 'career': return 'page-career';
     case 'wealth': return 'page-wealth';
@@ -261,6 +271,7 @@ export function getViewPath(view: AppViewType): string {
   switch (view) {
     case 'landing': return '/';
     case 'page-saju': return '/saju';
+    case 'page-grade': return '/grade';
     case 'page-fortune': return '/fortune';
     case 'page-career': return '/career';
     case 'page-wealth': return '/wealth';
@@ -368,6 +379,7 @@ export function navigateTo(target: AppViewType | string, options?: { replace?: b
     const dummyUrl = new URL(target, window.location.origin);
     const pathOnly = dummyUrl.pathname;
     if (pathOnly === '/saju') targetView = 'page-saju';
+    else if (pathOnly === '/grade') targetView = 'page-grade';
     else if (pathOnly === '/fortune') targetView = 'page-fortune';
     else if (pathOnly === '/career') targetView = 'page-career';
     else if (pathOnly === '/wealth') targetView = 'page-wealth';

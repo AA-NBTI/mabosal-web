@@ -1,0 +1,381 @@
+/**
+ * 천기문 스타일 고전환 무료 진입 퍼널 페이지 모듈 (/grade)
+ * - 1화면 1질문 스텝 입력 -> 먹물/원국 부상 로딩 -> 희소성 등급 + 5컷 마보살 웹툰 + 클리프행어
+ * - 기존 MabosalSessionEngine 및 UserSajuStore / appState와 안전하게 연동
+ */
+
+import { PageModule, PageContext } from './types.js';
+import {
+  renderGradeFunnelView,
+  type GradeFunnelFormState,
+  type GradeFunnelStage,
+} from '../views/GradeFunnelView.js';
+import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
+import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
+import { appState } from '../state/app-state.js';
+import { UserSajuStore } from '../state/user-saju-store.js';
+import { navigateTo } from '../modules/router/index.js';
+
+const TIMER_STORAGE_KEY = 'mabosal_grade_funnel_deadline_v1';
+const DEFAULT_COUNTDOWN_MS = 3 * 60 * 60 * 1000 - 77 * 1000; // 02:58:43 시작
+
+const sessionEngine = new MabosalSessionEngine();
+
+let currentStage: GradeFunnelStage = 'intro';
+let currentSession: MabosalSessionState | null = null;
+let countdownInterval: number | null = null;
+let loadingTimeouts: number[] = [];
+
+const formState: GradeFunnelFormState = {
+  calendarType: 'solar',
+  isLeapMonth: false,
+  birthYear: '1993',
+  birthMonth: '8',
+  birthDay: '15',
+  birthTime: '14:30',
+  isUnknownTime: false,
+  gender: 'female',
+  userName: '',
+};
+
+function getOrCreateDeadline(): number {
+  try {
+    const raw = window.sessionStorage.getItem(TIMER_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : 0;
+    if (parsed && parsed > Date.now() + 60_000) return parsed;
+    const next = Date.now() + DEFAULT_COUNTDOWN_MS;
+    window.sessionStorage.setItem(TIMER_STORAGE_KEY, String(next));
+    return next;
+  } catch {
+    return Date.now() + DEFAULT_COUNTDOWN_MS;
+  }
+}
+
+function formatRemaining(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function clearTimers(): void {
+  if (countdownInterval !== null) {
+    window.clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+  for (const t of loadingTimeouts) {
+    window.clearTimeout(t);
+  }
+  loadingTimeouts = [];
+}
+
+function hydrateFromExistingUserProfile(): void {
+  const saved = UserSajuStore.getProfile();
+  if (!saved) return;
+  if (saved.userName && !formState.userName) {
+    formState.userName = saved.userName;
+  }
+  if (saved.solarBirthDate && /^\d{4}-\d{2}-\d{2}$/.test(saved.solarBirthDate)) {
+    const [y, m, d] = saved.solarBirthDate.split('-');
+    formState.birthYear = y;
+    formState.birthMonth = String(Number(m));
+    formState.birthDay = String(Number(d));
+  }
+  if (saved.birthTime) {
+    formState.birthTime = saved.birthTime;
+    formState.isUnknownTime = false;
+  } else if (saved.isUnknownTime) {
+    formState.isUnknownTime = true;
+  }
+  if (saved.gender === 'male' || saved.gender === 'female') {
+    formState.gender = saved.gender;
+  }
+}
+
+function resolveSolarBirthDate(form: GradeFunnelFormState): { ok: boolean; solarDate: string; error?: string } {
+  const y = Number(form.birthYear);
+  const m = Number(form.birthMonth);
+  const d = Number(form.birthDay);
+
+  if (!Number.isInteger(y) || y < 1920 || y > 2026) {
+    return { ok: false, solarDate: '', error: '출생 연도는 1920~2026 사이의 숫자로 입력해 주세요.' };
+  }
+  if (!Number.isInteger(m) || m < 1 || m > 12) {
+    return { ok: false, solarDate: '', error: '출생 월은 1~12 사이로 입력해 주세요.' };
+  }
+  if (!Number.isInteger(d) || d < 1 || d > 31) {
+    return { ok: false, solarDate: '', error: '출생 일은 1~31 사이로 입력해 주세요.' };
+  }
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  const candidate = new Date(y, m - 1, d);
+  if (
+    candidate.getFullYear() !== y ||
+    candidate.getMonth() !== m - 1 ||
+    candidate.getDate() !== d
+  ) {
+    return { ok: false, solarDate: '', error: '존재하지 않는 날짜입니다. 월과 일을 다시 확인해 주세요.' };
+  }
+
+  return { ok: true, solarDate: `${y}-${pad(m)}-${pad(d)}` };
+}
+
+function showInlineError(container: HTMLElement, msg: string): void {
+  const errEl = container.querySelector('#gf-step-error') as HTMLElement | null;
+  if (!errEl) return;
+  errEl.textContent = msg;
+  errEl.style.display = 'block';
+}
+
+function startCountdownLoop(container: HTMLElement): void {
+  if (countdownInterval !== null) {
+    window.clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+  const deadline = getOrCreateDeadline();
+  const update = () => {
+    const el = container.querySelector('#gf-countdown-val');
+    if (el) {
+      el.textContent = formatRemaining(deadline - Date.now());
+    }
+  };
+  update();
+  countdownInterval = window.setInterval(update, 1000);
+}
+
+function rerender(container: HTMLElement): void {
+  const deadline = getOrCreateDeadline();
+  container.innerHTML = renderGradeFunnelView({
+    stage: currentStage,
+    form: formState,
+    session: currentSession,
+    countdownText: formatRemaining(deadline - Date.now()),
+  });
+  bindEvents(container);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (currentStage === 'webtoon') {
+    startCountdownLoop(container);
+  }
+}
+
+function runAnalysisAndLoading(container: HTMLElement): void {
+  const resolved = resolveSolarBirthDate(formState);
+  if (!resolved.ok) {
+    currentStage = 'step1';
+    rerender(container);
+    showInlineError(container, resolved.error || '생년월일을 확인해 주세요.');
+    return;
+  }
+
+  const birthTimeVal = formState.isUnknownTime ? null : (formState.birthTime || '12:00');
+  const res = sessionEngine.createSession({
+    birthDate: resolved.solarDate,
+    birthTime: birthTimeVal,
+    gender: formState.gender,
+    region: '서울',
+    depthMode: 'STANDARD',
+  });
+
+  if (!res.success || !res.data) {
+    showInlineError(container, res.userMessage || '사주 원국을 계산하는 중 문제가 발생했습니다.');
+    return;
+  }
+
+  currentSession = res.data;
+
+  // 사용자 입력 사주를 UserSajuStore 및 appState에 동기화 (이후 유료 결제/결과지 즉시 연동)
+  const displayName = formState.userName.trim() || '의뢰인';
+  try {
+    UserSajuStore.saveProfile({
+      userName: displayName,
+      solarBirthDate: resolved.solarDate,
+      birthYear: Number(formState.birthYear),
+      birthMonth: Number(formState.birthMonth),
+      birthDay: Number(formState.birthDay),
+      birthTime: birthTimeVal,
+      isUnknownTime: formState.isUnknownTime,
+      gender: formState.gender,
+      calendarType: formState.calendarType,
+      isLeapMonth: formState.isLeapMonth,
+    });
+    appState.setUserName(displayName);
+    appState.setGender(formState.gender);
+    appState.setCalendarType(formState.calendarType);
+    appState.setLeapMonth(formState.isLeapMonth);
+    appState.setSession(res.data);
+  } catch {
+    // 저장소 예외는 퍼널 진행을 막지 않음
+  }
+
+  currentStage = 'loading';
+  rerender(container);
+
+  clearTimers();
+  const safeName = displayName;
+  loadingTimeouts.push(
+    window.setTimeout(() => {
+      const msgEl = container.querySelector('#gf-loading-msg');
+      if (msgEl) {
+        msgEl.textContent = `${safeName}님의 사주 원국과 오행 균형이 떠올랐습니다...`;
+      }
+    }, 1200)
+  );
+  loadingTimeouts.push(
+    window.setTimeout(() => {
+      const msgEl = container.querySelector('#gf-loading-msg');
+      if (msgEl) {
+        msgEl.textContent = '희소성 등급과 숨겨진 마(魔)의 징후 판독 완료!';
+      }
+    }, 2400)
+  );
+  loadingTimeouts.push(
+    window.setTimeout(() => {
+      currentStage = 'webtoon';
+      rerender(container);
+    }, 3300)
+  );
+}
+
+function bindEvents(container: HTMLElement): void {
+  // Stage 0: 시작하기
+  container.querySelector('#gf-btn-start')?.addEventListener('click', () => {
+    currentStage = 'step1';
+    rerender(container);
+  });
+
+  // 이전 단계
+  container.querySelector('#gf-btn-prev')?.addEventListener('click', () => {
+    if (currentStage === 'step1') currentStage = 'intro';
+    else if (currentStage === 'step2') currentStage = 'step1';
+    else if (currentStage === 'step3') currentStage = 'step2';
+    else if (currentStage === 'step4') currentStage = 'step3';
+    rerender(container);
+  });
+
+  // Step 1: 양력/음력 토글 & 윤달
+  container.querySelectorAll('.gf-seg-btn[data-cal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cal = btn.getAttribute('data-cal') as 'solar' | 'lunar';
+      formState.calendarType = cal;
+      if (cal === 'solar') formState.isLeapMonth = false;
+      rerender(container);
+    });
+  });
+
+  const leapEl = container.querySelector('#gf-leap-month') as HTMLInputElement | null;
+  leapEl?.addEventListener('change', () => {
+    formState.isLeapMonth = leapEl.checked;
+  });
+
+  // Step 2: 시간 모름 토글
+  container.querySelector('#gf-toggle-unknown-time')?.addEventListener('click', () => {
+    const timeInput = container.querySelector('#gf-birth-time') as HTMLInputElement | null;
+    if (timeInput?.value) formState.birthTime = timeInput.value;
+    formState.isUnknownTime = !formState.isUnknownTime;
+    rerender(container);
+  });
+
+  // Step 3: 성별 선택
+  container.querySelectorAll('.gf-gender-card[data-gender]').forEach(card => {
+    card.addEventListener('click', () => {
+      const g = card.getAttribute('data-gender') as 'female' | 'male';
+      formState.gender = g;
+      rerender(container);
+    });
+  });
+
+  // 다음 버튼 (Step 1~3)
+  container.querySelector('#gf-btn-next')?.addEventListener('click', () => {
+    if (currentStage === 'step1') {
+      const y = (container.querySelector('#gf-birth-year') as HTMLInputElement | null)?.value.trim() || '';
+      const m = (container.querySelector('#gf-birth-month') as HTMLInputElement | null)?.value.trim() || '';
+      const d = (container.querySelector('#gf-birth-day') as HTMLInputElement | null)?.value.trim() || '';
+      formState.birthYear = y;
+      formState.birthMonth = m;
+      formState.birthDay = d;
+      const check = resolveSolarBirthDate(formState);
+      if (!check.ok) {
+        showInlineError(container, check.error || '생년월일을 정확히 입력해 주세요.');
+        return;
+      }
+      currentStage = 'step2';
+      rerender(container);
+    } else if (currentStage === 'step2') {
+      const timeInput = container.querySelector('#gf-birth-time') as HTMLInputElement | null;
+      if (!formState.isUnknownTime && timeInput?.value) {
+        formState.birthTime = timeInput.value;
+      }
+      currentStage = 'step3';
+      rerender(container);
+    } else if (currentStage === 'step3') {
+      currentStage = 'step4';
+      rerender(container);
+    }
+  });
+
+  // Step 4: 최종 실행
+  const submitTrigger = () => {
+    const nameInput = container.querySelector('#gf-user-name') as HTMLInputElement | null;
+    const val = nameInput?.value.trim() || '';
+    if (!val) {
+      showInlineError(container, '마보살이 불러드릴 이름(또는 닉네임)을 입력해 주세요.');
+      nameInput?.focus();
+      return;
+    }
+    formState.userName = val;
+    runAnalysisAndLoading(container);
+  };
+
+  container.querySelector('#gf-btn-submit')?.addEventListener('click', submitTrigger);
+  container.querySelector('#gf-user-name')?.addEventListener('keydown', (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      submitTrigger();
+    }
+  });
+
+  // Stage 3: 하단 고정 CTA -> 업그레이드 영역으로 부드럽게 이동
+  container.querySelector('#gf-btn-sticky-cta')?.addEventListener('click', () => {
+    const target = container.querySelector('#gf-upgrade-section');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // 기존 무료 4섹션 결과지 열기
+  container.querySelector('#gf-btn-open-free-report')?.addEventListener('click', () => {
+    appState.setActiveTierTab('FREE');
+    navigateTo('/result');
+  });
+
+  // 다시 측정하기
+  container.querySelector('#gf-btn-retry')?.addEventListener('click', () => {
+    clearTimers();
+    currentStage = 'step1';
+    rerender(container);
+  });
+}
+
+export const GradeFunnelPage: PageModule = {
+  id: 'grade-funnel',
+  render(_ctx: PageContext): string {
+    hydrateFromExistingUserProfile();
+    const deadline = getOrCreateDeadline();
+    return renderGradeFunnelView({
+      stage: currentStage,
+      form: formState,
+      session: currentSession,
+      countdownText: formatRemaining(deadline - Date.now()),
+    });
+  },
+  onMount(container: HTMLElement): void {
+    bindEvents(container);
+    if (currentStage === 'webtoon') {
+      startCountdownLoop(container);
+    }
+  },
+  onDestroy(): void {
+    clearTimers();
+  },
+};

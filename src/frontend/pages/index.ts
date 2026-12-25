@@ -1,6 +1,7 @@
 export * from './types.js';
 export * from './HomePage.js';
 export * from './SajuPage.js';
+export * from './GradeFunnelPage.js';
 export * from './FortunePage.js';
 export * from './CareerPage.js';
 export * from './WealthPage.js';
@@ -21,6 +22,7 @@ export * from './EbookReaderPage.js';
 import { PageModule } from './types.js';
 import { HomePage } from './HomePage.js';
 import { SajuPage } from './SajuPage.js';
+import { GradeFunnelPage } from './GradeFunnelPage.js';
 import { FortunePage } from './FortunePage.js';
 import { CareerPage } from './CareerPage.js';
 import { WealthPage } from './WealthPage.js';
@@ -41,6 +43,7 @@ import { EbookReaderPage } from './EbookReaderPage.js';
 export const PAGE_REGISTRY: Record<string, PageModule> = {
   '/': HomePage,
   '/saju': SajuPage,
+  '/grade': GradeFunnelPage,
   '/fortune': FortunePage,
   '/career': CareerPage,
   '/wealth': WealthPage,

@@ -1,0 +1,734 @@
+/**
+ * 천기문 스타일 고전환 무료 진입 퍼널 뷰 (Phase 1)
+ * - Stage 0 (intro): 희소성·등급 테스트 후킹 랜딩
+ * - Stage 1 (step1~step4): 1화면 1질문 스텝 입력 (생년월일 → 시간/모름 → 성별 → 이름)
+ * - Stage 2 (loading): 먹물 번짐 + 4주 8자 원국 부상 로딩 연출
+ * - Stage 3 (webtoon): 희소성 등급 카드 + 능력치 바 + 5컷 마보살 웹툰 + 클리프행어 + 목차 미리보기 + 하단 타이머 바
+ */
+
+import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
+import type { FiveElement } from '../../core/types.js';
+import { renderStoreProductButton } from './pages/CategoryCommon.js';
+
+export type GradeFunnelStage =
+  | 'intro'
+  | 'step1'
+  | 'step2'
+  | 'step3'
+  | 'step4'
+  | 'loading'
+  | 'webtoon';
+
+export interface GradeFunnelFormState {
+  calendarType: 'solar' | 'lunar';
+  isLeapMonth: boolean;
+  birthYear: string;
+  birthMonth: string;
+  birthDay: string;
+  birthTime: string;
+  isUnknownTime: boolean;
+  gender: 'female' | 'male';
+  userName: string;
+}
+
+export interface GradeAbilityItem {
+  label: string;
+  score: number;
+  topPercent: number;
+  color: string;
+}
+
+export interface SajuGradeProfile {
+  gradeCode: 'SSS' | 'SS' | 'S' | 'A+' | 'A';
+  gradeTitle: string;
+  gradeTagline: string;
+  topPercent: number;
+  dayPillarText: string;
+  dayElementKor: string;
+  strongestElementKor: string;
+  weakestElementKor: string;
+  strengthLabel: string;
+  dominantMaName: string;
+  cautionMaName: string;
+  nobleActivated: boolean;
+  abilities: GradeAbilityItem[];
+  coreTraitHook: string;
+  rareTalentHook: string;
+  cautionHook: string;
+}
+
+const ELEMENT_KOR: Record<FiveElement, string> = {
+  목: '목(木 · 성장)',
+  화: '화(火 · 열정)',
+  토: '토(土 · 중심)',
+  금: '금(金 · 결단)',
+  수: '수(水 · 지혜)',
+};
+
+const ELEMENT_SHORT: Record<FiveElement, string> = {
+  목: '목(木)',
+  화: '화(火)',
+  토: '토(土)',
+  금: '금(金)',
+  수: '수(水)',
+};
+
+const ELEMENT_TRAIT: Record<FiveElement, { trait: string; talent: string }> = {
+  목: {
+    trait: '스스로 길을 뚫고 새 판을 여는 개척자 기질',
+    talent: '무에서 유를 키워내는 기획·성장 설계력',
+  },
+  화: {
+    trait: '사람의 시선을 단번에 사로잡는 직관과 추진력',
+    talent: '판의 흐름을 읽고 승부를 뒤집는 돌파력',
+  },
+  토: {
+    trait: '흔들리는 판에서도 중심을 잡아내는 묵직한 신용',
+    talent: '흩어진 자원과 사람을 모아 큰 그릇을 만드는 통솔력',
+  },
+  금: {
+    trait: '옳고 그름을 칼같이 가르는 냉철한 결단력',
+    talent: '핵심만 꿰뚫어 성과를 수확하는 승부사 기질',
+  },
+  수: {
+    trait: '겉은 유연하지만 속에는 깊은 수읽기를 품은 전략가 기질',
+    talent: '남들이 보지 못하는 틈새와 기회를 읽는 통찰력',
+  },
+};
+
+function escapeHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+/**
+ * 실제 마보살 만세력·오행·21마(Ma) 엔진 결과를 바탕으로
+ * 결정론적 희소성 등급(SSS~A)과 상위 %, 4대 핵심 능력치를 산출합니다.
+ */
+export function computeSajuGradeProfile(session: MabosalSessionState): SajuGradeProfile {
+  const fact = session.fact;
+  const pillars = fact.four_pillars;
+  const dayPillarText = `${pillars.day.stem}${pillars.day.branch}`;
+  const dayEl: FiveElement = fact.day_element || '목';
+
+  const dist = (fact.five_elements as any)?.counts || (fact.five_elements as any)?.distribution || {};
+  const elements: FiveElement[] = ['목', '화', '토', '금', '수'];
+  const elCounts = elements.map(el => ({
+    el,
+    val: Number(dist[el] ?? 0),
+  }));
+  elCounts.sort((a, b) => b.val - a.val);
+  const strongestEl = elCounts[0]?.el || dayEl;
+  const weakestEl = elCounts[elCounts.length - 1]?.el || '수';
+
+  const harmoniesCount = fact.branch_harmonies?.length ?? 0;
+  const clashesCount = fact.branch_clashes?.length ?? 0;
+  const dominantSignals = session.signalSet?.dominantSignals || [];
+  const overburdenedSignals = session.signalSet?.overburdenedSignals || [];
+  const activeSignals = session.signalSet?.activeSignals || [];
+  const nobleSignal = session.signalSet?.signals?.['ma_noble'];
+  const nobleActivated = Boolean(nobleSignal?.activation?.isActivated);
+
+  const seed = hashSeed(`${dayPillarText}-${pillars.year.stem}${pillars.month.branch}-${harmoniesCount}-${clashesCount}`);
+
+  // 희소성 점수 계산 (원국 합/충 구조 + 귀인마 + 활성 신호 + 오행 특이도)
+  const rarityScore = clamp(
+    74 +
+      Math.min(harmoniesCount * 4, 12) +
+      (nobleActivated ? 6 : 0) +
+      Math.min(dominantSignals.length * 2, 8) +
+      (clashesCount > 0 ? 3 : 0) +
+      (seed % 7) - 3,
+    68,
+    99
+  );
+
+  let gradeCode: SajuGradeProfile['gradeCode'] = 'A+';
+  let gradeTitle = '청운지격(靑雲之格)';
+  let gradeTagline = '시기만 맞물리면 단숨에 도약하는 잠재력이 숨어 있는 사주';
+  let topPercent = 7.8;
+
+  if (rarityScore >= 94) {
+    gradeCode = 'SSS';
+    gradeTitle = '천을귀명(天乙貴命)';
+    gradeTagline = '하늘의 귀인과 판을 뒤집는 기운이 동시에 깃든 초희귀 원국';
+    topPercent = Number((0.6 + (seed % 9) * 0.1).toFixed(1));
+  } else if (rarityScore >= 89) {
+    gradeCode = 'SS';
+    gradeTitle = '군왕지격(君王之格)';
+    gradeTagline = '남의 밑에 머물기보다 스스로 판을 설계해야 크게 터지는 사주';
+    topPercent = Number((1.7 + (seed % 14) * 0.1).toFixed(1));
+  } else if (rarityScore >= 83) {
+    gradeCode = 'S';
+    gradeTitle = '화룡점정(畫龍點睛)';
+    gradeTagline = '결정적 한 번의 전환점만 잡으면 평생의 그릇이 달라지는 희소 원국';
+    topPercent = Number((3.4 + (seed % 18) * 0.1).toFixed(1));
+  } else if (rarityScore >= 77) {
+    gradeCode = 'A+';
+    gradeTitle = '청운지격(靑雲之格)';
+    gradeTagline = '숨은 재능은 크지만 흐름을 막는 마기(魔氣)만 걷어내면 급상승하는 사주';
+    topPercent = Number((5.8 + (seed % 24) * 0.1).toFixed(1));
+  } else {
+    gradeCode = 'A';
+    gradeTitle = '대기만성(大器晚成)';
+    gradeTagline = '초반의 굴곡을 자산으로 바꾸어 중후반에 크게 결실 맺는 사주';
+    topPercent = Number((8.5 + (seed % 30) * 0.1).toFixed(1));
+  }
+
+  const strengthRaw = String((fact.day_master_strength as any)?.category || (fact.day_master_strength as any)?.level || '');
+  const strengthLabel = strengthRaw.includes('STRONG') || strengthRaw.includes('신강')
+    ? '신강(身强) · 주도형'
+    : strengthRaw.includes('WEAK') || strengthRaw.includes('신약')
+      ? '신약(身弱) · 전략·협력형'
+      : '중화(中和) · 균형형';
+
+  const dominantMaName = dominantSignals[0]?.koreanName || activeSignals[0]?.koreanName || '재물마(財物魔)';
+  const cautionMaName =
+    overburdenedSignals[0]?.koreanName ||
+    session.signalSet?.signals?.['ma_gossip']?.koreanName ||
+    dominantSignals[1]?.koreanName ||
+    '구설·변동마';
+
+  const makeAbility = (label: string, base: number, color: string): GradeAbilityItem => {
+    const score = clamp(Math.round(base), 68, 97);
+    const pct = Number(clamp((100 - score) * 0.42 + 0.8, 1.2, 24.0).toFixed(1));
+    return { label, score, topPercent: pct, color };
+  };
+
+  const wealthActive = session.signalSet?.signals?.['ma_wealth']?.activation?.isActivated ? 7 : 0;
+  const bizActive = session.signalSet?.signals?.['ma_business']?.activation?.isActivated ? 6 : 0;
+  const careerActive = session.signalSet?.signals?.['ma_career']?.activation?.isActivated ? 5 : 0;
+
+  const abilities: GradeAbilityItem[] = [
+    makeAbility('결단·돌파력', 79 + (dayEl === '금' || dayEl === '화' ? 9 : 4) + (seed % 7), '#f2ca50'),
+    makeAbility('재물·사업 감각', 76 + wealthActive + bizActive + ((seed >> 2) % 8), '#4ade80'),
+    makeAbility('직관·판독력', 78 + (dayEl === '수' || dayEl === '목' ? 8 : 4) + careerActive + ((seed >> 3) % 6), '#60a5fa'),
+    makeAbility('귀인·인연복', 75 + (nobleActivated ? 12 : 4) + harmoniesCount * 3 + ((seed >> 4) % 6), '#c084fc'),
+  ];
+
+  const traitSet = ELEMENT_TRAIT[dayEl] || ELEMENT_TRAIT['목'];
+
+  return {
+    gradeCode,
+    gradeTitle,
+    gradeTagline,
+    topPercent,
+    dayPillarText,
+    dayElementKor: ELEMENT_KOR[dayEl],
+    strongestElementKor: ELEMENT_SHORT[strongestEl],
+    weakestElementKor: ELEMENT_SHORT[weakestEl],
+    strengthLabel,
+    dominantMaName,
+    cautionMaName,
+    nobleActivated,
+    abilities,
+    coreTraitHook: traitSet.trait,
+    rareTalentHook: traitSet.talent,
+    cautionHook: `${cautionMaName}와 ${ELEMENT_SHORT[weakestEl]} 기운의 불균형`,
+  };
+}
+
+function renderIntroStage(): string {
+  return `
+    <section class="gf-stage gf-intro">
+      <div class="gf-badge-pill">
+        <span class="material-symbols-outlined" style="font-size:15px;">auto_awesome</span>
+        마보살 정통 명리 데이터 감정 · 무료 사주 등급 테스트
+      </div>
+      <h1 class="gf-hero-title">
+        하늘이 내린 사주를 찾습니다.<br/>
+        <span class="gf-gold-text">당신의 사주는 얼마나 희소할까요?</span>
+      </h1>
+      <p class="gf-hero-sub">
+        뻔한 띠별 운세가 아닙니다. 생년월일시 여덟 글자와 21개 마(魔) 신호를 정밀 판독해<br/>
+        마보살이 직접 1:1 웹툰 대화로 당신의 <strong>희소성 등급(상위 %)</strong>을 짚어드립니다.
+      </p>
+
+      <div class="gf-teaser-frame">
+        <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사 캐릭터" class="gf-teaser-img" />
+        <div class="gf-teaser-overlay">
+          <div class="gf-speech-bubble gf-bubble-preview">
+            "여덟 글자만 펼쳐봐도 네가 왜 요즘 답답한지, 그리고 언제 판이 뒤집히는지 다 보인다."
+          </div>
+        </div>
+      </div>
+
+      <div class="gf-intro-metrics">
+        <div class="gf-metric-chip">
+          <strong>30초</strong>
+          <span>간편 4단계 입력</span>
+        </div>
+        <div class="gf-metric-chip">
+          <strong>상위 %</strong>
+          <span>사주 희소 등급 산출</span>
+        </div>
+        <div class="gf-metric-chip">
+          <strong>0원</strong>
+          <span>웹툰 무료 체험</span>
+        </div>
+      </div>
+
+      <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">
+        <span class="material-symbols-outlined" style="font-size:20px;">flare</span>
+        내 사주 등급 확인하기
+      </button>
+
+      <p class="gf-footnote">로그인 없이 바로 무료 체험 가능 · 정통 만세력 엔진 즉시 산출</p>
+    </section>
+  `;
+}
+
+function renderStepHeader(stepNum: number, title: string, subtitle: string): string {
+  const pct = (stepNum / 4) * 100;
+  return `
+    <div class="gf-step-top">
+      <button type="button" id="gf-btn-prev" class="gf-back-btn" aria-label="이전 단계">
+        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+        이전
+      </button>
+      <span class="gf-step-counter">${stepNum} / 4</span>
+    </div>
+    <div class="gf-progress-track">
+      <div class="gf-progress-fill" style="width:${pct}%;"></div>
+    </div>
+    <h2 class="gf-step-title">${title}</h2>
+    <p class="gf-step-sub">${subtitle}</p>
+  `;
+}
+
+function renderStep1(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStepHeader(1, '태어난 생년월일을 알려주세요', '양력·음력만 정확하면 여덟 글자의 뼈대가 세워집니다.')}
+
+      <div class="gf-cal-toggle">
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'lunar' ? 'active' : ''}" data-cal="lunar">음력</button>
+      </div>
+
+      ${form.calendarType === 'lunar' ? `
+        <label class="gf-leap-check">
+          <input type="checkbox" id="gf-leap-month" ${form.isLeapMonth ? 'checked' : ''} />
+          <span>윤달(閏月) 출생입니다</span>
+        </label>
+      ` : ''}
+
+      <div class="gf-date-grid">
+        <div class="gf-input-box">
+          <label for="gf-birth-year">출생 연도</label>
+          <input id="gf-birth-year" type="number" inputmode="numeric" min="1920" max="2026" placeholder="1993" value="${escapeHtml(form.birthYear)}" />
+        </div>
+        <div class="gf-input-box">
+          <label for="gf-birth-month">월</label>
+          <input id="gf-birth-month" type="number" inputmode="numeric" min="1" max="12" placeholder="08" value="${escapeHtml(form.birthMonth)}" />
+        </div>
+        <div class="gf-input-box">
+          <label for="gf-birth-day">일</label>
+          <input id="gf-birth-day" type="number" inputmode="numeric" min="1" max="31" placeholder="15" value="${escapeHtml(form.birthDay)}" />
+        </div>
+      </div>
+
+      <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="gf-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
+    </section>
+  `;
+}
+
+function renderStep2(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStepHeader(2, '태어난 시간을 알고 계신가요?', '시주(時柱)가 들어가면 말년운과 숨은 귀인까지 더 정밀해집니다.')}
+
+      <div class="gf-time-wrap ${form.isUnknownTime ? 'disabled' : ''}">
+        <label for="gf-birth-time" class="gf-field-label">태어난 시각 (24시간 기준)</label>
+        <input id="gf-birth-time" type="time" class="gf-time-input" value="${escapeHtml(form.birthTime || '12:00')}" ${form.isUnknownTime ? 'disabled' : ''} />
+      </div>
+
+      <button type="button" id="gf-toggle-unknown-time" class="gf-unknown-btn ${form.isUnknownTime ? 'active' : ''}">
+        <span class="material-symbols-outlined" style="font-size:18px;">${form.isUnknownTime ? 'check_box' : 'check_box_outline_blank'}</span>
+        태어난 시간을 모르겠어요 (삼주 기반 정밀 판독)
+      </button>
+
+      <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="gf-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
+    </section>
+  `;
+}
+
+function renderStep3(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStepHeader(3, '성별을 선택해 주세요', '대운(大運)이 순행할지 역행할지 결정하는 핵심 기준입니다.')}
+
+      <div class="gf-gender-grid">
+        <button type="button" class="gf-gender-card ${form.gender === 'female' ? 'active' : ''}" data-gender="female">
+          <span class="gf-gender-hanja">坤命</span>
+          <strong>여성</strong>
+          <small>음(陰)의 흐름 판독</small>
+        </button>
+        <button type="button" class="gf-gender-card ${form.gender === 'male' ? 'active' : ''}" data-gender="male">
+          <span class="gf-gender-hanja">乾命</span>
+          <strong>남성</strong>
+          <small>양(陽)의 흐름 판독</small>
+        </button>
+      </div>
+
+      <button type="button" id="gf-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
+    </section>
+  `;
+}
+
+function renderStep4(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStepHeader(4, '어떻게 불러드리면 될까요?', '마보살이 이름을 부르며 1:1 웹툰 풀이를 시작합니다.')}
+
+      <div class="gf-input-box" style="margin-bottom: 1.25rem;">
+        <label for="gf-user-name">이름 또는 닉네임</label>
+        <input id="gf-user-name" type="text" maxlength="20" placeholder="예: 김마보" value="${escapeHtml(form.userName)}" />
+      </div>
+
+      <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="gf-btn-submit" class="gf-primary-btn gf-pulse-btn">
+        <span class="material-symbols-outlined" style="font-size:20px;">auto_awesome</span>
+        내 사주 등급과 웹툰 풀이 보기
+      </button>
+    </section>
+  `;
+}
+
+function renderLoadingStage(userName: string, session: MabosalSessionState | null): string {
+  const pillars = session?.fact?.four_pillars;
+  const cols = pillars
+    ? [
+        { label: '시주', stem: pillars.hour?.stem || '—', branch: pillars.hour?.branch || '—' },
+        { label: '일주', stem: pillars.day.stem, branch: pillars.day.branch, highlight: true },
+        { label: '월주', stem: pillars.month.stem, branch: pillars.month.branch },
+        { label: '년주', stem: pillars.year.stem, branch: pillars.year.branch },
+      ]
+    : [
+        { label: '시주', stem: '時', branch: '柱' },
+        { label: '일주', stem: '日', branch: '柱', highlight: true },
+        { label: '월주', stem: '月', branch: '柱' },
+        { label: '년주', stem: '年', branch: '柱' },
+      ];
+
+  return `
+    <section class="gf-stage gf-loading-stage">
+      <div class="gf-ink-ripple">
+        <div class="gf-ink-ring r1"></div>
+        <div class="gf-ink-ring r2"></div>
+        <div class="gf-ink-core">
+          <span class="material-symbols-outlined" style="font-size:34px;color:var(--primary);">brush</span>
+        </div>
+      </div>
+
+      <h2 id="gf-loading-msg" class="gf-loading-title">
+        ${escapeHtml(userName || '의뢰인')}님의 여덟 글자를 먹으로 적고 있어요...
+      </h2>
+      <p class="gf-loading-sub">정통 만세력 천간·지지 배열과 21개 마(魔) 신호를 정밀 대조 중입니다</p>
+
+      <div class="gf-floating-pillars">
+        ${cols
+          .map(
+            (c, idx) => `
+          <div class="gf-pillar-tile ${c.highlight ? 'is-day' : ''}" style="animation-delay:${0.35 + idx * 0.28}s;">
+            <span class="gf-pillar-lbl">${c.label}</span>
+            <strong class="gf-pillar-char">${escapeHtml(c.stem)}</strong>
+            <strong class="gf-pillar-char">${escapeHtml(c.branch)}</strong>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderWebtoonStage(
+  userName: string,
+  session: MabosalSessionState,
+  countdownText: string
+): string {
+  const name = escapeHtml(userName || '의뢰인');
+  const profile = computeSajuGradeProfile(session);
+  const pillars = session.fact.four_pillars;
+
+  const cuts = [
+    {
+      img: '/assets/webtoon/cut-01-greet.jpg',
+      speaker: '마보살',
+      mood: '첫인사',
+      lines: [
+        `${name}, 네가 팔자를 봐달라고 직접 찾아왔구나.`,
+        `여덟 글자를 펼쳐보니 첫눈에 평범한 판이 아니야. <strong>${escapeHtml(profile.dayPillarText)} 일주</strong>에 ${escapeHtml(profile.strengthLabel)} 기운이 선명하게 박혀 있네.`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/cut-02-read.jpg',
+      speaker: '마보살',
+      mood: '본성 간파',
+      lines: [
+        `네 타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong>의 기운이야. 겉으로는 차분해 보여도 속에는 <em>${escapeHtml(profile.coreTraitHook)}</em>이 강하게 흐르고 있어.`,
+        `그래서 네가 세상에서 제일 싫어하는 말이 뭔지 알아? "네가 뭘 안다고 그래" — 네 기준을 함부로 재단당할 때 제일 속이 뒤집히는 팔자지.`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/cut-03-surprise.jpg',
+      speaker: '마보살',
+      mood: '희소성 발견',
+      lines: [
+        `잠깐... 원국 안쪽 배열을 다시 보니 이건 쉽게 나오는 그릇이 아닌데?`,
+        `상위 <strong>${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 해당하는 <strong>${escapeHtml(profile.rareTalentHook)}</strong>이 원국 깊숙이 숨어 있어. 특히 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 이미 깨어나고 있구나.`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/cut-04-warning.jpg',
+      speaker: '마보살',
+      mood: '마(魔)의 경고',
+      lines: [
+        `그런데 문제는 말이야... <strong>그 귀한 팔자를 지금 절반도 못 쓰고 있어.</strong>`,
+        `네 원국에서 <strong>${escapeHtml(profile.cautionHook)}</strong>이(가) 결정적인 순간마다 발목을 잡고 있거든. 이걸 모르고 올해 승부를 걸면 애써 쌓은 공이 한순간에 새어나갈 수 있어.`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/cut-05-cliffhanger.jpg',
+      speaker: '마보살',
+      mood: '결정적 해법',
+      lines: [
+        `특히 네 판을 단번에 뒤집어 줄 <strong>귀인이 나타나는 정확한 시기와 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은... 아쉽지만 무료 풀이는 여기까지야.`,
+        `네 재능을 100% 터뜨리는 현실 행동 전략과 월별 승부처는 <strong>마보살 전체 설계서</strong>에 전부 봉인해 두었으니 직접 열어보거라.`,
+      ],
+    },
+  ];
+
+  const entryTocPreview = [
+    '01. 4주 8자 원국 정밀 해부 & 일간 본원 기질',
+    '02. 오행 과다·결핍 균형과 개운 보완 처방',
+    '03. 타고난 숨은 재능 & 상위 % 핵심 역량 활용법',
+    '04. 올해 핵심 전환점 & 피해야 할 마(魔)의 시기',
+    '05~13. 재물·직장·인연·현실 행동 전략 완결 (총 13개 챕터)',
+  ];
+
+  const paidTocPreview = [
+    '01~06. 4주 원국·십성·신살·대운 구조 심층 해독',
+    '07~12. 12개월 월별 승부처·주의 구간·귀인 타이밍',
+    '13~18. 재물·커리어·관계 6대 영역 정밀 처방전 (총 18개 챕터)',
+  ];
+
+  return `
+    <section class="gf-stage gf-webtoon-stage">
+      <!-- 1. 희소성 등급 인증 대시보드 카드 -->
+      <div class="gf-grade-card">
+        <div class="gf-grade-top">
+          <span class="gf-grade-eyebrow">${name}님의 마보살 사주 희소성 감정서</span>
+          <span class="gf-grade-pill">상위 ${profile.topPercent}% 희소 원국</span>
+        </div>
+
+        <div class="gf-grade-main">
+          <div class="gf-grade-emblem">
+            <span class="gf-grade-code">${profile.gradeCode}</span>
+            <small>등급</small>
+          </div>
+          <div class="gf-grade-info">
+            <h2>${escapeHtml(profile.gradeTitle)}</h2>
+            <p>${escapeHtml(profile.gradeTagline)}</p>
+            <div class="gf-mini-pillars">
+              <span>년주 <b>${escapeHtml(pillars.year.stem + pillars.year.branch)}</b></span>
+              <span>월주 <b>${escapeHtml(pillars.month.stem + pillars.month.branch)}</b></span>
+              <span class="is-day">일주 <b>${escapeHtml(pillars.day.stem + pillars.day.branch)}</b></span>
+              <span>시주 <b>${pillars.hour ? escapeHtml(pillars.hour.stem + pillars.hour.branch) : '미상'}</b></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4대 핵심 능력치 바 그래프 -->
+        <div class="gf-ability-grid">
+          ${profile.abilities
+            .map(
+              ab => `
+            <div class="gf-ability-row">
+              <div class="gf-ability-head">
+                <span class="gf-ability-name">${ab.label}</span>
+                <span class="gf-ability-score"><strong>${ab.score}점</strong> · 상위 ${ab.topPercent}%</span>
+              </div>
+              <div class="gf-ability-track">
+                <div class="gf-ability-bar" style="width:${ab.score}%; background:${ab.color};"></div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 2. 마보살 5컷 세로 스크롤 웹툰 -->
+      <div class="gf-webtoon-header">
+        <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);">auto_stories</span>
+        <span>마보살 1:1 무료 웹툰 풀이 (총 5컷)</span>
+      </div>
+
+      <div class="gf-webtoon-feed">
+        ${cuts
+          .map(
+            (cut, idx) => `
+          <article class="gf-cut-card ${idx === cuts.length - 1 ? 'is-cliffhanger' : ''}">
+            <div class="gf-cut-media">
+              <img src="${cut.img}" alt="마보살 웹툰 ${idx + 1}컷 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+              <span class="gf-cut-index">CUT 0${idx + 1} · ${cut.mood}</span>
+            </div>
+            <div class="gf-cut-dialogues">
+              ${cut.lines
+                .map(
+                  line => `
+                <div class="gf-speech-bubble">
+                  <span class="gf-speaker-tag">${cut.speaker}</span>
+                  <p>${line}</p>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </article>
+        `
+          )
+          .join('')}
+      </div>
+
+      <!-- 3. 유료 본편 압도적 목차 미리보기 & 결제 유도 -->
+      <div id="gf-upgrade-section" class="gf-upgrade-box">
+        <div class="gf-upgrade-badge">
+          <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
+          ${name}님 전용 봉인 해제 · 전체 사주 설계서
+        </div>
+        <h3 class="gf-upgrade-title">
+          무료 웹툰에서 끊긴 <span class="gf-gold-text">귀인·마기 방비·월별 승부처</span><br/>
+          전체 설계서에서 바로 확인하세요
+        </h3>
+        <p class="gf-upgrade-sub">
+          방금 분석한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 일주 원국 데이터 그대로 즉시 열람되며, 소장용 PDF 출력까지 지원합니다.
+        </p>
+
+        <div class="gf-plan-grid">
+          <!-- 입문 13챕터 (19,900원) -->
+          <div class="gf-plan-card">
+            <div class="gf-plan-head">
+              <span class="gf-plan-tag">입문 추천 · 13 CHAPTERS</span>
+              <h4>마보살 정통 입문 사주 진단서</h4>
+              <div class="gf-plan-price">19,900원</div>
+            </div>
+            <ul class="gf-toc-list">
+              ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+            <div class="gf-plan-cta">
+              ${renderStoreProductButton({
+                productId: 'prod-saju-entry-promo',
+                label: '정통 입문 진단서 열기 (19,900원)',
+                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
+                extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
+              })}
+            </div>
+          </div>
+
+          <!-- 정통 심층 18챕터 (34,900원 - 베스트) -->
+          <div class="gf-plan-card is-featured">
+            <div class="gf-plan-head">
+              <span class="gf-plan-tag featured">BEST · 18 CHAPTERS</span>
+              <h4>마보살 정통 심층 사주 리포트</h4>
+              <div class="gf-plan-price">34,900원</div>
+            </div>
+            <ul class="gf-toc-list">
+              ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+            <div class="gf-plan-cta">
+              ${renderStoreProductButton({
+                productId: 'prod-paid-saju-premium',
+                label: '정통 심층 전체풀이 열기 (34,900원)',
+                style: 'width:100%; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
+                extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div class="gf-secondary-actions">
+          <button type="button" id="gf-btn-open-free-report" class="gf-ghost-btn">
+            기존 무료 요약 진단서(4섹션)도 함께 보기
+          </button>
+          <button type="button" id="gf-btn-retry" class="gf-ghost-btn">
+            다른 생년월일로 다시 측정하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. 하단 고정 긴급성 카운트다운 바 -->
+      <div class="gf-sticky-bar no-print" id="gf-sticky-bar">
+        <div class="gf-sticky-inner">
+          <div class="gf-sticky-timer">
+            <span class="gf-timer-dot"></span>
+            <span class="gf-timer-label">전용 감정서 보관</span>
+            <strong id="gf-countdown-val">${countdownText}</strong>
+          </div>
+          <button type="button" id="gf-btn-sticky-cta" class="gf-sticky-cta-btn">
+            정통 사주풀이 전체보기
+            <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function renderGradeFunnelView(params: {
+  stage: GradeFunnelStage;
+  form: GradeFunnelFormState;
+  session: MabosalSessionState | null;
+  countdownText: string;
+}): string {
+  const { stage, form, session, countdownText } = params;
+
+  let bodyHtml = '';
+  if (stage === 'intro') bodyHtml = renderIntroStage();
+  else if (stage === 'step1') bodyHtml = renderStep1(form);
+  else if (stage === 'step2') bodyHtml = renderStep2(form);
+  else if (stage === 'step3') bodyHtml = renderStep3(form);
+  else if (stage === 'step4') bodyHtml = renderStep4(form);
+  else if (stage === 'loading') bodyHtml = renderLoadingStage(form.userName, session);
+  else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session, countdownText);
+  else bodyHtml = renderIntroStage();
+
+  return `
+    <div class="grade-funnel-root" id="grade-funnel-root">
+      ${bodyHtml}
+    </div>
+  `;
+}

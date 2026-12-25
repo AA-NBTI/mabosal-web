@@ -148,10 +148,13 @@ export function renderHeader(state: AppStateData): string {
  </div>
  </div>
 
- <!-- PC 모드 글로벌 카테고리 네비게이션 (종합사주, 스터디, 스토어) -->
+ <!-- PC 모드 글로벌 카테고리 네비게이션 (종합사주, 사주등급, 스터디, 스토어) -->
  <nav class="pc-header-nav" aria-label="메인 카테고리">
         <a href="/saju" class="pc-nav-item ${currentView === 'page-saju' ? 'active' : ''}" data-nav="/saju" id="pc-nav-saju" style="text-decoration: none;">
            종합사주
+        </a>
+        <a href="/grade" class="pc-nav-item ${currentView === 'page-grade' ? 'active' : ''}" data-nav="/grade" id="pc-nav-grade" style="text-decoration: none; color: var(--primary);">
+           사주등급·웹툰
         </a>
         <a href="/study" class="pc-nav-item ${currentView === 'study' ? 'active' : ''}" data-nav="/study" id="pc-nav-study" style="text-decoration: none;">
            스터디
@@ -283,11 +286,15 @@ ${(() => {
  </div>
 
  <!-- [사주 체험 시작 버튼: 하늘의 명... 내용 바로 아래 줄에 위치] -->
- <div style="display: flex; justify-content: center; width: 100%; margin: 0.35rem 0 1.25rem;">
+ <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 0.65rem; width: 100%; margin: 0.35rem 0 1.25rem;">
  <button class="btn-cta-primary" id="btn-hero-cta" style="padding: 0.8rem 2.2rem; font-size: 1.05rem; font-weight: 800; border-radius: 9999px; justify-content: center; background: var(--primary); color: #241a00; border: none; box-shadow: 0 4px 18px rgba(242, 202, 80, 0.35); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; transition: transform 0.2s, box-shadow 0.2s;">
  <span class="material-symbols-outlined" style="font-size: 20px;">explore</span>
  사주 체험 시작
  </button>
+ <a href="/grade" data-nav="/grade" id="btn-hero-grade-funnel" style="padding: 0.8rem 1.7rem; font-size: 0.98rem; font-weight: 800; border-radius: 9999px; justify-content: center; background: rgba(242, 202, 80, 0.12); color: var(--primary); border: 1.5px solid rgba(242, 202, 80, 0.55); text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; transition: transform 0.2s, background 0.2s;">
+ <span class="material-symbols-outlined" style="font-size: 19px;">auto_stories</span>
+ 내 사주 등급·웹툰 무료체험
+ </a>
  </div>
  
  <p class="hero-subtitle" style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; margin: 0 auto 1.5rem; max-width: 580px; text-align: center;">

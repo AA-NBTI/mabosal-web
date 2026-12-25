@@ -17,6 +17,7 @@ import { GunghapAnalysisResult } from '../../modules/chemistry/gunghap-engine.js
 export type AppViewType = 
   | 'landing' 
   | 'page-saju' 
+  | 'page-grade' 
   | 'page-fortune' 
   | 'page-career' 
   | 'page-wealth' 
