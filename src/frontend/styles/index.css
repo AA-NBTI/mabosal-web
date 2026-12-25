@@ -3765,3 +3765,105 @@ html, body {
     font-size: 0.86rem;
   }
 }
+
+
+/* =========================================================================
+   모바일 퍼스트 세로형(3:4) 큰 화면 18챕터 대화 카드 + 움직이는 영상 지원
+   ========================================================================= */
+.msb-mobile-chapter-stage {
+  max-width: 520px;
+  margin: 0 auto 1.35rem;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(11, 15, 26, 0.94);
+  border: 1.5px solid rgba(242, 202, 80, 0.34);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+}
+
+.msb-mobile-chapter-stage.tone-crimson {
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+.msb-mobile-chapter-stage.tone-emerald {
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+.msb-mobile-chapter-stage.tone-indigo {
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.msb-mobile-media-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #0b0e17;
+  overflow: hidden;
+}
+
+.msb-mobile-media-frame img,
+.msb-mobile-media-frame video,
+.msb-portrait-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
+.msb-mobile-media-top {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  z-index: 2;
+}
+
+.msb-mobile-media-top .msb-chapter-num {
+  position: static;
+}
+
+.msb-video-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #86efac;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.msb-mobile-dialogue-stack {
+  padding: 0.95rem 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background: linear-gradient(to bottom, rgba(14, 18, 32, 0.96), rgba(10, 13, 22, 0.98));
+}
+
+/* 모바일 세로형 상단 배너도 3:4 중앙 집중 비율로 얼굴 잘림 원천 차단 */
+.msb-story-banner {
+  max-width: 520px;
+  margin: 0 auto 1.5rem;
+}
+
+.msb-story-media .drv-kenburns-img,
+.msb-story-media .msb-portrait-media {
+  aspect-ratio: 3 / 4;
+  max-height: 620px;
+}
+
+@media (max-width: 640px) {
+  .msb-mobile-chapter-stage,
+  .msb-story-banner {
+    max-width: 100%;
+    border-radius: 16px;
+  }
+  .msb-mobile-dialogue-stack {
+    padding: 0.85rem 0.85rem 1rem;
+  }
+}

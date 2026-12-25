@@ -19,6 +19,7 @@ import {
 } from '../extensions/solution-hub/index.js';
 import { renderAdminStorePanel, getAllStoreOrders } from '../extensions/commerce-store/index.js';
 import { renderAdminCodeProductsPanel } from '../modules/catalog/ProductCodeCatalog.js';
+import { renderAdminChapterMediaPanel } from './AdminChapterMediaPanel.js';
 import { renderAdminInquiriesPanel, expandSpecificInquiry } from './AdminInquiriesPanel.js';
 import { renderAdminReviewsPanel } from './AdminReviewsPanel.js';
 import { renderAdminLifeAnalysisPanel } from './AdminLifeAnalysisPanel.js';
@@ -109,6 +110,7 @@ export function renderAdminDashboardView(): string {
       defaultTab: 'tab-code-products',
       subTabs: [
         { id: 'tab-code-products', label: '전체 코드표' },
+        { id: 'tab-chapter-media', label: '18챕터 미디어·영상' },
       ]
     },
     {
@@ -204,7 +206,7 @@ export function renderAdminDashboardView(): string {
     else if (['tab-store-orders', 'tab-orders', 'tab-transfers', 'tab-payments', 'tab-vouchers'].includes(currentTab)) activeGroup = findGroup('group-payment');
     else if (['tab-store', 'tab-store-register', 'tab-store-categories'].includes(currentTab)) activeGroup = findGroup('group-commerce');
     else if (['tab-study-articles', 'tab-study-write', 'tab-study-categories', 'tab-study', 'tab-ebook-library', 'tab-seo-wiki-hub'].includes(currentTab)) activeGroup = findGroup('group-content');
-    else if (currentTab === 'tab-code-products') activeGroup = findGroup('group-code-products');
+    else if (currentTab === 'tab-code-products' || currentTab === 'tab-chapter-media') activeGroup = findGroup('group-code-products');
     else if (currentTab === 'tab-products') activeGroup = findGroup('group-settings');
     else activeGroup = adminGroups[0];
   }
@@ -250,7 +252,7 @@ export function renderAdminDashboardView(): string {
         <div>
           <div style="font-family: var(--font-serif); font-size: 1.05rem; font-weight: 800; color: #dfe2f1; line-height: 1.15; display: flex; align-items: center; gap: 0.45rem;">
             관리자
-            <span style="font-size: 0.78rem; font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-weight: 800; background: rgba(242, 202, 80, 0.22); color: #fde68a; border: 1px solid rgba(242, 202, 80, 0.55); padding: 0.14rem 0.48rem; border-radius: 6px; letter-spacing: 0.03em; line-height: 1.2;">v3.2.6</span>
+            <span style="font-size: 0.78rem; font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-weight: 800; background: rgba(242, 202, 80, 0.22); color: #fde68a; border: 1px solid rgba(242, 202, 80, 0.55); padding: 0.14rem 0.48rem; border-radius: 6px; letter-spacing: 0.03em; line-height: 1.2;">v3.2.7</span>
           </div>
           <div style="font-size: 0.68rem; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 0.05em;">ADMIN CONTROL TOWER</div>
         </div>
@@ -1419,6 +1421,10 @@ export function renderAdminDashboardView(): string {
 
           <div id="tab-code-products" class="admin-tab-panel" style="display: ${currentTab === 'tab-code-products' ? 'block' : 'none'}; width: 100%; box-sizing: border-box;">
             ${renderAdminCodeProductsPanel()}
+          </div>
+
+          <div id="tab-chapter-media" class="admin-tab-panel" style="display: ${currentTab === 'tab-chapter-media' ? 'block' : 'none'}; width: 100%; box-sizing: border-box;">
+            ${renderAdminChapterMediaPanel()}
           </div>
 
           <div id="tab-store" class="admin-tab-panel" style="display: ${['tab-store', 'tab-store-register', 'tab-store-categories'].includes(currentTab) ? 'block' : 'none'}; width: 100%; box-sizing: border-box;">

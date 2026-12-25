@@ -5,6 +5,7 @@ import { ensurePaymentLedgerSynced, setPaymentLedgerFilter } from '../modules/pa
 import { syncOrdersFromSupabase } from '../extensions/commerce-store/store-service.js';
 import { supabase } from '../modules/supabase/supabase-client.js';
 import { AuthService } from '../state/auth-service.js';
+import { saveChapterMediaItem, resetAllChapterMediaOverrides } from '../modules/catalog/ChapterMediaRegistry.js';
 
 let cachedRenderAdminDashboard: (() => string) | null = null;
 let adminLoadPromise: Promise<void> | null = null;
@@ -158,6 +159,40 @@ export const AdminPage: PageModule = {
   onMount(container: HTMLElement): void {
     if (!AuthService.isAdmin()) return;
     ensureAdminOrdersRealtimeAndEvents(container);
+
+    // 18챕터 미디어·영상 저장/초기화 이벤트 위임
+    if (!container.dataset.chapterMediaBound) {
+      container.dataset.chapterMediaBound = '1';
+      container.addEventListener('click', ev => {
+        const target = ev.target as HTMLElement | null;
+        const saveBtn = target?.closest('.btn-save-chapter-media') as HTMLElement | null;
+        if (saveBtn) {
+          const chNo = Number(saveBtn.getAttribute('data-chapter-no'));
+          const card = saveBtn.closest('.admin-chapter-media-card') as HTMLElement | null;
+          if (chNo && card) {
+            const imageUrl = (card.querySelector('.cm-input-image') as HTMLInputElement | null)?.value.trim() || '';
+            const videoUrl = (card.querySelector('.cm-input-video') as HTMLInputElement | null)?.value.trim() || '';
+            const speaker = (card.querySelector('.cm-input-speaker') as HTMLInputElement | null)?.value.trim() || '마보살';
+            const actTag = (card.querySelector('.cm-input-act') as HTMLInputElement | null)?.value.trim() || '';
+            const line1 = (card.querySelector('.cm-input-line1') as HTMLInputElement | null)?.value.trim() || '';
+            const line2 = (card.querySelector('.cm-input-line2') as HTMLInputElement | null)?.value.trim() || '';
+            saveChapterMediaItem(chNo, {
+              imageUrl,
+              videoUrl,
+              speaker,
+              actTag,
+              dialogueLines: [line1, line2],
+            });
+            rerenderAdminIfConnected();
+          }
+          return;
+        }
+        if (target?.closest('#btn-reset-all-chapter-media')) {
+          resetAllChapterMediaOverrides();
+          rerenderAdminIfConnected();
+        }
+      });
+    }
     if (cachedRenderAdminDashboard) {
       syncMembersIfActive(container);
       syncPaymentLedgerOnAdminEnter(container, true);
