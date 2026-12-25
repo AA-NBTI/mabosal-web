@@ -748,13 +748,16 @@ function renderWebtoonStage(
                 ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
               </ul>
               <div class="gf-plan-cta">
-                ${renderStoreProductButton({
-                  productId: 'prod-paid-saju-premium',
-                  label: '마보살 정통사주 전체 풀이 열기 (34,900원)',
-                  style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
-                  extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
-                })}
-                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 결제 없이 정통사주 전체 보기</button>` : ''}
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 마보살 정통사주 전체 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-paid-saju-premium',
+                        label: '마보살 정통사주 전체 풀이 열기 (34,900원)',
+                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
+                        extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
+                      })
+                }
               </div>
             </div>
           </article>
@@ -778,13 +781,16 @@ function renderWebtoonStage(
                 ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
               </ul>
               <div class="gf-plan-cta">
-                ${renderStoreProductButton({
-                  productId: 'prod-saju-entry-promo',
-                  label: '입문 사주 진단서 열기 (19,900원)',
-                  style: 'width:100%; padding:0.92rem 1.2rem; font-weight:800; font-size:0.94rem; border-radius:12px;',
-                  extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
-                })}
-                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="ENTRY">관리자 프리패스 · 결제 없이 입문 진단서 보기</button>` : ''}
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="ENTRY">관리자 프리패스 · 입문 사주 진단서 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-saju-entry-promo',
+                        label: '입문 사주 진단서 열기 (19,900원)',
+                        style: 'width:100%; padding:0.92rem 1.2rem; font-weight:800; font-size:0.94rem; border-radius:12px;',
+                        extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
+                      })
+                }
               </div>
             </div>
           </article>
@@ -809,13 +815,16 @@ function renderWebtoonStage(
                 <li>나를 살리는 이상형·인연 도래 시기 & 재회 골든타임 처방</li>
               </ul>
               <div class="gf-plan-cta">
-                ${renderStoreProductButton({
-                  productId: 'prod-report-relation',
-                  label: '연애·재회보감 열기 (34,900원)',
-                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                  extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
-                })}
-                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="LOVE_REUNION">관리자 프리패스 · 결제 없이 연애·재회보감 보기</button>` : ''}
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="LOVE_REUNION">관리자 프리패스 · 연애·재회보감 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-report-relation',
+                        label: '연애·재회보감 열기 (34,900원)',
+                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                        extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
+                      })
+                }
               </div>
             </div>
           </article>
@@ -840,13 +849,16 @@ function renderWebtoonStage(
                 <li>갈등 유발 트리거 해법 & 결혼·동반자 인연 수명 분석</li>
               </ul>
               <div class="gf-plan-cta">
-                ${renderStoreProductButton({
-                  productId: 'prod-report-chemistry',
-                  label: '2인 궁합보감 열기 (42,900원)',
-                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                  extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
-                })}
-                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="CHEMISTRY">관리자 프리패스 · 결제 없이 2인 궁합보감 보기</button>` : ''}
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="CHEMISTRY">관리자 프리패스 · 2인 궁합보감 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-report-chemistry',
+                        label: '2인 궁합보감 열기 (42,900원)',
+                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                        extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
+                      })
+                }
               </div>
             </div>
           </article>
@@ -871,13 +883,16 @@ function renderWebtoonStage(
                 <li>퇴사 vs 잔류 4주 점검표 & 인간관계 갈등 방어 실전 대화법</li>
               </ul>
               <div class="gf-plan-cta">
-                ${renderStoreProductButton({
-                  productId: 'prod-saju-conflict',
-                  label: '상충·마기 방비서 열기 (49,000원)',
-                  style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                  extraAttrs: 'data-title="마보살 상충·마·살 특화 분석 리포트" data-price="49000"',
-                })}
-                ${isAdmin ? `<button type="button" class="gf-admin-preview-btn" data-admin-tier="CONFLICT_MALSAL">관리자 프리패스 · 결제 없이 상충·마기 방비서 보기</button>` : ''}
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="CONFLICT_MALSAL">관리자 프리패스 · 상충·마기 방비서 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-saju-conflict',
+                        label: '상충·마기 방비서 열기 (49,000원)',
+                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
+                        extraAttrs: 'data-title="마보살 상충·마·살 특화 분석 리포트" data-price="49000"',
+                      })
+                }
               </div>
             </div>
           </article>

@@ -11,6 +11,7 @@ import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js
 import type { DestinyReportSnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 import { computeSajuGradeProfile } from './GradeFunnelView.js';
 import { canViewTier } from '../modules/entitlement/index.js';
+import { AuthService } from '../state/auth-service.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
 import {
@@ -109,6 +110,7 @@ export function renderDestinyReportViewer(params: {
   const calLabel = snapshot.calendarType === 'lunar' ? '음력' : '양력';
 
   const hasFullAccess =
+    AuthService.isAdmin() ||
     canViewTier('PAID') ||
     canViewTier('PREMIUM') ||
     canViewTier('ENTRY') ||

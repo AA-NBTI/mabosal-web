@@ -28,6 +28,7 @@ let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
 let currentSnapshotToken = '';
 let hydratedOnce = false;
+let isSyncingAppState = false;
 let countdownInterval: number | null = null;
 let loadingTimeouts: number[] = [];
 
@@ -192,9 +193,12 @@ function runAnalysisAndLoading(container: HTMLElement): void {
   }
 
   currentSession = res.data;
+  currentStage = 'loading';
 
   // 사용자 입력 사주를 UserSajuStore 및 appState에 동기화 (이후 유료 결제/결과지 즉시 연동)
+  // 주의: appState.set* 호출 시 main.ts가 mountPageToOutlet을 재실행하므로 isSyncingAppState로 타이머 보호
   const displayName = formState.userName.trim() || '의뢰인';
+  isSyncingAppState = true;
   try {
     UserSajuStore.saveProfile({
       userName: displayName,
@@ -260,34 +264,38 @@ function runAnalysisAndLoading(container: HTMLElement): void {
     currentSnapshotToken = snap.token;
   } catch {
     // 저장소 예외는 퍼널 진행을 막지 않음
+  } finally {
+    isSyncingAppState = false;
   }
 
-  currentStage = 'loading';
-  rerender(container);
+  const getLiveContainer = (): HTMLElement =>
+    (document.getElementById('page-outlet') as HTMLElement | null) || container;
+
+  rerender(getLiveContainer());
 
   clearTimers();
   const safeName = displayName;
   loadingTimeouts.push(
     window.setTimeout(() => {
-      const msgEl = container.querySelector('#gf-loading-msg');
+      const msgEl = getLiveContainer().querySelector('#gf-loading-msg');
       if (msgEl) {
         msgEl.textContent = `${safeName}님의 사주 원국과 오행 균형이 떠올랐습니다...`;
       }
-    }, 1200)
+    }, 1000)
   );
   loadingTimeouts.push(
     window.setTimeout(() => {
-      const msgEl = container.querySelector('#gf-loading-msg');
+      const msgEl = getLiveContainer().querySelector('#gf-loading-msg');
       if (msgEl) {
         msgEl.textContent = '희소성 등급과 숨겨진 마(魔)의 징후 판독 완료!';
       }
-    }, 2400)
+    }, 2000)
   );
   loadingTimeouts.push(
     window.setTimeout(() => {
       currentStage = 'webtoon';
-      rerender(container);
-    }, 3300)
+      rerender(getLiveContainer());
+    }, 2800)
   );
 }
 
@@ -518,6 +526,8 @@ export const GradeFunnelPage: PageModule = {
     }
   },
   onDestroy(): void {
+    // appState 동기화로 인한 동일 페이지 재마운트 중에는 로딩 타이머를 취소하지 않음
+    if (isSyncingAppState || currentStage === 'loading') return;
     clearTimers();
   },
 };
