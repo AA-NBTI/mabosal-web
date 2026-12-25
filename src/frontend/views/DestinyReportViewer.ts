@@ -97,8 +97,10 @@ export function renderDestinyReportViewer(params: {
   session: MabosalSessionState;
   activeTab: DestinyViewerTab;
   copiedLink?: boolean;
+  generatingPart?: string | null;
+  generationNote?: string | null;
 }): string {
-  const { snapshot, session, activeTab, copiedLink } = params;
+  const { snapshot, session, activeTab, copiedLink, generatingPart, generationNote } = params;
   const profile = computeSajuGradeProfile(session);
   const pillars = session.fact.four_pillars;
   const name = escapeHtml(snapshot.userName || '의뢰인');
@@ -120,6 +122,30 @@ export function renderDestinyReportViewer(params: {
   const activeMaList = (session.signalSet?.activeSignals || []).slice(0, 6);
   const sharedReportCtx = extractReportContext(appState.getState());
   const visualProps = buildDynamicVisualChartProps(sharedReportCtx, `${profile.dayPillarText} 일주`);
+
+  const renderAiPartHeader = (partKey: 'part1' | 'part2' | 'part3' | 'part4') => {
+    const modelUsed = snapshot.generationMeta?.modelsUsed?.[partKey];
+    const hasLlm = Boolean(snapshot.llmSections?.[partKey]);
+    const isBusy = generatingPart === partKey;
+
+    return `
+      <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;padding:0.75rem 1rem;margin-bottom:1rem;border-radius:12px;background:rgba(242,202,80,0.08);border:1px solid rgba(242,202,80,0.28);">
+        <div style="display:flex;align-items:center;gap:0.45rem;font-size:0.8rem;color:#e2e8f0;">
+          <span class="material-symbols-outlined" style="font-size:17px;color:var(--primary);">auto_awesome</span>
+          ${
+            hasLlm
+              ? `<span><strong>마보살 AI 심층 초장문 풀이</strong> 적용됨${modelUsed ? ` <small style="color:#94a3b8;">(${escapeHtml(modelUsed)})</small>` : ''}</span>`
+              : `<span>현재 정통 엔진 기본 풀이가 표시 중입니다. AI 심층 초장문으로 확장할 수 있습니다.</span>`
+          }
+        </div>
+        <button type="button" class="drv-tool-btn primary btn-generate-ai-part" data-ai-part="${partKey}" ${isBusy ? 'disabled' : ''}>
+          <span class="material-symbols-outlined" style="font-size:15px;">${isBusy ? 'hourglass_top' : 'bolt'}</span>
+          ${isBusy ? '심층 풀이 생성 중...' : hasLlm ? '다시 생성' : 'AI 심층 초장문 생성'}
+        </button>
+      </div>
+      ${generationNote ? `<div class="gf-error-msg" style="margin-bottom:0.9rem;">${escapeHtml(generationNote)}</div>` : ''}
+    `;
+  };
 
   let tabBodyHtml = '';
 
@@ -204,8 +230,9 @@ export function renderDestinyReportViewer(params: {
           </div>
         </div>
 
+        ${renderAiPartHeader('part1')}
         <div class="drv-article-card">
-          ${llmText ? `<div class="drv-llm-prose">${llmText}</div>` : fallbackHtml}
+          ${llmText ? renderNarrativeReport(llmText) : fallbackHtml}
         </div>
       </div>
     `;
@@ -224,11 +251,18 @@ export function renderDestinyReportViewer(params: {
         ${
           hasFullAccess
             ? `
+          ${renderAiPartHeader('part2')}
           <div class="drv-article-card">
+            ${
+              snapshot.llmSections?.part2
+                ? renderNarrativeReport(snapshot.llmSections.part2)
+                : `
             <h3>1. 타고난 재물 구조와 수익 패턴</h3>
             <p>${name}님의 원국은 <strong>${escapeHtml(profile.rareTalentHook)}</strong>을 통해 가치를 만들어내는 구조입니다. 단순히 고정 수입에만 머무르기보다 자신의 기준과 전문성이 직접 보상으로 연결되는 환경에서 재물마(財物魔)의 에너지가 극대화됩니다.</p>
             <h3>2. 일과 사업에서의 승부 전략</h3>
             <p>주도 오행인 <strong>${escapeHtml(profile.strongestElementKor)}</strong>의 추진력이 강하게 작동할 때 큰 성과를 냅니다. 반대로 부족한 <strong>${escapeHtml(profile.weakestElementKor)}</strong>의 기운을 보완하는 파트너·시스템을 옆에 두면 손재수를 크게 줄일 수 있습니다.</p>
+            `
+            }
           </div>
           ${renderInteractiveRevealCard(
             '재물 누수를 막는 현실 행동 처방',
@@ -259,11 +293,18 @@ export function renderDestinyReportViewer(params: {
         ${
           hasFullAccess
             ? `
+          ${renderAiPartHeader('part3')}
           <div class="drv-article-card">
+            ${
+              snapshot.llmSections?.part3
+                ? renderNarrativeReport(snapshot.llmSections.part3)
+                : `
             <h3>1. 귀인이 들어오는 방향과 특징</h3>
             <p>${name}님에게 귀인은 부족한 <strong>${escapeHtml(profile.weakestElementKor)}</strong> 기운을 채워주는 차분하고 신뢰감 있는 인연으로 다가옵니다. 내가 먼저 기준을 분명히 세울수록 귀인의 도움이 빠르게 현실화됩니다.</p>
             <h3>2. 관계에서 반복되는 패턴과 해법</h3>
             <p>겉으로 드러나는 자존심 때문에 속마음을 숨기다 오해가 쌓이기 쉽습니다. 중요한 인연 앞에서는 방어적인 침묵보다 핵심 의도를 간결하게 전달하는 것이 관계를 오래 지키는 비책입니다.</p>
+            `
+            }
           </div>
           ${renderInteractiveRevealCard(
             '올해 귀인을 알아보는 결정적 신호',
@@ -294,6 +335,7 @@ export function renderDestinyReportViewer(params: {
         ${
           hasFullAccess
             ? `
+          ${renderAiPartHeader('part4')}
           <div class="drv-article-card">
             <h3>1. 감지된 마(魔) 신호 브리핑</h3>
             <div class="drv-signal-chips">
@@ -305,8 +347,14 @@ export function renderDestinyReportViewer(params: {
                 )
                 .join('')}
             </div>
+            ${
+              snapshot.llmSections?.part4
+                ? renderNarrativeReport(snapshot.llmSections.part4)
+                : `
             <h3>2. 마보살의 핵심 방비 처방</h3>
             <p>현재 가장 주의해야 할 <strong>${escapeHtml(profile.cautionHook)}</strong>은 과도한 에너지 소진이나 성급한 결정에서 촉발됩니다. 중요한 결정을 앞두고는 최소 48시간 숙고 규칙을 두고, 수면·체력 리듬을 일정하게 지키는 것만으로도 흉한 기운의 70% 이상을 차단할 수 있습니다.</p>
+            `
+            }
           </div>
           ${renderInteractiveRevealCard(
             '마보살의 30일 개운 실천 체크리스트',
