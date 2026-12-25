@@ -6,11 +6,12 @@
 
 import { getAllStoreProducts } from '../../extensions/commerce-store/store-service.js';
 import type { StoreCategoryType, StoreProduct } from '../../extensions/commerce-store/types.js';
-import { appState, type AppStateData, type TierType } from '../../state/app-state.js';
+import { appState, type AppStateData } from '../../state/app-state.js';
 import { paginateAdminList, renderAdminPagination } from '../../utils/admin-pagination.js';
 import { renderUnifiedSajuGrid } from '../../components/UnifiedSajuForm.js';
 import { renderPdfReportCover } from '../../components/PdfPrintCover.js';
 import { renderFreeResultView } from '../../views/FreeResultView.js';
+import { renderEntryResultView } from '../../views/EntryResultView.js';
 import { renderPaidResultView } from '../../views/PaidResultView.js';
 import { renderConflictResultView } from '../../views/ConflictResultView.js';
 import { renderPremiumResultView } from '../../views/PremiumResultView.js';
@@ -31,7 +32,8 @@ export interface CodeProductMeta {
 }
 
 const FIXED_CODE_META_BY_ID: Record<string, CodeProductMeta> = {
-  'prod-free-experience': { code: '가', shortName: '무료진단', tierLabel: 'FREE', chapters: 13, previewTier: 'FREE' },
+  'prod-free-experience': { code: '가', shortName: '무료체험', tierLabel: 'FREE', chapters: 4, previewTier: 'FREE' },
+  'prod-saju-entry-promo': { code: '나', shortName: '입문진단', tierLabel: 'ENTRY', chapters: 13, previewTier: 'ENTRY' },
   'prod-paid-saju-premium': { code: '다', shortName: '정통심층', tierLabel: 'PAID', chapters: 18, previewTier: 'PAID' },
   'prod-saju-conflict': { code: '라', shortName: '상충마살', tierLabel: 'CONFLICT_MALSAL', chapters: 20, previewTier: 'CONFLICT_MALSAL' },
   'prod-paid-saju-vip': { code: '마', shortName: 'VIP통합', tierLabel: 'PREMIUM', chapters: 29, previewTier: 'PREMIUM' },
@@ -50,7 +52,7 @@ const FIXED_CODE_META_BY_ID: Record<string, CodeProductMeta> = {
 
 const EXTRA_CODE_POOL = ['더', '러', '머', '버', '서', '어', '저', '처', '커', '터', '퍼', '허'];
 
-const CATEGORY_LABELS: Record<StoreCategoryType, string> = {
+const CATEGORY_LABELS: Partial<Record<StoreCategoryType, string>> = {
   report: '사주',
   ebook: '도서',
   lecture: '강의',
@@ -162,7 +164,8 @@ const CORE_TIERS_WITH_BUILTIN_COVER = new Set(['FREE', 'ENTRY', 'PAID', 'CONFLIC
 
 export function renderResultHtmlByTier(tier: string, state: AppStateData, includeCoverForSingle: boolean = false): string {
   if (tier === 'FREE') return renderFreeResultView(state);
-  if (tier === 'ENTRY' || tier === 'PAID') return renderPaidResultView(state);
+  if (tier === 'ENTRY') return renderEntryResultView(state);
+  if (tier === 'PAID') return renderPaidResultView(state);
   if (tier === 'CONFLICT_MALSAL') return renderConflictResultView(state);
   if (tier === 'PREMIUM') return renderPremiumResultView(state);
 
@@ -243,7 +246,7 @@ export function renderAdminCodeProductsPanel(): string {
   const allRows = getAllCodeProductRows();
   const paged = paginateAdminList('code_products', allRows, 10);
 
-  const coreCount = allRows.filter(r => ['FREE', 'PAID', 'CONFLICT_MALSAL', 'PREMIUM'].includes(r.meta.tierLabel)).length;
+  const coreCount = allRows.filter(r => ['FREE', 'ENTRY', 'PAID', 'CONFLICT_MALSAL', 'PREMIUM'].includes(r.meta.tierLabel)).length;
   const singleCount = allRows.length - coreCount;
 
   const counts = {

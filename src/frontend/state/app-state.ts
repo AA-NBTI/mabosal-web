@@ -57,7 +57,7 @@ export interface ActiveTraceData {
   originFacts: string[];
 }
 
-export type ProductTierTab = 'FREE' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION';
+export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION';
 
 export interface AppStateData {
   currentView: AppViewType;

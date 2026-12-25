@@ -56,6 +56,11 @@ export class ReportRouterMapper {
       return 'PREMIUM';
     }
 
+    // 7-1. 1.99만원 정통 입문 사주 진단서 (prod-saju-entry-promo)
+    if (tier === 'ENTRY' || pId === 'prod-saju-entry-promo') {
+      return 'ENTRY';
+    }
+
     // 8. 3.9만원 대표 플래그십 정통 유료 사주 (prod-paid-saju-premium)
     if (tier === 'PAID' || tier === 'COMPREHENSIVE' || pId === 'prod-paid-saju-premium' || pId.includes('flagship') || (pId.includes('saju') && !pId.includes('book'))) {
       return 'PAID';

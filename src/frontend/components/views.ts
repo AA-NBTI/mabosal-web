@@ -39,6 +39,7 @@ import {
 } from './tier-templates.js';
 import { renderTodayFortuneAndMagiWidget } from '../views/TodayFortuneAndMagiWidget.js';
 import { renderFreeResultView } from '../views/FreeResultView.js';
+import { renderEntryResultView } from '../views/EntryResultView.js';
 import { renderEntitlementLockView } from '../views/EntitlementLockView.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import { renderPaidResultView } from '../views/PaidResultView.js';
@@ -1132,6 +1133,8 @@ function renderPhase83ProductView(state: AppStateData): string {
 
  if (activeTier === 'FREE') {
  activeViewHtml = renderFreeResultView(state);
+ } else if (activeTier === 'ENTRY') {
+ activeViewHtml = renderEntryResultView(state);
  } else if (activeTier === 'PAID') {
  activeViewHtml = renderPaidResultView(state);
  } else if (activeTier === 'CONFLICT_MALSAL') {

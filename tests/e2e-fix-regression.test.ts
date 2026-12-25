@@ -201,7 +201,7 @@ describe('E2E 결함 수정 회귀 테스트', () => {
       } as any;
     });
 
-    const { requestStoreOrderRefund } = await import('../src/frontend/extensions/commerce-store/store-service');
+    const { requestStoreOrderRefund } = await import('../src/frontend/extensions/commerce-store/store-service.js');
 
     recordStoreOrder({
       orderId: 'ORD-CARD-CANCEL-01',
@@ -212,10 +212,11 @@ describe('E2E 결함 수정 회귀 테스트', () => {
       buyerName: '송회원',
       buyerEmail: 'song1205@mabosal.com',
       buyerPhone: '010-1234-5678',
-      paymentMethod: 'portone_card',
+      paymentMethod: 'card',
       status: 'completed',
       paidAt: '2026-11-14T00:00:00.000Z',
       deliveryType: 'digital_download',
+      accessUrl: '',
     });
 
     const refundedReq = requestStoreOrderRefund('ORD-CARD-CANCEL-01', '단순 변심 취소 요청');
@@ -240,7 +241,7 @@ describe('E2E 결함 수정 회귀 테스트', () => {
   });
 
   it('9. 관리자 대시보드에 환불 신청 실시간 알림 구조(배지·KPI·환불요청 필터·Realtime 구독)가 연결되어 있다', async () => {
-    const { requestStoreOrderRefund } = await import('../src/frontend/extensions/commerce-store/store-service');
+    const { requestStoreOrderRefund } = await import('../src/frontend/extensions/commerce-store/store-service.js');
     recordStoreOrder({
       orderId: 'ORD-ADMIN-ALERT-01',
       productId: 'book-saju-principles-vol1',
@@ -250,15 +251,16 @@ describe('E2E 결함 수정 회귀 테스트', () => {
       buyerName: '송회원',
       buyerEmail: 'song1205@mabosal.com',
       buyerPhone: '010-1234-5678',
-      paymentMethod: 'portone_card',
+      paymentMethod: 'card',
       status: 'completed',
       paidAt: '2026-11-14T00:00:00.000Z',
       deliveryType: 'digital_download',
+      accessUrl: '',
     });
     requestStoreOrderRefund('ORD-ADMIN-ALERT-01', '알림 테스트 환불 요청');
 
     const { renderAdminPaymentLedgerPanel, setPaymentLedgerFilter } = await import(
-      '../src/frontend/modules/payment/AdminPaymentLedgerPanel'
+      '../src/frontend/modules/payment/AdminPaymentLedgerPanel.js'
     );
     setPaymentLedgerFilter('refund_requested');
     const ledgerHtml = renderAdminPaymentLedgerPanel();

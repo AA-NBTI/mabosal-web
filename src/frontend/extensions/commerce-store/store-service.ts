@@ -310,16 +310,16 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 68,
   },
 
-  // 6. [무료 체험] 마보살 기초 원국 & 13개 체험 분석 (0원) - [꺼둠]
+  // 6. [무료 체험] 마보살 기초 원국 & 4개 핵심 체험 분석 (0원) - [꺼둠]
   {
     id: 'prod-free-experience',
-    title: '무료진단: 마보살 기초 원국 & 13개 체험 분석',
+    title: '무료체험: 마보살 기초 원국 & 4개 핵심 체험 분석',
     category: 'report',
     price: 0,
     originalPrice: 19900,
-    tagLine: '자신의 타고난 기운과 오행 기본 구조를 확인하는 13개 체험 섹션 무료 진단서',
+    tagLine: '자신의 타고난 기운과 오행 기본 구조를 확인하는 4개 핵심 체험 섹션 무료 진단서',
     badge: '무료 체험',
-    description: '사주 원국과 오행 분포, 일간의 본질을 확인하고 마(Ma)의 징후를 진단하는 13개 체험 섹션 리포트입니다.',
+    description: '사주 원국과 오행 분포, 일간의 본질을 확인하는 4개 핵심 체험 섹션 리포트입니다.',
     thumbnailUrl: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
     thumbnailIcon: 'explore',
     deliveryType: 'saju_report',
@@ -329,6 +329,27 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     status: 'hidden',
     createdAt: '2026-10-01',
     salesCount: 520,
+  },
+
+  // 7. [정통 입문] 마보살 정통 사주 진단서 (19,900원 · 13개 섹션 완결본) - [꺼둠]
+  {
+    id: 'prod-saju-entry-promo',
+    title: '마보살 정통 사주 진단서 (입문 원국 & 13개 정밀 분석)',
+    category: 'report',
+    price: 19900,
+    originalPrice: 19900,
+    tagLine: '4주 8자 천명 원국표와 오행 과다·결핍 균형, 13개 정밀 입문 해설 완결 리포트',
+    badge: '입문 추천',
+    description: '사주 원국표와 일간의 기운, 오행 분포도와 현실 행동 전략 13개 섹션 전체를 제공하는 입문 진단서입니다.',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
+    thumbnailIcon: 'fact_check',
+    deliveryType: 'saju_report',
+    contentPayload: 'PROMO_ENTRY',
+    reportTier: 'ENTRY',
+    targetSignals: ['wealth.flow', 'career.change'],
+    status: 'hidden',
+    createdAt: '2026-10-12',
+    salesCount: 389,
   },
 
   // 8. [5대 특화 운세 리포트군 - 신년/직장/재물/애정/재회/궁합] - [꺼둠]
@@ -528,13 +549,12 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
 
 import { isBrowserRuntime } from '../../utils/runtime-env.js';
 
-/** 폐기된 카테고리/상품(상품권, 1:1 상담권, 구 입문진단 나 등) 자동 차단 목록 */
+/** 폐기된 카테고리/상품(상품권, 1:1 상담권) 자동 차단 목록 */
 const DEPRECATED_PRODUCT_IDS = new Set([
   'prod-voucher-50k',
   'prod-voucher-30k',
   'prod-voucher-10k',
   'prod-consult-vip',
-  'prod-saju-entry-promo',
 ]);
 
 function isDeprecatedProduct(p: { id: string; category?: string }): boolean {
@@ -696,6 +716,46 @@ export async function syncStoreProductsFromSupabase(): Promise<StoreProduct[]> {
         createdAt: p.created_at || local?.createdAt || new Date().toISOString(),
       } as StoreProduct;
     });
+
+    // 코드에 등록된 필수 사주 티어 상품(가/나/다/라/마 등)이 원격 DB에 누락되어 있으면 자동 등록 및 보충
+    const remoteIdSet = new Set(remoteProducts.map(p => p.id));
+    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo']);
+    const missingCoreProducts = INITIAL_STORE_PRODUCTS.filter(
+      initProd => coreEnsureIds.has(initProd.id) && !remoteIdSet.has(initProd.id)
+    );
+    if (missingCoreProducts.length > 0) {
+      remoteProducts.push(...missingCoreProducts);
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData?.session?.user) {
+          const upsertRows = missingCoreProducts.map(p => ({
+            id: p.id,
+            title: p.title,
+            category: p.category,
+            price: p.price,
+            original_price: p.originalPrice || null,
+            tag_line: p.tagLine || '',
+            description: p.description || '',
+            details_html: p.detailsHtml || null,
+            thumbnail_url: p.thumbnailUrl || '',
+            thumbnail_icon: p.thumbnailIcon || null,
+            delivery_type: p.deliveryType,
+            target_signals: p.targetSignals || [],
+            status: p.status,
+            badge: p.badge || null,
+            report_tier: p.reportTier || null,
+            sales_count: p.salesCount || 0,
+            created_at: p.createdAt || new Date().toISOString(),
+          }));
+          const { error: upsertErr } = await supabase.from('products').upsert(upsertRows);
+          if (upsertErr) {
+            console.warn('[store-service] Missing core products upsert deferred:', upsertErr.message);
+          }
+        }
+      } catch (e) {
+        console.warn('[store-service] Missing core products sync skipped:', e);
+      }
+    }
 
     if (isBrowserRuntime()) {
       memoryProducts = remoteProducts;
