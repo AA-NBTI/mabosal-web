@@ -10,7 +10,7 @@ import { AppStateData } from '../state/app-state.js';
 import { buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getConflictMalSalReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
-import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
+import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype } from '../components/VisualCharts.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
 
@@ -80,6 +80,7 @@ export function renderConflictResultView(state: AppStateData): string {
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
 
+ ${renderIntroSectorMabosalCard('pillars')}
  <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
  ${renderMiniSajuPillarsCard({
  year: pillars.year,
@@ -92,7 +93,9 @@ export function renderConflictResultView(state: AppStateData): string {
  ${(() => {
  const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`, ['#갈등방어', '#상충극복', '#현실대안', '#멘탈방어', '#타이밍']);
  return `
+ ${renderIntroSectorMabosalCard('elements')}
  ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
+ ${renderIntroSectorMabosalCard('daymaster')}
  ${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}
  `;
  })()}

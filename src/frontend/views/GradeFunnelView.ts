@@ -932,6 +932,40 @@ function renderWebtoonStage(
               </div>
             </div>
           </article>
+
+          <!-- 6화면: 최고위 VIP 통합 마스터 (29 CHAPTERS · 99,000원) -->
+          <article class="gf-showcase-slide is-featured">
+            <div class="gf-showcase-media">
+              <img src="/assets/chapters/ch-29.jpg" alt="마보살 VIP 통합 마스터 29장 완결판" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag featured">최고위 완결판 · 마보살 · 29 CHAPTERS</span>
+                <h4>마보살 VIP 통합 마스터 (29장 완결판)</h4>
+                <div class="gf-showcase-price">99,000원</div>
+              </div>
+            </div>
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"${name}, 원국·파해·3개년 세운·신살·퇴사 vs 잔류 A/B 판정·4주 실행 로드맵까지 29막 전체 서사를 단 한 글자도 빠짐없이 담아낸 최고위 운명서다."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li>1~18막: 사주 원국·십신·격국·직업·재물·연애·대운·2026~2028 3개년 흐름</li>
+                <li>19~29막: 신살 집중 해독·퇴사 vs 잔류 판정·4주 실행 로드맵·최종 변화 방향</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PREMIUM">관리자 프리패스 · VIP 통합 마스터(29장) 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-paid-saju-vip',
+                        label: 'VIP 통합 마스터 29장 완결판 열기 (99,000원)',
+                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
+                        extraAttrs: 'data-title="마보살 VIP 통합 마스터 리포트 (29장 완결판)" data-price="99000"',
+                      })
+                }
+              </div>
+            </div>
+          </article>
         </div>
 
         <div class="gf-secondary-actions">

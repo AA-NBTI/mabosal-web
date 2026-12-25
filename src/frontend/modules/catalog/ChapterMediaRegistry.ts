@@ -1,8 +1,8 @@
 /**
- * 유료 18개 챕터 전용 미디어·영상·대화 레지스트리 (모바일 세로형 3:4 최적화)
- * - 각 챕터(1~18)가 독립 이미지 슬롯(/assets/chapters/ch-01.jpg ~ ch-18.jpg)과
- *   추후 움직이는 루프 영상 URL(videoUrl: .mp4/.webm)을 함께 보유
- * - 관리자 대시보드에서 이미지/영상 URL과 도사 대사를 직접 등록·수정 가능
+ * 유료 29개 전 챕터(VIP 완결판 기준) 독립 미디어·영상·대화 레지스트리 (모바일 세로형 3:4 최적화)
+ * - 1~13번(입문), 1~18번(정통), 1~20번(상충마기), 1~29번(VIP)까지 단 하나의 대사 중복 없이
+ *   고유 막 배지·화자·2줄 대사·독립 이미지/MP4 영상 슬롯을 제공
+ * - 앞단 3개 핵심 섹터(intro_pillars, intro_elements, intro_daymaster)용 캐릭터 연출 포함
  */
 
 import { isBrowserRuntime } from '../../utils/runtime-env.js';
@@ -14,7 +14,7 @@ export interface ChapterMediaConfig {
   actTag: string;
   speaker: string;
   imageUrl: string;
-  videoUrl: string; // 비어있으면 imageUrl 표시, 등록 시 <video autoplay loop muted playsinline> 자동 재생
+  videoUrl: string;
   dialogueLines: [string, string];
   tone: ChapterStoryTone;
 }
@@ -36,69 +36,57 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
   },
   {
     chapterNo: 2,
-    actTag: '제2막 · 원국 해독',
+    actTag: '제2막 · 오행의 결',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-02.jpg',
     videoUrl: '',
     dialogueLines: [
-      '먹물 아래 숨겨진 일간(日干)의 본성을 보아라.',
-      '네가 왜 특정 상황에서 유독 흔들리고, 또 어떤 순간에 무서운 집중력을 발휘하는지 그 뿌리가 여기 있다.',
+      '먹물 아래 숨겨진 다섯 기운의 쏠림과 빈자리를 보아라.',
+      '네가 왜 특정 상황에서 유독 흔들리고, 또 어떤 순간에 폭발적인 힘을 내는지 그 뿌리가 여기 있다.',
     ],
     tone: 'indigo',
   },
   {
     chapterNo: 3,
-    actTag: '제3막 · 오행의 균형',
+    actTag: '제3막 · 십신의 지도',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-03.jpg',
     videoUrl: '',
     dialogueLines: [
-      '다섯 기운 중 어디에 힘이 쏠려 있고, 어디가 비어 있는지 한눈에 들어오느냐?',
-      '비어 있는 오행을 채우는 순간부터 네 운의 막힌 물꼬가 트이기 시작한다.',
+      '다섯 기운이 열 개의 역할(십신)로 나뉘어 네 삶의 무대를 짜고 있다.',
+      '타고난 무기가 어디에 배치되어 있는지 한눈에 읽어내거라.',
     ],
     tone: 'indigo',
   },
   {
     chapterNo: 4,
-    actTag: '제4막 · 숨은 반전',
+    actTag: '제4막 · 격국과 강약',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-04.jpg',
     videoUrl: '',
     dialogueLines: [
-      '잠깐… 이 자리의 배열을 다시 보아라.',
-      '남들은 쉽게 갖지 못하는 반전의 열쇠가 네 원국 깊숙이 숨어 있구나.',
+      '잠깐… 이 자리의 그릇과 힘의 균형을 다시 보아라.',
+      '밀어붙여야 할 사주인지, 흐름을 타고 설계해야 할 사주인지 여기서 완전히 갈린다.',
     ],
     tone: 'gold',
   },
   {
     chapterNo: 5,
-    actTag: '제5막 · 격국과 그릇',
+    actTag: '제5막 · 일과 천직의 판',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-05.jpg',
     videoUrl: '',
     dialogueLines: [
       '그릇의 모양을 알아야 쓸데없는 자리에서 힘을 빼지 않는 법이다.',
-      '네가 가장 크게 빛나고 인정받을 수밖에 없는 무대를 선명히 짚어주마.',
+      '네가 가장 크게 빛나고 인정받을 수밖에 없는 직업과 무대를 선명히 짚어주마.',
     ],
     tone: 'gold',
   },
   {
     chapterNo: 6,
-    actTag: '제6막 · 그림자 경보',
+    actTag: '제6막 · 재물의 물길',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-06.jpg',
-    videoUrl: '',
-    dialogueLines: [
-      '여기서부터는 정신 바짝 차리고 읽어라.',
-      '잘 풀리던 일이 결정적 순간에 꺾이곤 했던 이유, 그 숨은 그림자가 바로 이 대목에 있다.',
-    ],
-    tone: 'crimson',
-  },
-  {
-    chapterNo: 7,
-    actTag: '제7막 · 재물의 물길',
-    speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-07.jpg',
     videoUrl: '',
     dialogueLines: [
       '돈은 무작정 쫓는 자가 아니라 물길을 아는 자에게 고이는 법.',
@@ -107,34 +95,10 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     tone: 'emerald',
   },
   {
-    chapterNo: 8,
-    actTag: '제8막 · 일과 관직의 판',
-    speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-08.jpg',
-    videoUrl: '',
-    dialogueLines: [
-      '조직 안에서 정상에 설 팔자인가, 스스로 판을 짜서 독립할 팔자인가.',
-      '직장·이직·승진의 결정적 갈림길에서 네게 유리한 수를 명확히 갈라주마.',
-    ],
-    tone: 'indigo',
-  },
-  {
-    chapterNo: 9,
-    actTag: '제9막 · 사업과 확장의 수',
-    speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-09.jpg',
-    videoUrl: '',
-    dialogueLines: [
-      '판을 키울 때와 지킬 때를 구분하지 못하면 애써 쌓은 공이 한순간에 흔들린다.',
-      '네 원국에 맞는 수익 구조와 동업·계약의 철칙을 가슴에 새겨두거라.',
-    ],
-    tone: 'emerald',
-  },
-  {
-    chapterNo: 10,
-    actTag: '제10막 · 인연의 홍실',
+    chapterNo: 7,
+    actTag: '제7막 · 인연과 사랑의 결',
     speaker: '도화선녀',
-    imageUrl: '/assets/chapters/ch-10.jpg',
+    imageUrl: '/assets/chapters/ch-07.jpg',
     videoUrl: '',
     dialogueLines: [
       '사랑은 우연처럼 다가오지만, 사실 원국 속 붉은 실의 결을 따라 움직여요.',
@@ -143,98 +107,266 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     tone: 'crimson',
   },
   {
-    chapterNo: 11,
-    actTag: '제11막 · 음양과 배우자',
+    chapterNo: 8,
+    actTag: '제8막 · 가족과 삶의 터전',
     speaker: '청운도사',
-    imageUrl: '/assets/chapters/ch-11.jpg',
+    imageUrl: '/assets/chapters/ch-08.jpg',
     videoUrl: '',
     dialogueLines: [
-      '평생을 함께할 인연은 서로의 부족한 오행을 채워주는 거울과 같습니다.',
-      '나를 살리는 배우자의 기운과 오래가는 관계의 비결을 확인해 보세요.',
+      '가장 가까운 울타리가 편안해야 바깥의 큰 승부도 흔들리지 않습니다.',
+      '가족과 생활 환경에서 기운을 지키는 균형점을 확인해 보세요.',
     ],
     tone: 'indigo',
   },
   {
+    chapterNo: 9,
+    actTag: '제9막 · 몸과 기운의 관리',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-09.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '큰 운이 들어와도 몸과 멘탈이 버티지 못하면 그릇이 넘치고 만다.',
+      '네 오행 체질에서 가장 먼저 돌봐야 할 약점과 회복 리듬을 챙기거라.',
+    ],
+    tone: 'emerald',
+  },
+  {
+    chapterNo: 10,
+    actTag: '제10막 · 균열의 신호(破)',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-10.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '여기서부터는 정신 바짝 차리고 읽어라.',
+      '작은 틈이 반복되며 큰 구조적 문제로 번지는 지점, 그 원인을 정확히 짚어주마.',
+    ],
+    tone: 'crimson',
+  },
+  {
+    chapterNo: 11,
+    actTag: '제11막 · 관계의 마찰(害)',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-11.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '일보다 사람 때문에 환경 전체가 버거워지는 순간이 있다.',
+      '불필요한 감정 소모를 끊어내고 내 기운을 지키는 거리 두기 비책을 보거라.',
+    ],
+    tone: 'crimson',
+  },
+  {
     chapterNo: 12,
-    actTag: '제12막 · 어둠 속 귀인',
+    actTag: '제12막 · 지금 가장 중요한 질문',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-12.jpg',
     videoUrl: '',
     dialogueLines: [
-      '가장 막막할 때 등불을 들고 나타나는 이가 진짜 귀인이다.',
-      '네 인생에서 놓치지 말아야 할 조력자의 특징과 만나는 계기를 짚어주마.',
+      '수많은 고민을 걷어내고 나면 지금 네 앞에 놓인 진짜 질문은 딱 하나다.',
+      '흔들리는 마음을 붙잡고 오늘 답을 내려야 할 핵심 갈림길을 마주하거라.',
     ],
     tone: 'gold',
   },
   {
     chapterNo: 13,
-    actTag: '제13막 · 상충·마기(魔氣) 경보',
+    actTag: '제13막 · 현재 대운의 파도',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-13.jpg',
     videoUrl: '',
     dialogueLines: [
-      '긴장하거라. 네 원국 안쪽에서 상충과 마(魔)가 고개를 드는 순간이다.',
-      '정면으로 맞서지 말고 부채 한 번으로 바람을 돌리는 방비책을 지금 익혀두거라.',
-    ],
-    tone: 'crimson',
-  },
-  {
-    chapterNo: 14,
-    actTag: '제14막 · 대운의 거대한 파도',
-    speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-14.jpg',
-    videoUrl: '',
-    dialogueLines: [
-      '10년마다 하늘의 바람 방향이 바뀐다.',
-      '지금 네가 서 있는 대운이 거친 오르막의 초입인지, 결실을 거둘 정상인지 똑바로 보거라.',
+      '10년마다 하늘의 바람 방향이 크게 바뀐다.',
+      '지금 네가 서 있는 현재 대운이 어떤 무대를 열어두고 있는지 똑바로 보거라.',
     ],
     tone: 'gold',
   },
   {
+    chapterNo: 14,
+    actTag: '제14막 · 다음 대운 전환점',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-14.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '다가오는 다음 10년의 바람은 지금과 전혀 다른 결로 불어온다.',
+      '미리 준비하는 자만이 대운이 바뀌는 문턱에서 단숨에 판을 뒤집는다.',
+    ],
+    tone: 'indigo',
+  },
+  {
     chapterNo: 15,
-    actTag: '제15막 · 열두 달 황금 나침반',
+    actTag: '제15막 · 2026년 병오년의 불꽃',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-15.jpg',
     videoUrl: '',
     dialogueLines: [
-      '열두 달 중 승부를 걸어야 할 달과 지갑·입을 닫아야 할 달은 이미 정해져 있다.',
-      '월별 흐름을 달력에 표시해 두고 한 박자 먼저 움직이거라.',
+      '병오년(丙午年)의 강렬한 불기운이 네 원국을 어떻게 흔드는지 보아라.',
+      '속도를 내야 할 지점과 열기를 식혀야 할 지점을 정확히 갈라두었다.',
     ],
-    tone: 'emerald',
+    tone: 'crimson',
   },
   {
     chapterNo: 16,
-    actTag: '제16막 · 몸과 기운의 회복',
+    actTag: '제16막 · 2027년 열두 달 나침반',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-16.jpg',
     videoUrl: '',
     dialogueLines: [
-      '큰 운이 들어와도 몸과 멘탈이 버티지 못하면 그릇이 넘치고 만다.',
-      '네 체질과 오행에 맞는 기운 회복 루틴으로 바닥 체력을 단단히 다지거라.',
+      '정미년 열두 달 중 승부를 걸 달과 지갑·입을 닫아야 할 달은 이미 정해져 있다.',
+      '월별 흐름을 달력에 표시해 두고 남들보다 한 박자 먼저 움직이거라.',
     ],
     tone: 'emerald',
   },
   {
     chapterNo: 17,
-    actTag: '제17막 · 황금 행동 비책',
+    actTag: '제17막 · 2028년 무신년의 결실',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-17.jpg',
     videoUrl: '',
     dialogueLines: [
-      '이제 마지막 한 수만 남았다.',
-      '알고만 있으면 점에 그치지만, 오늘 바로 움직이면 운명이 된다. 핵심 행동 지침을 손에 쥐어주마.',
+      '무신년(戊申年)은 그동안 쌓아온 기준을 현실의 성과로 수확하는 해다.',
+      '3개년 흐름의 종착점에서 네 손에 남게 될 결실의 모양을 미리 보거라.',
     ],
     tone: 'gold',
   },
   {
     chapterNo: 18,
-    actTag: '제18막 · 천명 완결',
+    actTag: '제18막 · 3개년 대서사 통합',
     speaker: '마보살',
     imageUrl: '/assets/chapters/ch-18.jpg',
     videoUrl: '',
     dialogueLines: [
-      '여덟 글자의 비밀을 모두 열었다.',
-      '이제 네 운명의 주인은 팔자가 아니라, 이를 읽고 당당히 걸어가는 너 자신이다.',
+      '한 해만 보면 흔들리지만, 3년을 이어 보면 큰 그림이 선명해진다.',
+      '2026~2028년 세 해가 어떻게 하나의 계단으로 이어지는지 확인하거라.',
+    ],
+    tone: 'gold',
+  },
+  {
+    chapterNo: 19,
+    actTag: '제19막 · 신살(神殺)의 현현',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-19.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '긴장하거라. 이제 원국 곳곳에 숨어 있던 신살의 실제 위치를 열어본다.',
+      '신살은 흉하기만 한 것이 아니라, 제대로 다루면 남다른 칼날이 된다.',
+    ],
+    tone: 'crimson',
+  },
+  {
+    chapterNo: 20,
+    actTag: '제20막 · 핵심 신살 집중 해독',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-20.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '네 지금 고민과 가장 직접적으로 맞닿아 있는 핵심 신살이 바로 이것이다.',
+      '왜 하필 지금 이 사건이 터졌는지 그 숨은 고리를 단번에 끊어주마.',
+    ],
+    tone: 'crimson',
+  },
+  {
+    chapterNo: 21,
+    actTag: '제21막 · 문제의 핵심 구조',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-21.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '겉으로 보이는 증상에 속지 마라. 진짜 원인은 더 깊은 구조에 있다.',
+      '얽힌 실타래의 매듭 하나만 풀어내면 나머지는 저절로 따라 풀린다.',
+    ],
+    tone: 'indigo',
+  },
+  {
+    chapterNo: 22,
+    actTag: '제22막 · 퇴사 vs 잔류 최종 판정',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-22.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '떠나야 할 때인가, 버텨야 할 때인가. 감정이 아니라 명리 데이터로 답을 내린다.',
+      '후회 없는 선택을 위한 A/B 대조와 결정적 타이밍을 확인하거라.',
+    ],
+    tone: 'gold',
+  },
+  {
+    chapterNo: 23,
+    actTag: '제23막 · 4주 실행 로드맵',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-23.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '큰 변화는 거창한 결심이 아니라 앞으로 4주의 작은 움직임에서 시작된다.',
+      '1주차부터 4주차까지 당장 따라 할 수 있는 현실 실행표를 쥐어주마.',
+    ],
+    tone: 'emerald',
+  },
+  {
+    chapterNo: 24,
+    actTag: '제24막 · 가장 먼저 바꿀 한 가지',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-24.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '열 가지를 한꺼번에 바꾸려다 지치지 마라. 단 한 가지 핵심 기록이면 충분하다.',
+      '오늘 당장 시작해 판세를 뒤집는 첫 번째 행동 지렛대를 열어보거라.',
+    ],
+    tone: 'emerald',
+  },
+  {
+    chapterNo: 25,
+    actTag: '제25막 · 용신 환경 개운 처방',
+    speaker: '청운도사',
+    imageUrl: '/assets/chapters/ch-25.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '사람의 의지만으로 버티기 힘들 때는 공간과 환경의 기운을 내 편으로 돌려야 합니다.',
+      '부족한 오행을 일상 공간·색상·습관으로 채우는 환경 처방을 확인하세요.',
+    ],
+    tone: 'emerald',
+  },
+  {
+    chapterNo: 26,
+    actTag: '제26막 · 마(魔) 차단 행동 처방',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-26.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '흉한 기운이 다가올 때 피하는 법을 알면 화가 오히려 복의 발판이 된다.',
+      '반드시 지켜야 할 행동 원칙과 절대 피해야 할 금기를 가슴에 새기거라.',
+    ],
+    tone: 'crimson',
+  },
+  {
+    chapterNo: 27,
+    actTag: '제27막 · 미래 직업·선택 기준표',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-27.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '앞으로 어떤 제안이나 기회가 들어오든 이 기준표에 비춰보면 답이 보인다.',
+      '네 사주의 그릇에 딱 맞는 자리만 골라내는 평생의 나침반이다.',
+    ],
+    tone: 'indigo',
+  },
+  {
+    chapterNo: 28,
+    actTag: '제28막 · 마보살 최종 진단',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-28.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '스물여덟 걸음을 걸어오며 네 사주의 빛과 그림자를 모두 보았다.',
+      '이제 한 줄로 압축된 마보살의 최종 판정을 똑바로 마주할 시간이다.',
+    ],
+    tone: 'gold',
+  },
+  {
+    chapterNo: 29,
+    actTag: '제29막 · 천명 완결 & 새 출발',
+    speaker: '마보살',
+    imageUrl: '/assets/chapters/ch-29.jpg',
+    videoUrl: '',
+    dialogueLines: [
+      '여덟 글자의 비밀을 모두 열었다. 이제 두려워할 것도, 망설일 것도 없다.',
+      '네 운명의 주인은 팔자가 아니라, 이를 읽고 당당히 나아가는 바로 너 자신이다.',
     ],
     tone: 'gold',
   },

@@ -15,7 +15,7 @@ import { UserOrderService } from '../modules/order/user-order-service.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPaidReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
-import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
+import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
  renderDaewunLifeCycleChart,
  renderSplineMonthlyChart,
@@ -126,6 +126,7 @@ export function renderPaidResultView(state: AppStateData): string {
  <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 -->
  ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
 
+ ${renderIntroSectorMabosalCard('pillars', userName)}
  <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
  ${renderMiniSajuPillarsCard({
  year: pillars.year,
@@ -138,10 +139,10 @@ export function renderPaidResultView(state: AppStateData): string {
  ${(() => {
  const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
  return `
- ${ModuleRegistry.isEnabled('five_elements_multibar') ? renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements) : ''}
+ ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
 
  <!-- 천명원 _5 규격 2: 일주(日柱) 본원 핵심 성향 카드 & 기운 보완 처방 (풍수 & 라이프) -->
- ${ModuleRegistry.isEnabled('day_master_archetype') ? renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype) : ''}
+ ${ModuleRegistry.isEnabled('day_master_archetype') ? `${renderIntroSectorMabosalCard('daymaster', userName)}${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}` : ''}
  `;
  })()}
 

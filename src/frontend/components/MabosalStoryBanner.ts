@@ -96,3 +96,47 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
     </div>
   `;
 }
+
+
+/**
+ * 유료 결과지 앞단 핵심 섹터(원국표 · 오행 분포 · 일주 본원) 전용 마보살 캐릭터 도입 카드
+ */
+export function renderIntroSectorMabosalCard(
+  sector: 'pillars' | 'elements' | 'daymaster',
+  userName?: string
+): string {
+  const who = userName ? `${escapeHtml(userName)}, ` : '';
+  const map: Record<
+    'pillars' | 'elements' | 'daymaster',
+    { image: string; badge: string; line: string }
+  > = {
+    pillars: {
+      image: '/assets/chapters/ch-01.jpg',
+      badge: '서막 01 · 천명 원국 개시',
+      line: `"${who}먼저 네 여덟 글자 천명 원국표부터 펼쳐보마. 이 네 기둥이 네 인생 전체의 설계도다."`,
+    },
+    elements: {
+      image: '/assets/chapters/ch-03.jpg',
+      badge: '서막 02 · 오행 에너지 해독',
+      line: `"다섯 기운 중 어디에 힘이 쏠려 있고 어디가 비어 있는지 보아라. 운의 균형점이 여기 찍혀 있다."`,
+    },
+    daymaster: {
+      image: '/assets/chapters/ch-02.jpg',
+      badge: '서막 03 · 일주 본원 간파',
+      line: `"이제 네 일주(日柱) 본원이 품은 진짜 기질과 숨은 승부처를 꿰뚫어 볼 차례다."`,
+    },
+  };
+
+  const item = map[sector];
+  return `
+    <div class="msb-intro-sector-card no-print">
+      <div class="msb-intro-avatar">
+        <img src="${item.image}" alt="${item.badge}" class="msb-portrait-img" loading="lazy" />
+      </div>
+      <div class="msb-intro-copy">
+        <span class="msb-act-pill">${item.badge}</span>
+        <p>${item.line}</p>
+      </div>
+    </div>
+  `;
+}

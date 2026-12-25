@@ -20,7 +20,7 @@ import {
 } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
-import { renderMabosalStoryBanner } from '../components/MabosalStoryBanner.js';
+import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
   renderCheonmyeongwonFiveElementsMultiBar,
   renderCheonmyeongwonDayMasterArchetype,
@@ -118,6 +118,7 @@ export function renderEntryResultView(state: AppStateData): string {
 
       ${tocHtml}
 
+      ${renderIntroSectorMabosalCard('pillars', userName)}
       ${renderMiniSajuPillarsCard({
         year: pillars.year,
         month: pillars.month,
@@ -128,8 +129,8 @@ export function renderEntryResultView(state: AppStateData): string {
       ${(() => {
         const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
         return `
-          ${ModuleRegistry.isEnabled('five_elements_multibar') ? renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements) : ''}
-          ${ModuleRegistry.isEnabled('day_master_archetype') ? renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype) : ''}
+          ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
+          ${ModuleRegistry.isEnabled('day_master_archetype') ? `${renderIntroSectorMabosalCard('daymaster', userName)}${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}` : ''}
         `;
       })()}
 
