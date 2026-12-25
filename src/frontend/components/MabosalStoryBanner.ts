@@ -1,7 +1,8 @@
 /**
- * 유료 사주풀이 화면 전용 마보살 캐릭터 스토리 배너 & 18단계 모바일 세로형(3:4) 대화 컷 엔진
- * - 모바일 세로형(3:4) 큰 화면 + 2단 말풍선 대화로 무료 첫 화면과 동일한 몰입감 구현
- * - videoUrl 등록 시 자동으로 <video autoplay loop muted playsinline> 움직이는 영상 재생
+ * 유료 사주풀이 화면 전용 마보살 캐릭터 스토리 배너 & 대단원 1:1 비중복 챕터 연출 엔진
+ * - 핵심 대단원(showVisualByDefault 또는 커스텀 이미지/MP4 영상 등록 챕터)에만 3:4 큰 세로 화면 표시
+ * - 나머지 일반 챕터는 중복 이미지 없이 깔끔한 도사 한마디 텍스트 큐(.msb-chapter-text-cue) 표시
+ * - 전 구간 품격 있는 도사 경어체로 100% 통일
  */
 
 import { getChapterMediaByNo } from '../modules/catalog/ChapterMediaRegistry.js';
@@ -64,12 +65,27 @@ export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string
 }
 
 /**
- * 1~18+(29) 각 번호 챕터 앞단에 삽입되는 모바일 세로형(3:4) 큰 화면 + 1:1 대화 카드
+ * 1~29 각 번호 챕터 앞단 연출:
+ * - 핵심 대단원(또는 커스텀 이미지/영상 등록 챕터)은 3:4 큰 세로 화면 + 2단 말풍선
+ * - 일반 챕터는 이미지 중복 없이 세련된 도사 한마디 텍스트 큐로 전개
  */
 export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string): string {
   const cfg = getChapterMediaByNo(sectionNo);
   const numLabel = String(sectionNo).padStart(2, '0');
   const hasVideo = Boolean(cfg.videoUrl?.trim());
+  const hasVisual = Boolean(cfg.showVisualByDefault && (cfg.imageUrl?.trim() || hasVideo));
+
+  if (!hasVisual) {
+    return `
+      <div class="msb-chapter-text-cue tone-${cfg.tone} no-print">
+        <div class="msb-cue-top">
+          <span class="msb-act-pill">${escapeHtml(cfg.actTag)}</span>
+          <span class="msb-speaker-name">${escapeHtml(cfg.speaker)}</span>
+        </div>
+        <p class="msb-cue-line">"${escapeHtml(cfg.dialogueLines[0])} ${escapeHtml(cfg.dialogueLines[1])}"</p>
+      </div>
+    `;
+  }
 
   return `
     <div class="msb-mobile-chapter-stage tone-${cfg.tone} no-print">
@@ -97,41 +113,41 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
   `;
 }
 
-
 /**
- * 유료 결과지 앞단 핵심 섹터(원국표 · 오행 분포 · 일주 본원) 전용 마보살 캐릭터 도입 카드
+ * 유료 결과지 앞단 핵심 섹터(원국표 · 오행 분포 · 일주 본원) 전용 마보살 안내 바
+ * (이미지 중복 방지를 위해 금빛 인장 아이콘 + 품격 있는 경어체 멘트로 통일)
  */
 export function renderIntroSectorMabosalCard(
   sector: 'pillars' | 'elements' | 'daymaster',
   userName?: string
 ): string {
-  const who = userName ? `${escapeHtml(userName)}, ` : '';
+  const who = userName ? `${escapeHtml(userName)}님, ` : '';
   const map: Record<
     'pillars' | 'elements' | 'daymaster',
-    { image: string; badge: string; line: string }
+    { icon: string; badge: string; line: string }
   > = {
     pillars: {
-      image: '/assets/chapters/ch-01.jpg',
+      icon: 'auto_awesome',
       badge: '서막 01 · 천명 원국 개시',
-      line: `"${who}먼저 네 여덟 글자 천명 원국표부터 펼쳐보마. 이 네 기둥이 네 인생 전체의 설계도다."`,
+      line: `"${who}먼저 여덟 글자 천명 원국표부터 펼쳐보겠습니다. 이 네 기둥이 인생 전체의 설계도입니다."`,
     },
     elements: {
-      image: '/assets/chapters/ch-03.jpg',
+      icon: 'donut_large',
       badge: '서막 02 · 오행 에너지 해독',
-      line: `"다섯 기운 중 어디에 힘이 쏠려 있고 어디가 비어 있는지 보아라. 운의 균형점이 여기 찍혀 있다."`,
+      line: `"다섯 기운 중 어디에 힘이 쏠려 있고 어디가 비어 있는지 확인해 보십시오. 운의 균형점이 여기 찍혀 있습니다."`,
     },
     daymaster: {
-      image: '/assets/chapters/ch-02.jpg',
+      icon: 'psychology',
       badge: '서막 03 · 일주 본원 간파',
-      line: `"이제 네 일주(日柱) 본원이 품은 진짜 기질과 숨은 승부처를 꿰뚫어 볼 차례다."`,
+      line: `"이제 일주(日柱) 본원이 품은 고유한 기질과 숨은 승부처를 차분히 짚어드리겠습니다."`,
     },
   };
 
   const item = map[sector];
   return `
     <div class="msb-intro-sector-card no-print">
-      <div class="msb-intro-avatar">
-        <img src="${item.image}" alt="${item.badge}" class="msb-portrait-img" loading="lazy" />
+      <div class="msb-intro-seal" aria-hidden="true">
+        <span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);">${item.icon}</span>
       </div>
       <div class="msb-intro-copy">
         <span class="msb-act-pill">${item.badge}</span>

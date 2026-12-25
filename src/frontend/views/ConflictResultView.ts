@@ -74,7 +74,7 @@ export function renderConflictResultView(state: AppStateData): string {
    image: '/assets/webtoon/scene-conflict.jpg',
    badge: '상충·마·살 특화 방비서 · 20 CHAPTERS',
    title: `흐름을 막는 마기(魔氣)를 걷어내다`,
-   dialogue: `"이유 없이 부딪히고 꼬이는 시기에는 원국 속 상충과 마(魔)의 결을 먼저 읽어야 한다. 피해야 할 함정과 정면 돌파의 시기를 정확히 갈라두었으니 그대로 움직이거라."`,
+   dialogue: `"이유 없이 부딪히고 꼬이는 시기에는 원국 속 상충과 마(魔)의 결을 먼저 읽으셔야 합니다. 피해야 할 함정과 정면 돌파의 시기를 정확히 나누어 두었으니 차분히 참고해 보십시오."`,
  })}
 
  <!-- 리포트 최상단 숫자 목차 -->

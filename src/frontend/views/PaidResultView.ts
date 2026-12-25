@@ -117,7 +117,7 @@ export function renderPaidResultView(state: AppStateData): string {
    image: '/assets/webtoon/scene-classic.jpg',
    badge: '마보살의 정통사주 · 운명 설계서 18 CHAPTERS',
    title: `${userName}님의 운명 설계서를 봉인 해제하다`,
-   dialogue: `"${userName}, 4주 8자 원국에서 12개월 월운과 재물·직장·인연의 승부처까지 모두 정리해 두었다. 중요한 결정을 앞두고 있을 때마다 이 설계서를 다시 펼쳐보거라."`,
+   dialogue: `"${userName}님, 4주 8자 원국에서 12개월 월운과 재물·직장·인연의 승부처까지 모두 정리해 두었습니다. 중요한 결정을 앞두실 때마다 이 설계서를 다시 펼쳐보십시오."`,
  })}
 
  <!-- 리포트 최상단 숫자 목차 -->

@@ -41,7 +41,9 @@ export function renderAdminChapterMediaPanel(): string {
                 ${
                   item.videoUrl
                     ? `<video src="${escapeHtml(item.videoUrl)}" poster="${escapeHtml(item.imageUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;object-position:center 15%;"></video>`
-                    : `<img src="${escapeHtml(item.imageUrl)}" alt="CH.${item.chapterNo}" style="width:100%;height:100%;object-fit:cover;object-position:center 15%;" loading="lazy" />`
+                    : item.imageUrl
+                      ? `<img src="${escapeHtml(item.imageUrl)}" alt="CH.${item.chapterNo}" style="width:100%;height:100%;object-fit:cover;object-position:center 15%;" loading="lazy" />`
+                      : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:0.68rem;text-align:center;padding:4px;">텍스트 큐</div>`
                 }
                 <span style="position:absolute;top:4px;left:4px;background:rgba(11,14,23,0.85);color:var(--primary);font-size:0.65rem;font-weight:800;padding:1px 5px;border-radius:4px;">${String(item.chapterNo).padStart(2, '0')}</span>
               </div>

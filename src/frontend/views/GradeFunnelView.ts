@@ -312,7 +312,7 @@ function renderIntroStage(): string {
         <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사" class="gf-teaser-img" />
         <div class="gf-teaser-overlay">
           <div class="gf-speech-bubble gf-bubble-preview">
-            "여덟 글자만 펼쳐봐도 네가 왜 요즘 답답한지, 그리고 언제 판이 뒤집히는지 다 보인다."
+            "여덟 글자만 펼쳐보아도 요즘 왜 마음이 답답한지, 그리고 언제 판이 뒤집히는지 선명히 보입니다."
           </div>
         </div>
       </div>
@@ -605,8 +605,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '첫인사',
       lines: [
-        `${name}, 네가 팔자를 봐달라고 직접 찾아왔구나. 년주 <strong>${escapeHtml(pillars.year.stem + pillars.year.branch)}</strong>·월주 <strong>${escapeHtml(pillars.month.stem + pillars.month.branch)}</strong>·일주 <strong>${escapeHtml(profile.dayPillarText)}</strong> 배열이 선명히 펼쳐졌다.`,
-        `${keyTendency ? escapeHtml(keyTendency) : `네 원국은 ${escapeHtml(profile.strengthLabel)} 기운에 주도 오행 ${escapeHtml(profile.strongestElementKor)}이 강하게 자리 잡고 있네.`}`,
+        `${name}님, 팔자를 확인하고자 직접 찾아오셨군요. 년주 <strong>${escapeHtml(pillars.year.stem + pillars.year.branch)}</strong>·월주 <strong>${escapeHtml(pillars.month.stem + pillars.month.branch)}</strong>·일주 <strong>${escapeHtml(profile.dayPillarText)}</strong>의 배열이 선명히 펼쳐졌습니다.`,
+        `${keyTendency ? escapeHtml(keyTendency) : `원국을 살펴보니 ${escapeHtml(profile.strengthLabel)} 기운에 주도 오행 ${escapeHtml(profile.strongestElementKor)}이 중심을 잡고 있군요.`}`,
       ],
     },
     {
@@ -614,8 +614,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '본성 간파',
       lines: [
-        `네 타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong> — <em>${escapeHtml(profile.coreTraitHook)}</em>의 기질이야. 오행은 <strong>${escapeHtml(profile.strongestElementKor)}</strong>이 중심을 이끌고 있고, 반대로 <strong>${escapeHtml(profile.weakestElementKor)}</strong>이 비어 있구나.`,
-        `${topTheme?.summary ? `특히 <strong>${escapeHtml(topTheme.title)}</strong> 영역에서 "${escapeHtml(topTheme.summary)}" 흐름이 강하게 읽힌다.` : `그래서 남들이 네 기준을 함부로 재단할 때 제일 답답함을 느끼는 팔자지.`}`,
+        `타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong> — <em>${escapeHtml(profile.coreTraitHook)}</em>의 기질입니다. 오행은 <strong>${escapeHtml(profile.strongestElementKor)}</strong>이 중심을 이끌고 있고, 반대로 <strong>${escapeHtml(profile.weakestElementKor)}</strong>이 부족한 구조로군요.`,
+        `${topTheme?.summary ? `특히 <strong>${escapeHtml(topTheme.title)}</strong> 영역에서 "${escapeHtml(topTheme.summary)}" 흐름이 뚜렷하게 읽힙니다.` : `그래서 타인이 자신의 기준을 함부로 재단할 때 가장 큰 답답함을 느끼시는 성향입니다.`}`,
       ],
     },
     {
@@ -623,8 +623,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '희소성 발견',
       lines: [
-        `잠깐... 원국 안쪽 구조를 보니 이건 쉽게 나오는 판이 아닌데? <strong>상위 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong> 원국이야.`,
-        `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 숨어 있고, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 이미 깨어나고 있구나.`}`,
+        `잠시만요… 원국 안쪽 구조를 다시 보니 결코 평범한 그릇이 아닙니다. <strong>상위 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 해당하는 원국입니다.`,
+        `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 자리하고 있으며, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 서서히 깨어나고 있습니다.`}`,
       ],
     },
     {
@@ -632,8 +632,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '마(魔)의 경고',
       lines: [
-        `그런데 문제는 말이야... <strong>그 귀한 팔자를 지금 절반도 못 쓰고 있어.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
-        `${cautionTheme?.actionableCaution ? `네 원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치면 크게 돌아가게 돼.` : `네 원국에서 <strong>${escapeHtml(profile.cautionHook)}</strong>이(가) 결정적인 순간마다 발목을 잡고 있거든.`}`,
+        `다만 한 가지 유념하셔야 합니다. <strong>그 귀한 팔자를 지금 절반도 온전히 쓰지 못하고 계십니다.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
+        `${cautionTheme?.actionableCaution ? `원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치시면 크게 돌아가실 수 있습니다.` : `원국 안쪽의 <strong>${escapeHtml(profile.cautionHook)}</strong>이 결정적인 순간마다 흐름을 가로막고 있기 때문입니다.`}`,
       ],
     },
     {
@@ -641,8 +641,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '결정적 해법',
       lines: [
-        `특히 네 판을 단번에 뒤집어 줄 <strong>귀인이 나타나는 정확한 시기와 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은... 아쉽지만 무료 풀이는 여기까지야.`,
-        `네 재능을 100% 터뜨리는 현실 행동 전략과 월별 승부처는 <strong>마보살 전체 설계서</strong>에 전부 봉인해 두었으니 직접 열어보거라.`,
+        `특히 흐름을 단번에 뒤집어 줄 <strong>귀인이 다가오는 정확한 시기와 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은… 아쉽지만 무료 풀이는 여기까지 전해드리겠습니다.`,
+        `타고난 재능을 온전히 터뜨리는 현실 행동 전략과 월별 승부처는 <strong>마보살 전체 운명 설계서</strong>에 빠짐없이 봉인해 두었으니 직접 확인해 보십시오.`,
       ],
     },
   ];
@@ -778,7 +778,7 @@ function renderWebtoonStage(
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"${name}, 네 여덟 글자와 12개월 월운, 재물·일·귀인의 판을 한 권에 전부 열어두었다. 올해 어디서 승부를 걸고 어디서 멈춰야 할지 이 한 권이면 충분하다."</p>
+                <p>"${name}님, 여덟 글자와 12개월 월운, 재물·일·귀인의 흐름을 한 권에 모두 정리해 두었습니다. 올해 어디서 승부를 걸고 어디서 멈춰야 할지 이 한 권이면 충분합니다."</p>
               </div>
               <ul class="gf-toc-list">
                 ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
@@ -811,7 +811,7 @@ function renderWebtoonStage(
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"처음 사주를 제대로 마주하는 이라면, 네 원국표와 오행 균형·강점·현실 전략 13장을 부담 없이 시작해 보거라."</p>
+                <p>"처음 사주를 제대로 마주하시는 분이라면, 원국표와 오행 균형·강점·현실 전략 13장을 부담 없이 시작해 보시지요."</p>
               </div>
               <ul class="gf-toc-list">
                 ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
@@ -912,7 +912,7 @@ function renderWebtoonStage(
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"이유 없이 일이 꼬이고 사람과 부딪히는 시기에는 원국 안의 상충·마(魔)가 움직이고 있는 법. 정면으로 맞서지 말고 부채로 바람을 돌리는 방비책을 익히거라."</p>
+                <p>"이유 없이 일이 꼬이고 사람과 부딪히는 시기에는 원국 안의 상충·마(魔)가 움직이고 있는 법입니다. 정면으로 맞서기보다 흐름을 돌리는 방비책을 미리 익혀두십시오."</p>
               </div>
               <ul class="gf-toc-list">
                 <li>원국 상충·파·해 및 주의 신살(망신·구설·손재) 정밀 위치 규명</li>
@@ -946,7 +946,7 @@ function renderWebtoonStage(
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"${name}, 원국·파해·3개년 세운·신살·퇴사 vs 잔류 A/B 판정·4주 실행 로드맵까지 29막 전체 서사를 단 한 글자도 빠짐없이 담아낸 최고위 운명서다."</p>
+                <p>"${name}님, 원국·파해·3개년 세운·신살·퇴사 vs 잔류 A/B 판정·4주 실행 로드맵까지 29막 전체 서사를 단 한 글자도 빠짐없이 담아낸 최고위 운명서입니다."</p>
               </div>
               <ul class="gf-toc-list">
                 <li>1~18막: 사주 원국·십신·격국·직업·재물·연애·대운·2026~2028 3개년 흐름</li>

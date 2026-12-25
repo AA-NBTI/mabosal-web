@@ -107,7 +107,7 @@ export function renderPremiumResultView(state: AppStateData): string {
    image: '/assets/webtoon/scene-classic.jpg',
    badge: 'VIP 통합 마스터 · 29 CHAPTERS',
    title: `${userName}님을 위한 최고위 운명 완결판`,
-   dialogue: `"${userName}, 평생 대운의 큰 물줄기부터 현실 딜레마 A/B 대조, 4주 실행 로드맵까지 단 한 글자도 빼놓지 않고 29장에 담아냈다."`,
+   dialogue: `"${userName}님, 평생 대운의 큰 물줄기부터 현실 딜레마 A/B 대조, 4주 실행 로드맵까지 단 한 글자도 빼놓지 않고 29장에 정성껏 담아냈습니다."`,
  })}
 
  <!-- 리포트 최상단 숫자 목차 -->
