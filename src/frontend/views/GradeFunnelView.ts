@@ -148,50 +148,86 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
 
   const seed = hashSeed(`${dayPillarText}-${pillars.year.stem}${pillars.year.branch}-${pillars.month.stem}${pillars.month.branch}-${pillars.hour ? pillars.hour.stem + pillars.hour.branch : 'X'}`);
 
-  // 희소성 점수 계산 (실제 오행 편중도 + 합/충 구조 + 귀인마 + 활성 신호 + 일주 시드)
+  // 현실적인 분포를 위한 희소성 점수 산출 (55 ~ 97점 정규 분포형)
+  // - 오행 극단 편중(imbalance >= 55) 또는 완전 균형(imbalance <= 18)에 희소 가점
+  const imbalanceRarity = imbalanceScore >= 55 || imbalanceScore <= 18 ? 7 : imbalanceScore >= 40 ? 3 : 0;
+  const harmonyBonus = Math.min(harmoniesCount * 3, 9);
+  const clashPenalty = clashesCount >= 2 ? -4 : clashesCount === 1 ? -1 : 2;
+  const nobleBonus = nobleActivated ? 5 : 0;
+  const dominantBonus = Math.min(dominantSignals.length, 4) * 2;
+  const pillarSpread = (seed % 27) - 11; // -11 ~ +15 (60갑자·월일시 고유 편차)
+
   const rarityScore = clamp(
-    72 +
-      Math.min(harmoniesCount * 4, 12) +
-      (nobleActivated ? 6 : 0) +
-      Math.min(dominantSignals.length * 2, 8) +
-      Math.min(Math.round(imbalanceScore / 15), 6) +
-      (clashesCount > 0 ? 3 : 0) +
-      (seed % 9) - 4,
-    68,
-    99
+    63 + imbalanceRarity + harmonyBonus + clashPenalty + nobleBonus + dominantBonus + pillarSpread,
+    55,
+    97
   );
 
-  let gradeCode: SajuGradeProfile['gradeCode'] = 'A+';
-  let gradeTitle = '청운지격(靑雲之格)';
-  let gradeTagline = '시기만 맞물리면 단숨에 도약하는 잠재력이 숨어 있는 사주';
-  let topPercent = 7.8;
+  const TITLE_BY_ELEMENT_GRADE: Record<FiveElement, Record<SajuGradeProfile['gradeCode'], string>> = {
+    목: {
+      SSS: '청룡등천격(靑龍登天格)',
+      SS: '거목성림격(巨木成林格)',
+      S: '동량지재격(棟梁之材格)',
+      'A+': '춘풍화기격(春風和氣格)',
+      A: '신목개화격(神木開花格)',
+    },
+    화: {
+      SSS: '천을귀명(天乙貴命)',
+      SS: '화룡점정격(畫龍點睛格)',
+      S: '일출동방격(日出東方格)',
+      'A+': '성화요원격(星火燎原格)',
+      A: '온화조명격(溫和照明格)',
+    },
+    토: {
+      SSS: '군왕지격(君王之格)',
+      SS: '태산안정격(泰山安定格)',
+      S: '후덕재물격(厚德載物格)',
+      'A+': '중후신용격(重厚信用格)',
+      A: '대기만성격(大器晩成格)',
+    },
+    금: {
+      SSS: '제왕결단격(帝王決斷格)',
+      SS: '백호위엄격(白虎威嚴格)',
+      S: '정련명검격(精鍊名劍格)',
+      'A+': '금석위개격(金石爲開格)',
+      A: '단단수확격(堅實收穫格)',
+    },
+    수: {
+      SSS: '창해용왕격(滄海龍王格)',
+      SS: '지혜통달격(智慧通達格)',
+      S: '윤하유통격(潤下流通格)',
+      'A+': '청류심원격(淸流深遠格)',
+      A: '유연지략격(柔軟智略格)',
+    },
+  };
 
-  if (rarityScore >= 94) {
+  let gradeCode: SajuGradeProfile['gradeCode'] = 'A+';
+  let gradeTagline = '숨은 재능은 크지만 흐름을 막는 마기(魔氣)만 걷어내면 급상승하는 사주';
+  let topPercent = 16.4;
+
+  if (rarityScore >= 92) {
     gradeCode = 'SSS';
-    gradeTitle = '천을귀명(天乙貴命)';
     gradeTagline = '하늘의 귀인과 판을 뒤집는 기운이 동시에 깃든 초희귀 원국';
-    topPercent = Number((0.6 + (seed % 9) * 0.1).toFixed(1));
-  } else if (rarityScore >= 89) {
+    topPercent = Number((0.7 + (seed % 12) * 0.1).toFixed(1)); // 0.7% ~ 1.8%
+  } else if (rarityScore >= 84) {
     gradeCode = 'SS';
-    gradeTitle = '군왕지격(君王之格)';
-    gradeTagline = '남의 밑에 머물기보다 스스로 판을 설계해야 크게 터지는 사주';
-    topPercent = Number((1.7 + (seed % 14) * 0.1).toFixed(1));
-  } else if (rarityScore >= 83) {
+    gradeTagline = '남의 밑에 머물기보다 스스로 판을 설계해야 크게 터지는 희소 원국';
+    topPercent = Number((2.4 + (seed % 34) * 0.1).toFixed(1)); // 2.4% ~ 5.7%
+  } else if (rarityScore >= 75) {
     gradeCode = 'S';
-    gradeTitle = '화룡점정(畫龍點睛)';
-    gradeTagline = '결정적 한 번의 전환점만 잡으면 평생의 그릇이 달라지는 희소 원국';
-    topPercent = Number((3.4 + (seed % 18) * 0.1).toFixed(1));
-  } else if (rarityScore >= 77) {
+    gradeTagline = '결정적 한 번의 전환점만 잡으면 평생의 그릇이 달라지는 상위 원국';
+    topPercent = Number((6.3 + (seed % 72) * 0.1).toFixed(1)); // 6.3% ~ 13.4%
+  } else if (rarityScore >= 66) {
     gradeCode = 'A+';
-    gradeTitle = '청운지격(靑雲之格)';
     gradeTagline = '숨은 재능은 크지만 흐름을 막는 마기(魔氣)만 걷어내면 급상승하는 사주';
-    topPercent = Number((5.8 + (seed % 24) * 0.1).toFixed(1));
+    topPercent = Number((14.2 + (seed % 105) * 0.1).toFixed(1)); // 14.2% ~ 24.6%
   } else {
     gradeCode = 'A';
-    gradeTitle = '대기만성(大器晚成)';
-    gradeTagline = '초반의 굴곡을 자산으로 바꾸어 중후반에 크게 결실 맺는 사주';
-    topPercent = Number((8.5 + (seed % 30) * 0.1).toFixed(1));
+    gradeTagline = '초반의 굴곡을 자산으로 바꾸어 중후반에 크게 결실 맺는 실속형 사주';
+    topPercent = Number((25.5 + (seed % 115) * 0.1).toFixed(1)); // 25.5% ~ 36.9%
   }
+
+  const gradeTitle = TITLE_BY_ELEMENT_GRADE[dayEl]?.[gradeCode] || '청운지격(靑雲之格)';
 
   const reportStrength = session.userReport?.basicStructure?.dayMasterStrength;
   const strengthRaw = String(

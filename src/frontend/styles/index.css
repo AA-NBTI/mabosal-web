@@ -3621,3 +3621,147 @@ html, body {
     font-size: 0.9rem;
   }
 }
+
+
+/* =========================================================================
+   마보살 캐릭터 얼굴/상반신 잘림 방지 + 18단계 챕터별 스토리 컷 스타일
+   ========================================================================= */
+.msb-portrait-img,
+.gf-teaser-img,
+.gf-cut-media img,
+.gf-showcase-media img,
+.drv-kenburns-img {
+  object-fit: cover;
+  object-position: center 15% !important;
+}
+
+.drv-kenburns-img {
+  width: 100%;
+  height: auto !important;
+  aspect-ratio: 4 / 3;
+  max-height: 460px;
+  animation: drvKenBurnsSoft 16s ease-in-out infinite alternate;
+}
+
+@keyframes drvKenBurnsSoft {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.04); }
+}
+
+.msb-chapter-cut {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 1rem;
+  align-items: center;
+  margin: 0 0 1.1rem;
+  padding: 0.8rem;
+  border-radius: 14px;
+  background: rgba(11, 15, 26, 0.85);
+  border: 1px solid rgba(242, 202, 80, 0.25);
+}
+
+.msb-chapter-cut.tone-crimson {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: linear-gradient(135deg, rgba(35, 16, 24, 0.88), rgba(11, 15, 26, 0.92));
+}
+
+.msb-chapter-cut.tone-emerald {
+  border-color: rgba(74, 222, 128, 0.36);
+  background: linear-gradient(135deg, rgba(14, 30, 26, 0.88), rgba(11, 15, 26, 0.92));
+}
+
+.msb-chapter-cut.tone-indigo {
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.msb-chapter-thumb {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(242, 202, 80, 0.32);
+  background: #0b0e17;
+}
+
+.msb-chapter-thumb img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
+.msb-chapter-num {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(11, 14, 23, 0.82);
+  color: var(--primary, #f2ca50);
+  border: 1px solid rgba(242, 202, 80, 0.45);
+  font-family: monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.msb-chapter-voice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.msb-chapter-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.msb-act-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(242, 202, 80, 0.14);
+  border: 1px solid rgba(242, 202, 80, 0.35);
+  color: var(--primary, #f2ca50);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.msb-chapter-cut.tone-crimson .msb-act-pill {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+.msb-speaker-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.msb-chapter-line {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  color: #f1f5f9;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .drv-kenburns-img {
+    aspect-ratio: 4 / 3;
+    max-height: 320px;
+  }
+  .msb-chapter-cut {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+    padding: 0.75rem;
+  }
+  .msb-chapter-thumb img {
+    aspect-ratio: 16 / 10;
+  }
+  .msb-chapter-line {
+    font-size: 0.86rem;
+  }
+}

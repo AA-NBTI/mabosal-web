@@ -75,4 +75,35 @@ describe('GradeFunnel 엔진 데이터 직결 및 차별화 검증', () => {
     expect(html2).toContain(p2.dayPillarText);
     expect(html1).not.toEqual(html2);
   });
+
+  it('서로 다른 생년월일 10건이 천을귀명/1~4%에 편중되지 않고 다양한 등급·칭호·상위%로 분포한다', () => {
+    const engine = new MabosalSessionEngine();
+    const samples = [
+      { birthDate: '1975-02-14', birthTime: '04:30', gender: 'male' as const },
+      { birthDate: '1981-07-22', birthTime: '10:30', gender: 'female' as const },
+      { birthDate: '1985-12-03', birthTime: '18:30', gender: 'male' as const },
+      { birthDate: '1988-03-10', birthTime: '08:30', gender: 'male' as const },
+      { birthDate: '1990-05-19', birthTime: '14:30', gender: 'female' as const },
+      { birthDate: '1993-08-15', birthTime: '14:30', gender: 'female' as const },
+      { birthDate: '1996-11-24', birthTime: '22:15', gender: 'female' as const },
+      { birthDate: '1999-01-08', birthTime: '00:30', gender: 'male' as const },
+      { birthDate: '2001-06-30', birthTime: '12:30', gender: 'female' as const },
+      { birthDate: '2004-09-17', birthTime: null, gender: 'male' as const },
+    ];
+
+    const profiles = samples.map(s => {
+      const r = engine.createSession({ ...s, region: '서울', depthMode: 'STANDARD' });
+      expect(r.success && r.data).toBeTruthy();
+      return computeSajuGradeProfile(r.data!);
+    });
+
+    const uniqueGrades = new Set(profiles.map(p => p.gradeCode));
+    const uniqueTitles = new Set(profiles.map(p => p.gradeTitle));
+    const maxPct = Math.max(...profiles.map(p => p.topPercent));
+    const minPct = Math.min(...profiles.map(p => p.topPercent));
+
+    expect(uniqueGrades.size).toBeGreaterThanOrEqual(3);
+    expect(uniqueTitles.size).toBeGreaterThanOrEqual(5);
+    expect(maxPct - minPct).toBeGreaterThanOrEqual(10);
+  });
 });

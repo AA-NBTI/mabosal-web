@@ -9,6 +9,7 @@ import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { LifeAnalysisWarehouseBuilder, detectBranchSinsals } from '../../modules/life-analysis/life-analysis-warehouse.js';
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
+import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
 
 export interface ReportMetaContext {
   birthText: string;
@@ -1698,22 +1699,8 @@ export function renderNarrativeReport(md: string): string {
         </div>
       `;
     } else {
-      // 섹션 10 시작 직전에 천명원 에디토리얼 이미지 카드 배치
-      if (currentSectionNo === 10) {
-        outputHtml += `
-          <section class="cheonmyeongwon-editorial-card" style="border-radius: 16px; overflow: hidden; background: var(--surface-container); box-shadow: 0 8px 30px rgba(0,0,0,0.5); margin: 2rem 0; border: 1px solid rgba(242, 202, 80, 0.3);">
-            <div style="position: relative; width: 100%; height: 160px; background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCLs0PxIZ6e3vYV6u3y9zvVP1gfLOd2aPvBMtRiZcOVLmKG88qEmhBtpRGnfMIX_aUuxfD0Lb18qlzoQvcwJL-okDHqY7J01g5HA7TbaQgprfXNwOoskZZv1wO9prEBiaVUmUnUDwpHj7ubFggWpls8G8mSf6k70q4JSwcZAhgFKEighpURTHwGzaFTeOZ1mbSrl9pDIxMvhgzTRjh-EyikXMjfKFEM3UO9h1-zsINm'); background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; padding: 1.25rem;">
-              <div style="position: absolute; inset: 0; background: linear-gradient(to top, var(--surface-container) 0%, rgba(15,19,29,0.7) 60%, transparent 100%);"></div>
-              <div style="position: relative; z-index: 1;">
-                <h3 style="font-family: var(--font-serif); font-size: 1.22rem; font-weight: 700; color: #fff; margin: 0 0 0.15rem 0;">대운(大運)의 흐름과 인생 전환기</h3>
-                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;">우주적 에너지 순환에 따른 시기별 대처와 행동 비책</p>
-              </div>
-            </div>
-          </section>
-        `;
-      }
-
       const iconName = getSectionIcon(currentSectionNo);
+      const chapterCutHtml = renderChapterMabosalCut(currentSectionNo, currentSectionTitle);
       outputHtml += `
         <div class="result-section-box narrative-section-card" id="nsec-${currentSectionNo}" style="margin-bottom: 1.5rem; background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.22); border-radius: 16px; padding: 1.4rem 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.35); scroll-margin-top: 90px;">
           <div class="section-step-indicator" style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.75rem;">
@@ -1726,6 +1713,7 @@ export function renderNarrativeReport(md: string): string {
               </div>
             </div>
           </div>
+          ${chapterCutHtml}
           <div class="section-narrative-body" style="display: flex; flex-direction: column; gap: 0.55rem;">
             ${renderBlockLines(currentSectionLines)}
           </div>
