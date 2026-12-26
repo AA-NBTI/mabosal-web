@@ -35,9 +35,10 @@ import { AppStateData } from '../state/app-state.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
+import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
 
 /**
- * 1. 2027 정미년 신년 총운 & 12절기 월운 비책 (19,900원)
+ * 1. 2027 정미년 신년운세 완결판 — 8막 마보살 스토리 & 12절기 전월 정밀 비책 (29,900원)
  */
 export function renderYear2027SingleProductView(state: AppStateData): string {
  const session = state.sessionState;
@@ -45,121 +46,7 @@ export function renderYear2027SingleProductView(state: AppStateData): string {
  if (!pillars) {
   return renderEmptySajuGuideView('2027 정미년 신년 총운 비책');
  }
- const reportCtx = extractReportContext(state);
- const monthly2027 = buildDynamicMonthlyScores(state, 2027);
- const avgScore2027 = Math.round(monthly2027.reduce((sum, m) => sum + m.score, 0) / monthly2027.length);
- const peakMonth = monthly2027.find(m => m.isPeak) || monthly2027[5];
- const dipMonth = monthly2027.find(m => m.isDip) || monthly2027[3];
- const firstMonth = monthly2027[0];
- const harvestMonth = monthly2027.find(m => m.month >= 9 && !m.isPeak && !m.isDip) || monthly2027[9];
-
- const natalBranches = [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch || ''].filter(Boolean);
- const yearRelation2027 = natalBranches.includes('축')
-  ? '2027년 정미(丁未) 축미충(丑未沖) 환경 적응 및 전환 중심'
-  : natalBranches.includes('오')
-   ? '2027년 정미(丁未) 오미합(午未合) 귀인 협력 및 확장 중심'
-   : (natalBranches.includes('해') || natalBranches.includes('묘'))
-    ? '2027년 정미(丁未) 목국 삼합 결실 및 추진력 강화 중심'
-    : `2027년 정미(丁未) × ${pillars.day.stem}${pillars.day.branch}일주 ${reportCtx.yongshin} 균형 조율`;
-
- const ringSubtitle = avgScore2027 >= 82 ? '도약과 결실의 해' : avgScore2027 >= 72 ? '확장과 안정의 해' : '내실과 정비의 해';
-
- const highlightCards = [
-  { pt: firstMonth, tag: '기반 다지기', accent: '#50c878', highlight: false },
-  { pt: dipMonth, tag: '리듬·관계 주의', accent: '#f39c12', highlight: false },
-  { pt: peakMonth, tag: '최고 도약기', accent: 'var(--text-gold)', highlight: true },
-  { pt: harvestMonth, tag: '성과 수확기', accent: '#50c878', highlight: false },
- ];
-
- return `
- <div class="result-view-container single-product-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
- <div style="margin-bottom: 1.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem;">
- 2027 YEARLY TIMING REPORT · 19,900원 완결본
- </span>
- <h1 style="font-size: 1.85rem; font-weight: 700; color: var(--text-gold); margin: 0.4rem 0 0.35rem 0;">
- 2027 정미년(丁未年) 신년 총운 & 12절기 월운 비책
- </h1>
- <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
- 2027년 정미(丁未: 화기운과 조토)가 ${pillars.day.stem}${pillars.day.branch}일주 원국에 일으키는 화학 반응과 12개월 월별 타이밍 완결 분석서입니다.
- </p>
- </div>
-
- <!-- 리포트 최상단 숫자 목차 -->
- ${renderReportTocBox([
-   { no: 1, title: '2027 성취 지수 & 4주 8자 원국 요약', targetId: 'sp-y27-1' },
-   { no: 2, title: '12개월 월운 스플라인 에너지 곡선', targetId: 'sp-y27-2' },
-   { no: 3, title: '1월~12월(12절기) 월별 에너지 흐름 지수표', targetId: 'sp-y27-3' },
-   { no: 4, title: "2027년 상·하반기 Do & Don't 행동 타임라인", targetId: 'sp-y27-4' },
- ], '2027 신년운세 목차')}
-
- <!-- [천명원 핵심 비주얼 1] 2027 골드 프로그레스 성취 지수 링 -->
- <div id="sp-y27-1" style="scroll-margin-top:80px;">
- ${renderGoldProgressRing(avgScore2027, '2027 성취 지수', ringSubtitle)}
-
- ${renderMiniSajuPillarsCard({
- year: pillars.year, month: pillars.month, day: pillars.day, hour: pillars.hour,
- dayMasterDesc: yearRelation2027,
- })}
- </div>
-
- <!-- [천명원 핵심 비주얼 2] 12개월 월운 스플라인 추이 SVG 인터랙티브 차트 -->
- <div id="sp-y27-2" style="scroll-margin-top:80px;">
- ${renderSplineMonthlyChart({
- yearTitle: '2027 정미년(丁未年)',
- subTitle: '12개월 월운 스플라인 에너지 곡선',
- data: monthly2027,
- })}
- </div>
-
- <!-- 2027 독점 산출물 1: 12절기 월별 에너지 지수 곡선 -->
- <div id="sp-y27-3" class="result-section-box" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="color: var(--text-gold); font-size: 1.2rem; margin: 0 0 0.5rem 0;">
- 1. 2027년 1월~12월(12절기) 월별 에너지 흐름 지수표
- </h3>
- <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem; line-height: 1.5;">
- 기운이 뻗어나가는 '도약월'과 무리한 확장을 멈추어야 하는 '조정월'을 ${reportCtx.yongshin} 용신 기준으로 구분했습니다.
- </p>
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.65rem; text-align: center;">
- ${highlightCards.map(({ pt, tag, accent, highlight }) => `
- <div style="background: ${highlight ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${highlight ? 'rgba(212,175,55,0.5)' : 'var(--border-subtle)'}; border-radius: 8px; padding: 0.75rem 0.5rem;">
- <div style="font-size: 0.78rem; color: ${highlight ? 'var(--text-gold)' : 'var(--text-muted)'}; ${highlight ? 'font-weight: 700;' : ''}">${pt.month}월 (${pt.stemBranch}월)</div>
- <div style="font-size: 1.15rem; font-weight: ${highlight ? '800' : '700'}; color: ${accent}; margin: 0.2rem 0;">${pt.score}점</div>
- <div style="font-size: 0.75rem; color: ${highlight ? 'var(--text-gold)' : 'var(--text-secondary)'}; ${highlight ? 'font-weight: 600;' : ''}">${tag}</div>
- </div>
- `).join('')}
- </div>
- </div>
-
- <!-- 2027 독점 산출물 2: 상·하반기 Do & Don't 타임라인 -->
- <div id="sp-y27-4" class="result-section-box" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="color: var(--text-gold); font-size: 1.2rem; margin: 0 0 0.5rem 0;">
- 2. 2027년 상·하반기 Do & Don't 행동 타임라인
- </h3>
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem;">
- <div style="background: rgba(80, 200, 120, 0.05); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 1rem;">
- <div style="font-weight: 700; color: #50c878; font-size: 0.95rem; margin-bottom: 0.5rem;"> 반드시 추진할 일 (DO)</div>
- <ul style="padding-left: 1.15rem; margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
- <li>상반기: 자격증, 전문 지식 등 나만의 지적 자산 확보</li>
- <li>중반기: 기존 비효율적인 업무 시스템 전면 개편</li>
- <li>하반기: 검증된 파트너와의 협업 및 계약 마무리</li>
- </ul>
- </div>
- <div style="background: rgba(255, 107, 107, 0.05); border: 1px solid rgba(255, 107, 107, 0.3); border-radius: 8px; padding: 1rem;">
- <div style="font-weight: 700; color: #ff6b6b; font-size: 0.95rem; margin-bottom: 0.5rem;"> 절대 피해야 할 일 (DON'T)</div>
- <ul style="padding-left: 1.15rem; margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.7;">
- <li>충동적인 신규 대출 및 고위험 레버리지 투자 금지</li>
- <li>감정이 격해진 상태에서 당일 퇴사 결정 보류</li>
- <li>검증되지 않은 구두 약속만 믿고 자금 선집행 금지</li>
- </ul>
- </div>
- </div>
- </div>
-
- ${renderSingleProductDownloadBar('2027 정미년 신년 총운 & 12절기 월운 비책')}
- ${renderAffiliatePromoBanner()}
- </div>
- `;
+ return renderYear2027MasterpieceView(state);
 }
 
 /**

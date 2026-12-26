@@ -20,7 +20,15 @@ const DEFAULT_MODEL_CHAIN = [
   'gemini-2.5-flash',
 ];
 
-type PartKey = 'part1' | 'part2' | 'part3' | 'part4';
+type PartKey =
+  | 'part1'
+  | 'part2'
+  | 'part3'
+  | 'part4'
+  | 'y27_part1'
+  | 'y27_part2'
+  | 'y27_part3'
+  | 'y27_part4';
 
 interface SajuFactSummary {
   userName: string;
@@ -42,7 +50,7 @@ interface SajuFactSummary {
 }
 
 interface GeneratePayload {
-  action: 'health' | 'generate_part' | 'generate_all';
+  action: 'health' | 'generate_part' | 'generate_all' | 'generate_all_2027';
   token?: string;
   part?: PartKey;
   fact?: SajuFactSummary;
@@ -130,6 +138,38 @@ function buildPartPrompt(part: PartKey, fact: SajuFactSummary): string {
       '### 2. 상반기·하반기 승부를 걸어야 할 시기와 지켜야 할 시기',
       '### 3. 부족한 오행을 채워 운의 균형을 잡는 생활 개운 처방',
       '### 4. 마보살이 전하는 30일 현실 행동 지침 5가지',
+    ].join('\n'),
+    y27_part1: [
+      '작성 주제: [2027 정미년(丁未年) 신년 총운 심층 첨삭 — 정화(丁火)·미토(未土)가 원국 4주 8자에 일으키는 화학 반응]',
+      '포함할 소제목 4개:',
+      '### 1. 2027년 정미년(丁未年) 천간 정화와 지지 미토가 내 일주에 던지는 핵심 화두',
+      '### 2. 원국 지지와의 합·충·형·파·해 및 지장간 개고(開庫) 작용 정밀 해독',
+      '### 3. 2026년 병오년의 흐름에서 2027년 정미년으로 넘어갈 때 반드시 바꿔야 할 태도',
+      '### 4. 부족한 오행(용신)을 지렛대 삼아 2027년 판의 주도권을 쥐는 전략',
+    ].join('\n'),
+    y27_part2: [
+      '작성 주제: [2027 정미년(丁未年) 재물 금고 & 직장·이직·사업 승부처 심층 첨삭]',
+      '포함할 소제목 4개:',
+      '### 1. 2027년 돈이 모이는 실질적 수익 통로와 현금 흐름 증식 전략',
+      '### 2. 정미년에 특히 경계해야 할 손재수 함정과 투자·계약 방어 원칙',
+      '### 3. 직장 내 승진·보직 변화 vs 이직·독립·사업 확장의 최적 판단 기준',
+      '### 4. 내 몸값과 성과를 가장 비싸게 인정받는 협상 및 문서화 비책',
+    ].join('\n'),
+    y27_part3: [
+      '작성 주제: [2027 정미년(丁未年) 연애·결혼·배우자궁 기류와 결정적 귀인 식별법]',
+      '포함할 소제목 4개:',
+      '### 1. 2027년 일지(배우자궁)와 미토(未土)가 만드는 사랑과 관계의 온도 변화',
+      '### 2. 솔로·연애 중·기혼 상황별 2027년 인연운 극대화 및 갈등 예방법',
+      '### 3. 2027년 나에게 기회와 돈을 연결해 줄 결정적 귀인의 성향과 만나는 무대',
+      '### 4. 정미년에 내 에너지와 평판을 갉아먹는 피해야 할 인연의 신호',
+    ].join('\n'),
+    y27_part4: [
+      '작성 주제: [2027 정미년(丁未年) 상·하반기 결정적 타이밍 & 마(魔) 액운 차단 개운 비책]',
+      '포함할 소제목 4개:',
+      '### 1. 상반기(인묘진·사오미 절기)에 씨앗을 심고 치고 나가야 할 승부 포인트',
+      '### 2. 하반기(신유술·해자축 절기)에 수확을 확정 짓고 리스크를 잠그는 법',
+      '### 3. 정미년 화·조토(火·燥土) 과열과 원국 주의 신호를 식혀주는 건강·멘탈 방비책',
+      '### 4. 마보살이 의뢰인께 당부하는 2027년 3대 수호 계명',
     ].join('\n'),
   };
 
@@ -281,7 +321,9 @@ Deno.serve(async req => {
     const partsToRun: PartKey[] =
       payload.action === 'generate_all'
         ? ['part1', 'part2', 'part3', 'part4']
-        : [payload.part || 'part1'];
+        : payload.action === 'generate_all_2027'
+          ? ['y27_part1', 'y27_part2', 'y27_part3', 'y27_part4']
+          : [payload.part || 'part1'];
 
     const generatedSections: Record<string, string> = {};
     const modelsUsed: Record<string, string> = {};

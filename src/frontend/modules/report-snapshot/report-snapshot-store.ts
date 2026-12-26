@@ -14,7 +14,15 @@ export type DestinyPersonaId =
   | 'cheongun_chemistry'
   | 'mabosal_conflict';
 
-export type DestinyPartKey = 'part1' | 'part2' | 'part3' | 'part4';
+export type DestinyPartKey =
+  | 'part1'
+  | 'part2'
+  | 'part3'
+  | 'part4'
+  | 'y27_part1'
+  | 'y27_part2'
+  | 'y27_part3'
+  | 'y27_part4';
 
 export interface DestinyGenerationMeta {
   modelsUsed?: Record<string, string>;

@@ -8,8 +8,11 @@
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { LifeAnalysisWarehouseBuilder, detectBranchSinsals } from '../../modules/life-analysis/life-analysis-warehouse.js';
+import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
+import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
+import { getYear2027FullReportMarkdown } from '../views/Year2027StoryEngine.js';
 
 export interface ReportMetaContext {
   birthText: string;
@@ -23,19 +26,39 @@ export interface ReportMetaContext {
   dayMaster: string;
   dayMasterHanja: string;
   dayMasterElement: '목' | '화' | '토' | '금' | '수';
+  dayBranchLabel: string;
   woodCount: number;
   fireCount: number;
   earthCount: number;
   metalCount: number;
   waterCount: number;
   dominantElement: string;
+  dominantCount: number;
+  secondaryElement: string;
+  secondaryCount: number;
   deficientElement: string;
+  deficientCount: number;
+  dominantTenGodGroup: string;
+  secondaryTenGodGroup: string;
+  deficientTenGodGroup: string;
   yongshin: string;
   heeshin: string;
+  geokgukName: string;
+  strengthScore: number;
   shingangStatus: string;
   rsiScore: number;
   troubleText: string;
   natalRelationsSummary: string;
+  primaryNatalRelTitle: string;
+  primaryNatalRelDesc: string;
+  secondaryNatalRelTitle: string;
+  secondaryNatalRelDesc: string;
+  pillarBranchTableMarkdown: string;
+  tenGodTableMarkdown: string;
+  currentDaewunTitle: string;
+  currentDaewunPeriod: string;
+  currentDaewunSummary: string;
+  nextDaewunTitle: string;
   year2026Summary: string;
   year2027Summary: string;
   year2028Summary: string;
@@ -220,6 +243,22 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     진: { 해: '진해원진(辰亥怨嗔)' }, 해: { 진: '진해원진(辰亥怨嗔)' },
     사: { 술: '사술원진(巳戌怨嗔)' }, 술: { 사: '사술원진(巳戌怨嗔)' },
   };
+  const DESTRUCTION_LABEL: Record<string, Record<string, string>> = {
+    자: { 유: '자유파(子酉破)' }, 유: { 자: '자유파(子酉破)' },
+    축: { 진: '축진파(丑辰破)' }, 진: { 축: '축진파(丑辰破)' },
+    인: { 해: '인해파(寅亥破)' }, 해: { 인: '인해파(寅亥破)' },
+    묘: { 오: '묘오파(卯午破)' }, 오: { 묘: '묘오파(卯午破)' },
+    사: { 신: '사신파(巳申破)' }, 신: { 사: '사신파(巳申破)' },
+    술: { 미: '술미파(戌未破)' }, 미: { 술: '술미파(戌未破)' },
+  };
+  const HARM_LABEL: Record<string, Record<string, string>> = {
+    자: { 미: '자미해(子未害)' }, 미: { 자: '자미해(子未害)' },
+    축: { 오: '축오해(丑午害)' }, 오: { 축: '축오해(丑午害)' },
+    인: { 사: '인사해(寅巳害)' }, 사: { 인: '인사해(寅巳害)' },
+    묘: { 진: '묘진해(卯辰害)' }, 진: { 묘: '묘진해(卯辰害)' },
+    신: { 해: '신해해(申亥害)' }, 해: { 신: '신해해(申亥害)' },
+    유: { 술: '유술해(酉戌害)' }, 술: { 유: '유술해(酉戌害)' },
+  };
 
   const describeTargetBranch = (target: string): { tags: string[]; desc: string } => {
     const tags: string[] = [];
@@ -238,19 +277,101 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     return { tags, desc: tags.join(', ') + ' 작용' };
   };
 
-  // 원국 내부 관계 요약
-  const natalPairTags: string[] = [];
+  // 원국 내부 관계 요약 (충 · 원진 · 파 · 해 · 육합 동적 추출)
+  const natalPairEntries: Array<{ tag: string; detail: string }> = [];
   for (let i = 0; i < pillarSlots.length; i++) {
     for (let j = i + 1; j < pillarSlots.length; j++) {
-      const a = pillarSlots[i].branch;
-      const b = pillarSlots[j].branch;
-      const hit = CLASH_LABEL[a]?.[b] || WONJIN_LABEL[a]?.[b] || HARMONY_LABEL[a]?.[b];
-      if (hit) natalPairTags.push(hit);
+      const sA = pillarSlots[i];
+      const sB = pillarSlots[j];
+      const a = sA.branch;
+      const b = sB.branch;
+      const clash = CLASH_LABEL[a]?.[b];
+      if (clash) natalPairEntries.push({ tag: clash, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 정면 변화·전환 역동` });
+      const wonjin = WONJIN_LABEL[a]?.[b];
+      if (wonjin) natalPairEntries.push({ tag: wonjin, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 심리적 예민함과 기준 조율 신호` });
+      const destr = DESTRUCTION_LABEL[a]?.[b];
+      if (destr) natalPairEntries.push({ tag: destr, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 기존 틀 수정 및 세부 재정비 신호` });
+      const harm = HARM_LABEL[a]?.[b];
+      if (harm) natalPairEntries.push({ tag: harm, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 속도와 의사소통 간극 조율 신호` });
+      const harmo = HARMONY_LABEL[a]?.[b];
+      if (harmo) natalPairEntries.push({ tag: harmo, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 결속력 및 협력 유대 작용` });
     }
   }
+  const natalPairTags = natalPairEntries.map(e => e.tag);
   const natalRelationsSummary = natalPairTags.length > 0
     ? natalPairTags.join(' · ')
-    : `${dp} 일주를 중심으로 큰 내부 충돌 없이 균형을 이루는 구조`;
+    : `${dp} 일주를 중심으로 큰 내부 충돌 없이 안정적 균형을 이루는 구조`;
+
+  const primaryNatalRelTitle = natalPairEntries[0]?.tag || `${dp} 일주 중심 안정 구조`;
+  const primaryNatalRelDesc = natalPairEntries[0]?.detail
+    || `원국 내부에 급격한 충·파 없이 ${ELEMENT_FULL_LABEL[domEl]} 기운을 중심으로 일관된 생활 리듬을 유지하는 구조`;
+  const secondaryNatalRelTitle = natalPairEntries[1]?.tag || `월지 ${pillars.month.branch}(${BRANCH_HANJA[pillars.month.branch] || ''}) · 일지 ${pillars.day.branch}(${BRANCH_HANJA[pillars.day.branch] || ''}) 역할 조율`;
+  const secondaryNatalRelDesc = natalPairEntries[1]?.detail
+    || `사회적 환경(월주 ${mp})과 개인의 내면 기반(일주 ${dp}) 사이에서 책임과 휴식의 균형을 조율하는 구조`;
+
+  const dayBranchEl = BRANCH_ELEMENT_MAP[pillars.day.branch] || '토';
+  const dayBranchLabel = `${pillars.day.branch}${dayBranchEl}(${BRANCH_HANJA[pillars.day.branch] || ''}${ELEMENT_HANJA_CHAR[dayBranchEl]})`;
+
+  const describeTenGodGroup = (targetEl: '목' | '화' | '토' | '금' | '수'): string => {
+    if (targetEl === dayMasterElement) return '비견·겁재(주체성·독립성·경쟁력)';
+    if (GENERATES[dayMasterElement] === targetEl) return '식신·상관(표현력·전문기술·결과창출)';
+    if (CONTROLS[dayMasterElement] === targetEl) return '편재·정재(재물관리·현실감각·성과수확)';
+    if (CONTROLLED_BY[dayMasterElement] === targetEl) return '편관·정관(책임감·조직신뢰·명예와 원칙)';
+    return '편인·정인(사고력·기획·자격과 보호)';
+  };
+  const secEl = sortedDesc[1]?.el || defEl;
+  const dominantCount = sortedDesc[0]?.count ?? 0;
+  const secondaryCount = sortedDesc[1]?.count ?? 0;
+  const deficientCount = sortedAsc[0]?.count ?? 0;
+  const dominantTenGodGroup = describeTenGodGroup(domEl);
+  const secondaryTenGodGroup = describeTenGodGroup(secEl);
+  const deficientTenGodGroup = describeTenGodGroup(defEl);
+
+  // 원국 실제 기둥 기반 십신 표 & 지지 관계 지도 동적 생성
+  const tenGodEngine = new TenGodsEngine();
+  const safeStemTenGod = (s: string): string => {
+    try {
+      return tenGodEngine.getTenGodForStem(pillars.day.stem as HeavenlyStem, s as HeavenlyStem);
+    } catch {
+      return '비견';
+    }
+  };
+  const safeBranchTenGod = (b: string): string => {
+    try {
+      return tenGodEngine.getTenGodForBranchMain(pillars.day.stem as HeavenlyStem, b as EarthlyBranch);
+    } catch {
+      return '비견';
+    }
+  };
+
+  const tenGodRows: string[] = [
+    '| 위치 | 간지 글자 | 십신 |',
+    '| :--- | :--- | :--- |',
+    `| 연간 | ${pillars.year.stem}(${STEM_HANJA[pillars.year.stem] || ''}) | ${safeStemTenGod(pillars.year.stem)} |`,
+    `| 연지 | ${pillars.year.branch}(${BRANCH_HANJA[pillars.year.branch] || ''}) | ${safeBranchTenGod(pillars.year.branch)} |`,
+    `| 월간 | ${pillars.month.stem}(${STEM_HANJA[pillars.month.stem] || ''}) | ${safeStemTenGod(pillars.month.stem)} |`,
+    `| 월지 | ${pillars.month.branch}(${BRANCH_HANJA[pillars.month.branch] || ''}) | ${safeBranchTenGod(pillars.month.branch)} |`,
+    `| 일지 | ${pillars.day.branch}(${BRANCH_HANJA[pillars.day.branch] || ''}) | ${safeBranchTenGod(pillars.day.branch)} |`,
+  ];
+  if (pillars.hour) {
+    tenGodRows.push(`| 시간 | ${pillars.hour.stem}(${STEM_HANJA[pillars.hour.stem] || ''}) | ${safeStemTenGod(pillars.hour.stem)} |`);
+    tenGodRows.push(`| 시지 | ${pillars.hour.branch}(${BRANCH_HANJA[pillars.hour.branch] || ''}) | ${safeBranchTenGod(pillars.hour.branch)} |`);
+  }
+  const tenGodTableMarkdown = tenGodRows.join('\n');
+
+  const pillarBranchRows: string[] = [
+    '| 위치 | 지지 | 오행·십신 | 이번 분석에서의 영역 |',
+    '| :--- | :--- | :--- | :--- |',
+    `| 연지 | ${pillars.year.branch}(${BRANCH_HANJA[pillars.year.branch] || ''}) | ${ELEMENT_FULL_LABEL[BRANCH_ELEMENT_MAP[pillars.year.branch] || '목']} · ${safeBranchTenGod(pillars.year.branch)} | 외부 환경·초년 기반·사회적 배경 |`,
+    `| 월지 | ${pillars.month.branch}(${BRANCH_HANJA[pillars.month.branch] || ''}) | ${ELEMENT_FULL_LABEL[BRANCH_ELEMENT_MAP[pillars.month.branch] || '목']} · ${safeBranchTenGod(pillars.month.branch)} | 직업·조직생활·사회적 활동 무대 |`,
+    `| 일지 | ${pillars.day.branch}(${BRANCH_HANJA[pillars.day.branch] || ''}) | ${ELEMENT_FULL_LABEL[BRANCH_ELEMENT_MAP[pillars.day.branch] || '목']} · ${safeBranchTenGod(pillars.day.branch)} | 배우자궁·개인 생활 기반·내면 심리 |`,
+  ];
+  if (pillars.hour) {
+    pillarBranchRows.push(
+      `| 시지 | ${pillars.hour.branch}(${BRANCH_HANJA[pillars.hour.branch] || ''}) | ${ELEMENT_FULL_LABEL[BRANCH_ELEMENT_MAP[pillars.hour.branch] || '목']} · ${safeBranchTenGod(pillars.hour.branch)} | 미래 방향·말년 결실·자녀 및 확장 영역 |`
+    );
+  }
+  const pillarBranchTableMarkdown = pillarBranchRows.join('\n');
 
   const r2026 = describeTargetBranch('오');
   const r2027 = describeTargetBranch('미');
@@ -311,22 +432,55 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     ...monthly2027Entries.map(m => `| ${m.month}월 | ${m.ganji}월 | ${m.branch} 지지 작용 | ${m.point} |`),
   ].join('\n');
 
-  // 다음 대운 동적 계산
+  // 격국 · 강약 점수 · 현재/다음 대운 동적 계산
+  const monthBranchTenGod = safeBranchTenGod(pillars.month.branch);
+  let geokgukName = monthBranchTenGod === '비견' ? '건록격' : monthBranchTenGod === '겁재' ? '월겁격' : `${monthBranchTenGod}격`;
+  const rawStrengthObj = session?.fact?.day_master_strength as { totalScore?: number; score?: number } | undefined;
+  const rawEngineStrengthScore = typeof rawStrengthObj?.totalScore === 'number'
+    ? rawStrengthObj.totalScore
+    : typeof rawStrengthObj?.score === 'number'
+      ? rawStrengthObj.score
+      : undefined;
+  let strengthScore = typeof rawEngineStrengthScore === 'number'
+    ? Math.round(rawEngineStrengthScore)
+    : (isStrong ? 74 : isWeak ? 36 : 52);
+  let currentDaewunTitle = `${mp} 흐름 대운`;
+  let currentDaewunPeriod = '현재 10년 대운 구간';
+  let currentDaewunSummary = `현재 대운에서는 ${ELEMENT_FULL_LABEL[domEl]} 중심의 기존 기반을 점검하면서 ${yongshin} 기운을 보완해 앞으로의 선택 기준을 세우는 흐름이 이어집니다.`;
+  let nextDaewunTitle = '다음 전환 대운';
   let nextDaewunSummary = `${yongshin} 기운이 보강되는 다음 대운 전환기에는 기존 경험을 경제적 가치와 새로운 선택지로 연결하는 흐름이 강해집니다.`;
   try {
+    const normalizedSolar = solarDate.replace(/\./g, '-');
     const wh = new LifeAnalysisWarehouseBuilder().buildWarehouse({
-      birthYear: parseInt(solarDate.split('-')[0], 10) || 1990,
-      birthMonth: parseInt(solarDate.split('-')[1], 10) || 2,
-      birthDay: parseInt(solarDate.split('-')[2], 10) || 25,
+      birthYear: parseInt(normalizedSolar.split('-')[0], 10) || 1990,
+      birthMonth: parseInt(normalizedSolar.split('-')[1], 10) || 2,
+      birthDay: parseInt(normalizedSolar.split('-')[2], 10) || 25,
       birthTimeRaw: birthTime || '14:30',
       gender: state.gender || UserSajuStore.getProfile()?.gender || 'female',
       calendarType: state.calendarType || UserSajuStore.getProfile()?.calendarType || 'solar',
     });
+    if (!session?.fact?.four_pillars && wh.natalLayer.geokguk?.name) {
+      geokgukName = wh.natalLayer.geokguk.name;
+    } else if (wh.natalLayer.geokguk?.name && wh.natalLayer.dayMaster?.stem === pillars.day.stem) {
+      geokgukName = wh.natalLayer.geokguk.name;
+    }
+    if (typeof wh.natalLayer.strength?.score === 'number' && typeof rawEngineStrengthScore !== 'number') {
+      strengthScore = Math.round(wh.natalLayer.strength.score);
+    }
     const recs = wh.daewoonLayer.records;
     const curIdx = recs.findIndex(r => r.isCurrent);
-    const nextRec = curIdx >= 0 && curIdx + 1 < recs.length ? recs[curIdx + 1] : recs[0];
+    const curRec = curIdx >= 0 ? recs[curIdx] : recs[Math.min(2, Math.max(0, recs.length - 1))];
+    const nextRec = curIdx >= 0 && curIdx + 1 < recs.length ? recs[curIdx + 1] : recs[Math.min(3, Math.max(0, recs.length - 1))];
+    if (curRec) {
+      const curHanja = `${STEM_HANJA[curRec.stem] || ''}${BRANCH_HANJA[curRec.branch] || ''}`;
+      currentDaewunTitle = `${curRec.ganji}(${curHanja}) 대운`;
+      currentDaewunPeriod = `${curRec.startYear}년 ~ ${curRec.endYear}년 (${curRec.startAge}~${curRec.endAge}세)`;
+      currentDaewunSummary = `현재 **${currentDaewunTitle} (${currentDaewunPeriod})** 구간에서는 천간 **${curRec.stemTenGod}**과 지지 **${curRec.branchTenGod}(${curRec.twelveStage})**의 흐름이 작동하며, 지금까지 쌓아온 현실 기반을 점검하고 ${yongshin} 방향으로 무게중심을 옮기는 시기입니다.`;
+    }
     if (nextRec) {
-      nextDaewunSummary = `**${nextRec.ganji} 대운 (${nextRec.startYear}년 전후 전환 · ${nextRec.startAge}~${nextRec.endAge}세)**에는 ${nextRec.stemTenGod}·${nextRec.twelveStage} 운성이 열리며, ${yongshin} 중심의 새로운 역할과 기회 확장이 본격화됩니다.`;
+      const nextHanja = `${STEM_HANJA[nextRec.stem] || ''}${BRANCH_HANJA[nextRec.branch] || ''}`;
+      nextDaewunTitle = `${nextRec.ganji}(${nextHanja}) 대운`;
+      nextDaewunSummary = `**${nextDaewunTitle} (${nextRec.startYear}년 전후 전환 · ${nextRec.startAge}~${nextRec.endAge}세)**에는 ${nextRec.stemTenGod}·${nextRec.twelveStage} 운성이 열리며, ${yongshin} 중심의 새로운 역할과 기회 확장이 본격화됩니다.`;
     }
   } catch {
     // fallback above
@@ -344,19 +498,39 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     dayMaster,
     dayMasterHanja,
     dayMasterElement,
+    dayBranchLabel,
     woodCount,
     fireCount,
     earthCount,
     metalCount,
     waterCount,
     dominantElement: ELEMENT_FULL_LABEL[domEl],
+    dominantCount,
+    secondaryElement: ELEMENT_FULL_LABEL[secEl],
+    secondaryCount,
     deficientElement: ELEMENT_FULL_LABEL[defEl],
+    deficientCount,
+    dominantTenGodGroup,
+    secondaryTenGodGroup,
+    deficientTenGodGroup,
     yongshin,
     heeshin,
+    geokgukName,
+    strengthScore,
     shingangStatus,
     rsiScore,
-    troubleText: state.userTroubleText || '지금 퇴사하는 것이 맞는지, 아니면 현재 직장에서 버티면서 상황을 바꾸는 것이 맞는지 알고 싶습니다.',
+    troubleText: state.userTroubleText || '앞으로 다가올 전환기에 일과 재물, 관계의 방향을 어떻게 잡아야 가장 유리할지 알고 싶습니다.',
     natalRelationsSummary,
+    primaryNatalRelTitle,
+    primaryNatalRelDesc,
+    secondaryNatalRelTitle,
+    secondaryNatalRelDesc,
+    pillarBranchTableMarkdown,
+    tenGodTableMarkdown,
+    currentDaewunTitle,
+    currentDaewunPeriod,
+    currentDaewunSummary,
+    nextDaewunTitle,
     year2026Summary,
     year2027Summary,
     year2028Summary,
@@ -700,31 +874,31 @@ ${ctx.dayMaster} 일간을 중심으로 ${ctx.dominantElement} 에너지가 받�
 
 ## 7. 관계에서 나타나는 구조
 
-원국의 **축진파(丑辰破)**와 **인사해(寅巳害)**는 관계나 환경에서 처음 예상했던 것과 실제 상황 사이에 조정이 생기는 구조로 볼 수 있습니다.
+원국 내부의 **${ctx.natalRelationsSummary}** 작용(${ctx.primaryNatalRelDesc})은 대인관계나 업무 환경에서 처음 기대했던 역할과 실제 상황 사이에 조정이 필요한 구간을 보여줍니다.
 
 예를 들어,
 
-> 처음에는 괜찮다고 생각했던 관계나 업무가 시간이 지나면서 서로의 기준 차이 때문에 불편해지는 상황
+> 처음에는 무난하다고 생각했던 관계나 역할이 시간이 지나면서 서로의 속도·기준 차이 때문에 조율이 필요해지는 상황
 
 처럼 나타날 수 있습니다.
 
-따라서 문제가 커진 뒤 한꺼번에 해결하기보다 **초기에 기준과 역할을 확인하고 조정하는 방식**이 유리합니다.
+따라서 문제가 커진 뒤 한꺼번에 해결하기보다 **초기에 기준과 역할 범위를 확인하고 조율하는 방식**이 유리합니다.
 
 ---
 
 ## 8. 현재의 대운
 
-현재는 **계축 대운(2020년경~2030년경)**에 있습니다.
+${ctx.currentDaewunSummary}
 
-지금까지 쌓아온 경험과 기반을 현실적으로 정리하면서 앞으로 무엇을 계속 가져갈 것인지 선택하는 흐름으로 볼 수 있습니다.
+지금까지 쌓아온 경험과 기반을 현실적으로 정리하면서 앞으로 무엇을 계속 가져갈 것인지 선택하는 10년 주기로 볼 수 있습니다.
 
 따라서 현재의 중요한 선택에서는 단순히
 
-> "힘든가, 편한가?"
+> "당장 편한가, 불편한가?"
 
 보다
 
-> **"이 선택이 앞으로 나에게 어떤 기반을 남기는가?"**
+> **"이 선택이 앞으로의 10년에 어떤 기반을 남기는가?"**
 
 를 보는 것이 중요합니다.
 
@@ -732,81 +906,74 @@ ${ctx.dayMaster} 일간을 중심으로 ${ctx.dominantElement} 에너지가 받�
 
 ## 9. 2026년 병오년
 
-2026년은 **병오년(丙午年)**입니다.
+${ctx.year2026Summary}
 
-올해는 화(火)의 기운이 강해지면서 기존의 토(土) 구조에도 영향을 줍니다.
+평소에는 무심코 넘기던 역할 분담이나 관계의 피로도가 선명하게 드러날 수 있으므로, 무리한 외형 확장보다는 소모 요인을 먼저 솎아내는 지혜가 필요합니다.
 
-특히 **일지 축토(丑土)와 올해의 오화(午火)가 축오원진(丑午怨嗔)**을 이루기 때문에, 평소에는 크게 신경 쓰지 않던 사람이나 환경의 문제가 올해에는 유난히 거슬리거나 반복적으로 마음에 남는 양상으로 나타날 수 있습니다.
+따라서 이 시기에는 무조건 버티거나 충동적으로 바꾸기보다,
 
-따라서 올해는 무조건 버티거나 무조건 바꾸기보다,
-
-**지금 불편한 것이 일시적인 부담인지, 앞으로도 계속 가져갈 구조적인 문제인지 구분하는 것**
+**지금 불편한 것이 일시적인 부담인지, 앞으로도 반복될 구조적인 문제인지 구분하는 것**
 
 이 중요합니다.
 
 ---
 
-## 10. 2027년을 미리 보면
+## 10. 2027년 정미년 핵심 전망
 
-2027년은 **정미년(丁未年)**입니다.
+${ctx.year2027Summary}
 
-미토(未土)가 들어오면서 일지 축토(丑土)와 **축미충(丑未沖)**을 이루게 됩니다.
+세운의 변화가 들어올 때는 막연한 불안보다 **현재의 생활환경·재물 흐름·관계의 우선순위를 내 용신(${ctx.yongshin}) 중심으로 재편하는 기회**로 삼는 것이 정통 명리의 핵심 해법입니다.
 
-충이 있다고 해서 큰 사건을 의미하는 것은 아닙니다.
+따라서 2026년에 무엇이 나를 소모시키는지 확인했다면, 2027년 정미년에는 실제로 판을 유리하게 재조정하고 승부처를 잡아야 합니다.
 
-이 사주에서는 오히려 **현재의 생활환경·관계·기존 기반을 다시 점검하고 필요한 부분을 조정하는 흐름**으로 보는 것이 적절합니다.
-
-따라서 2026년에 무엇이 불편한지 확인했다면, 2027년에는 그것을 실제로 조정할 필요가 생길 수 있습니다.
-
-**정확히 어느 시기에 변화가 강해지는지는 월별 흐름까지 함께 확인해야 합니다.**
+**정확히 몇 월에 기회가 열리고 몇 월에 방비해야 하는지는 12절기 월별 흐름과 함께 확인해야 합니다.**
 
 ---
 
-## 11. 신살로 보는 주의점
+## 11. 신살로 보는 주의점과 활용법
 
-이 명식에는 **망신살(亡身煞)** 등의 신살이 있습니다.
+이 명식에서는 **${ctx.primarySinsalName}** (${ctx.primarySinsalLocation}) 신호가 주요하게 작동합니다.
 
-신살을 큰 사건의 발생 여부로 단정하기보다, 사회적 관계에서 자신의 말이나 행동이 예상보다 크게 드러날 수 있는 요소로 보는 것이 적절합니다.
+신살을 막연한 길흉 사건으로 단정하기보다, 대인관계와 사회적 활동에서 내 에너지가 외부에 어떻게 비치고 증폭되는지 알려주는 센서로 활용하는 것이 정확합니다.
 
-특히 감정이 올라온 상태에서 바로 반응하기보다 **한 번 정리한 뒤 표현하는 습관**이 도움이 됩니다.
+특히 감정이 올라온 상태에서 즉각 반응하기보다 **한 박자 정리한 뒤 명확한 기준으로 표현하는 습관**이 운의 격을 높여줍니다.
 
 ---
 
 ## 12. 이 사주에 필요한 변화
 
-이 사주는 이미 **버티고 관리하는 힘**이 강합니다.
+이 명식은 이미 **${ctx.dominantElement} 기반의 고유 추진력과 자기 기준**을 갖추고 있습니다.
 
-그래서 무조건 더 열심히 하는 것보다,
+그래서 무조건 에너지를 더 소진하는 것보다,
 
-- 불필요한 책임을 줄이고
-- 기준이 맞지 않는 것은 정리하고
-- 새로운 방식을 받아들이고
-- 혼자 해결하려 하지 않는 것
+- 내 몫이 아닌 불필요한 책임을 덜어내고
+- 기준이 맞지 않는 소모적 관성을 정리하고
+- 부족한 **${ctx.deficientElement}** 영역의 유연함을 채우며
+- 중요한 결정을 혼자 떠안지 않고 문서와 시스템으로 분담하는 것
 
 이 중요합니다.
 
-특히 금(金)과 수(水)가 드러나지 않는 구조를 고려하면 **정리·선택·전환·유연성**을 생활에서 의식적으로 보완하는 것이 도움이 됩니다.
+특히 용신인 **${ctx.yongshin}** 기운을 일상 환경과 의사결정 기준에서 의식적으로 보완할 때 운의 순환이 훨씬 매끄러워집니다.
 
 ---
 
 ## 13. 여기서부터 더 깊어집니다
 
-무료 분석에서는 원국의 핵심 구조와 현재 대운·세운의 큰 흐름까지 확인했습니다.
+입문 분석에서는 **${ctx.dayPillar} 일주** 원국의 핵심 구조와 현재 대운(${ctx.currentDaewunTitle})·세운의 큰 물줄기까지 확인했습니다.
 
-하지만 다음 단계에서는 단순히 "2027년은 변화가 있다"에서 끝나지 않습니다.
+하지만 실전 운명 설계에서는 단순히 "변화가 온다"에서 끝나지 않습니다.
 
-**더 깊은 분석에서 확인할 수 있는 것**
+**심층 분석 및 2027 신년 완결판에서 확인할 수 있는 것**
 
-- 2027년 **월별로 변화가 강해지는 시기**
-- 대운과 세운이 겹칠 때 **직업·재물·연애 중 어떤 영역이 먼저 움직이는지**
-- 축진파(丑辰破)와 인사해(寅巳害)가 **실제 관계에서 어떤 형태로 나타나는지**
-- 금(金)·수(水) 부족을 **생활환경과 행동에서 어떻게 보완할지**
-- 현재의 부담 중 **계속 가져갈 것과 정리할 것**
-- 나에게 맞는 **구체적인 환경·행동 처방**
+- 2027년 정미년 **1월~12월 절기별 도약월과 방비월 정밀 타이밍**
+- 대운(${ctx.currentDaewunTitle})과 세운이 맞물릴 때 **재물·직업·인연 중 가장 먼저 열리는 승부처**
+- 원국의 **${ctx.primaryNatalRelTitle}** 구조가 실제 인간관계·계약에서 작동하는 양상과 방비책
+- 부족한 **${ctx.deficientElement}** 및 용신 **${ctx.yongshin}**을 채우는 맞춤 개운 행동 처방
+- 지금 당장 유지할 자산·관계와 과감히 정리해야 할 손실 요인
 
 ### 한 문장으로 정리하면
 
-> **이 사주는 버티는 힘이 약한 사람이 아니라, 버티는 힘이 강하기 때문에 무엇을 계속 가져가고 무엇을 바꿀지 선택하는 것이 중요한 사주입니다.**
+> **${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간의 고유한 강점을 지키되, ${ctx.yongshin}의 균형 감각으로 무엇을 남기고 무엇을 바꿀지 선택할 때 운명이 크게 열리는 사주입니다.**
 `;
 }
 
@@ -826,7 +993,7 @@ ${ctx.birthText}
 
 ## 1. 내 사주의 전체 구조
 
-이 사주는 **${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간**을 중심으로 토의 기운이 매우 강하게 형성되어 있습니다.
+이 사주는 **${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간**을 중심으로 **${ctx.dominantElement}**의 기운이 주도적으로 형성되어 있으며, 전체 세력은 **${ctx.shingangStatus}** 흐름을 보입니다.
 
 ### 오행 분포
 
@@ -836,59 +1003,55 @@ ${ctx.birthText}
 - 금 ${ctx.metalCount}
 - 수 ${ctx.waterCount}
 
-토가 매우 강하고 금·수의 존재감이 약한 구조입니다.
+원국에서 **${ctx.dominantElement}(${ctx.dominantCount}개)** 기운이 가장 두드러지고, 상대적으로 **${ctx.deficientElement}(${ctx.deficientCount}개)** 영역의 보완이 필요한 구조입니다.
 
-따라서 현실에서는 책임감, 지속력, 안정성, 버티는 힘이 강하게 나타날 수 있습니다.
+따라서 현실에서는 ${ctx.dominantTenGodGroup} 영역의 강점이 뚜렷하게 발현되어, 자신이 맡은 영역에서 확실한 존재감과 추진력을 보여줄 수 있습니다.
 
-한번 맡은 일은 쉽게 놓지 않고 끝까지 책임지려는 경향이 있으며, 주변에서 기대하는 역할도 비교적 잘 받아내는 편입니다.
+반대로 이 주도 기운이 과열되면 **에너지를 한 방향으로만 과투입하거나 ${ctx.deficientTenGodGroup} 영역의 유연한 순환이 늦어지는 패턴**으로 이어질 수 있습니다.
 
-반대로 이런 장점이 과해지면 **내가 감당할 수 있는 범위를 넘어선 책임까지 계속 떠안는 패턴**으로 이어질 수 있습니다.
+이 명식의 핵심 과제는 이미 강한 기운을 더 밀어붙이는 것이 아니라,
 
-이 사주의 중요한 과제는 단순히 더 강해지는 것이 아니라,
-
-**무엇을 계속 가져가고 무엇을 정리할 것인지 선택하는 것**입니다.
+**용신인 ${ctx.yongshin} 기운을 통해 무엇에 집중하고 무엇을 덜어낼지 균형점을 세우는 것**입니다.
 
 ---
 
 ## 2. 오행과 십신으로 보는 기본 성향
 
-${ctx.dayMaster} 일간에서 토는 비견·겁재에 해당합니다.
+${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간 기준 원국의 주요 십신 배치는 다음과 같이 작동합니다.
 
-원국에 토가 매우 강하기 때문에 자신의 기준과 책임감, 독립성, 지속력이 강하게 나타날 수 있습니다.
+${ctx.tenGodTableMarkdown}
 
-화는 인성에 해당하여 배우고 준비하고 보호하려는 성향과 연결됩니다.
-
-목은 관성에 해당하여 규칙, 조직, 책임, 사회적 역할과 연결됩니다.
+원국에서 가장 힘이 실린 **${ctx.dominantElement}**은 **${ctx.dominantTenGodGroup}**에 해당하며, 이를 뒷받침하는 **${ctx.secondaryElement}**은 **${ctx.secondaryTenGodGroup}** 역할을 수행합니다.
 
 즉 이 사주는
 
-> **강한 자기 기반 + 책임과 규칙 + 준비하고 버티는 힘**
+> **${ctx.dayMaster} 고유의 중심축 + ${ctx.dominantTenGodGroup}의 주도력 + ${ctx.secondaryTenGodGroup}의 보조 동력**
 
-이 함께 형성된 구조입니다.
+이 함께 맞물려 돌아가는 구조입니다.
 
-장점으로 작용하면 맡은 역할을 안정적으로 수행하는 힘이 되지만, 과해지면 “내가 조금 더 하면 된다”는 방식으로 책임의 범위를 계속 넓힐 수 있습니다.
+순기능으로 발현되면 자기 기준을 잃지 않고 실질적인 성과를 축적하는 큰 무기가 되지만, 과부하가 걸리면 혼자 모든 결정을 감당하려 하거나 관성적인 방식을 고수하기 쉽습니다.
 
-따라서 이 사주에서 중요한 능력은 책임감 자체가 아니라 **책임의 경계를 정하는 능력**입니다.
+따라서 이 사주에서 운의 격을 가르는 핵심 역량은 **내 에너지의 경계와 우선순위를 정교하게 설계하는 능력**입니다.
 
 ---
 
 ## 3. 격국·강약·용신으로 보는 핵심
 
-격국은 월겁격으로 볼 수 있으며, 강한 토의 비중을 함께 보면 자기 기반이 매우 강한 편입니다.
+이 명식의 격국은 **${ctx.geokgukName}** 흐름으로 파악되며, 일간 세력은 **${ctx.shingangStatus} (${ctx.strengthScore}/100)** 수준입니다.
 
-용신은 금, 희신은 수로 보며 화·토의 과다를 조절하는 방향이 중요합니다.
+원국의 균형을 잡아주는 핵심 **용신은 ${ctx.yongshin}**, 이를 돕는 **희신은 ${ctx.heeshin}**이며, 지나치게 치우친 **${ctx.dominantElement}**의 과열을 조절하는 방향이 중요합니다.
 
-현실적으로는 다음과 같이 연결할 수 있습니다.
+현실 전략으로는 다음과 같이 연결됩니다.
 
-- **금:** 정리, 기준 설정, 우선순위, 선택과 절단
-- **수:** 유연성, 이동, 정보, 새로운 선택지
-- **화·토 과다:** 지나친 책임, 반복적인 버팀, 한곳에 오래 머무르는 패턴
+- **핵심 용신(${ctx.yongshin}):** 의사결정 기준 정립, 효율적인 자원 배분, 막힌 흐름을 뚫어주는 실질적 출구
+- **보조 희신(${ctx.heeshin}):** 장기적 지속성 확보, 심리적 여유와 협력 네트워크 보강
+- **과열 주의(${ctx.dominantElement} 과다 경계):** 무리한 독주, 소모적 버팀, 검증 없는 고집이나 과부하 방지
 
-따라서 이 사주에 필요한 변화는 무조건 더 열심히 하는 것이 아니라,
+따라서 앞으로 필요한 변화는 무조건 투입량을 늘리는 것이 아니라,
 
-**정리하고 → 선택하고 → 움직이는 능력을 강화하는 것**
+**기준을 세우고(${ctx.yongshin}) → 선택지를 비교하고 → 유리한 판으로 움직이는 힘**
 
-입니다.
+을 키우는 것입니다.
 
 ---
 
@@ -916,19 +1079,19 @@ ${ctx.dayMaster} 일간에서 토는 비견·겁재에 해당합니다.
 
 특히 자신의 책임 범위를 넓히는 과정에서 시간과 노동을 과도하게 투입하지 않는 것이 중요합니다.
 
-금·수 보완의 관점에서는 돈을 단순히 모으는 것보다
+**${ctx.yongshin}** 보완의 관점에서는 돈을 단순히 아끼거나 막연히 모으는 것보다
 
-> **정리 → 비교 → 선택 → 이동**
+> **정리 → 비교 → 선택 → 가치 전환**
 
-의 구조를 만드는 것이 중요합니다.
+의 파이프라인을 만드는 것이 중요합니다.
 
-현재 환경 하나만 보고 판단하기보다 여러 조건을 비교하고, 장기적으로 더 나은 선택지를 확보하는 것이 재물 관리에도 도움이 됩니다.
+현재 환경 하나만 보고 판단하기보다 여러 조건을 비교하고, 장기적으로 더 나은 수익 구조와 선택지를 확보하는 것이 자산 증식에 직접적인 도움이 됩니다.
 
 ---
 
 ## 6. 연애·결혼
 
-배우자궁은 일지 **축토**를 중심으로 봅니다.
+배우자궁과 내밀한 관계의 안식처는 일지 **${ctx.dayBranchLabel}**을 중심으로 봅니다.
 
 관계에서도 쉽게 포기하기보다 한번 시작한 관계를 책임지고 유지하려는 성향이 나타날 수 있습니다.
 
@@ -982,39 +1145,31 @@ ${ctx.year2028Summary}
 
 ## 9. 건강과 생활관리
 
-명리적으로는 강한 화·토의 생활 패턴을 지나치게 지속하지 않는 것이 중요합니다.
+명리적으로는 주도 오행인 **${ctx.dominantElement}** 쪽으로만 에너지가 과열되고 **${ctx.deficientElement}**의 순환이 막히는 생활 패턴을 지속하지 않는 것이 중요합니다.
 
-특히 업무와 책임을 장기간 누적시키기보다 일정한 휴식과 생활 리듬을 유지하는 것이 좋습니다.
+특히 업무와 긴장을 장기간 누적시키기보다 일정한 수면·휴식과 **${ctx.yongshin}** 중심의 이완 루틴을 유지하는 것이 좋습니다.
 
 다만 건강 상태의 진단이나 치료 판단은 명리의 영역이 아니므로 실제 증상이나 질환이 있다면 의료 전문가의 판단을 우선해야 합니다.
 
 ---
 
-## 10. 현재 대운 — 계축대운
+## 10. 현재 대운 — ${ctx.currentDaewunTitle}
 
-2020년부터 2030년까지 계축대운이 이어집니다.
+${ctx.currentDaewunSummary}
 
-계수는 기존의 강한 토 구조에 새로운 흐름을 만들어주는 요소입니다.
+따라서 현재 대운은 성급하게 모든 판을 뒤엎는 시기라기보다,
 
-반면 축토가 다시 들어오면서 기존의 책임과 안정 지향적인 성향도 강화됩니다.
+**지금까지의 기반 위에서 불필요한 소모를 줄이고 다음 도약의 핵심 무기를 정립하는 시기**
 
-따라서 현재 대운은 모든 것을 한 번에 바꾸는 시기라기보다,
-
-**현재의 기반을 유지하면서 앞으로 무엇을 바꿀 것인지 준비하는 시기**
-
-로 볼 수 있습니다.
+로 활용하실 때 가장 안정적인 결실이 따릅니다.
 
 ---
 
-## 11. 다음 대운 — 임자대운
+## 11. 다음 대운 — ${ctx.nextDaewunTitle}
 
-2030년경부터 임자대운으로 넘어갑니다.
+${ctx.nextDaewunSummary}
 
-현재 계축대운이 마무리되고 **임자대운이라는 새로운 10년의 흐름**이 시작되는 시점입니다.
-
-임수와 자수는 이 사주에서 부족한 수의 흐름을 강하게 만들어줍니다.
-
-따라서 현재보다 이동, 정보, 새로운 환경, 선택지 확대, 새로운 경제활동과 연결되는 가능성이 커질 수 있습니다.
+현재 대운에서 정리한 기준이 다음 10년의 흐름과 맞물릴 때, 이동·확장·새로운 수익원 및 더 넓은 사회적 무대와의 연결성이 한층 강해집니다.
 
 ---
 
@@ -1110,26 +1265,24 @@ export function getConflictMalSalReportMarkdown(ctx: ReportMetaContext): string 
 
 ## 1. 이번 분석에서 가장 중요한 구조
 
-이 명식에서 주목할 축은 세 가지입니다.
+이 명식에서 주목할 핵심 축은 세 가지입니다.
 
 **① 원국의 관계 구조**
-- 월지 진(辰) ↔ 일지 축(丑) : **축진파(丑辰破)**
-- 연지 인(寅) ↔ 시지 사(巳) : **인사해(寅巳害)**
+- 핵심 축 1 : **${ctx.primaryNatalRelTitle}** (${ctx.primaryNatalRelDesc})
+- 핵심 축 2 : **${ctx.secondaryNatalRelTitle}** (${ctx.secondaryNatalRelDesc})
 
-**② 시간축에서 관계가 움직이는 구간**
-- 2026년 병오 : **축오원진(丑午怨嗔)**
-- 2027년 정미 : **축미충(丑未沖)**
-- 2027년 신월 : **인신충(寅申沖)**
-- 2028년 무신 : **인신충(寅申沖)** 및 **인사신 삼형(寅巳申三刑)**
+**② 시간축에서 관계와 환경이 움직이는 구간**
+- 2026년 병오 : ${ctx.year2026Summary}
+- 2027년 정미 : ${ctx.year2027Summary}
+- 2028년 무신 : ${ctx.year2028Summary}
 
 **③ 신살 중 현재 고민과 직접 연결되는 신호**
-- 망신살 : 직장 내 평가·평판·공개적인 관계 마찰과 연결
-- 천살·지살·월살 : 보조 신호
-- 홍염살 : 대인관계에서의 인상·주목도 측면의 보조 신호
+- **${ctx.primarySinsalName}** (${ctx.primarySinsalLocation}) : 대인관계·평판·환경 변동에서의 핵심 체감 신호
+- 원국 전체 신살 배치와 용신(**${ctx.yongshin}**) 균형도에 따른 보조 작동
 
-따라서 중요한 것은 “신살이 많다”가 아니라,
+따라서 중요한 것은 “신살이나 충이 있다”는 단편적 단정이 아니라,
 
-**원래 존재하던 관계의 불편함이 운에서 어떤 방식으로 움직이는가**
+**원국 고유의 역동(${ctx.natalRelationsSummary})이 다가오는 세운에서 어떤 현실적 선택을 요구하는가**
 
 입니다.
 
@@ -1137,45 +1290,38 @@ export function getConflictMalSalReportMarkdown(ctx: ReportMetaContext): string 
 
 ## 2. 원국 관계 지도
 
-| 위치 | 지지 | 이번 분석에서의 의미 |
-| :--- | :--- | :--- |
-| 연지 | 인(寅) | 외부 환경·사회적 관계 |
-| 월지 | 진(辰) | 직업·사회생활의 환경 |
-| 일지 | 축(丑) | 생활 기반·개인 영역 |
-| 시지 | 사(巳) | 미래 방향·행동 영역 |
+${ctx.pillarBranchTableMarkdown}
 
-**월지 진(辰) ↔ 일지 축(丑) → 축진파(丑辰破)**
-직업환경과 개인 생활 기반 사이에서 작은 불편이 누적되고, 결국 “이 구조 자체를 바꿔야 하나?”라는 생각으로 이어질 수 있는 구조입니다.
+**① ${ctx.primaryNatalRelTitle}**
+${ctx.primaryNatalRelDesc}. 일상과 업무 환경에서 작은 기준 차이가 누적되지 않도록 초기 역할과 경계를 분명히 세울수록 오히려 큰 추진력으로 전환됩니다.
 
-**연지 인(寅) ↔ 시지 사(巳) → 인사해(寅巳害)**
-외부 관계와 자신의 행동 방식 사이에 미묘한 마찰이 생길 수 있는 구조입니다.
+**② ${ctx.secondaryNatalRelTitle}**
+${ctx.secondaryNatalRelDesc}. 외부의 요구와 내면의 리듬이 어긋날 때는 속도 조절과 문서화된 소통이 최선의 방패가 됩니다.
 
-즉, **작은 불편 → 반복 → 누적 → 관계 피로 → 환경을 바꾸고 싶은 마음**의 흐름입니다.
+즉, **신호 감지 → 초기 조율 → 기준 명문화 → 내게 유리한 환경 선택**의 흐름을 잡는 것이 핵심입니다.
 
 ---
 
-## 3. 축진파 — “작은 문제가 반복해서 구조적인 문제가 되는가”
+## 3. ${ctx.primaryNatalRelTitle} — “반복되는 마찰이 구조적 신호인가”
 
-축진파(丑辰破)는 월지 진(辰)과 일지 축(丑)의 관계입니다.
-- 업무 방식이 계속 바뀐다.
-- 지시가 일관되지 않는다.
-- 사소한 조정이 반복된다.
-- 처음에는 참을 수 있지만 시간이 지나면서 피로가 커진다.
-- 결국 “이 회사의 방식 자체가 나와 맞지 않는 것 아닌가?”라는 생각으로 발전할 수 있습니다.
+이 명식의 제1 관계 축인 **${ctx.primaryNatalRelTitle}** 구간에서는 다음 포인트를 점검하십시오.
+- 역할과 책임의 기준이 애매한 채 관성적으로 이어지고 있지 않은가
+- 상대방이나 조직의 요구가 일관되지 않아 에너지 누수가 반복되지 않는가
+- 처음에는 감수할 만했지만 시간이 갈수록 피로도가 누적되고 있지 않은가
+- 개인의 노력만으로 해결할 문제인지, 판과 조건 자체를 재설계할 문제인지 구분되었는가
 
-따라서 현재 고민과 연결할 때는 **한 번의 사건보다 반복되는 구조적 불편**을 먼저 확인하는 것이 중요합니다.
+따라서 현재 고민과 연결할 때는 **일시적 감정 충돌보다 반복되는 구조적 패턴**을 먼저 분리해 내는 것이 중요합니다.
 
 ---
 
-## 4. 인사해 — “사람 때문에 환경 전체가 불편해지는가”
+## 4. ${ctx.secondaryNatalRelTitle} — “사람과 속도 차이에서 오는 피로 관리”
 
-인사해(寅巳害)는 연지 인(寅)과 시지 사(巳)의 관계입니다.
-- 상대의 의도를 계속 다시 해석하게 된다.
-- 말 한마디가 오래 남는다.
-- 업무 자체보다 사람과의 조율이 더 피곤하다.
-- 직접적인 싸움보다 “계속 신경 쓰이는 상황”이 반복된다.
+제2 조율 축인 **${ctx.secondaryNatalRelTitle}** 측면에서는 다음 양상을 살피십시오.
+- 상대의 의도를 혼자 과도하게 추측하거나 배려하느라 내 타이밍을 놓치지 않는가
+- 일 자체의 난이도보다 사람과의 조율·기다림에서 더 큰 소모가 발생하지 않는가
+- 정면 갈등은 없더라도 은근히 신경 쓰이는 미해결 과제가 방치되어 있지 않은가
 
-따라서 고민이 단순히 업무량 때문인지, 아니면 **사람·조직문화·업무방식의 누적 문제인지** 구분해야 합니다.
+따라서 고민의 원인이 단순한 업무량인지, 아니면 **관계 방식·소통 구조·환경 적합성의 문제인지** 정확히 짚어내야 합니다.
 
 ---
 
@@ -1319,18 +1465,18 @@ ${ctx.sinsalTableMarkdown}
 
 ## 19. 최종 판단
 
-원국에 이미 **축진파와 인사해**가 존재하고, 2026년 축오원진, 2027년 축미충, 2028년 인신충과 인사신 삼형으로 이어집니다.
-따라서 현재 직장의 어떤 구조가 자신과 맞지 않는지 구체적으로 확인하는 과정이 반드시 필요합니다.
+원국의 **${ctx.natalRelationsSummary}** 구조 위에 2026년·2027년 정미년·2028년 무신년의 세운 흐름이 순차적으로 맞물립니다.
+따라서 감정적 소모로 성급히 결론 내리기보다, 현재 환경에서 나의 용신(**${ctx.yongshin}**)과 부합하는 조건이 무엇인지 구체적으로 검증하는 과정이 반드시 선행되어야 합니다.
 
 ---
 
 ## 20. 이번 분석의 핵심 5가지
 
-1. **축진파:** 직업환경과 개인 기반의 반복적인 불편 확인
-2. **인사해:** 관계에서 미묘한 피로가 누적될 가능성 확인
-3. **2026 축오원진:** 현재 불편함을 구체적으로 인식하는 시기
-4. **2027 축미충 + 신월 인신충:** 기존 구조를 실제로 조정할 필요가 커지는 구간
-5. **2028 인신충 + 인사신 삼형:** 새로운 환경과 관계 기준을 다시 세우는 구간
+1. **원국 제1축 (${ctx.primaryNatalRelTitle}):** 환경과 개인 기반 사이의 반복 패턴 점검 및 경계 설정
+2. **원국 제2축 (${ctx.secondaryNatalRelTitle}):** 대인관계 및 역할 조율에서의 피로 누적 사전 차단
+3. **주요 신살 (${ctx.primarySinsalName}):** ${ctx.primarySinsalLocation} 구간의 민감도를 강점과 평판 관리로 전환
+4. **2027 정미년 승부처:** 기존 구조를 현실에 맞게 재조정하고 ${ctx.yongshin} 기운으로 주도권 확보
+5. **2028 무신년 안착:** 검증된 기준을 바탕으로 새로운 성과와 안정된 판을 굳히는 구간
 
 ### 마보살의 결론
 
@@ -1356,114 +1502,105 @@ export function getPremiumReportMarkdown(ctx: ReportMetaContext): string {
 
 - 일간: **${ctx.dayMaster}(${ctx.dayMasterHanja})**
 - 오행: 목 ${ctx.woodCount} · 화 ${ctx.fireCount} · 토 ${ctx.earthCount} · 금 ${ctx.metalCount} · 수 ${ctx.waterCount}
-- 전체적으로 토 기운이 매우 강한 구조입니다.
+- 전체적으로 **${ctx.dominantElement}** 기운이 주도하고 **${ctx.shingangStatus}** 세력을 이루는 명식입니다.
 
-이 명식은 스스로 버티고 책임지는 힘은 강하지만, 한 번 쌓인 문제를 밖으로 꺼내 조정하거나 결과와 경제적 가치로 전환하는 과정이 상대적으로 약하게 나타날 수 있습니다.
+이 명식은 **${ctx.dominantTenGodGroup}**의 힘이 뚜렷하게 살아 있어 자기 중심과 추진력을 발휘하기 좋으나, 상대적으로 약한 **${ctx.deficientElement}(${ctx.deficientTenGodGroup})** 영역을 의식적으로 연결해 줄 때 노력이 온전한 결실과 자산으로 전환됩니다.
 
 ---
 
 ## 2. 오행 구조
 
-### 강한 기운: 토(土) ${ctx.earthCount}
-책임감, 지속력, 현실 감각, 버티는 힘으로 나타나기 쉽습니다.
+### 주도하는 기운: ${ctx.dominantElement} (${ctx.dominantCount}개)
+${ctx.dominantTenGodGroup} 성향으로 발현되어 삶의 중심 동력과 문제 돌파력을 형성합니다.
 
-### 보조하는 기운: 화(火) ${ctx.fireCount}
-배움과 준비, 조직 안에서 기준을 받아들이는 힘으로 작용합니다.
+### 보조하는 기운: ${ctx.secondaryElement} (${ctx.secondaryCount}개)
+${ctx.secondaryTenGodGroup} 영역에서 주도 기운을 뒷받침하고 현실 적응력을 높여줍니다.
 
-### 부족한 기운: 금(金) ${ctx.metalCount} · 수(水) ${ctx.waterCount}
-${ctx.dayMaster}에게 금은 식상, 수는 재성입니다. 따라서 생각하고 견디는 것에 비해, 생각을 결과물로 표현하기, 자신의 성과를 밖으로 드러내기, 경제적 가치로 연결하기가 중요한 과제가 됩니다.
+### 보완할 기운: ${ctx.deficientElement} (${ctx.deficientCount}개) · 핵심 용신 ${ctx.yongshin}
+${ctx.dayMaster} 일간에게 부족한 ${ctx.deficientTenGodGroup}의 순환 고리를 채워주어야 내부에 쌓인 역량이 막힘없이 표현·성과·경제적 가치로 이어집니다.
 
 ---
 
 ## 3. 십신 분석
 
-| 위치 | 십신 |
-| :--- | :--- |
-| 연간 무(戊) | 겁재 |
-| 연지 인(寅) | 정관 |
-| 월간 병(丙) | 정인 |
-| 월지 진(辰) | 겁재 |
-| 일지 축(丑) | 비견 |
-| 시간 기(己) | 비견 |
-| 시지 사(巳) | 정인 |
+${ctx.tenGodTableMarkdown}
 
-비견·겁재가 강해 자신의 방식과 기준을 중요하게 여기고, 정관·정인이 함께 있어 조직의 기준과 책임에서도 쉽게 벗어나기 어렵습니다.
+원국의 십신 분포에서 **${ctx.dominantTenGodGroup}** 축과 **${ctx.secondaryTenGodGroup}** 축이 함께 작동하여, 내면의 분명한 기준과 대외적 역할 의식이 동시에 형성됩니다.
 
-그래서 **“내 방식대로 하고 싶지만 조직의 규칙도 무시할 수 없는 구조”**가 직장생활에서 반복적으로 나타날 수 있습니다.
+그래서 **“내 기준과 완성도를 지키면서도 현실 조직·관계의 요구를 조율해야 하는 과제”**가 주요 전환기마다 핵심 화두로 등장합니다.
 
 ---
 
 ## 4. 격국과 강약
 
-- **격국:** 월겁격
+- **격국:** ${ctx.geokgukName}
 - **일간:** ${ctx.dayMaster}(${ctx.dayMasterHanja})
-- **강약:** 강한 편 (95/100)
+- **강약:** ${ctx.shingangStatus} (${ctx.strengthScore}/100)
 
-강약 판단은 **득령 40% · 득지 30% · 득세 30%**의 구조로 산출되며, 월령·뿌리·전체 세력에서 모두 토를 강하게 지지하는 형태입니다.
-핵심은 더 버티는 것이 아니라 **강한 토의 힘을 금·수 방향의 결과와 가치로 전환하는 것**입니다.
+강약 판단은 **월령(득령) · 일지 뿌리(득지) · 천간·지지 세력(득세)**을 종합해 산출되며, 이 명식의 핵심 해법은 무리한 에너지 소모가 아니라 **주도 기운(${ctx.dominantElement})을 용신인 ${ctx.yongshin} 방향의 실질적 결과와 가치로 전환하는 것**입니다.
 
 ---
 
 ## 5. 직업
 
-조직 안에서 책임을 맡고 버티는 힘은 강합니다.
-다만 지시가 반복적으로 변경되거나 자신의 역할과 무관한 업무까지 계속 떠안는 환경에서는 강한 책임감이 오히려 부담으로 바뀔 수 있습니다.
-감정적으로 퇴사 여부를 먼저 결정하기보다 **업무 범위·지시 체계·평가 기준이 실제로 개선 가능한 조직인지 확인**해야 합니다.
+조직과 전문 영역에서 맡은 바를 밀고 나가는 동력이 분명합니다.
+다만 지시 체계가 흔들리거나 권한 없이 책임만 가중되는 환경에서는 강점이 피로로 바뀔 수 있습니다.
+감정적으로 거취를 단정하기보다 **업무 범위·의사결정 체계·보상 기준이 내 용신(${ctx.yongshin}) 방향과 부합하는지 먼저 점검**하십시오.
 
 ---
 
 ## 6. 재물
 
-수(水) 재성이 원국에 없기 때문에 돈을 단순히 “들어오는 운”으로 보기보다 **자신의 능력을 경제적 가치로 전환하는 구조를 만드는 것**이 중요합니다. 성과·업무범위·문제 해결 경험을 명확히 정리하여 다음 기회의 가치로 전환하십시오.
+재물운에서는 막연한 요행을 기대하기보다 **내가 가진 전문성과 시간 투입을 명확한 경제적 가치(${ctx.yongshin} 순환)로 전환하는 파이프라인**을 세우는 것이 핵심입니다. 성과·계약 조건·현금 흐름 기준을 문서와 숫자로 명확히 관리하십시오.
 
 ---
 
 ## 7. 연애·결혼
 
-관계에서는 책임감과 안정성을 중요하게 보는 편입니다.
-상대방을 쉽게 포기하지 않지만, 불편한 문제를 혼자 감당하다가 한 번에 정리하려는 방식은 주의할 필요가 있습니다.
+배우자궁인 일지 **${ctx.dayBranchLabel}**을 중심으로 볼 때, 관계에서 신뢰와 실질적인 안정감을 중요하게 여기는 편입니다.
+불편한 지점을 혼자 참다가 한꺼번에 결론 내리기보다, 평소 작은 기준 차이를 부드럽고 명확하게 공유할수록 관계가 깊어집니다.
 
 ---
 
 ## 8. 가족·생활
 
-문제가 생겼을 때 혼자 해결하려 하기보다 역할과 책임을 나누는 것이 중요합니다. 생활환경에서도 우선순위와 역할을 눈에 보이게 정리하십시오.
+문제가 생겼을 때 혼자 모든 짐을 떠안기보다 역할과 책임을 합리적으로 나누는 것이 중요합니다. 일상 공간에서도 **${ctx.yongshin}** 기운을 살려 우선순위와 경계를 눈에 보이게 정돈하십시오.
 
 ---
 
 ## 9. 건강·생활관리
 
-토 기운이 강한 구조에서는 생활이 지나치게 고정되거나 스트레스를 쌓아두는 방식에 주의하십시오. 규칙적인 활동과 수면 관리를 권장합니다.
+**${ctx.dominantElement}** 에너지가 과열되고 **${ctx.deficientElement}** 순환이 처지는 시기에는 만성 피로와 긴장 누적에 유의하십시오. 규칙적인 수면과 가벼운 유산소·이완 루틴으로 오행의 호흡을 고르게 유지하시길 권합니다.
 
 ---
 
-## 10. 축진파(丑辰破)
+## 10. 원국 핵심 역동 ① — ${ctx.primaryNatalRelTitle}
 
-원국에서 **월지 진(辰)과 일지 축(丑)**이 작용합니다.
-직장의 업무환경과 개인의 생활·심리적 부담이 서로 충돌하는 형태로 연결됩니다.
+${ctx.primaryNatalRelDesc}.
+사회적 역할과 개인의 내면 리듬이 맞물리는 핵심 고리로, 초기 기준 설정이 명확할수록 갈등 대신 강력한 추진력과 문제 해결력으로 작동합니다.
 
 ---
 
-## 11. 인사해(寅巳害)
+## 11. 원국 핵심 역동 ② — ${ctx.secondaryNatalRelTitle}
 
-원국에서 **연지 인(寅)과 시지 사(巳)**가 작용합니다.
-외부의 요구와 자신의 행동 방식 사이에 미묘한 긴장이 생길 수 있습니다.
+${ctx.secondaryNatalRelDesc}.
+외부의 요구와 나의 실행 속도 사이에 간극이 생길 때는 즉답을 피하고 한 박자 조율하는 여유가 필요합니다.
 
 ---
 
 ## 12. 현재 가장 중요한 질문
 
-> **지금 퇴사하는 것이 맞는지, 아니면 현재 직장에서 버티면서 상황을 바꾸는 것이 맞는지**
+> **“${ctx.troubleText}”**
 
-2026~2028년의 흐름과 직장 내 관계 변화를 함께 살펴봅니다.
+2026~2028년 세운의 흐름과 대운 전환기를 입체적으로 대조해 최적의 의사결정 타이밍을 짚어드립니다.
 
 ---
 
-## 13. 현재 대운 — 계축대운
+## 13. 현재 대운 — ${ctx.currentDaewunTitle}
 
-**2020년 8월 14일 ~ 2030년 8월 14일**
+**${ctx.currentDaewunPeriod}**
 
-현재 대운은 경제적 가치와 현실적 성과를 의식하게 되면서도, 기존의 책임과 안정 기반을 유지하려는 힘이 함께 작용합니다.
+${ctx.currentDaewunSummary}
 
 ---
 
@@ -1514,7 +1651,7 @@ ${ctx.sinsalTableMarkdown}
 
 ## 21. 현재 문제의 핵심 구조
 
-강한 토 기운으로 버티고, 금·수 부재로 표현과 가치 전환이 어려우며, 축진파/인사해와 망신살이 겹쳐 있습니다. 처방은 더 참는 것이 아니라 **기록하고, 표현하고, 조건을 확인한 뒤 선택하는 것**입니다.
+주도 오행인 **${ctx.dominantElement}**의 추진력에 비해 **${ctx.deficientElement}** 순환이 늦어지기 쉽고, 원국의 **${ctx.primaryNatalRelTitle}** 역동과 **${ctx.primarySinsalName}** 신호가 맞물려 있습니다. 핵심 처방은 혼자 더 참는 것이 아니라 **기록하고, 명확히 표현하고, ${ctx.yongshin} 기준으로 조건을 검증한 뒤 선택하는 것**입니다.
 
 ---
 
@@ -1956,7 +2093,10 @@ export function generateDownloadableReportText(state: AppStateData): string {
   let rawMarkdown = '';
   let reportTypeName = '마보살 무료 핵심 진단서';
 
-  if (activeTier === 'PREMIUM') {
+  if (activeTier === 'YEAR_2027') {
+    rawMarkdown = getYear2027FullReportMarkdown(state);
+    reportTypeName = '마보살 2027 정미년(丁未年) 신년운세 완결판 (8막 12절기 정본)';
+  } else if (activeTier === 'PREMIUM') {
     rawMarkdown = getPremiumReportMarkdown(reportCtx);
     reportTypeName = '마보살 프리미엄 정밀 사주 리포트 (VIP 29장 완결본)';
   } else if ((activeTier as string) === 'CONFLICT' || activeTier === 'CONFLICT_MALSAL') {
