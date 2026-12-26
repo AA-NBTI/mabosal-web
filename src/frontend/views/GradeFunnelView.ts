@@ -661,9 +661,40 @@ function renderWebtoonStage(
     '13~18. 재물·커리어·관계 6대 영역 정밀 처방전 (총 18개 챕터)',
   ];
 
+  const renderCutCard = (cut: (typeof cuts)[number], idx: number) => `
+    <article class="gf-cut-card ${idx === cuts.length - 1 ? 'is-cliffhanger' : ''}">
+      <div class="gf-cut-media">
+        <img src="${cut.img}" alt="마보살 사주 감정 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+        <span class="gf-cut-index">제${idx + 1}장 · ${cut.mood}</span>
+      </div>
+      <div class="gf-cut-dialogues">
+        ${cut.lines
+          .map(
+            line => `
+          <div class="gf-speech-bubble">
+            <span class="gf-speaker-tag">${cut.speaker}</span>
+            <p>${line}</p>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </article>
+  `;
+
   return `
     <section class="gf-stage gf-webtoon-stage">
-      <!-- 1. 희소성 등급 인증 대시보드 카드 -->
+      <!-- 1. 첫 번째 마보살 장면 (제1장 · 첫인사) 먼저 공개 -->
+      <div class="gf-webtoon-header">
+        <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);">auto_stories</span>
+        <span>마보살 1:1 정밀 감정 풀이</span>
+      </div>
+
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
+        ${renderCutCard(cuts[0], 0)}
+      </div>
+
+      <!-- 2. 첫 장면 직후 희소성 등급 감정서 카드 공개 -->
       <div class="gf-grade-card">
         <div class="gf-grade-top">
           <span class="gf-grade-eyebrow">${name}님의 마보살 사주 희소성 감정서</span>
@@ -707,37 +738,9 @@ function renderWebtoonStage(
         </div>
       </div>
 
-      <!-- 2. 마보살 1:1 대화형 무료 사주 풀이 -->
-      <div class="gf-webtoon-header">
-        <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);">auto_stories</span>
-        <span>마보살 1:1 정밀 감정 풀이</span>
-      </div>
-
+      <!-- 3. 이어지는 마보살 1:1 정밀 감정 (제2장 ~ 제5장) -->
       <div class="gf-webtoon-feed">
-        ${cuts
-          .map(
-            (cut, idx) => `
-          <article class="gf-cut-card ${idx === cuts.length - 1 ? 'is-cliffhanger' : ''}">
-            <div class="gf-cut-media">
-              <img src="${cut.img}" alt="마보살 사주 감정 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-              <span class="gf-cut-index">제${idx + 1}장 · ${cut.mood}</span>
-            </div>
-            <div class="gf-cut-dialogues">
-              ${cut.lines
-                .map(
-                  line => `
-                <div class="gf-speech-bubble">
-                  <span class="gf-speaker-tag">${cut.speaker}</span>
-                  <p>${line}</p>
-                </div>
-              `
-                )
-                .join('')}
-            </div>
-          </article>
-        `
-          )
-          .join('')}
+        ${cuts.slice(1).map((cut, i) => renderCutCard(cut, i + 1)).join('')}
       </div>
 
       <!-- 3. 유료 본편(다중 페르소나 운명 설계서) 목차 미리보기 & 결제 유도 -->
@@ -831,20 +834,20 @@ function renderWebtoonStage(
             </div>
           </article>
 
-          <!-- 3화면: 도화선녀의 연애·재회보감 (34,900원) -->
+          <!-- 3화면: 마보살의 연애·재회보감 (34,900원) -->
           <article class="gf-showcase-slide">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-love.jpg" alt="도화선녀의 연애 재회보감" loading="lazy" />
+              <img src="/assets/webtoon/scene-love.jpg" alt="마보살의 연애 재회보감" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">연애·재회 특화 · 도화선녀</span>
-                <h4>도화선녀의 연애·재회보감</h4>
+                <span class="gf-plan-tag">연애·재회 특화 · 마보살</span>
+                <h4>마보살의 연애·재회보감</h4>
                 <div class="gf-showcase-price">34,900원</div>
               </div>
             </div>
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">도화선녀</span>
-                <p>"왜 매번 비슷한 사랑에서 마음이 다치는지, 그리고 지금 떠오르는 그 인연과 다시 닿을 골든타임이 언제인지 붉은 실을 따라 짚어드릴게요."</p>
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"왜 비슷한 사랑에서 마음이 다치시는지, 그리고 지금 떠오르는 그 인연과 다시 닿을 골든타임이 언제인지 원국을 따라 정확히 짚어드리겠습니다."</p>
               </div>
               <ul class="gf-toc-list">
                 <li>반복되는 연애 패턴 & 상대방 속마음 정밀 해독</li>
@@ -858,27 +861,27 @@ function renderWebtoonStage(
                         productId: 'prod-report-relation',
                         label: '연애·재회보감 열기 (34,900원)',
                         style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                        extraAttrs: 'data-title="도화선녀의 연애·재회보감" data-price="34900"',
+                        extraAttrs: 'data-title="마보살의 연애·재회보감" data-price="34900"',
                       })
                 }
               </div>
             </div>
           </article>
 
-          <!-- 4화면: 청운도사의 2인 궁합보감 (42,900원) -->
+          <!-- 4화면: 마보살의 2인 궁합보감 (42,900원) -->
           <article class="gf-showcase-slide">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-chemistry.jpg" alt="청운도사의 2인 궁합보감" loading="lazy" />
+              <img src="/assets/webtoon/scene-chemistry.jpg" alt="마보살의 2인 궁합보감" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">2인 정밀 궁합 · 청운도사</span>
-                <h4>청운도사의 2인 궁합보감</h4>
+                <span class="gf-plan-tag">2인 정밀 궁합 · 마보살</span>
+                <h4>마보살의 2인 궁합보감</h4>
                 <div class="gf-showcase-price">42,900원</div>
               </div>
             </div>
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">청운도사</span>
-                <p>"두 사람의 여덟 글자를 한 거울에 비춰보면 어디서 서로를 살리고 어디서 부딪히는지 숨김없이 드러납니다. 연애에서 결혼까지의 지도를 열어보세요."</p>
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"두 사람의 여덟 글자를 나란히 비춰보면 어디서 서로를 살리고 어디서 부딪히는지 숨김없이 드러납니다. 연애에서 결혼까지의 지도를 확인해 보십시오."</p>
               </div>
               <ul class="gf-toc-list">
                 <li>두 사람의 오행 보완·합충(合沖) 구조 정밀 대조</li>
@@ -892,7 +895,7 @@ function renderWebtoonStage(
                         productId: 'prod-report-chemistry',
                         label: '2인 궁합보감 열기 (42,900원)',
                         style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                        extraAttrs: 'data-title="청운도사의 2인 궁합보감" data-price="42900"',
+                        extraAttrs: 'data-title="마보살의 2인 궁합보감" data-price="42900"',
                       })
                 }
               </div>

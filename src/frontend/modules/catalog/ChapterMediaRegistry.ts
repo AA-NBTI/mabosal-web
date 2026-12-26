@@ -106,7 +106,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
   {
     chapterNo: 7,
     actTag: '제7막 · 인연과 사랑의 결',
-    speaker: '도화선녀',
+    speaker: '마보살',
     imageUrl: '/assets/webtoon/scene-love.jpg',
     videoUrl: '',
     showVisualByDefault: true,
@@ -119,7 +119,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
   {
     chapterNo: 8,
     actTag: '제8막 · 가족과 삶의 터전',
-    speaker: '청운도사',
+    speaker: '마보살',
     imageUrl: '',
     videoUrl: '',
     showVisualByDefault: false,
@@ -340,7 +340,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
   {
     chapterNo: 25,
     actTag: '제25막 · 용신 환경 개운 처방',
-    speaker: '청운도사',
+    speaker: '마보살',
     imageUrl: '',
     videoUrl: '',
     showVisualByDefault: false,
