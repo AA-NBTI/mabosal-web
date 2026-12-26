@@ -25,7 +25,13 @@ function escapeHtml(val: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function renderMediaElement(imageUrl: string, videoUrl: string | undefined, alt: string, extraClass = ''): string {
+function renderMediaElement(
+  imageUrl: string,
+  videoUrl: string | undefined,
+  alt: string,
+  extraClass = '',
+  eager = false
+): string {
   const safeImg = escapeHtml(imageUrl);
   const safeVid = (videoUrl || '').trim();
   if (safeVid) {
@@ -42,7 +48,7 @@ function renderMediaElement(imageUrl: string, videoUrl: string | undefined, alt:
       ></video>
     `;
   }
-  return `<img src="${safeImg}" alt="${escapeHtml(alt)}" class="msb-portrait-img ${extraClass}" loading="lazy" />`;
+  return `<img src="${safeImg}" alt="${escapeHtml(alt)}" class="msb-portrait-img ${extraClass}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" />`;
 }
 
 export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string {
@@ -50,7 +56,7 @@ export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string
   return `
     <section class="msb-story-banner no-print">
       <div class="msb-story-media">
-        ${renderMediaElement(props.image, props.videoUrl, props.title, 'drv-kenburns-img')}
+        ${renderMediaElement(props.image, props.videoUrl, props.title, 'drv-kenburns-img', true)}
         <div class="msb-story-grad">
           <span class="msb-story-badge">${escapeHtml(props.badge)}</span>
           <h2 class="msb-story-title">${escapeHtml(props.title)}</h2>

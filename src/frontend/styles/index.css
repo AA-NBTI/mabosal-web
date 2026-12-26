@@ -4123,3 +4123,51 @@ html, body {
   justify-content: center;
   flex-shrink: 0;
 }
+
+
+/* 유료 첫 번째 스토리 배너 선명도·비율·오버레이 최종 보정 (검게 덮이는 현상 해결) */
+.msb-story-banner {
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+}
+
+.msb-story-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #101626;
+}
+
+.msb-story-media .drv-kenburns-img,
+.msb-story-media .msb-portrait-img,
+.msb-story-media .msb-portrait-media {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: cover !important;
+  object-position: center 15% !important;
+  filter: brightness(1.1) contrast(1.04);
+  display: block;
+}
+
+.msb-story-grad {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.15rem 1.3rem;
+  background: linear-gradient(
+    to top,
+    rgba(11, 14, 23, 0.86) 0%,
+    rgba(11, 14, 23, 0.28) 34%,
+    rgba(11, 14, 23, 0) 62%
+  ) !important;
+  pointer-events: none;
+}
+
+.msb-story-title {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
