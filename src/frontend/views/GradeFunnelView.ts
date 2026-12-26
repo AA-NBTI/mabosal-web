@@ -295,32 +295,33 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
 function renderIntroStage(): string {
   return `
     <section class="gf-stage gf-intro">
-      <div class="gf-badge-pill">
-        <span class="material-symbols-outlined" style="font-size:15px;">auto_awesome</span>
-        뻔하지 않은 사주풀이 · 마보살 정통 명리 감정
-      </div>
-      <h1 class="gf-hero-title">
-        하늘이 내린 사주를 찾습니다.<br/>
-        <span class="gf-gold-text">당신의 사주는 얼마나 희소할까요?</span>
-      </h1>
-      <p class="gf-hero-sub">
-        뻔한 띠별 운세가 아닙니다. 생년월일시 여덟 글자와 21개 마(魔) 신호를 정밀 판독해<br/>
-        마보살이 1:1 대화로 당신의 <strong>희소성 등급(상위 %)</strong>과 숨은 운명을 짚어드립니다.
-      </p>
-
       <div class="gf-teaser-frame">
-        <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사" class="gf-teaser-img" />
+        <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사" class="gf-teaser-img" loading="eager" />
         <div class="gf-teaser-overlay">
           <div class="gf-speech-bubble gf-bubble-preview">
-            "여덟 글자만 펼쳐보아도 요즘 왜 마음이 답답한지, 그리고 언제 판이 뒤집히는지 선명히 보입니다."
+            "2027년 정미년, 당신의 판이 뒤집히는 달과 조심해야 할 달이 이미 여덟 글자에 적혀 있습니다."
           </div>
         </div>
       </div>
 
+      <div class="gf-badge-pill">
+        <span>✦</span>
+        <span>2027 정미년 신년운세 · 뻔하지 않은 마보살 사주풀이</span>
+      </div>
+
+      <h1 class="gf-hero-title">
+        2027년 정미년, 하늘이 점지한 사주를 찾습니다.<br/>
+        <span class="gf-gold-text">당신의 신년 사주는 얼마나 희소할까요?</span>
+      </h1>
+      <p class="gf-hero-sub">
+        뻔한 띠별 신년운세가 아닙니다. 생년월일시 여덟 글자와 21개 마(魔) 신호를 정밀 판독해<br/>
+        마보살이 1:1 대화로 <strong>2027년 핵심 흐름과 희소성 등급(상위 %)</strong>을 짚어드립니다.
+      </p>
+
       <div class="gf-intro-metrics">
         <div class="gf-metric-chip">
-          <strong>30초</strong>
-          <span>간편 4단계 입력</span>
+          <strong>2027</strong>
+          <span>정미년 신년 총운</span>
         </div>
         <div class="gf-metric-chip">
           <strong>상위 %</strong>
@@ -333,11 +334,11 @@ function renderIntroStage(): string {
       </div>
 
       <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">
-        <span class="material-symbols-outlined" style="font-size:20px;">flare</span>
-        내 사주 등급 확인하기
+        <span>✦</span>
+        내 2027 신년운세 · 사주 등급 확인하기
       </button>
 
-      <p class="gf-footnote">로그인 없이 바로 무료 체험 가능 · 정통 만세력 엔진 즉시 산출</p>
+      <p class="gf-footnote">로그인 없이 30초 무료 확인 · 정통 만세력 엔진 즉시 산출</p>
     </section>
   `;
 }
@@ -526,8 +527,8 @@ function renderStep4(form: GradeFunnelFormState): string {
       <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
 
       <button type="button" id="gf-btn-submit" class="gf-primary-btn gf-pulse-btn">
-        <span class="material-symbols-outlined" style="font-size:20px;">auto_awesome</span>
-        내 사주 등급과 무료 풀이 보기
+        <span>✦</span>
+        내 2027 신년운세와 사주 등급 보기
       </button>
     </section>
   `;
@@ -639,10 +640,10 @@ function renderWebtoonStage(
     {
       img: '/assets/webtoon/cut-05-cliffhanger.jpg',
       speaker: '마보살',
-      mood: '결정적 해법',
+      mood: '2027 신년 해법',
       lines: [
-        `특히 흐름을 단번에 뒤집어 줄 <strong>귀인이 다가오는 정확한 시기와 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은… 아쉽지만 무료 풀이는 여기까지 전해드리겠습니다.`,
-        `타고난 재능을 온전히 터뜨리는 현실 행동 전략과 월별 승부처는 <strong>마보살 전체 운명 설계서</strong>에 빠짐없이 봉인해 두었으니 직접 확인해 보십시오.`,
+        `특히 다가오는 <strong>2027년 정미년(丁未年)에 귀인이 다가오는 정확한 달과 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은… 아쉽지만 무료 풀이는 여기까지 전해드리겠습니다.`,
+        `2027년 12개월 월별 승부처와 타고난 재능을 터뜨리는 현실 행동 전략은 <strong>마보살 신년·정통 운명 설계서</strong>에 빠짐없이 봉인해 두었으니 직접 확인해 보십시오.`,
       ],
     },
   ];
@@ -684,17 +685,17 @@ function renderWebtoonStage(
 
   return `
     <section class="gf-stage gf-webtoon-stage">
-      <!-- 1. 첫 번째 마보살 장면 (제1장 · 첫인사) 먼저 공개 -->
+      <!-- 1. 마보살 1:1 정밀 감정 (제1장 첫인사 -> 제2장 본성 간파 -> 제3장 희소성 발견) -->
       <div class="gf-webtoon-header">
-        <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);">auto_stories</span>
-        <span>마보살 1:1 정밀 감정 풀이</span>
+        <span>✦</span>
+        <span>2027 정미년 · 마보살 1:1 정밀 감정 풀이</span>
       </div>
 
       <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
-        ${renderCutCard(cuts[0], 0)}
+        ${cuts.slice(0, 3).map((cut, i) => renderCutCard(cut, i)).join('')}
       </div>
 
-      <!-- 2. 첫 장면 직후 희소성 등급 감정서 카드 공개 -->
+      <!-- 2. 제3장(희소성 발견) 직후 희소성 등급 감정서 카드 극적 공개 -->
       <div class="gf-grade-card">
         <div class="gf-grade-top">
           <span class="gf-grade-eyebrow">${name}님의 마보살 사주 희소성 감정서</span>
@@ -738,29 +739,28 @@ function renderWebtoonStage(
         </div>
       </div>
 
-      <!-- 3. 이어지는 마보살 1:1 정밀 감정 (제2장 ~ 제5장) -->
+      <!-- 3. 감정서 공개 직후 반전 경고 & 2027 신년 해법 (제4장 ~ 제5장) -->
       <div class="gf-webtoon-feed">
-        ${cuts.slice(1).map((cut, i) => renderCutCard(cut, i + 1)).join('')}
+        ${cuts.slice(3).map((cut, i) => renderCutCard(cut, i + 3)).join('')}
       </div>
 
-      <!-- 3. 유료 본편(다중 페르소나 운명 설계서) 목차 미리보기 & 결제 유도 -->
+      <!-- 4. 유료 본편 (2027 신년운세 메인 + 정통/특화/VIP 쇼케이스) -->
       <div id="gf-upgrade-section" class="gf-upgrade-box">
         <div class="gf-upgrade-badge">
-          <span class="material-symbols-outlined" style="font-size:16px;">lock_open</span>
-          ${name}님 전용 봉인 해제 · 당신의 운명 설계서
+          <span>✦</span>
+          ${name}님 전용 봉인 해제 · 2027 신년 &amp; 운명 설계서
         </div>
         ${
           isAdmin
             ? `
           <div class="gf-admin-banner">
-            <span class="material-symbols-outlined" style="font-size:18px;">admin_panel_settings</span>
             <span><strong>최고 관리자 프리패스 활성</strong> — 결제 없이 아래 모든 유료 사주풀이와 전용 운명 설계서(/r/:token)를 즉시 열람할 수 있습니다.</span>
           </div>
         `
             : ''
         }
         <h3 class="gf-upgrade-title">
-          무료 풀이에서 끊긴 <span class="gf-gold-text">귀인·마기 방비·월별 승부처</span><br/>
+          2027 정미년 <span class="gf-gold-text">12개월 월별 승부처·귀인·마기 방비</span><br/>
           전용 운명 설계서에서 바로 확인하세요
         </h3>
         <p class="gf-upgrade-sub">
@@ -768,6 +768,41 @@ function renderWebtoonStage(
         </p>
 
         <div class="gf-showcase-stack">
+          <!-- 0화면(시즌 메인): 2027 정미년 신년운세 총운 & 12개월 월운 비책 -->
+          <article class="gf-showcase-slide is-featured">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/scene-wealth.jpg" alt="2027 정미년 신년운세 총운 및 12개월 월운 비책" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <span class="gf-plan-tag featured">2027 신년 시즌 1위 · 마보살</span>
+                <h4>마보살의 2027 정미년(丁未年) 신년운세 완결판</h4>
+                <div class="gf-showcase-price">29,900원</div>
+              </div>
+            </div>
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"${name}님, 2027년 정미년의 화(火)와 조토(燥土) 기운이 원국에 들어올 때 상반기·하반기 어디서 승부를 걸고 어느 달에 지갑을 지켜야 할지 12개월 달력처럼 정확히 짚어두었습니다."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li>2027 정미년 총운 대진단 &amp; 상반기·하반기 운의 분기점</li>
+                <li>1월~12월 월별 길흉·재물·이직·귀인 승부처 완전 가이드</li>
+                <li>2027년 반드시 피해야 할 마(魔)의 구간과 개운 실천 비책</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="YEAR_2027">관리자 프리패스 · 2027 신년운세 전체 바로 보기</button>`
+                    : renderStoreProductButton({
+                        productId: 'prod-report-year2027',
+                        label: '2027 정미년 신년운세 열기 (29,900원)',
+                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
+                        extraAttrs: 'data-title="2027 정미년 신년운세 총운 및 12개월 월운 비책" data-price="29900"',
+                      })
+                }
+              </div>
+            </div>
+          </article>
+
           <!-- 1화면: 마보살의 정통사주 (운명 설계서 · 34,900원 · 메인 BEST) -->
           <article class="gf-showcase-slide is-featured">
             <div class="gf-showcase-media">
@@ -990,8 +1025,8 @@ function renderWebtoonStage(
             <strong id="gf-countdown-val">${countdownText}</strong>
           </div>
           <button type="button" id="gf-btn-sticky-cta" class="gf-sticky-cta-btn">
-            정통 사주풀이 전체보기
-            <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+            2027 신년운세 전체보기
+            <span>→</span>
           </button>
         </div>
       </div>
