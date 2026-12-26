@@ -66,8 +66,8 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
 
  const coords = points.map((p, i) => {
   const clamped = Math.max(30, Math.min(100, p.score));
-  const x = Number((18 + i * ((330 - 18) / 11)).toFixed(1));
-  const y = Number((144 - ((clamped - 30) / 70) * 116).toFixed(1));
+  const x = Number((34 + i * ((536 - 34) / 11)).toFixed(1));
+  const y = Number((176 - ((clamped - 30) / 70) * 134).toFixed(1));
   return { ...p, x, y, idx: i };
  });
 
@@ -89,124 +89,119 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
  };
 
  const mainPath = buildSmoothPath(coords);
- const areaPath = `${mainPath} L ${coords[coords.length - 1].x},150 L ${coords[0].x},150 Z`;
+ const areaPath = `${mainPath} L ${coords[coords.length - 1].x},184 L ${coords[0].x},184 Z`;
  const subCoords = coords.map((c, i) => ({
   x: c.x,
-  y: Number(Math.max(24, Math.min(142, c.y + (i % 2 === 0 ? 7 : -6))).toFixed(1)),
+  y: Number(Math.max(30, Math.min(174, c.y + (i % 2 === 0 ? 9 : -8))).toFixed(1)),
  }));
  const subPath = buildSmoothPath(subCoords);
 
  const peakPt = coords[peakIdx];
  const dipPt = coords[dipIdx];
- const badgeX = Math.max(4, Math.min(298, Number((peakPt.x - 19).toFixed(1))));
- const badgeY = Math.max(2, Number((peakPt.y - 28).toFixed(1)));
+ const badgeX = Math.max(24, Math.min(506, Number((peakPt.x - 25).toFixed(1))));
+ const badgeY = Math.max(4, Number((peakPt.y - 30).toFixed(1)));
  const summaryHtml = options?.summaryText
   || `<strong>${peakPt.month}월(${peakPt.stemBranch}, ${peakPt.score}점)</strong>에 연간 최고 도약 타이밍이 도래하며, <strong>${dipPt.month}월(${dipPt.score}점)</strong>은 내실 점검 구간입니다.`;
 
  return `
- <div class="spline-chart-card" style="background: rgba(15, 20, 34, 0.95); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 16px; padding: 1.25rem; box-shadow: 0 8px 32px rgba(0,0,0,0.5); margin-bottom: 1.5rem;">
- <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
- <div style="display: flex; align-items: center; gap: 0.5rem;">
- <span style="font-size: 1.15rem; color: var(--text-gold);"></span>
+ <div class="spline-chart-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
+ <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem;">
  <div>
- <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0;">${yearTitle} ${subTitle}</h3>
- <span style="font-size: 0.72rem; color: var(--text-muted);">사주 원국과 세운의 12절기 에너지 파동</span>
+ <span style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">MONTHLY ENERGY WAVE</span>
+ <h3 style="font-size: 1.02rem; font-weight: 700; color: #f8fafc; margin: 0; letter-spacing: -0.01em;">${yearTitle} ${subTitle}</h3>
  </div>
+ <div style="display: flex; align-items: center; gap: 0.85rem; font-size: 0.72rem; padding-top: 0.15rem;">
+ <div style="display: flex; align-items: center; gap: 0.35rem;">
+ <span style="width: 14px; height: 1.5px; background: #e8c455; display: inline-block;"></span>
+ <span style="color: #cbd5e1;">종합 파동</span>
  </div>
- <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.72rem;">
- <div style="display: flex; align-items: center; gap: 0.3rem;">
- <span style="width: 12px; height: 3px; background: var(--text-gold); border-radius: 2px; display: inline-block;"></span>
- <span style="color: var(--text-secondary);">종합운</span>
- </div>
- <div style="display: flex; align-items: center; gap: 0.3rem;">
- <span style="width: 12px; height: 2px; border-top: 2px dashed #93c5fd; display: inline-block;"></span>
- <span style="color: #93c5fd;">재물/문서</span>
+ <div style="display: flex; align-items: center; gap: 0.35rem;">
+ <span style="width: 14px; height: 0; border-top: 1px dashed rgba(147, 197, 253, 0.7); display: inline-block;"></span>
+ <span style="color: #94a3b8;">재물·문서</span>
  </div>
  </div>
  </div>
 
- <!-- SVG 차트 뷰포트 -->
- <div style="width: 100%; overflow-x: auto; padding-top: 0.5rem;">
- <svg class="spline-chart-svg" viewBox="0 0 340 185" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; overflow: visible;">
+ <!-- 고해상도 슬림 헤어라인 SVG 차트 뷰포트 -->
+ <div style="width: 100%; overflow-x: auto; padding-top: 0.25rem;">
+ <svg class="spline-chart-svg" viewBox="0 0 560 226" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; overflow: visible;">
  <defs>
  <linearGradient id="splineAreaGrad" x1="0" x2="0" y1="0" y2="1">
- <stop offset="0%" stop-color="#f2ca50" stop-opacity="0.35" />
- <stop offset="70%" stop-color="#f2ca50" stop-opacity="0.05" />
- <stop offset="100%" stop-color="#f2ca50" stop-opacity="0.0" />
+ <stop offset="0%" stop-color="#e8c455" stop-opacity="0.14" />
+ <stop offset="72%" stop-color="#e8c455" stop-opacity="0.02" />
+ <stop offset="100%" stop-color="#e8c455" stop-opacity="0.0" />
  </linearGradient>
- <filter id="goldChartGlow" x="-20%" y="-20%" width="140%" height="140%">
- <feGaussianBlur stdDeviation="2.5" result="glow" />
- <feMerge>
- <feMergeNode in="glow" />
- <feMergeNode in="SourceGraphic" />
- </feMerge>
- </filter>
+ <linearGradient id="splineStrokeGrad" x1="0" x2="1" y1="0" y2="0">
+ <stop offset="0%" stop-color="#c9a441" />
+ <stop offset="50%" stop-color="#f5df8b" />
+ <stop offset="100%" stop-color="#d4af37" />
+ </linearGradient>
  </defs>
 
- <!-- 수평 가이드선 (95점, 75점, 50점) -->
- <line x1="16" y1="36" x2="330" y2="36" stroke="#313540" stroke-width="0.8" stroke-dasharray="3 3" />
- <text x="10" y="39" fill="#99907c" font-size="7.5" font-family="'Outfit', sans-serif" text-anchor="end">95</text>
- 
- <line x1="16" y1="69" x2="330" y2="69" stroke="#313540" stroke-width="0.8" stroke-dasharray="3 3" />
- <text x="10" y="72" fill="#99907c" font-size="7.5" font-family="'Outfit', sans-serif" text-anchor="end">75</text>
- 
- <line x1="16" y1="111" x2="330" y2="111" stroke="#313540" stroke-width="0.8" stroke-dasharray="3 3" />
- <text x="10" y="114" fill="#99907c" font-size="7.5" font-family="'Outfit', sans-serif" text-anchor="end">50</text>
+ <!-- 미세 수평 헤어라인 가이드 (95점, 75점, 50점) -->
+ <line x1="26" y1="50" x2="544" y2="50" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <text x="18" y="53" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">95</text>
 
- <!-- 주의 구간 하이라이트 -->
- <rect x="${Number((dipPt.x - 12).toFixed(1))}" y="24" width="24" height="126" rx="4" fill="#ffb4ab" fill-opacity="0.08" />
- <text x="${dipPt.x}" y="20" fill="#ff8a80" font-size="7.5" font-weight="700" text-anchor="middle">주의</text>
+ <line x1="26" y1="96" x2="544" y2="96" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <text x="18" y="99" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">75</text>
 
- <!-- 연간 최고 피크 골든 하이라이트 -->
- <rect x="${Number((peakPt.x - 12).toFixed(1))}" y="16" width="24" height="134" rx="4" fill="#f2ca50" fill-opacity="0.12" />
- <line x1="${peakPt.x}" y1="28" x2="${peakPt.x}" y2="150" stroke="#f2ca50" stroke-width="1.2" stroke-dasharray="2 2" />
+ <line x1="26" y1="146" x2="544" y2="146" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <text x="18" y="149" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">50</text>
 
- <!-- 보조선 (재물/문서운 점선) -->
- <path d="${subPath}" fill="none" stroke="#93c5fd" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.65" />
+ <line x1="26" y1="184" x2="544" y2="184" stroke="rgba(255,255,255,0.1)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
 
- <!-- 주 스플라인 면적 그라데이션 -->
+ <!-- 주의월 & 최고 승부월 수직 헤어라인 인디케이터 -->
+ <line x1="${dipPt.x}" y1="${dipPt.y}" x2="${dipPt.x}" y2="184" stroke="rgba(248, 113, 113, 0.35)" stroke-width="0.85" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
+ <text x="${dipPt.x}" y="${Math.max(18, Number((dipPt.y - 10).toFixed(1)))}" fill="#fca5a5" font-size="9.5" font-weight="600" text-anchor="middle">방비</text>
+
+ <line x1="${peakPt.x}" y1="${peakPt.y}" x2="${peakPt.x}" y2="184" stroke="rgba(242, 202, 80, 0.45)" stroke-width="0.9" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
+
+ <!-- 보조선 (재물·문서 가는 점선) -->
+ <path d="${subPath}" fill="none" stroke="rgba(147, 197, 253, 0.42)" stroke-width="0.95" stroke-dasharray="3 3.5" vector-effect="non-scaling-stroke" />
+
+ <!-- 은은한 면적 그라데이션 -->
  <path d="${areaPath}" fill="url(#splineAreaGrad)" />
 
- <!-- 주 스플라인 황금 곡선 (글로우 효과) -->
- <path d="${mainPath}" fill="none" stroke="#f2ca50" stroke-width="2.6" filter="url(#goldChartGlow)" />
+ <!-- 메인 스플라인 파인 골드 곡선 (얇고 예리한 1.5px 헤어라인) -->
+ <path d="${mainPath}" fill="none" stroke="url(#splineStrokeGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
 
- <!-- 월별 노드 포인트 (1월 ~ 12월) -->
+ <!-- 월별 세밀 노드 포인트 (1월 ~ 12월) -->
  ${coords.map((c, idx) => {
   if (idx === peakIdx) {
    return `
-    <circle cx="${c.x}" cy="${c.y}" r="6" fill="#f2ca50" fill-opacity="0.3" class="pulse-node" />
-    <circle cx="${c.x}" cy="${c.y}" r="3.8" fill="#f2ca50" stroke="#0f131d" stroke-width="2" />
+    <circle cx="${c.x}" cy="${c.y}" r="7" fill="none" stroke="rgba(242, 202, 80, 0.42)" stroke-width="0.9" vector-effect="non-scaling-stroke" />
+    <circle cx="${c.x}" cy="${c.y}" r="3.2" fill="#f5df8b" stroke="#0b0f19" stroke-width="1.1" vector-effect="non-scaling-stroke" />
     <g transform="translate(${badgeX}, ${badgeY})">
-     <rect width="38" height="17" rx="8.5" fill="#d4af37" />
-     <text x="19" y="11.5" fill="#0f131d" font-size="8.5" font-weight="800" text-anchor="middle">${c.score}점</text>
+     <rect width="50" height="19" rx="9.5" fill="rgba(15, 20, 34, 0.94)" stroke="rgba(242, 202, 80, 0.7)" stroke-width="0.9" />
+     <text x="25" y="13" fill="#f5df8b" font-size="10" font-weight="700" text-anchor="middle">${c.score}점</text>
     </g>
    `;
   }
   if (idx === dipIdx) {
-   return `<circle cx="${c.x}" cy="${c.y}" r="3.4" fill="#ff8a80" stroke="#0f131d" stroke-width="1.5" />`;
+   return `<circle cx="${c.x}" cy="${c.y}" r="2.7" fill="#0b0f19" stroke="#fca5a5" stroke-width="1.2" vector-effect="non-scaling-stroke" />`;
   }
-  return `<circle cx="${c.x}" cy="${c.y}" r="2.8" fill="#0f131d" stroke="#f2ca50" stroke-width="1.8" />`;
+  return `<circle cx="${c.x}" cy="${c.y}" r="2.2" fill="#0b0f19" stroke="#d4af37" stroke-width="1.1" vector-effect="non-scaling-stroke" />`;
  }).join('')}
 
  <!-- 하단 월 & 간지 라벨 (1월 ~ 12월) -->
  ${coords.map((c, idx) => {
-  const color = idx === peakIdx ? '#f2ca50' : (idx === dipIdx ? '#ff8a80' : '#d0c5af');
-  const weight = (idx === peakIdx || idx === dipIdx) ? '700' : '400';
-  const ganjiColor = idx === peakIdx ? '#f2ca50' : (idx === dipIdx ? '#ff8a80' : '#99907c');
+  const color = idx === peakIdx ? '#f5df8b' : (idx === dipIdx ? '#fca5a5' : '#cbd5e1');
+  const weight = (idx === peakIdx || idx === dipIdx) ? '700' : '500';
+  const ganjiColor = idx === peakIdx ? '#e8c455' : (idx === dipIdx ? '#f87171' : '#64748b');
   return `
-   <text x="${c.x}" y="165" fill="${color}" font-size="8" font-weight="${weight}" text-anchor="middle">${c.month}월</text>
-   <text x="${c.x}" y="176" fill="${ganjiColor}" font-size="6.5" font-family="'Noto Serif KR', serif" text-anchor="middle">${c.stemBranch}</text>
+   <text x="${c.x}" y="202" fill="${color}" font-size="10.5" font-weight="${weight}" text-anchor="middle">${c.month}월</text>
+   <text x="${c.x}" y="217" fill="${ganjiColor}" font-size="9" font-family="'Noto Serif KR', serif" text-anchor="middle">${c.stemBranch}</text>
   `;
  }).join('')}
  </svg>
  </div>
 
  <!-- 월운 요약 바텀 콜아웃 -->
- <div style="margin-top: 0.85rem; padding: 0.75rem 0.95rem; background: rgba(212, 175, 55, 0.08); border-radius: 10px; border-left: 3px solid var(--text-gold); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
- <span style="font-size: 0.8rem; color: #fff; line-height: 1.45;">
+ <div style="margin-top: 0.9rem; padding: 0.72rem 0.95rem; background: rgba(255, 255, 255, 0.025); border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.18); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
+ <span style="font-size: 0.81rem; color: #e2e8f0; line-height: 1.5;">
  ${summaryHtml}
  </span>
- <span style="font-size: 0.72rem; color: var(--text-gold); font-weight: 700; white-space: nowrap;">실전 타이밍</span>
+ <span style="font-size: 0.71rem; color: var(--text-gold); font-weight: 700; white-space: nowrap;">실전 타이밍</span>
  </div>
  </div>
  `;
@@ -246,10 +241,10 @@ export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): st
   { ageLabel: '44~53', score: 78 },
  ];
  const nodes = (options?.nodes && options.nodes.length >= 3) ? options.nodes.slice(0, 4) : defaultNodes;
- const xSlots = nodes.length === 3 ? [45, 160, 275] : [30, 110, 190, 270];
+ const xSlots = nodes.length === 3 ? [75, 280, 485] : [60, 206, 354, 500];
  const pts = nodes.map((n, idx) => {
   const clamped = Math.max(40, Math.min(99, n.score));
-  const y = Number((102 - ((clamped - 40) / 60) * 78).toFixed(1));
+  const y = Number((142 - ((clamped - 40) / 60) * 96).toFixed(1));
   return { ...n, x: xSlots[idx], y };
  });
 
@@ -260,80 +255,84 @@ export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): st
   const mx = Number(((p1.x + p2.x) / 2).toFixed(1));
   curvePath += ` C ${mx},${p1.y} ${mx},${p2.y} ${p2.x},${p2.y}`;
  }
- const areaPath = `${curvePath} L ${pts[pts.length - 1].x},110 L ${pts[0].x},110 Z`;
+ const areaPath = `${curvePath} L ${pts[pts.length - 1].x},152 L ${pts[0].x},152 Z`;
 
  return `
- <div class="daewun-chart-card" style="background: rgba(15, 20, 34, 0.95); border: 1px solid rgba(255, 51, 133, 0.25); border-radius: 16px; padding: 1.25rem; box-shadow: 0 8px 32px rgba(0,0,0,0.5); margin-bottom: 1.5rem;">
- <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
- <div style="display: flex; align-items: center; gap: 0.5rem;">
- <span style="font-size: 1.15rem; color: #ff3385;"></span>
+ <div class="daewun-chart-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
+ <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;">
  <div>
- <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0;">대운(大運) 10년 주기 인생 곡선</h3>
- <span style="font-size: 0.72rem; color: var(--text-muted);">평생을 관통하는 운명적 상승 파동과 전환점</span>
+ <span style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">10-YEAR DAEWUN CYCLE</span>
+ <h3 style="font-size: 1.02rem; font-weight: 700; color: #f8fafc; margin: 0; letter-spacing: -0.01em;">대운(大運) 10년 주기 인생 곡선</h3>
  </div>
- </div>
- <span style="background: rgba(212, 175, 55, 0.2); color: var(--text-gold); font-size: 0.72rem; padding: 0.2rem 0.55rem; border-radius: 6px; font-weight: 700;">
+ <span style="background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.35); color: #f5df8b; font-size: 0.71rem; padding: 0.18rem 0.58rem; border-radius: 999px; font-weight: 700;">
  ${statusBadge}
  </span>
  </div>
 
  <!-- 현재 활성 대운 콜아웃 카드 -->
- <div style="background: rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; border: 1px solid rgba(255, 255, 255, 0.07);">
- <div style="width: 42px; height: 42px; border-radius: 50%; background: rgba(212, 175, 55, 0.15); border: 1px solid var(--text-gold); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;">
- 
+ <div style="background: rgba(255, 255, 255, 0.03); border-radius: 12px; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; border: 1px solid rgba(255, 255, 255, 0.07);">
+ <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(242, 202, 80, 0.1); border: 1px solid rgba(242, 202, 80, 0.45); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; color: #f5df8b; flex-shrink: 0;">
+ ✦
  </div>
  <div>
- <div style="display: flex; align-items: center; gap: 0.4rem;">
- <span style="font-size: 0.98rem; font-weight: 800; color: var(--text-gold);">${currentDaewun}</span>
- <span style="font-size: 0.72rem; color: var(--text-muted);">${ageRange}</span>
+ <div style="display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap;">
+ <span style="font-size: 0.95rem; font-weight: 800; color: #f5df8b;">${currentDaewun}</span>
+ <span style="font-size: 0.72rem; color: #94a3b8;">${ageRange}</span>
  </div>
- <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0.2rem 0 0 0; line-height: 1.4;">
+ <p style="font-size: 0.79rem; color: #cbd5e1; margin: 0.2rem 0 0 0; line-height: 1.48;">
  ${description}
  </p>
  </div>
  </div>
 
- <!-- SVG 곡선 차트 -->
- <div style="width: 100%; overflow: hidden; padding-top: 0.5rem;">
- <svg viewBox="0 0 320 125" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; overflow: visible;">
+ <!-- 고해상도 슬림 헤어라인 SVG 곡선 차트 -->
+ <div style="width: 100%; overflow: hidden; padding-top: 0.35rem;">
+ <svg viewBox="0 0 560 182" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; overflow: visible;">
  <defs>
  <linearGradient id="daewunGrad" x1="0" x2="0" y1="0" y2="1">
- <stop offset="0%" stop-color="#ff3385" stop-opacity="0.4" />
- <stop offset="100%" stop-color="#ff3385" stop-opacity="0.0" />
+ <stop offset="0%" stop-color="#e8c455" stop-opacity="0.13" />
+ <stop offset="75%" stop-color="#e8c455" stop-opacity="0.02" />
+ <stop offset="100%" stop-color="#e8c455" stop-opacity="0.0" />
+ </linearGradient>
+ <linearGradient id="daewunStrokeGrad" x1="0" x2="1" y1="0" y2="0">
+ <stop offset="0%" stop-color="#94a3b8" />
+ <stop offset="52%" stop-color="#f5df8b" />
+ <stop offset="100%" stop-color="#d4af37" />
  </linearGradient>
  </defs>
 
- <!-- 가이드선 -->
- <line x1="20" y1="20" x2="300" y2="20" stroke="#313540" stroke-width="0.8" stroke-dasharray="3 3" />
- <line x1="20" y1="65" x2="300" y2="65" stroke="#313540" stroke-width="0.8" stroke-dasharray="3 3" />
- <line x1="20" y1="110" x2="300" y2="110" stroke="#313540" stroke-width="1" />
+ <!-- 미세 수평 헤어라인 가이드 -->
+ <line x1="36" y1="42" x2="524" y2="42" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <line x1="36" y1="97" x2="524" y2="97" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <line x1="36" y1="152" x2="524" y2="152" stroke="rgba(255,255,255,0.1)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
 
- <!-- 영역 채움 -->
+ <!-- 은은한 영역 채움 -->
  <path d="${areaPath}" fill="url(#daewunGrad)" />
 
- <!-- 곡선 라인 -->
- <path d="${curvePath}" fill="none" stroke="#ff3385" stroke-width="3" stroke-linecap="round" />
+ <!-- 가는 세련된 인생 곡선 라인 (1.5px 헤어라인) -->
+ <path d="${curvePath}" fill="none" stroke="url(#daewunStrokeGrad)" stroke-width="1.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
 
  ${pts.map((pt) => {
   if (pt.isCurrent) {
    return `
-    <circle cx="${pt.x}" cy="${pt.y}" r="11" fill="rgba(212, 175, 55, 0.2)" class="pulse-node" />
-    <circle cx="${pt.x}" cy="${pt.y}" r="6" fill="#f2ca50" stroke="#080b12" stroke-width="2" />
-    <text x="${pt.x}" y="${Math.max(11, pt.y - 11)}" fill="#f2ca50" font-size="9.5" font-weight="800" text-anchor="middle">현재 (${pt.score}점)</text>
-    <text x="${pt.x}" y="122" fill="#f2ca50" font-size="9.5" font-weight="700" text-anchor="middle">${pt.ageLabel}</text>
+    <line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="152" stroke="rgba(242, 202, 80, 0.4)" stroke-width="0.85" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
+    <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="none" stroke="rgba(242, 202, 80, 0.42)" stroke-width="0.9" vector-effect="non-scaling-stroke" />
+    <circle cx="${pt.x}" cy="${pt.y}" r="3.4" fill="#f5df8b" stroke="#0b0f19" stroke-width="1.15" vector-effect="non-scaling-stroke" />
+    <text x="${pt.x}" y="${Math.max(16, Number((pt.y - 14).toFixed(1)))}" fill="#f5df8b" font-size="11" font-weight="700" text-anchor="middle">현재 (${pt.score}점)</text>
+    <text x="${pt.x}" y="171" fill="#f5df8b" font-size="11" font-weight="700" text-anchor="middle">${pt.ageLabel}</text>
    `;
   }
   return `
-   <circle cx="${pt.x}" cy="${pt.y}" r="4.5" fill="#0f1422" stroke="#64748b" stroke-width="2" />
-   ${pt.ganji ? `<text x="${pt.x}" y="${Math.max(12, pt.y - 8)}" fill="#94a3b8" font-size="7.5" text-anchor="middle">${pt.ganji}</text>` : ''}
-   <text x="${pt.x}" y="122" fill="#a0aec0" font-size="9" text-anchor="middle">${pt.ageLabel}</text>
+   <circle cx="${pt.x}" cy="${pt.y}" r="2.6" fill="#0b0f19" stroke="#94a3b8" stroke-width="1.15" vector-effect="non-scaling-stroke" />
+   ${pt.ganji ? `<text x="${pt.x}" y="${Math.max(16, Number((pt.y - 10).toFixed(1)))}" fill="#94a3b8" font-size="10" text-anchor="middle">${pt.ganji}</text>` : ''}
+   <text x="${pt.x}" y="171" fill="#94a3b8" font-size="10.5" text-anchor="middle">${pt.ageLabel}</text>
   `;
  }).join('')}
  </svg>
 
- <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); padding: 0.2rem 0.5rem 0 0.5rem;">
+ <div style="display: flex; justify-content: space-between; font-size: 0.71rem; color: #64748b; padding: 0.35rem 0.5rem 0 0.5rem;">
  <span>기반 형성기</span>
- <span style="color: var(--text-gold); font-weight: 700;">핵심 전환기</span>
+ <span style="color: #e8c455; font-weight: 600;">핵심 전환기</span>
  <span>수확 및 안정기</span>
  </div>
  </div>
@@ -364,11 +363,11 @@ export function renderGoldProgressRing(score: number = 92, title: string = '성�
  </p>
  </div>
 
- <!-- 골드 링 SVG -->
+ <!-- 골드 링 SVG (세련된 슬림 링) -->
  <div style="position: relative; width: 84px; height: 84px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
  <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
- <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="rgba(255,255,255,0.08)" stroke-width="7" />
- <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#f2ca50" stroke-width="7"
+ <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="rgba(255,255,255,0.07)" stroke-width="3.4" />
+ <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#e8c455" stroke-width="3.4"
  stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
  stroke-linecap="round" style="transition: stroke-dashoffset 1s ease-out;" />
  </svg>
