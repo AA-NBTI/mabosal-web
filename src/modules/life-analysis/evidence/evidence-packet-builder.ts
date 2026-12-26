@@ -94,7 +94,7 @@ export function hiddenStemInteractions(incomingBranch: string, natalBranch: stri
   return out;
 }
 
-/** 창고의 용신 문자열('금 (억부 주용신)')에서 오행 한 글자 추출 */
+/** 창고의 용신 문자열('금 (주용신)')에서 오행 한 글자 추출 */
 export function parseElement(raw: string | undefined, fallback: string): string {
   if (!raw) return fallback;
   const m = raw.trim().match(/^[목화토금수]/);

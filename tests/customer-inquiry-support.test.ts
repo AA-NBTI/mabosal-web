@@ -79,6 +79,13 @@ describe('Customer Inquiry Support Suite', () => {
   });
 
   it('4. 관리자 고객센터 패널 렌더링 시 목록 및 답변 대기 카운트가 정상 노출되어야 한다', () => {
+    CustomerInquiryStore.addInquiry({
+      userName: '대기고객',
+      replyEmail: 'pending@example.com',
+      category: '기타 문의',
+      title: '답변 대기 문의',
+      content: '답변을 기다리는 문의입니다.',
+    });
     const html = renderAdminInquiriesPanel();
     expect(html).toContain('고객센터 1:1 고객 문의 게시판');
     expect(html).toContain('답변대기');

@@ -1,3 +1,4 @@
+import { resolveBirthDate, toSolarBirthDate } from './modules/birth-date/index.js';
 import { OrderAuthGuard } from './modules/order/order-auth-guard.js';
 import { printReportWithTitle } from './components/PdfPrintCover.js';
 import { getActiveCodePreview, setActiveCodePreview } from './modules/catalog/ProductCodeCatalog.js';
@@ -3106,7 +3107,7 @@ ${content}
         cur.gender !== inputs.gender ||
         cur.calendarType !== inputs.calendarType ||
         Boolean(cur.isLeapMonth) !== inputs.isLeapMonth ||
-        req?.birthDate !== inputs.birthDate ||
+        req?.birthDate !== toSolarBirthDate(inputs) ||
         (req?.birthTime || null) !== inputs.birthTime;
       if (needsSync) {
         appState.setLeapMonth(inputs.isLeapMonth);
@@ -3116,6 +3117,7 @@ ${content}
           birthTime: inputs.birthTime,
           gender: inputs.gender,
           calendarType: inputs.calendarType,
+          isLeapMonth: inputs.isLeapMonth,
         });
       }
     };
@@ -3136,6 +3138,7 @@ ${content}
         birthTime: inputs.birthTime,
         gender: inputs.gender,
         calendarType: inputs.calendarType,
+        isLeapMonth: inputs.isLeapMonth,
       }).then(() => {
         this.render(appState.getState());
       }).catch((err) => {
@@ -3396,9 +3399,10 @@ ${content}
         birthYear: parsed.year,
         birthMonth: parsed.month,
         birthDay: parsed.day,
-        birthTimeRaw: parsed.birthTime || '12:00',
+        birthTimeRaw: parsed.birthTime || null,
         gender: parsed.gender,
         calendarType: parsed.calendarType,
+        isLeapMonth: parsed.isLeapMonth,
       });
       this.render(appState.getState());
       return;
@@ -3443,7 +3447,6 @@ ${content}
         bHour = parseInt(req.birthTime.split(':')[0], 10) || 12;
       }
       const gender = (st.gender === 'male' || st.gender === 'female') ? st.gender : 'female';
-      const calType = st.calendarType === 'lunar' ? 'lunar' : 'solar';
 
       executeLifeAnalysis({
         birthYear: bYear,
@@ -3451,7 +3454,8 @@ ${content}
         birthDay: bDay,
         birthHour: bHour,
         gender,
-        calendarType: calType,
+        // 세션의 날짜는 이미 양력이다
+        calendarType: 'solar',
       });
       this.render(appState.getState());
       return;
@@ -5367,14 +5371,15 @@ ${content}
  if (res.user?.role === 'user' && preLoginState.currentView === 'result') {
    const req = preLoginState.sessionState?.request as any;
    if (req?.birthDate && !UserSajuStore.hasSajuProfile(res.user.id)) {
+     const birth = resolveBirthDate(preLoginState, req.birthDate);
      UserSajuStore.syncUserSajuProfile({
        userId: res.user.id,
        userName: preLoginState.userName || res.user.name,
-       birthDate: req.birthDate,
+       birthDate: birth.birthDate,
        birthTime: req.birthTime || null,
-       calendarType: preLoginState.calendarType || 'solar',
+       calendarType: birth.calendarType,
        gender: preLoginState.gender || 'female',
-       isLeapMonth: Boolean(preLoginState.isLeapMonth),
+       isLeapMonth: birth.isLeapMonth,
        birthRegion: req.birthRegion || '서울',
      });
    }
@@ -6772,8 +6777,9 @@ ${content}
  calendarType: 'solar' as const,
  isLeapMonth: false,
  birthDate: pDateFormatted,
- birthTime: partnerTimeInput?.value?.trim() || '14:30',
- isHourUnknown: partnerMissingHour?.checked ?? false,
+ birthTime: partnerTimeInput?.value?.trim() || '',
+ // 시간을 비워 두면 임의의 시간 대신 '시간 모름'으로 다룬다
+ isHourUnknown: partnerMissingHour?.checked || !partnerTimeInput?.value?.trim(),
  };
 
  appState.setPartnerInfo(partnerInfo);
@@ -6866,8 +6872,9 @@ ${content}
 
    let birthTime: string | null = null;
    if (!missingHourCheck?.checked) {
-     const rawTime = timeInput?.value?.trim() || '14:30';
-     birthTime = normalizeBirthTime(rawTime) || '14:30';
+     // 비어 있거나 읽을 수 없는 시간은 임의로 채우지 않고 '시간 모름'으로 다룬다
+     const rawTime = timeInput?.value?.trim();
+     birthTime = rawTime ? normalizeBirthTime(rawTime) : null;
    }
 
    const troubleText = troubleTextarea?.value?.trim() || '특별한 문제는 없고 내 사주의 핵심 위험과 즉시 해결책을 알고 싶습니다.';

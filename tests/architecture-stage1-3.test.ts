@@ -16,7 +16,6 @@ import {
 } from '../src/frontend/modules/saju-profile/profile-core.js';
 import {
   toDailyFortuneInput,
-  deriveYongshin,
 } from '../src/frontend/modules/fortune-adapter/index.js';
 import { DailyFortuneEngine } from '../src/modules/daily-fortune/daily-fortune-engine.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
@@ -129,18 +128,6 @@ describe('[Architecture 2단계] saju-profile normalization', () => {
 
 describe('[Architecture 3단계] fortune-adapter & personal score engine', () => {
   const engine = new MabosalSessionEngine();
-
-  it('용신/희신 도출 규칙 검증', () => {
-    // 목 일간 + 신약 -> 인성(수) 용신, 비겁(목) 희신
-    const weakWood = deriveYongshin('중화신약', '목');
-    expect(weakWood.yongshin).toBe('수');
-    expect(weakWood.heeshin).toBe('목');
-
-    // 화 일간 + 신강 -> 식상(토) 용신, 재성(금) 희신
-    const strongFire = deriveYongshin('신강', '화');
-    expect(strongFire.yongshin).toBe('토');
-    expect(strongFire.heeshin).toBe('금');
-  });
 
   it('서로 다른 두 명의 사주 세션은 행운/금전/애정/활력 지수와 용신이 1:1 개인화되어 산출된다', () => {
     // 인물 A: 1985-05-12 08:30 (신금 일간)

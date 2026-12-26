@@ -57,7 +57,7 @@ export function normalizeBirthTime(raw: string | null | undefined): string | nul
 }
 
 /** 'YYYY-MM-DD' | 'YYYYMMDD' → 정규화된 날짜, 유효하지 않으면 null */
-export function normalizeBirthDate(raw: string | null | undefined): { iso: string; year: number; month: number; day: number } | null {
+export function normalizeBirthDate(raw: string | null | undefined, calendarType?: 'solar' | 'lunar'): { iso: string; year: number; month: number; day: number } | null {
   if (!raw) return null;
   const digits = String(raw).replace(/[^0-9]/g, '');
   if (digits.length !== 8) return null;
@@ -66,6 +66,7 @@ export function normalizeBirthDate(raw: string | null | undefined): { iso: strin
   const day = parseInt(digits.slice(6, 8), 10);
   if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) return null;
   const dt = new Date(Date.UTC(year, month - 1, day));
-  if (dt.getUTCMonth() !== month - 1) return null; // 2월 30일 등 거부
+  // 음력 2월 30일은 실제로 있는 날이므로 양력 기준으로 거르지 않는다
+  if (calendarType === 'lunar' ? day > 30 : dt.getUTCMonth() !== month - 1) return null; // 2월 30일 등 거부
   return { iso: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, year, month, day };
 }

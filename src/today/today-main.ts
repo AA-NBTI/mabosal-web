@@ -4,6 +4,7 @@
  * 백세인생 사주 입력창(시간 입력 제외)을 통해 1:1 맞춤 오늘의 운세를 즉시 산출합니다.
  */
 
+import { resolveYongshinFromFact } from '../modules/saju-core/yongshin-resolver.js';
 import { CalendarEngine } from '../modules/calendar/calendar-engine.js';
 import { PillarEngine } from '../modules/pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../modules/saju-core/saju-core-engine.js';
@@ -207,8 +208,10 @@ function runMabosalEngine(params: {
   });
 
   // 7. 오늘의 운세 계산 (Daily Fortune Engine)
+  // 용신을 넘기지 않으면 지수 엔진이 모든 사람을 '화/토'로 계산하므로, 리포트와 같은 규칙으로 정해 넘긴다
+  const { yongshin, heeshin } = resolveYongshinFromFact({ ...coreOut.data, four_pillars: pilOut.data.four_pillars });
   const scores = DailyFortuneEngine.calculate({
-    sajuCore: coreOut.data,
+    sajuCore: { ...coreOut.data, day_master_strength: { ...coreOut.data.day_master_strength, yongshin, heeshin } } as typeof coreOut.data,
     signal: sigOut.data,
     relationship: relOut.data,
     gender: params.gender,

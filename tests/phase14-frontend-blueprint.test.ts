@@ -184,9 +184,9 @@ describe('Phase 14: Complete Frontend Blueprint Audit Suite', () => {
       const html = renderEvidenceTraceModal(appState.getState());
       expect(html).toContain('명리적 근거 추적');
       expect(html).toContain('1단계: 최종 해석');
-      expect(html).toContain('2단계: 활성화된 MaSignal 목록');
-      expect(html).toContain('3단계: 2차 상호작용 및 RSI 안정도');
-      expect(html).toContain('4단계: 원천 사주 Fact');
+      expect(html).toContain('2단계: 활성화된 마(魔) 신호');
+      expect(html).toContain('3단계: 2차 상호작용 및 안정도');
+      expect(html).toContain('4단계: 원국 정보');
 
       appState.closeTraceModal();
     });

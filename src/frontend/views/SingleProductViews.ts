@@ -66,7 +66,7 @@ export function renderChemistrySingleProductView(state: AppStateData): string {
  const pName = state.partnerInfo?.name || '상대방 (인연)';
  const pGender = state.partnerInfo?.gender || (myGender === 'male' ? 'female' : 'male');
  const pBirthDate = state.partnerInfo?.birthDate || '1993-08-20';
- const pBirthTime = state.partnerInfo?.isHourUnknown ? null : (state.partnerInfo?.birthTime || '14:30');
+ const pBirthTime = state.partnerInfo?.isHourUnknown ? null : (state.partnerInfo?.birthTime || null);
  const pRelation = state.partnerInfo?.relation || '연인';
 
  result = gunghapEngine.calculate(

@@ -16,6 +16,8 @@ import { daewoonEngine, DaewoonResult, DaewoonPillar } from '../saju-core/daewoo
 import { CalendarEngine } from '../calendar/calendar-engine.js';
 import { PillarEngine } from '../pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../saju-core/saju-core-engine.js';
+import { toKSTComponents } from '../calendar/solar-term-engine.js';
+import { resolveYongshinFromFact, type YongshinResult } from '../saju-core/yongshin-resolver.js';
 import { SajuDynamicAnalyzer, DynamicSajuAnalysis } from '../production/saju-dynamic-analyzer.js';
 import { TenGodsEngine } from '../saju-core/ten-gods.js';
 import { normalizeBirthTime } from '../../frontend/modules/saju-profile/profile-core.js';
@@ -194,8 +196,8 @@ export interface CanonicalLifeDataWarehouse {
       description: string;
     };
     yongshin: {
-      yongshin: string; // 억부 주용신
-      heeshin: string;  // 억부 희신
+      yongshin: string; // 주용신 (리포트와 같은 공통 규칙)
+      heeshin: string;  // 희신
       gishin: string;   // 억부 기신
       johuYongshin: string; // 조후 주용신
       johuSeason: string;
@@ -297,6 +299,8 @@ export class LifeAnalysisWarehouseBuilder {
     birthMonth: number;
     birthDay: number;
     birthTimeRaw?: string | number | null; // '0920', '09:20', 9 등 다양한 입력 허용
+    /** 리포트가 이미 정한 용신. 없으면 이 창고의 사주로 같은 규칙에 따라 정한다 */
+    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'strength'>;
     birthHour?: number | null;
     birthMinute?: number | null;
     gender: 'male' | 'female';
@@ -453,7 +457,9 @@ export class LifeAnalysisWarehouseBuilder {
     const yongshinInfo = dynamicAnalysis.yongshin;
 
     // 8. 10대운(100년) 계산 (공인 DaewoonEngine: 표준화된 양력 절기 일수 기준)
-    const currentYear = new Date().getFullYear();
+    // 현재 대운은 연도가 아니라 오늘(한국 시간) 날짜로 고른다. 연도만 넘기면 1월 1일 기준이 되어 올해 대운이 바뀐 사람이 지난 대운으로 나온다.
+    const today = toKSTComponents(new Date());
+    const currentYear = today.year;
     const dwResult: DaewoonResult = daewoonEngine.calculateDaewoon({
       birthYear: standardDate.solar_year,
       birthMonth: standardDate.solar_month,
@@ -464,12 +470,17 @@ export class LifeAnalysisWarehouseBuilder {
       yearStem: fourPillars.year.stem,
       monthStem: fourPillars.month.stem,
       monthBranch: fourPillars.month.branch,
-      currentYear,
+      currentDate: `${today.year}-${pad(today.month)}-${pad(today.day)}`,
     });
 
-    // 용신 오행 매칭 함수 (공인 yongshin 기반)
-    const yElemPrimary = yongshinInfo.eokbu.primary;
-    const yElemSecondary = yongshinInfo.eokbu.secondary;
+    // 대운·세운 점수의 용신은 리포트에 적힌 용신과 같아야 하므로 공통 규칙으로 정한다 (분석기의 억부 용신은 쓰지 않는다)
+    const { yongshin: yElemPrimary, heeshin: yElemSecondary, strength: yongshinStrength } =
+      params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
+    const yongshinReason = {
+      strong: '신강한 일간의 기운을 덜어내는 식상을 용신으로, 다스리는 관성을 희신으로 삼습니다.',
+      weak: '신약한 일간을 채워 주는 인성을 용신으로, 같은 편인 비겁을 희신으로 삼습니다.',
+      balanced: '강약이 중화된 원국이라 가장 부족한 오행을 용신으로, 가장 많은 오행이 극하는 오행을 희신으로 삼습니다.',
+    }[yongshinStrength];
 
     const daewoonRecords: DaewoonWarehouseRecord[] = dwResult.pillars.map((dp: DaewoonPillar) => {
       const sElem = STEM_INFO[dp.stem]?.element || '토';
@@ -612,7 +623,7 @@ export class LifeAnalysisWarehouseBuilder {
           name: `주용신 ${yElemPrimary} 유입`,
           impact: 'up',
           weight: 25,
-          description: `사주의 핵심 균형을 잡는 억부 주용신 오행이 도래하여 발복 기회 제공`,
+          description: `사주의 핵심 균형을 잡는 주용신 오행이 도래하여 발복 기회 제공`,
         });
       } else if (sElem === yElemSecondary || bElem === yElemSecondary) {
         upwardFactors.push({
@@ -722,7 +733,7 @@ export class LifeAnalysisWarehouseBuilder {
     // 골든타임 & 위험기 도출
     const golden = daewoonRecords
       .filter(d => d.level === '대길' || d.level === '호운')
-      .map(d => ({ ageRange: `${d.startAge}~${d.endAge}세 (${d.ganji} 대운)`, reason: `공인 억부용신(${yElemPrimary}) 생조 및 도약기` }));
+      .map(d => ({ ageRange: `${d.startAge}~${d.endAge}세 (${d.ganji} 대운)`, reason: `용신(${yElemPrimary}) 생조 및 도약기` }));
 
     const danger = daewoonRecords
       .filter(d => d.level === '위험' || d.level === '주의')
@@ -835,12 +846,12 @@ export class LifeAnalysisWarehouseBuilder {
           description: geokgukInfo.description,
         },
         yongshin: {
-          yongshin: `${yongshinInfo.eokbu.primary} (억부 주용신)`,
-          heeshin: `${yongshinInfo.eokbu.secondary} (억부 희신)`,
+          yongshin: `${yElemPrimary} (주용신)`,
+          heeshin: `${yElemSecondary} (희신)`,
           gishin: `${dmInfo.element} (기신 비겁)`,
           johuYongshin: `${yongshinInfo.johu.primary} (조후 용신)`,
           johuSeason: yongshinInfo.johu.season,
-          reason: yongshinInfo.reason,
+          reason: `[용신] ${yElemPrimary}(용신) / ${yElemSecondary}(희신) — ${yongshinReason} [조후 용신] ${yongshinInfo.johu.primary} — ${yongshinInfo.johu.reason}`,
         },
         natalRelations: natalRelationsList.length > 0 ? natalRelationsList : ['원국 내 뚜렷한 충돌 없이 안정된 배합'],
         natalSinsals: rawSinsals,
@@ -920,7 +931,7 @@ export class LifeAnalysisWarehouseBuilder {
     text += `- 오행 분포: 목 ${fe.wood} · 화 ${fe.fire} · 토 ${fe.earth} · 금 ${fe.metal} · 수 ${fe.water} (최다: ${fe.dominant}, 부족: ${fe.lacking.join(', ') || '없음'})\n`;
     text += `- 신강약 판정: ${st.classification} (${st.score}점, 득령: ${st.isDeungryeong ? 'O' : 'X'}, 득지: ${st.isDeungji ? 'O' : 'X'}, 득세: ${st.isDeungse ? 'O' : 'X'})\n`;
     text += `- 격국: ${gk.name} (${gk.basis})\n`;
-    text += `- 용신 체계: 억부용신[${yo.yongshin}] · 희신[${yo.heeshin}] · 기신[${yo.gishin}] · 조후용신[${yo.johuYongshin}]\n`;
+    text += `- 용신 체계: 용신[${yo.yongshin}] · 희신[${yo.heeshin}] · 기신[${yo.gishin}] · 조후용신[${yo.johuYongshin}]\n`;
     text += `- 판정 근거: ${yo.reason}\n\n`;
 
     text += `## 2. 사주 4주 원국표 및 포태·공망\n`;

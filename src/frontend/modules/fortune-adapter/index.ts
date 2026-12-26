@@ -7,19 +7,12 @@
  *
  * 순수 함수만 포함한다 (저장소·DOM 비의존).
  */
+import type { FiveElement } from '../../../core/types.js';
 import type { DailyFortuneInput } from '../../../modules/daily-fortune/daily-fortune-engine.js';
-
-type Element5 = '목' | '화' | '토' | '금' | '수';
+import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-resolver.js';
 
 const LEVEL: Record<string, number> = { LOW: 25, MODERATE: 50, HIGH: 72, VERY_HIGH: 90 };
 const STATE: Record<string, number> = { DORMANT: 30, TRIGGERED: 55, ACTIVE: 70, DOMINANT: 85, OVERBURDENED: 60 };
-
-/** 오행 상생(내가 낳는 오행) */
-const GENERATES: Record<Element5, Element5> = { 목: '화', 화: '토', 토: '금', 금: '수', 수: '목' };
-/** 나를 낳는 오행(인성) */
-const GENERATED_BY: Record<Element5, Element5> = { 목: '수', 화: '목', 토: '화', 금: '토', 수: '금' };
-/** 오행 상극(내가 극하는 오행) */
-const CONTROLS: Record<Element5, Element5> = { 목: '토', 화: '금', 토: '수', 금: '목', 수: '화' };
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 const level = (v?: string) => LEVEL[v || ''] ?? 50;
@@ -28,22 +21,6 @@ const stateScore = (v?: string) => STATE[v || ''] ?? 50;
 export interface SessionLike {
   fact?: any;
   signalSet?: { signals?: Record<string, any> };
-}
-
-/** 신강/신약 분류와 일간 오행으로 용신·희신 도출 (엔진 기본값 '화/토' 고정 문제 해소) */
-export function deriveYongshin(classification: string | undefined, dayElement: string | undefined): { yongshin: Element5; heeshin: Element5 } {
-  const el = (['목', '화', '토', '금', '수'].includes(dayElement || '') ? dayElement : '토') as Element5;
-  const cls = classification || '';
-  if (cls.includes('신약')) {
-    // 일간이 약함 → 인성(나를 생함)이 용신, 비겁(같은 오행)이 희신
-    return { yongshin: GENERATED_BY[el], heeshin: el };
-  }
-  if (cls.includes('신강')) {
-    // 일간이 강함 → 식상(내가 생함)으로 설기, 재성(내가 극함)이 희신
-    return { yongshin: GENERATES[el], heeshin: CONTROLS[el] };
-  }
-  // 중화: 식상으로 유통, 인성이 희신
-  return { yongshin: GENERATES[el], heeshin: GENERATED_BY[el] };
 }
 
 function blend(sig: any): number {
@@ -57,8 +34,8 @@ function avg(nums: number[], fallback = 50): number {
 
 export interface FortuneAdapterResult {
   input: DailyFortuneInput;
-  yongshin: Element5;
-  heeshin: Element5;
+  yongshin: FiveElement;
+  heeshin: FiveElement;
 }
 
 /**
@@ -73,7 +50,8 @@ export function toDailyFortuneInput(
 
   const signals = session?.signalSet?.signals || {};
   const strength = fact.day_master_strength || {};
-  const { yongshin, heeshin } = deriveYongshin(strength.classification, fact.day_element);
+  // 용신·희신은 리포트와 같은 규칙으로 정한다 (지수 엔진의 기본값은 '화/토' 고정이라 반드시 넘겨야 한다)
+  const { yongshin, heeshin } = resolveYongshinFromFact(fact);
 
   // 1) 5대 축 기준선: 비활성(DORMANT)이 아닌 마(Ma)들의 기회/완충/압박 평균
   const live = Object.values(signals).filter((s: any) => s?.activation?.state && s.activation.state !== 'DORMANT');

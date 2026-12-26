@@ -4,6 +4,7 @@
  * - 기존 MabosalSessionEngine 및 UserSajuStore / appState와 안전하게 연동
  */
 
+import { toSolarBirthDate, validateLunarDate } from '../modules/birth-date/index.js';
 import { PageModule, PageContext } from './types.js';
 import {
   renderGradeFunnelView,
@@ -19,8 +20,6 @@ import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
 import { createDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 
-const TIMER_STORAGE_KEY = 'mabosal_grade_funnel_deadline_v1';
-const DEFAULT_COUNTDOWN_MS = 3 * 60 * 60 * 1000 - 77 * 1000; // 02:58:43 시작
 
 const sessionEngine = new MabosalSessionEngine();
 
@@ -29,47 +28,42 @@ let currentSession: MabosalSessionState | null = null;
 let currentSnapshotToken = '';
 let hydratedOnce = false;
 let isSyncingAppState = false;
-let countdownInterval: number | null = null;
 let loadingTimeouts: number[] = [];
 
-const formState: GradeFunnelFormState = {
+/** 처음 방문한 고객의 입력값. 생년월일과 출생 시간은 고객이 직접 적기 전까지 비워 둔다. */
+export const INITIAL_GRADE_FUNNEL_FORM: Readonly<GradeFunnelFormState> = {
   calendarType: 'solar',
   isLeapMonth: false,
-  birthYear: '1993',
-  birthMonth: '8',
-  birthDay: '15',
-  birthTime: '14:30',
+  birthYear: '',
+  birthMonth: '',
+  birthDay: '',
+  birthTime: '',
   isUnknownTime: false,
   gender: 'female',
   userName: '',
 };
 
-function getOrCreateDeadline(): number {
-  try {
-    const raw = window.sessionStorage.getItem(TIMER_STORAGE_KEY);
-    const parsed = raw ? Number(raw) : 0;
-    if (parsed && parsed > Date.now() + 60_000) return parsed;
-    const next = Date.now() + DEFAULT_COUNTDOWN_MS;
-    window.sessionStorage.setItem(TIMER_STORAGE_KEY, String(next));
-    return next;
-  } catch {
-    return Date.now() + DEFAULT_COUNTDOWN_MS;
-  }
-}
+const formState: GradeFunnelFormState = { ...INITIAL_GRADE_FUNNEL_FORM };
 
-function formatRemaining(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+/** 생년월일 8자리를 모두 적었는지 확인한다. 덜 적은 날짜(예: 1993081)를 1일로 잘못 읽지 않게 한다. */
+export const hasFullBirthDigits = (raw: string): boolean => raw.replace(/\D/g, '').length === 8;
+
+/** 시간 칸에 적힌 값을 읽는다. 비어 있으면 시간을 지어내지 않고 '시간 모름'으로 다룬다. */
+export function readTimeInput(raw: string): { birthTime: string; isUnknownTime: boolean } | { error: string } {
+  if (!raw.trim()) return { birthTime: '', isUnknownTime: true };
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length !== 4) {
+    return { error: '정확한 시각 4자리(예: 1430)를 입력하거나 아래 12시진 중 하나를 눌러주세요.' };
+  }
+  const hh = digits.slice(0, 2);
+  const mm = digits.slice(2, 4);
+  if (Number(hh) > 23 || Number(mm) > 59) {
+    return { error: '시각은 00:00 ~ 23:59 사이 4자리로 입력해 주세요.' };
+  }
+  return { birthTime: `${hh}:${mm}`, isUnknownTime: false };
 }
 
 function clearTimers(): void {
-  if (countdownInterval !== null) {
-    window.clearInterval(countdownInterval);
-    countdownInterval = null;
-  }
   for (const t of loadingTimeouts) {
     window.clearTimeout(t);
   }
@@ -89,6 +83,8 @@ function hydrateFromExistingUserProfile(): void {
     formState.birthYear = y;
     formState.birthMonth = String(Number(m));
     formState.birthDay = String(Number(d));
+    formState.calendarType = saved.calendarType === 'lunar' ? 'lunar' : 'solar';
+    formState.isLeapMonth = formState.calendarType === 'lunar' && Boolean(saved.isLeapMonth);
   }
   if (saved.birthTime) {
     formState.birthTime = saved.birthTime;
@@ -101,22 +97,33 @@ function hydrateFromExistingUserProfile(): void {
   }
 }
 
-function resolveSolarBirthDate(form: GradeFunnelFormState): { ok: boolean; solarDate: string; error?: string } {
+/** enteredDate는 고객이 적은 날짜, solarDate는 계산에 쓰는 양력 날짜 */
+export function resolveSolarBirthDate(
+  form: GradeFunnelFormState
+): { ok: boolean; solarDate: string; enteredDate: string; error?: string } {
   const y = Number(form.birthYear);
   const m = Number(form.birthMonth);
   const d = Number(form.birthDay);
 
   if (!Number.isInteger(y) || y < 1920 || y > 2026) {
-    return { ok: false, solarDate: '', error: '출생 연도는 1920~2026 사이의 숫자로 입력해 주세요.' };
+    return { ok: false, solarDate: '', enteredDate: '', error: '출생 연도는 1920~2026 사이의 숫자로 입력해 주세요.' };
   }
   if (!Number.isInteger(m) || m < 1 || m > 12) {
-    return { ok: false, solarDate: '', error: '출생 월은 1~12 사이로 입력해 주세요.' };
+    return { ok: false, solarDate: '', enteredDate: '', error: '출생 월은 1~12 사이로 입력해 주세요.' };
   }
   if (!Number.isInteger(d) || d < 1 || d > 31) {
-    return { ok: false, solarDate: '', error: '출생 일은 1~31 사이로 입력해 주세요.' };
+    return { ok: false, solarDate: '', enteredDate: '', error: '출생 일은 1~31 사이로 입력해 주세요.' };
   }
 
   const pad = (n: number) => String(n).padStart(2, '0');
+
+  const enteredDate = `${y}-${pad(m)}-${pad(d)}`;
+  if (form.calendarType === 'lunar') {
+    const error = validateLunarDate(y, m, d, form.isLeapMonth);
+    if (error) return { ok: false, solarDate: '', enteredDate: '', error };
+    const solarDate = toSolarBirthDate({ birthDate: enteredDate, calendarType: 'lunar', isLeapMonth: form.isLeapMonth });
+    return { ok: true, solarDate, enteredDate };
+  }
 
   const candidate = new Date(y, m - 1, d);
   if (
@@ -124,10 +131,10 @@ function resolveSolarBirthDate(form: GradeFunnelFormState): { ok: boolean; solar
     candidate.getMonth() !== m - 1 ||
     candidate.getDate() !== d
   ) {
-    return { ok: false, solarDate: '', error: '존재하지 않는 날짜입니다. 월과 일을 다시 확인해 주세요.' };
+    return { ok: false, solarDate: '', enteredDate: '', error: '존재하지 않는 날짜입니다. 월과 일을 다시 확인해 주세요.' };
   }
 
-  return { ok: true, solarDate: `${y}-${pad(m)}-${pad(d)}` };
+  return { ok: true, solarDate: enteredDate, enteredDate };
 }
 
 function showInlineError(container: HTMLElement, msg: string): void {
@@ -137,36 +144,14 @@ function showInlineError(container: HTMLElement, msg: string): void {
   errEl.style.display = 'block';
 }
 
-function startCountdownLoop(container: HTMLElement): void {
-  if (countdownInterval !== null) {
-    window.clearInterval(countdownInterval);
-    countdownInterval = null;
-  }
-  const deadline = getOrCreateDeadline();
-  const update = () => {
-    const el = container.querySelector('#gf-countdown-val');
-    if (el) {
-      el.textContent = formatRemaining(deadline - Date.now());
-    }
-  };
-  update();
-  countdownInterval = window.setInterval(update, 1000);
-}
-
 function rerender(container: HTMLElement): void {
-  const deadline = getOrCreateDeadline();
   container.innerHTML = renderGradeFunnelView({
     stage: currentStage,
     form: formState,
     session: currentSession,
-    countdownText: formatRemaining(deadline - Date.now()),
   });
   bindEvents(container);
   window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  if (currentStage === 'webtoon') {
-    startCountdownLoop(container);
-  }
 }
 
 function runAnalysisAndLoading(container: HTMLElement): void {
@@ -178,7 +163,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
     return;
   }
 
-  const birthTimeVal = formState.isUnknownTime ? null : (formState.birthTime || '12:00');
+  const birthTimeVal = formState.isUnknownTime ? null : (formState.birthTime || null);
   const res = sessionEngine.createSession({
     birthDate: resolved.solarDate,
     birthTime: birthTimeVal,
@@ -202,12 +187,12 @@ function runAnalysisAndLoading(container: HTMLElement): void {
   try {
     UserSajuStore.saveProfile({
       userName: displayName,
-      solarBirthDate: resolved.solarDate,
+      solarBirthDate: resolved.enteredDate,
       birthYear: Number(formState.birthYear),
       birthMonth: Number(formState.birthMonth),
       birthDay: Number(formState.birthDay),
       birthTime: birthTimeVal,
-      isUnknownTime: formState.isUnknownTime,
+      isUnknownTime: !birthTimeVal,
       gender: formState.gender,
       calendarType: formState.calendarType,
       isLeapMonth: formState.isLeapMonth,
@@ -256,7 +241,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
       gender: formState.gender,
       calendarType: formState.calendarType,
       isLeapMonth: formState.isLeapMonth,
-      birthDate: resolved.solarDate,
+      birthDate: resolved.enteredDate,
       birthTime: birthTimeVal,
       personaId: 'mabosal_classic',
       tier: 'FREE',
@@ -419,31 +404,27 @@ function bindEvents(container: HTMLElement): void {
   container.querySelector('#gf-btn-next')?.addEventListener('click', () => {
     if (currentStage === 'step1') {
       if (birthDigitsInput) syncBirthDigits(birthDigitsInput.value);
+      if (!hasFullBirthDigits(birthDigitsInput?.value ?? '')) {
+        showInlineError(container, '생년월일 8자리를 정확히 입력해 주세요. (예: 19930815)');
+        birthDigitsInput?.focus();
+        return;
+      }
       const check = resolveSolarBirthDate(formState);
       if (!check.ok) {
-        showInlineError(container, check.error || '생년월일 8자리를 정확히 입력해 주세요. (예: 19930815)');
+        showInlineError(container, check.error || '생년월일을 다시 확인해 주세요.');
         birthDigitsInput?.focus();
         return;
       }
       currentStage = 'step2';
       rerender(container);
     } else if (currentStage === 'step2') {
-      if (timeDigitsInput && timeDigitsInput.value.trim()) {
-        const digits = timeDigitsInput.value.replace(/\D/g, '');
-        if (digits.length === 4) {
-          const hh = Number(digits.slice(0, 2));
-          const mm = Number(digits.slice(2, 4));
-          if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
-            showInlineError(container, '시각은 00:00 ~ 23:59 사이 4자리로 입력해 주세요.');
-            return;
-          }
-          formState.birthTime = `${digits.slice(0, 2)}:${digits.slice(2, 4)}`;
-          formState.isUnknownTime = false;
-        } else {
-          showInlineError(container, '정확한 시각 4자리(예: 1430)를 입력하거나 아래 12시진 중 하나를 눌러주세요.');
-          return;
-        }
+      const time = readTimeInput(timeDigitsInput?.value ?? '');
+      if ('error' in time) {
+        showInlineError(container, time.error);
+        return;
       }
+      formState.birthTime = time.birthTime;
+      formState.isUnknownTime = time.isUnknownTime;
       currentStage = 'step3';
       rerender(container);
     } else if (currentStage === 'step3') {
@@ -515,19 +496,14 @@ export const GradeFunnelPage: PageModule = {
   id: 'grade-funnel',
   render(_ctx: PageContext): string {
     hydrateFromExistingUserProfile();
-    const deadline = getOrCreateDeadline();
     return renderGradeFunnelView({
       stage: currentStage,
       form: formState,
       session: currentSession,
-      countdownText: formatRemaining(deadline - Date.now()),
     });
   },
   onMount(container: HTMLElement): void {
     bindEvents(container);
-    if (currentStage === 'webtoon') {
-      startCountdownLoop(container);
-    }
   },
   onDestroy(): void {
     // appState 동기화로 인한 동일 페이지 재마운트 중에는 로딩 타이머를 취소하지 않음

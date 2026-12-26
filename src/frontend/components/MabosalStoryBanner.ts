@@ -5,7 +5,7 @@
  * - 전 구간 품격 있는 도사 경어체로 100% 통일
  */
 
-import { getChapterMediaByNo } from '../modules/catalog/ChapterMediaRegistry.js';
+import { getChapterMediaForSection } from '../modules/catalog/ChapterMediaRegistry.js';
 
 export interface MabosalStoryBannerProps {
   image: string;
@@ -71,12 +71,12 @@ export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string
 }
 
 /**
- * 1~29 각 번호 챕터 앞단 연출:
+ * 각 장 앞단 연출 (장 번호가 아닌 장 제목의 주제로 소개를 연결):
  * - 핵심 대단원(또는 커스텀 이미지/영상 등록 챕터)은 3:4 큰 세로 화면 + 2단 말풍선
  * - 일반 챕터는 이미지 중복 없이 세련된 도사 한마디 텍스트 큐로 전개
  */
 export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string): string {
-  const cfg = getChapterMediaByNo(sectionNo);
+  const cfg = getChapterMediaForSection(sectionNo, sectionTitle);
   const numLabel = String(sectionNo).padStart(2, '0');
   const hasVideo = Boolean(cfg.videoUrl?.trim());
   const hasVisual = Boolean(cfg.showVisualByDefault && (cfg.imageUrl?.trim() || hasVideo));
@@ -88,7 +88,7 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
           <span class="msb-act-pill">${escapeHtml(cfg.actTag)}</span>
           <span class="msb-speaker-name">${escapeHtml(cfg.speaker)}</span>
         </div>
-        <p class="msb-cue-line">"${escapeHtml(cfg.dialogueLines[0])} ${escapeHtml(cfg.dialogueLines[1])}"</p>
+        <p class="msb-cue-line">"${escapeHtml(cfg.dialogueLines.filter(Boolean).join(' '))}"</p>
       </div>
     `;
   }

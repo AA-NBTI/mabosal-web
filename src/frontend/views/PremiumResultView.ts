@@ -7,6 +7,8 @@
  * - 디지털 금고 보관 UI
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { AuthService } from '../state/auth-service.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
@@ -68,10 +70,9 @@ export function renderPremiumResultView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
  const curGender = state.gender || savedProf?.gender || 'female';
  const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
- const bDate = state.sessionState?.request?.birthDate || savedProf?.solarBirthDate || '1995.04.12';
- const bTime = state.sessionState?.request?.birthTime || savedProf?.birthTime || '09:20';
- const calType = state.calendarType || savedProf?.calendarType || 'solar';
- const birthSummary = `${bDate} ${bTime} · ${calType === 'lunar' ? '음력' : '양력'}`;
+ const birth = resolveBirthDate(state, '1995-04-12');
+ const bTime = formatBirthTime(resolveBirthTime(state));
+ const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
 
  return `
@@ -138,7 +139,7 @@ export function renderPremiumResultView(state: AppStateData): string {
  <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
- ${renderPaidFiveAxisKpiBoard(reportCtx, 'VIP 마스터 5대 천명 역량 & 상위 백분율')}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, 'VIP 마스터 5대 천명 역량')}
  </div>
 
  ${renderIntroSectorMabosalCard('pillars', userName)}

@@ -7,6 +7,9 @@
  * 3. 예외 발생 시 내부 스택 트레이스를 감추고 사용자 친화적인 메시지를 반환합니다.
  */
 
+import { toSolarBirthDate } from '../modules/birth-date/index.js';
+import { resolveBirthTime } from '../modules/birth-time/index.js';
+import { RSI_BAND_LABEL_KO, SECOND_ACTION_LABEL_KO } from '../../modules/phase6/phase6-types.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import { MabosalSessionRequest, MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { ConsultationAnswer } from '../../modules/phase11/phase11-types.js';
@@ -128,13 +131,17 @@ export class FrontendEngineAdapter {
     birthTime?: string | null;
     gender: 'male' | 'female';
     calendarType: 'solar' | 'lunar';
+    isLeapMonth?: boolean;
   }): Promise<MabosalSessionState> {
+    const isLeapMonth = params.calendarType === 'lunar' && Boolean(params.isLeapMonth);
+    const solarDate = toSolarBirthDate({ birthDate: params.birthDate, calendarType: params.calendarType, isLeapMonth });
     if (params.userName) appState.setUserName(params.userName);
     appState.setGender(params.gender);
     appState.setCalendarType(params.calendarType);
+    appState.setLeapMonth(isLeapMonth);
 
     const request: MabosalSessionRequest = {
-      birthDate: params.birthDate,
+      birthDate: solarDate,
       birthTime: params.birthTime || null,
       gender: params.gender,
       region: '서울',
@@ -152,7 +159,7 @@ export class FrontendEngineAdapter {
       const integratedResult = await this.integratedService.analyze({
         birthInput: {
           calendar_type: params.calendarType,
-          is_leap_month: false,
+          is_leap_month: isLeapMonth,
           birth_year: parseInt(parts[0], 10),
           birth_month: parseInt(parts[1], 10),
           birth_day: parseInt(parts[2], 10),
@@ -174,7 +181,7 @@ export class FrontendEngineAdapter {
     try {
       const generator = new ProductGenerator();
       const product = generator.generateProduct({
-        birthDate: params.birthDate,
+        birthDate: solarDate,
         birthTime: params.birthTime || undefined,
         gender: params.gender,
         currentEvent: currentState.userTroubleText || '올해 전반적인 흐름과 현실 조언',
@@ -184,12 +191,12 @@ export class FrontendEngineAdapter {
       appState.setLatestProduct(product);
 
       const productSet = generateAllProductOutputs({
-        solarBirthDate: params.birthDate,
+        solarBirthDate: solarDate,
         birthTime: params.birthTime || null,
         isUnknownTime: !params.birthTime,
         gender: params.gender,
         calendarType: params.calendarType,
-        isLeapMonth: false,
+        isLeapMonth,
         birthRegion: '서울',
         coreTrouble: currentState.userTroubleText || '올해 전반적인 운의 흐름과 기회를 알고 싶어요.',
         desiredQuestion: currentState.desiredQuestion || '앞으로 어떤 선택을 하는 것이 가장 유리할까요?',
@@ -324,14 +331,15 @@ export class FrontendEngineAdapter {
   public getTraceInfoForTheme(session: MabosalSessionState, themeName: string) {
     const item = session.userReport.themes.find(t => t.theme === themeName);
     const activeList = session.signalSet.activeSignals.concat(session.signalSet.dominantSignals);
-    const signals = activeList.map(s => s.moduleId);
+    const signalName = (id: string): string => session.signalSet.signals[id]?.koreanName || '기타 신호';
+    const signals = activeList.map(s => signalName(s.moduleId));
     const activationStates: Record<string, string> = {};
     activeList.forEach(s => {
       activationStates[s.moduleId] = s.activation.state;
     });
 
     const secondRelationships = session.phase7Output.secondRelationships.map(
-      m => `${m.action}: ${m.sourceModuleId} ↔ ${m.targetModuleId}`
+      m => `${signalName(m.sourceModuleId)} ↔ ${signalName(m.targetModuleId)} ${SECOND_ACTION_LABEL_KO[m.action]}`
     );
 
     const originFacts = [
@@ -349,7 +357,7 @@ export class FrontendEngineAdapter {
       signals,
       activationStates,
       secondRelationships,
-      rsiBand: session.phase7Output.rsi.band,
+      rsiBand: RSI_BAND_LABEL_KO[session.phase7Output.rsi.band],
       originFacts,
     };
   }
@@ -365,7 +373,8 @@ export class FrontendEngineAdapter {
     const currentState = appState.getState();
     const integrated = currentState.integratedResult;
     const birthDate = integrated?.standardBirthDate?.solar_date_string || '1988-12-10';
-    const birthTime = (integrated?.standardBirthDate as any)?.birth_time || '14:00';
+    // 표준 생년월일(StandardBirthDate)에는 시간이 없다. 고객이 입력한 시간을 직접 읽는다.
+    const birthTime = resolveBirthTime(currentState);
     const gender = currentState.gender || 'female';
     const troubleText = currentState.userTroubleText || '회사 운영 및 사업 위기';
 
@@ -373,6 +382,7 @@ export class FrontendEngineAdapter {
     const deepResult = generator.generateProduct({
       birthDate,
       birthTime,
+      isUnknownTime: !birthTime,
       gender,
       currentEvent: troubleText,
       userTrouble: troubleText,
@@ -412,7 +422,7 @@ export class FrontendEngineAdapter {
     const partnerName = partnerInput?.name || partnerState?.name || '상대방 (인연)';
     const partnerGender = (partnerInput?.gender || partnerState?.gender || (myGender === 'male' ? 'female' : 'male')) as 'male' | 'female';
     const partnerBirthDate = partnerInput?.birthDate || partnerState?.birthDate || '1993-08-20';
-    const partnerBirthTime = partnerInput?.birthTime || (partnerState?.isHourUnknown ? null : partnerState?.birthTime) || '14:30';
+    const partnerBirthTime = partnerInput?.birthTime || (partnerState?.isHourUnknown ? null : partnerState?.birthTime) || null;
 
     const personB: PersonBirthInput = {
       name: partnerName,

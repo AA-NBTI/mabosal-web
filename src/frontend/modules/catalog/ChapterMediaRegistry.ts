@@ -446,6 +446,68 @@ export function getChapterMediaByNo(sectionNo: number): ChapterMediaConfig {
   return all[idx];
 }
 
+/**
+ * 리포트 장 제목 → 레지스트리 주제 번호 연결표 (위에서부터 먼저 맞는 규칙 적용)
+ * - 레지스트리는 29장 VIP 순서라서, 13·18·20장 상품에 번호로 연결하면 소개와 본문이 어긋난다.
+ *   반드시 "장의 주제"로 연결하고, 맞는 주제가 없으면 장 제목을 그대로 쓰는 중립 안내로 표시한다.
+ */
+const SECTION_TOPIC_RULES: { pattern: RegExp; chapterNo: number; label?: string }[] = [
+  { pattern: /반복되는 마찰|원국 핵심 역동 ①/, chapterNo: 10, label: '반복되는 균열의 신호' },
+  { pattern: /사람과 속도 차이|원국 핵심 역동 ②/, chapterNo: 11, label: '관계에서 오는 피로' },
+  { pattern: /집중 해석|직접 연결되는 신살/, chapterNo: 20 },
+  { pattern: /^신살/, chapterNo: 19 },
+  { pattern: /퇴사/, chapterNo: 22, label: '떠날 때와 머물 때' },
+  { pattern: /직업 선택 기준/, chapterNo: 27 },
+  { pattern: /문제의 핵심 구조|가장 중요한 구조/, chapterNo: 21 },
+  { pattern: /가장 중요한 질문/, chapterNo: 12 },
+  { pattern: /2026~2028|어느 영역이 먼저/, chapterNo: 18 },
+  { pattern: /현재.*대운/, chapterNo: 13 },
+  { pattern: /다음 대운/, chapterNo: 14 },
+  { pattern: /2026년/, chapterNo: 15 },
+  { pattern: /2027년.*월별/, chapterNo: 16 },
+  { pattern: /2028년/, chapterNo: 17 },
+  { pattern: /4주/, chapterNo: 23 },
+  { pattern: /가장 먼저 (할 일|바꿀)/, chapterNo: 24 },
+  { pattern: /환경 처방/, chapterNo: 25 },
+  { pattern: /행동 처방/, chapterNo: 26 },
+  { pattern: /최종 진단/, chapterNo: 28 },
+  { pattern: /최종 변화 방향/, chapterNo: 29 },
+  { pattern: /한눈에|전체 구조/, chapterNo: 1 },
+  { pattern: /격국/, chapterNo: 4 },
+  { pattern: /오행/, chapterNo: 2 },
+  { pattern: /십신/, chapterNo: 3 },
+  { pattern: /직업/, chapterNo: 5 },
+  { pattern: /재물|돈을/, chapterNo: 6 },
+  { pattern: /연애/, chapterNo: 7 },
+  { pattern: /가족/, chapterNo: 8 },
+  { pattern: /건강/, chapterNo: 9 },
+];
+
+/** 장 제목의 주제에 맞는 소개 연출을 돌려준다. 막 번호는 항상 해당 리포트의 실제 장 번호를 쓴다. */
+export function getChapterMediaForSection(sectionNo: number, sectionTitle: string): ChapterMediaConfig {
+  const title = sectionTitle.trim();
+  // 번호가 없는 도입부는 '제1막'과 겹치지 않도록 '서막'으로 표시
+  const actNo = sectionNo > 0 ? `제${sectionNo}막` : '서막';
+  const rule = SECTION_TOPIC_RULES.find(r => r.pattern.test(title));
+  if (rule) {
+    const base = getChapterMediaByNo(rule.chapterNo);
+    const label = rule.label || base.actTag.replace(/^제\s*\d+막\s*·\s*/, '');
+    return { ...base, actTag: `${actNo} · ${label}` };
+  }
+
+  const shortTitle = title.split('—')[0].trim() || title;
+  return {
+    chapterNo: sectionNo,
+    actTag: `${actNo} · ${shortTitle}`,
+    speaker: '마보살',
+    imageUrl: '',
+    videoUrl: '',
+    showVisualByDefault: false,
+    dialogueLines: [`이어서 '${shortTitle}' 부분을 차분히 짚어드리겠습니다.`, ''],
+    tone: 'gold',
+  };
+}
+
 export function saveChapterMediaItem(
   chapterNo: number,
   patch: Partial<Omit<ChapterMediaConfig, 'chapterNo'>>

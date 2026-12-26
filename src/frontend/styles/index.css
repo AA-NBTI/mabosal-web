@@ -2555,6 +2555,13 @@ html, body {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.gf-grade-note {
+  margin: 1rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
 .gf-ability-head {
   display: flex;
   justify-content: space-between;
@@ -2840,27 +2847,13 @@ html, body {
   gap: 0.75rem;
 }
 
-.gf-sticky-timer {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
+.gf-sticky-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.82rem;
   color: #cbd5e1;
-}
-
-.gf-timer-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-}
-
-.gf-sticky-timer strong {
-  font-family: monospace;
-  font-size: 1rem;
-  color: var(--primary, #f2ca50);
-  letter-spacing: 0.04em;
 }
 
 .gf-sticky-cta-btn {
@@ -2889,9 +2882,6 @@ html, body {
   .gf-ability-grid,
   .gf-plan-grid {
     grid-template-columns: 1fr;
-  }
-  .gf-timer-label {
-    display: none;
   }
 }
 
@@ -2984,16 +2974,11 @@ html, body {
 }
 
 .drv-tabs {
-  position: sticky;
-  top: 56px;
-  z-index: 40;
   display: flex;
   gap: 0.4rem;
   overflow-x: auto;
   padding: 0.55rem 0.25rem;
   margin-bottom: 1.15rem;
-  background: rgba(11, 14, 23, 0.92);
-  backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(242, 202, 80, 0.22);
 }
 

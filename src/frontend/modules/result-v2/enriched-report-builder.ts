@@ -8,6 +8,8 @@
  * 3. 패킷 데이터가 없거나 에러가 나면 1초의 오차도 없이 기존 원본 결과지로 100% 자동 폴백(Fallback)합니다.
  */
 
+import { resolveBirthDate } from '../birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../birth-time/index.js';
 import { AppStateData } from '../../state/app-state.js';
 import { extractReportContext, getFreeReportMarkdown, getPaidReportMarkdown, renderNarrativeReport, ReportMetaContext } from '../../components/tier-templates.js';
 import { CanonicalLifeDataWarehouse, LifeAnalysisWarehouseBuilder } from '../../../modules/life-analysis/life-analysis-warehouse.js';
@@ -25,10 +27,9 @@ export function getEvidencePacketFromState(state: AppStateData): { wh: Canonical
     const session = state.sessionState;
     const req = session?.request;
     const rawBirthDate = req?.birthDate || '1998-04-12';
-    const rawBirthTime = req?.birthTime || '09:20';
+    const rawBirthTime = resolveBirthTime(state);
     const [y, m, d] = rawBirthDate.split('-').map(n => parseInt(n, 10));
     const gender = (state.gender === 'female' || req?.gender === 'female') ? 'female' : 'male';
-    const calendarType = (state.calendarType === 'lunar' || (req as any)?.calendarType === 'lunar') ? 'lunar' : 'solar';
 
     const wh = warehouseBuilder.buildWarehouse({
       birthYear: y || 1998,
@@ -36,7 +37,8 @@ export function getEvidencePacketFromState(state: AppStateData): { wh: Canonical
       birthDay: d || 12,
       birthTimeRaw: rawBirthTime,
       gender,
-      calendarType,
+      // 세션의 날짜는 이미 양력이다
+      calendarType: 'solar',
     });
 
     const packet = buildEvidencePacket(wh);
@@ -277,7 +279,7 @@ export function renderEnrichedFreeResultView(state: AppStateData): string {
     const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
     const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
     const birthSummary = state.sessionState?.request?.birthDate
-      ? `${state.sessionState.request.birthDate} ${state.sessionState.request.birthTime || '14:30'} · ${state.calendarType === 'lunar' ? '음력' : '양력'}`
+      ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
       : '1998.04.12 09:20 · 양력 (기축일주)';
 
     return `

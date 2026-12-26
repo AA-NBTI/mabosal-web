@@ -39,7 +39,8 @@ export interface DynamicSajuAnalysis {
     year: { stem: string; branch: string; ganji: string };
     month: { stem: string; branch: string; ganji: string };
     day: { stem: string; branch: string; ganji: string };
-    hour: { stem: string; branch: string; ganji: string };
+    /** 태어난 시간을 모르면 null */
+    hour: { stem: string; branch: string; ganji: string } | null;
   };
   dayMaster: {
     stem: string;
@@ -254,15 +255,17 @@ export class SajuDynamicAnalyzer {
     const pYear = { stem: yearStr[0] || '임', branch: yearStr[1] || '신', ganji: yearStr };
     const pMonth = { stem: monthStr[0] || '계', branch: monthStr[1] || '묘', ganji: monthStr };
     const pDay = { stem: dayStr[0] || '경', branch: dayStr[1] || '인', ganji: dayStr };
-    const pHour = { stem: hourStr[0] || '경', branch: hourStr[1] || '진', ganji: hourStr };
+    // 연·월·일주 셋만 들어오면 태어난 시간을 모르는 사주다. 시주를 지어내지 않고 세 기둥으로만 분석한다.
+    const pHour = rawTokens.length === 3 ? null : { stem: hourStr[0] || '경', branch: hourStr[1] || '진', ganji: hourStr };
+    const pillarList = [pYear, pMonth, pDay, ...(pHour ? [pHour] : [])];
 
     const dayStem = pDay.stem;
     const stemMeta = STEM_INFO[dayStem] || STEM_INFO['경'];
 
     // 1. 오행 분포 계산 (8자 전체)
     const dist: DynamicOhaengDistribution = { wood: 0, fire: 0, earth: 0, metal: 0, water: 0 };
-    const allStems = [pYear.stem, pMonth.stem, pDay.stem, pHour.stem];
-    const allBranches = [pYear.branch, pMonth.branch, pDay.branch, pHour.branch];
+    const allStems = pillarList.map(p => p.stem);
+    const allBranches = pillarList.map(p => p.branch);
 
     for (const s of allStems) {
       const e = STEM_ELEM[s];
@@ -301,8 +304,8 @@ export class SajuDynamicAnalyzer {
     const elemK: Record<string, string> = { '목': '목(木)', '화': '화(火)', '토': '토(土)', '금': '금(金)', '수': '수(水)' };
 
     // 2. 신강 / 신약 판정 (마보살 정량화 모델 단일 모듈 연동: 득령 40%, 득지 30%, 득세 30%)
-    const otherStems = [pYear.stem as HeavenlyStem, pMonth.stem as HeavenlyStem, pHour.stem as HeavenlyStem];
-    const otherBranches = [pYear.branch as EarthlyBranch, pHour.branch as EarthlyBranch];
+    const otherStems = pillarList.filter(p => p !== pDay).map(p => p.stem as HeavenlyStem);
+    const otherBranches = [pYear, ...(pHour ? [pHour] : [])].map(p => p.branch as EarthlyBranch);
     const canonicalStrength = calculateCanonicalStrength(
       dayStem as HeavenlyStem,
       pMonth.branch as EarthlyBranch,
@@ -323,7 +326,7 @@ export class SajuDynamicAnalyzer {
     const strengthDesc = canonicalStrength.description;
 
     // 3. 격국 판정 (월령 본기 십대격 정통 분류 단일 모듈 연동)
-    const openStems = [pYear.stem as HeavenlyStem, pMonth.stem as HeavenlyStem, pHour.stem as HeavenlyStem];
+    const openStems = otherStems;
     const canonicalGeokguk = classifyGeokguk(
       dayStem as HeavenlyStem,
       pMonth.branch as EarthlyBranch,
@@ -420,7 +423,7 @@ export class SajuDynamicAnalyzer {
     };
 
     // 천간 4자 (일간 포함)
-    [pYear.stem, pMonth.stem, pDay.stem, pHour.stem].forEach(st => {
+    allStems.forEach(st => {
       if (STEM_INFO[st]) {
         const grp = getTenGodGroup(STEM_INFO[st].element);
         surfaceCounts8[grp]++;
@@ -428,7 +431,7 @@ export class SajuDynamicAnalyzer {
     });
 
     // 지지 본기 4자 (PURE_HIDDEN_STEMS 단일 소스 참조)
-    [pYear.branch, pMonth.branch, pDay.branch, pHour.branch].forEach(br => {
+    allBranches.forEach(br => {
       const pure = PURE_HIDDEN_STEMS[br as EarthlyBranch];
       if (pure && STEM_INFO[pure.main]) {
         const grp = getTenGodGroup(STEM_INFO[pure.main].element);
@@ -440,7 +443,7 @@ export class SajuDynamicAnalyzer {
     const hiddenCounts: Record<'비겁' | '식상' | '재성' | '관성' | '인성', number> = {
       '비겁': 0, '식상': 0, '재성': 0, '관성': 0, '인성': 0
     };
-    [pYear.branch, pMonth.branch, pDay.branch, pHour.branch].forEach(br => {
+    allBranches.forEach(br => {
       const pure = PURE_HIDDEN_STEMS[br as EarthlyBranch];
       if (pure) {
         const stems = [pure.initial, pure.middle, pure.main].filter(Boolean) as HeavenlyStem[];
@@ -472,7 +475,7 @@ export class SajuDynamicAnalyzer {
       year: { stem: pYear.stem as HeavenlyStem, branch: pYear.branch as EarthlyBranch },
       month: { stem: pMonth.stem as HeavenlyStem, branch: pMonth.branch as EarthlyBranch },
       day: { stem: pDay.stem as HeavenlyStem, branch: pDay.branch as EarthlyBranch },
-      hour: { stem: pHour.stem as HeavenlyStem, branch: pHour.branch as EarthlyBranch },
+      hour: pHour ? { stem: pHour.stem as HeavenlyStem, branch: pHour.branch as EarthlyBranch } : null,
     };
 
     const BRANCH_HANJA: Record<string, string> = {

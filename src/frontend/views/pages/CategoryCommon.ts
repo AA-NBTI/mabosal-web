@@ -17,7 +17,7 @@ export interface CategoryTabItem {
 }
 
 export const CATEGORY_TABS: CategoryTabItem[] = [
-  { id: 'saju', path: '/saju', label: '종합 사주', icon: 'explore', badge: '인기' },
+  { id: 'saju', path: '/saju', label: '종합 사주', icon: 'explore', badge: '대표' },
   { id: 'fortune', path: '/fortune', label: '2027 신년운', icon: 'calendar_today', badge: '신규' },
   { id: 'career', path: '/career', label: '직장·이직운', icon: 'work' },
   { id: 'wealth', path: '/wealth', label: '재물·투자운', icon: 'payments' },

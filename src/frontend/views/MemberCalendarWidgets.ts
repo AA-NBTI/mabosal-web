@@ -14,7 +14,8 @@ function resolveMemberCalendarContext(state: AppStateData) {
     ? currentUser.gender
     : (state?.gender === 'female' ? 'female' : 'male');
 
-  const adapted = userSession ? toDashboardOptions(userSession, { userName, gender }) : null;
+  const session = userSession || (hasSaju ? state?.sessionState : null);
+  const adapted = session ? toDashboardOptions(session, { userName, gender }) : null;
   const sajuCore = adapted?.sajuCore || (hasSaju ? (state?.calcResult?.saju_core || (state?.sessionState as any)?.fact) : null) || {
     four_pillars: {
       day: { stem: { char: '갑', element: '목' }, branch: { char: '자', element: '수' } }
@@ -54,7 +55,7 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
 
   const { hasSaju, sajuCore, signal, relationship, userName, gender } = resolveMemberCalendarContext(state);
 
-  const calData = (dailyZodiacMagiEngine as any).getPersonalizedMonthlyLuckyCalendarData(year, month, {
+  const calData = dailyZodiacMagiEngine.getPersonalizedMonthlyLuckyCalendarData(year, month, {
     sajuCore,
     signal,
     relationship,
@@ -67,8 +68,8 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
     ${renderCalendarUnregisteredNotice(hasSaju)}
     
     <!-- [1. 최상단 배치] 7열 월간 캘린더 그리드 -->
-    <div style="background: rgba(15, 19, 28, 0.95); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.25rem; box-shadow: 0 8px 24px rgba(0,0,0,0.4); margin-bottom: 1.25rem;">
-      <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.45rem; text-align: center;">
+    <div style="background: rgba(15, 19, 28, 0.95); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: clamp(0.5rem, 3vw, 1.25rem); box-shadow: 0 8px 24px rgba(0,0,0,0.4); margin-bottom: 1.25rem;">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1vw, 0.45rem); text-align: center;">
         ${['일','월','화','수','목','금','토'].map((w, idx) => `
           <div style="padding: 0.5rem 0; color: ${idx === 0 ? '#ff6b6b' : idx === 6 ? '#4dabf7' : 'var(--text-muted)'}; font-weight: 800; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.25rem;">
             ${w}
@@ -83,15 +84,15 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
           const isToday = (year === now.getFullYear() && month === (now.getMonth() + 1) && d.date === now.getDate());
           return `
           <div style="min-height: 82px; padding: 0.45rem 0.3rem; border-radius: 8px; background: ${isToday ? 'rgba(96, 165, 250, 0.14)' : d.isGoldenDay ? 'rgba(242, 202, 80, 0.18)' : 'rgba(255,255,255,0.03)'}; border: ${isToday ? '2px solid #60a5fa' : d.isGoldenDay ? '1px solid var(--primary)' : '1px solid rgba(255,255,255,0.06)'}; box-shadow: ${isToday ? '0 0 12px rgba(96, 165, 250, 0.4)' : 'none'}; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: all 0.2s ease; position: relative;">
-            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 0.2rem;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px; width: 100%; box-sizing: border-box; padding: 0 0.1rem;">
               <span style="font-weight: 800; color: ${isToday ? '#60a5fa' : d.isGoldenDay ? 'var(--primary)' : '#ffffff'}; font-size: 0.88rem;">${d.date}</span>
               <div style="display: flex; align-items: center; gap: 2px;">
-                ${isToday ? '<span style="font-size: 0.6rem; color: #0f172a; font-weight: 900; background: #60a5fa; padding: 1px 4px; border-radius: 3px; display: inline-flex; align-items: center; gap: 1px;"><span class="material-symbols-outlined" style="font-size: 10px;">check</span>오늘</span>' : ''}
-                ${d.isGoldenDay ? '<span style="font-size: 0.65rem; color: var(--primary); font-weight: 800; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px;">대길</span>' : ''}
+                ${isToday ? '<span style="font-size: 0.6rem; color: #0f172a; font-weight: 900; background: #60a5fa; padding: 1px 4px; border-radius: 3px; white-space: nowrap; display: inline-flex; align-items: center; gap: 1px;"><span class="material-symbols-outlined" style="font-size: 10px;">check</span>오늘</span>' : ''}
+                ${d.isGoldenDay ? '<span style="font-size: 0.65rem; color: var(--primary); font-weight: 800; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px; white-space: nowrap;">대길</span>' : ''}
               </div>
             </div>
-            <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : '#dfe2f1'}; font-weight: 700; margin: 2px 0;">
-              행운지수 ${d.luckyRate}%
+            <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : '#dfe2f1'}; font-weight: 700; margin: 2px 0; word-break: keep-all; text-align: center;">
+              행운<wbr>지수 ${d.luckyRate}%
             </div>
             <div style="font-size: 0.65rem; color: ${isToday ? '#93c5fd' : d.isGoldenDay ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 600; line-height: 1.2; text-align: center;">
               ${d.actionTag}
@@ -108,7 +109,7 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
         ${year}년 ${month}월 행운 달력
       </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
-        이달의 대길일과 행운지수를 한눈에 확인하고 중요한 일정을 계획해 보세요.
+        대길일은 그날의 일진이 내 사주의 용신·합·귀인과 맞는지로 고르고, 행운지수는 하루 전체의 흐름을 점수로 나타냅니다. 그래서 지수가 더 높은 날이 대길일이 아닐 수도 있습니다.
       </p>
     </div>
 
@@ -119,7 +120,9 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
         <span>${userName} 님 이달의 황금 길일 (골든 데이)</span>
       </div>
       <div style="font-size: 0.82rem; color: #dfe2f1; line-height: 1.55;">
-        • <strong>대길 일자:</strong> ${calData.bestDays.length > 0 ? calData.bestDays.join(' · ') : '순차적 안정을 도모하는 달입니다.'}<br>
+        ${calData.luckyPicks.length > 0
+          ? calData.luckyPicks.map(d => `• <strong>${d.label}</strong> ${d.ganji}일 · ${d.reasons.join(', ')}<br>`).join('')
+          : '• <strong>대길 일자:</strong> 이달에는 뚜렷한 대길일이 없습니다.<br>'}
         • <strong>추천 행동:</strong> 계약 체결, 신규 사업 런칭, 중요한 제안, 귀인과의 회동 및 자금 운용에 가장 유리합니다.
       </div>
     </div>
@@ -142,7 +145,7 @@ export function renderMemberMagiCalendarWidget(state: AppStateData): string {
 
   const { hasSaju, sajuCore, signal, relationship, userName, gender } = resolveMemberCalendarContext(state);
 
-  const calData = (dailyZodiacMagiEngine as any).getPersonalizedMonthlyMagiCalendarData(year, month, {
+  const calData = dailyZodiacMagiEngine.getPersonalizedMonthlyMagiCalendarData(year, month, {
     sajuCore,
     signal,
     relationship,
@@ -155,8 +158,8 @@ export function renderMemberMagiCalendarWidget(state: AppStateData): string {
     ${renderCalendarUnregisteredNotice(hasSaju)}
     
     <!-- [1. 최상단 배치] 7열 월간 캘린더 그리드 (기본 컬러 + 가장 심각한 날에만 적색 '주의' 스티커 부착) -->
-    <div style="background: rgba(15, 19, 28, 0.95); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.25rem; box-shadow: 0 8px 24px rgba(0,0,0,0.4); margin-bottom: 1.25rem;">
-      <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.45rem; text-align: center;">
+    <div style="background: rgba(15, 19, 28, 0.95); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: clamp(0.5rem, 3vw, 1.25rem); box-shadow: 0 8px 24px rgba(0,0,0,0.4); margin-bottom: 1.25rem;">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1vw, 0.45rem); text-align: center;">
         ${['일','월','화','수','목','금','토'].map((w, idx) => `
           <div style="padding: 0.5rem 0; color: ${idx === 0 ? '#ff6b6b' : idx === 6 ? '#4dabf7' : 'var(--text-muted)'}; font-weight: 800; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.25rem;">
             ${w}
@@ -173,18 +176,18 @@ export function renderMemberMagiCalendarWidget(state: AppStateData): string {
 
           return `
           <div style="min-height: 82px; padding: 0.45rem 0.3rem; border-radius: 8px; background: ${isToday ? 'rgba(96, 165, 250, 0.14)' : isCriticalClash ? 'rgba(220, 38, 38, 0.12)' : d.isWarningDay ? 'rgba(242, 202, 80, 0.12)' : 'rgba(255,255,255,0.03)'}; border: ${isToday ? '2px solid #60a5fa' : isCriticalClash ? '1px solid rgba(220, 38, 38, 0.45)' : d.isWarningDay ? '1px solid rgba(242, 202, 80, 0.35)' : '1px solid rgba(255,255,255,0.06)'}; box-shadow: ${isToday ? '0 0 12px rgba(96, 165, 250, 0.4)' : 'none'}; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: all 0.2s ease; position: relative;">
-            <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 0.2rem;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px; width: 100%; box-sizing: border-box; padding: 0 0.1rem;">
               <span style="font-weight: 800; color: ${isToday ? '#60a5fa' : isCriticalClash ? '#f87171' : d.isWarningDay ? 'var(--primary)' : '#ffffff'}; font-size: 0.88rem;">${d.date}</span>
               <div style="display: flex; align-items: center; gap: 2px;">
-                ${isToday ? '<span style="font-size: 0.6rem; color: #0f172a; font-weight: 900; background: #60a5fa; padding: 1px 4px; border-radius: 3px; display: inline-flex; align-items: center; gap: 1px;"><span class="material-symbols-outlined" style="font-size: 10px;">check</span>오늘</span>' : ''}
+                ${isToday ? '<span style="font-size: 0.6rem; color: #0f172a; font-weight: 900; background: #60a5fa; padding: 1px 4px; border-radius: 3px; white-space: nowrap; display: inline-flex; align-items: center; gap: 1px;"><span class="material-symbols-outlined" style="font-size: 10px;">check</span>오늘</span>' : ''}
                 ${isCriticalClash ? `
-                  <span style="font-size: 0.65rem; color: #ffffff; font-weight: 800; background: #dc2626; padding: 1px 5px; border-radius: 3px; box-shadow: 0 1px 3px rgba(220,38,38,0.5);">주의</span>
+                  <span style="font-size: 0.65rem; color: #ffffff; font-weight: 800; background: #dc2626; padding: 1px 4px; border-radius: 3px; white-space: nowrap; box-shadow: 0 1px 3px rgba(220,38,38,0.5);">주의</span>
                 ` : d.isWarningDay ? `
-                  <span style="font-size: 0.65rem; color: var(--primary); font-weight: 800; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px;">경보</span>
+                  <span style="font-size: 0.65rem; color: var(--primary); font-weight: 800; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px; white-space: nowrap;">경보</span>
                 ` : ''}
               </div>
             </div>
-            <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : isCriticalClash ? '#fca5a5' : '#dfe2f1'}; font-weight: 700; margin: 2px 0;">
+            <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : isCriticalClash ? '#fca5a5' : '#dfe2f1'}; font-weight: 700; margin: 2px 0; word-break: keep-all; text-align: center;">
               마기 ${d.magiRate}%
             </div>
             <div style="font-size: 0.65rem; color: ${isToday ? '#93c5fd' : isCriticalClash ? '#f87171' : d.isWarningDay ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 600; line-height: 1.2; text-align: center;">

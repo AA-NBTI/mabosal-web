@@ -5,13 +5,16 @@
  * - 8막 마보살 단독 출연 (바이트 단위 중복 이미지 0%, 정중하고 위엄 있는 도사 경어체 통일)
  * - [① 명리 근거 박스 → ② 현실·심리 심층 풀이 → ③ 실전 행동 처방] 3단 구조 (즉시 렌더링 약 2만 자 이상)
  * - 1월(壬寅월)~12월(癸丑월) 전월(全月) 재물·직장·인연·길일/주의일 완비
- * - 상단 고정 탭 · 5대 신년 능력치 상위 % 바 · 터치형 봉인 해제 비책 4종 · 호신 개운패 카드 · AI 초장문 확장 연동
+ * - 상단 고정 탭 · 5대 신년 능력치 점수 바 · 터치형 봉인 해제 비책 4종 · 호신 개운패 카드 · AI 초장문 확장 연동
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { AuthService } from '../state/auth-service.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
+import { getYearlyDayPicks, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem, TenGod } from '../../core/types.js';
 import {
   buildDynamicDaewunProps,
@@ -22,6 +25,7 @@ import {
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner } from '../components/common-components.js';
+import { resolvePrimaryYongshinEl } from '../components/PaidReportEnhancementSuite.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { createDestinySnapshot, getDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 
@@ -236,7 +240,7 @@ function analyzeMiEarthInteraction(natalBranches: string[], dayBranch: string, y
       mechanism:
         '축미충(丑未沖)은 차가운 습토(丑)와 뜨거운 조토(未)가 만나 잠겨 있던 지장간 창고를 여는 개고(開庫) 작용을 겸합니다. 막혀 있던 현안이나 오래 미뤄둔 이사·이직·역할 정리가 한꺼번에 속도를 내며 표면화됩니다.',
       cautionPoint:
-        '변화 에너지가 강한 달(특히 7월 정미월·12월 계축월)에 감정적으로 판을 엎으면 불필요한 마찰 비용이 생깁니다.',
+        '변화 에너지가 강한 달(특히 정미월·계축월)에 감정적으로 판을 엎으면 불필요한 마찰 비용이 생깁니다.',
       remedyAction:
         `수동적으로 밀려나지 말고 내가 먼저 공간 정돈·계약 리모델링·업무 재편을 선제적으로 주도하면 충(沖)의 충격이 오히려 막대한 개고(開庫) 발복으로 전환됩니다. 핵심 조율 열쇠는 ${yongshin}입니다.`,
     };
@@ -321,8 +325,10 @@ export interface Year2027MonthDetail {
   wealthNote: string;
   careerNote: string;
   loveNote: string;
-  luckyDays: string;
-  cautionDays: string;
+  /** 이 달의 실제 양력 기간. 예: '양력 2월 4일 ~ 3월 5일' */
+  periodLabel: string;
+  luckyDays: DayPick[];
+  cautionDays: DayPick[];
   oneLineAction: string;
 }
 
@@ -382,6 +388,13 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     ? [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch || ''].filter(Boolean)
     : [];
   const tgEngine = new TenGodsEngine();
+  const dayPicks = getYearlyDayPicks(2027, {
+    dayStem,
+    dayBranch: dayBranch as EarthlyBranch,
+    otherBranches: (pillars ? [pillars.year.branch, pillars.month.branch, pillars.hour?.branch] : []).filter(Boolean) as EarthlyBranch[],
+    yongshin: resolvePrimaryYongshinEl(ctx.yongshin, ctx.dayMasterElement),
+    heeshin: resolvePrimaryYongshinEl(ctx.heeshin, ctx.dayMasterElement),
+  });
 
   return monthlyScores.map((pt, idx) => {
     const stemKor = MONTH_KOR_STEMS[idx];
@@ -424,18 +437,14 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       roleTone = 'amber';
     }
 
-    const seed = (dayStem.charCodeAt(0) + (idx + 1) * 7) % 9;
-    const d1 = 3 + seed;
-    const d2 = 14 + (seed % 7);
-    const d3 = 23 + (seed % 5);
-    const c1 = 8 + ((seed + 3) % 6);
-    const c2 = 19 + ((seed + 2) % 7);
+    const { periodLabel, luckyDays, cautionDays } = dayPicks[idx];
+    const joinDates = (days: DayPick[]): string => days.map(d => d.label).join('·');
 
     const oneLineAction = pt.isPeak
-      ? `올해 가장 강한 상승 파도가 들어오는 달입니다. 미뤄둔 핵심 제안·계약·승부수를 ${d1}일·${d2}일 전후로 과감히 실행하십시오.`
+      ? `올해 가장 강한 상승 파도가 들어오는 달입니다. 미뤄둔 핵심 제안·계약·승부수를 ${joinDates(luckyDays)}에 맞춰 과감히 실행하십시오.`
       : pt.isDip
         ? `에너지를 아끼고 수비에 집중할 달입니다. 구두 약속이나 성급한 확장을 멈추고 ${ctx.yongshin} 기운으로 컨디션과 현금을 지키십시오.`
-        : `${stemTenGod}의 장점을 살려 실무 성과를 차분히 확정 짓고, ${c1}일·${c2}일 전후 일정 과부하만 한 템포 조절하십시오.`;
+        : `${stemTenGod}의 장점을 살려 실무 성과를 차분히 확정 짓고, 일지와 충이 드는 ${joinDates(cautionDays)}에는 일정을 한 템포 늦추십시오.`;
 
     return {
       month: pt.month,
@@ -454,8 +463,9 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       wealthNote: TENGOD_MONTH_WEALTH[branchTenGod],
       careerNote: TENGOD_MONTH_CAREER[stemTenGod],
       loveNote: TENGOD_MONTH_LOVE[branchTenGod],
-      luckyDays: `${pt.month}월 ${d1}일, ${d2}일, ${d3}일`,
-      cautionDays: `${pt.month}월 ${c1}일, ${c2}일`,
+      periodLabel,
+      luckyDays,
+      cautionDays,
       oneLineAction,
     };
   });
@@ -514,12 +524,13 @@ const ELEMENT_TALISMAN_GUIDE: Record<
   },
 };
 
-function extractPrimaryYongshinElement(yongshinLabel: string, fallback: '목' | '화' | '토' | '금' | '수'): '목' | '화' | '토' | '금' | '수' {
-  for (const el of ['목', '화', '토', '금', '수'] as const) {
-    if (yongshinLabel.includes(el)) return el;
-  }
-  return fallback;
+/** 날짜·일진·근거를 함께 적어 의뢰인이 달력으로 직접 확인할 수 있게 한다 */
+function formatDayPick(d: DayPick): string {
+  return `${d.label} ${d.ganji}일 — ${d.reasons.join(', ')}`;
 }
+
+const MONTH_BASIS_NOTE =
+  '여기서 1월~12월은 양력 달이 아니라 절기로 나눈 명리의 달입니다. 달마다 실제 양력 기간을 함께 적었고, 길일과 주의일은 모두 양력 날짜입니다.';
 
 /** 소장용 TXT 다운로드 및 외부 내보내기용 2027 완결 마크다운 생성기 (약 1.8만~2만 자 분량) */
 export function getYear2027FullReportMarkdown(state: AppStateData): string {
@@ -543,7 +554,7 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
   const miRel = analyzeMiEarthInteraction(natalBranches, dayBranch, ctx.yongshin);
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, ctx, monthly2027);
-  const yongEl = extractPrimaryYongshinElement(ctx.yongshin, ctx.dayMasterElement);
+  const yongEl = resolvePrimaryYongshinEl(ctx.yongshin, ctx.dayMasterElement);
   const talisman = ELEMENT_TALISMAN_GUIDE[yongEl];
   const peakM = monthDetails.find(m => m.isPeak) || monthDetails[0];
   const dipM = monthDetails.find(m => m.isDip) || monthDetails[1];
@@ -553,11 +564,13 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     .map(
       m =>
         `### ${m.month}월 (${m.ganjiHanja}월 · ${m.solarTerm}) — ${m.score}점 [${m.roleBadge}]\n` +
+        `- **해당 기간:** ${m.periodLabel}\n` +
         `- **명리 근거:** 천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod}) / ${m.natalNote}\n` +
         `- **재물·현금:** ${m.wealthNote}\n` +
         `- **직장·사업:** ${m.careerNote}\n` +
         `- **인연·관계:** ${m.loveNote}\n` +
-        `- **황금 길일:** ${m.luckyDays} / **주의일:** ${m.cautionDays}\n` +
+        `- **길일:** ${m.luckyDays.map(formatDayPick).join(' / ')}\n` +
+        `- **주의일:** ${m.cautionDays.map(formatDayPick).join(' / ')}\n` +
         `- **마보살 행동 지침:** ${m.oneLineAction}`
     )
     .join('\n\n');
@@ -567,11 +580,13 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     .map(
       m =>
         `### ${m.month}월 (${m.ganjiHanja}월 · ${m.solarTerm}) — ${m.score}점 [${m.roleBadge}]\n` +
+        `- **해당 기간:** ${m.periodLabel}\n` +
         `- **명리 근거:** 천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod}) / ${m.natalNote}\n` +
         `- **재물·현금:** ${m.wealthNote}\n` +
         `- **직장·사업:** ${m.careerNote}\n` +
         `- **인연·관계:** ${m.loveNote}\n` +
-        `- **황금 길일:** ${m.luckyDays} / **주의일:** ${m.cautionDays}\n` +
+        `- **길일:** ${m.luckyDays.map(formatDayPick).join(' / ')}\n` +
+        `- **주의일:** ${m.cautionDays.map(formatDayPick).join(' / ')}\n` +
         `- **마보살 행동 지침:** ${m.oneLineAction}`
     )
     .join('\n\n');
@@ -596,8 +611,8 @@ ${miRel.mechanism} ${miRel.remedyAction}
 
 ${guide.wealthDeep}
 
-- **수익 극대화 달:** ${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점) 전후로 핵심 가치 회수 및 조건 협상 추진
-- **현금 방어 달:** ${dipM.month}월 (${dipM.ganjiHanja}월, ${dipM.score}점)에는 신규 레버리지·구두 대여·충동 계약 보류
+- **수익 극대화 달:** ${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점 · ${peakM.periodLabel}) 전후로 핵심 가치 회수 및 조건 협상 추진
+- **현금 방어 달:** ${dipM.month}월 (${dipM.ganjiHanja}월, ${dipM.score}점 · ${dipM.periodLabel})에는 신규 레버리지·구두 대여·충동 계약 보류
 - **용신(${ctx.yongshin}) 자산 원칙:** 내 에너지가 과열되기 쉬운 ${ctx.dominantElement}식 무리수를 줄이고 ${ctx.yongshin} 기반의 문서·숫자 검증을 거친 뒤 집행하십시오.
 
 ## 3. 제3막 · 2027 직장 · 이직 · 사업 확장 승부처
@@ -614,6 +629,8 @@ ${guide.loveDeep}
 - **관계 방비 포인트:** ${miRel.cautionPoint}
 
 ## 5. 제5막 · 2027 상반기 (1월~6월) 절기별 정밀 월력
+
+> ${MONTH_BASIS_NOTE}
 
 ${firstHalfMd}
 
@@ -748,7 +765,7 @@ function renderMonthCard(m: Year2027MonthDetail): string {
             </span>
           </div>
           <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem;">
-            ${escapeHtml(m.solarTerm)} · 천간 <strong>${m.stemKor}(${m.stemTenGod})</strong> / 지지 <strong>${m.branchKor}(${m.branchTenGod})</strong>
+            <strong style="color:#cbd5e1;">${escapeHtml(m.periodLabel)}</strong> · ${escapeHtml(m.solarTerm)} · 천간 <strong>${m.stemKor}(${m.stemTenGod})</strong> / 지지 <strong>${m.branchKor}(${m.branchTenGod})</strong>
           </div>
         </div>
         <div style="text-align:right;">
@@ -767,9 +784,13 @@ function renderMonthCard(m: Year2027MonthDetail): string {
         <div><strong style="color:#f9a8d4;">✦ 인연·관계:</strong> ${escapeHtml(m.loveNote)}</div>
       </div>
 
-      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:space-between; font-size:0.78rem; padding-top:0.45rem; border-top:1px dashed rgba(255,255,255,0.08);">
-        <span style="color:#6ee7b7;"><strong>길일(吉日):</strong> ${escapeHtml(m.luckyDays)}</span>
-        <span style="color:#fdba74;"><strong>주의일:</strong> ${escapeHtml(m.cautionDays)}</span>
+      <div style="display:grid; gap:0.4rem; font-size:0.8rem; line-height:1.55; padding-top:0.55rem; border-top:1px dashed rgba(255,255,255,0.08);">
+        ${m.luckyDays
+          .map(d => `<div style="color:#cbd5e1;"><strong style="color:#6ee7b7;">길일 ${escapeHtml(d.label)}</strong> ${escapeHtml(d.ganji)}일 · ${escapeHtml(d.reasons.join(', '))}</div>`)
+          .join('')}
+        ${m.cautionDays
+          .map(d => `<div style="color:#cbd5e1;"><strong style="color:#fdba74;">주의일 ${escapeHtml(d.label)}</strong> ${escapeHtml(d.ganji)}일 · ${escapeHtml(d.reasons.join(', '))}</div>`)
+          .join('')}
       </div>
 
       <div style="background:rgba(242,202,80,0.07); border-left:2.5px solid var(--primary); padding:0.55rem 0.75rem; border-radius:0 8px 8px 0; font-size:0.84rem; color:#f8fafc; line-height:1.58;">
@@ -814,18 +835,17 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
   const curGender = (state.gender || savedProf?.gender || 'female') as 'female' | 'male';
   const genderTag = curGender === 'female' ? '坤命 · 여성' : '乾命 · 남성';
-  const bDate = (session?.request?.birthDate || savedProf?.solarBirthDate || reportCtx.solarDate).replace(/\./g, '-');
-  const bTime = session?.request?.birthTime ?? savedProf?.birthTime ?? reportCtx.birthTime;
-  const calType = (state.calendarType || savedProf?.calendarType || 'solar') as 'solar' | 'lunar';
-  const birthSummary = `${bDate} ${bTime || '시간 미상'} · ${calType === 'lunar' ? '음력' : '양력'}`;
+  const birth = resolveBirthDate(state, reportCtx.solarDate);
+  const bTime = reportCtx.birthTime;
+  const birthSummary = `${birth.birthDate} ${formatBirthTime(bTime)} · ${birth.calendarLabel}`;
 
   // 고유 스냅샷 토큰 자동 보장 (영구 링크 복사 및 AI 심층 초장문 저장용 — /r/:token 진입 시 2027 8막 화면 직결)
   const snapshot = createDestinySnapshot({
     userName,
     gender: curGender,
-    calendarType: calType,
-    isLeapMonth: false,
-    birthDate: bDate,
+    calendarType: birth.calendarType,
+    isLeapMonth: birth.isLeapMonth,
+    birthDate: birth.birthDate,
     birthTime: bTime || null,
     personaId: 'mabosal_2027',
     tier: 'YEAR_2027',
@@ -859,12 +879,11 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const dipM = monthDetails.find(m => m.isDip) || monthDetails[3];
   const secondBestM = [...monthDetails].filter(m => m.month !== peakM.month).sort((a, b) => b.score - a.score)[0] || monthDetails[8];
 
-  const yongEl = extractPrimaryYongshinElement(reportCtx.yongshin, reportCtx.dayMasterElement);
+  const yongEl = resolvePrimaryYongshinEl(reportCtx.yongshin, reportCtx.dayMasterElement);
   const talisman = ELEMENT_TALISMAN_GUIDE[yongEl];
 
-  // 5대 신년 능력치 점수 & 상위 % 산출
+  // 5대 신년 능력치 점수 산출
   const clampScore = (n: number) => Math.max(64, Math.min(97, Math.round(n)));
-  const toTopPct = (sc: number) => Math.max(2, Math.min(34, Math.round(100 - sc + 1)));
 
   const wealthAxis = clampScore(
     avgScore2027 + (['식신', '편재', '정재'].includes(jeongTenGod) ? 8 : ['상관', '정관'].includes(jeongTenGod) ? 5 : 2)
@@ -883,11 +902,11 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   );
 
   const kpiAxes = [
-    { label: '재물 증식 · 현금 수확력', score: wealthAxis, top: toTopPct(wealthAxis), color: '#f2ca50' },
-    { label: '직장 · 사업 도약 추진력', score: careerAxis, top: toTopPct(careerAxis), color: '#34d399' },
-    { label: '문서 · 계약 · 자격 성사운', score: contractAxis, top: toTopPct(contractAxis), color: '#60a5fa' },
-    { label: '귀인 조력 · 인연 결속도', score: nobleAxis, top: toTopPct(nobleAxis), color: '#f472b6' },
-    { label: '위기 관리 · 마(魔) 방어력', score: defenseAxis, top: toTopPct(defenseAxis), color: '#a78bfa' },
+    { label: '재물 증식 · 현금 수확력', score: wealthAxis, color: '#f2ca50' },
+    { label: '직장 · 사업 도약 추진력', score: careerAxis, color: '#34d399' },
+    { label: '문서 · 계약 · 자격 성사운', score: contractAxis, color: '#60a5fa' },
+    { label: '귀인 조력 · 인연 결속도', score: nobleAxis, color: '#f472b6' },
+    { label: '위기 관리 · 마(魔) 방어력', score: defenseAxis, color: '#a78bfa' },
   ];
 
   const ringSubtitle = avgScore2027 >= 82 ? '대도약과 수확의 해' : avgScore2027 >= 73 ? '확장과 결실의 해' : '재편과 내실 도약의 해';
@@ -974,8 +993,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
       </p>
     </div>
 
-    <!-- 모바일 고정 8막 탭 네비게이션 -->
-    <nav class="y27-sticky-nav no-print" aria-label="2027 신년운세 막별 이동" style="position:sticky; top:56px; z-index:45; background:rgba(11,15,25,0.94); backdrop-filter:blur(14px); border:1px solid rgba(242,202,80,0.25); border-radius:12px; padding:0.45rem 0.55rem; margin-bottom:1.25rem; display:flex; gap:0.4rem; overflow-x:auto; scrollbar-width:none;">
+    <!-- 8막 바로가기 (화면을 따라다니지 않음) -->
+    <nav class="y27-sticky-nav no-print" aria-label="2027 신년운세 막별 이동" style="background:rgba(11,15,25,0.94); border:1px solid rgba(242,202,80,0.25); border-radius:12px; padding:0.45rem 0.55rem; margin-bottom:1.25rem; display:flex; gap:0.4rem; overflow-x:auto; scrollbar-width:none;">
       ${navTabs
         .map(
           (t, i) => `
@@ -1004,10 +1023,10 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         dayMasterDesc: `${dayPillarKor} × 2027 정미(丁未) [${jeongTenGod}·${miTenGod}] · ${miRel.badge}`,
       })}
 
-      <!-- 천기문 스타일 5대 신년 능력치 상위 % 바 그래프 -->
+      <!-- 천기문 스타일 5대 신년 능력치 점수 바 그래프 -->
       <div style="background:rgba(16,21,34,0.92); border:1px solid rgba(242,202,80,0.26); border-radius:16px; padding:1.2rem 1.25rem; margin:1.15rem 0;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.9rem;">
-          <span style="font-size:0.86rem; font-weight:800; color:var(--primary);">✦ 2027 정미년 5대 운세 지수 & 상위 백분율</span>
+          <span style="font-size:0.86rem; font-weight:800; color:var(--primary);">✦ 2027 정미년 5대 운세 지수</span>
           <span style="font-size:0.75rem; color:#94a3b8;">용신 ${escapeHtml(reportCtx.yongshin)} 기준</span>
         </div>
         <div style="display:flex; flex-direction:column; gap:0.78rem;">
@@ -1019,7 +1038,6 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
                 <strong style="color:#f1f5f9;">${escapeHtml(ax.label)}</strong>
                 <span style="font-variant-numeric:tabular-nums;">
                   <strong style="color:${ax.color}; font-size:0.92rem;">${ax.score}점</strong>
-                  <small style="color:#94a3b8; margin-left:0.3rem;">상위 ${ax.top}%</small>
                 </span>
               </div>
               <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">
@@ -1034,7 +1052,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
 
       ${renderSplineMonthlyChart({
         yearTitle: '2027 정미년(丁未年)',
-        subTitle: '1월(壬寅)~12월(癸丑) 12절기 에너지 파동 곡선',
+        subTitle: '1월(壬寅)~12월(癸丑) 12절기 에너지 파동 곡선 · 1월은 양력 2월 초에 시작합니다',
         data: monthly2027,
       })}
     </section>
@@ -1072,8 +1090,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.95rem 1.05rem;">
           <div style="font-size:0.84rem; font-weight:800; color:#f2ca50; margin-bottom:0.45rem;">✦ 제1막 핵심 행동 강령</div>
           <div style="font-size:0.88rem; line-height:1.72; color:#e2e8f0;">
-            <div>✦ <strong>최고 승부 타이밍:</strong> 에너지가 정점에 달하는 <strong>${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점)</strong>과 보조 상승기인 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월, ${secondBestM.score}점)</strong>에 핵심 결단을 배치하십시오.</div>
-            <div>✦ <strong>최우선 수비 구간:</strong> <strong>${dipM.month}월 (${dipM.ganjiHanja}월, ${dipM.score}점)</strong>에는 무리한 확장 대신 기존 성과를 잠그고 컨디션을 정비하십시오.</div>
+            <div>✦ <strong>최고 승부 타이밍:</strong> 에너지가 정점에 달하는 <strong>${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점 · ${peakM.periodLabel})</strong>과 보조 상승기인 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월, ${secondBestM.score}점 · ${secondBestM.periodLabel})</strong>에 핵심 결단을 배치하십시오.</div>
+            <div>✦ <strong>최우선 수비 구간:</strong> <strong>${dipM.month}월 (${dipM.ganjiHanja}월, ${dipM.score}점 · ${dipM.periodLabel})</strong>에는 무리한 확장 대신 기존 성과를 잠그고 컨디션을 정비하십시오.</div>
           </div>
         </div>
 
@@ -1229,6 +1247,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         dialogue1: `한 해의 성패는 상반기 여섯 달에 어떤 씨앗을 심고 어느 달에 속도를 높이느냐에서 절반 이상 결정됩니다.`,
         dialogue2: `1월부터 6월까지 단 한 달도 빠짐없이 길일과 주의일, 행동 지침을 적어두었으니 매달 초 반드시 펼쳐보십시오.`,
       })}
+      <p style="margin:0 0 0.9rem; padding:0.6rem 0.8rem; border-radius:10px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.28); font-size:0.82rem; line-height:1.6; color:#cbd5e1; word-break:keep-all;">${MONTH_BASIS_NOTE}</p>
       <div style="display:flex; flex-direction:column; gap:0.9rem;">
         ${monthDetails.slice(0, 6).map(renderMonthCard).join('')}
       </div>
@@ -1246,6 +1265,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         dialogue1: `하반기는 금(金)·수(水) 절기로 넘어가며 상반기에 벌여둔 일들이 실제 숫자와 계약, 결실로 판가름 나는 시기입니다.`,
         dialogue2: `7월부터 12월까지 어느 달에 수확을 확정 짓고 어느 달에 몸을 낮춰야 하는지 세밀하게 짚어드리겠습니다.`,
       })}
+      <p style="margin:0 0 0.9rem; padding:0.6rem 0.8rem; border-radius:10px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.28); font-size:0.82rem; line-height:1.6; color:#cbd5e1; word-break:keep-all;">${MONTH_BASIS_NOTE}</p>
       <div style="display:flex; flex-direction:column; gap:0.9rem;">
         ${monthDetails.slice(6, 12).map(renderMonthCard).join('')}
       </div>
@@ -1276,7 +1296,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
 
         <h3 style="font-family:var(--font-serif); font-size:1.12rem; color:#f2ca50; margin:1rem 0 0.5rem;">2. 체력 · 수면 · 멘탈 리듬 관리</h3>
         <p style="font-size:0.93rem; line-height:1.8; color:#e2e8f0; margin:0 0 0.5rem; word-break:keep-all;">
-          화·토 기운이 겹치는 여름철(5~7월)과 에너지 저점인 <strong>${dipM.month}월</strong>에는 수면의 질 저하, 소화기 피로, 긴장성 두통이 오기 쉽습니다. 심야 스마트폰 노출을 줄이고 <strong>${escapeHtml(reportCtx.yongshin)}</strong> 기운을 채우는 수분 섭취·가벼운 산책·호흡 이완을 일상 루틴으로 고정하십시오. <small style="color:#94a3b8;">(※ 신체 증상이나 질환이 있을 때는 반드시 전문 의료진의 진료를 우선하시기 바랍니다.)</small>
+          화·토 기운이 겹치는 여름철(양력 5~7월)과 에너지 저점인 <strong>${dipM.month}월</strong>에는 수면의 질 저하, 소화기 피로, 긴장성 두통이 오기 쉽습니다. 심야 스마트폰 노출을 줄이고 <strong>${escapeHtml(reportCtx.yongshin)}</strong> 기운을 채우는 수분 섭취·가벼운 산책·호흡 이완을 일상 루틴으로 고정하십시오. <small style="color:#94a3b8;">(※ 신체 증상이나 질환이 있을 때는 반드시 전문 의료진의 진료를 우선하시기 바랍니다.)</small>
         </p>
 
         ${renderSealRevealCard(

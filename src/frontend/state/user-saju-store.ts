@@ -7,6 +7,7 @@
  *    보존된 사주 정보를 바탕으로 즉시 리포트(Phase 83 4단계 결과물 및 세션)를 동기 복원하여 결과 화면을 표시합니다.
  */
 
+import { toSolarBirthDate } from '../modules/birth-date/convert.js';
 import { appState, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
 import { generateAllProductOutputs, CommonCaseInput } from '../../modules/product-output/index.js';
@@ -20,6 +21,7 @@ import { resolveOrderForView, getViewableReportOrders, hasEntitlement } from '..
 
 export interface UserSajuProfile {
   userName: string;
+  /** 고객이 적은 날짜 그대로. calendarType이 'lunar'면 음력이므로 계산 전에 toSolarBirthDate로 바꾼다 */
   solarBirthDate: string; // e.g. "1993-08-15"
   birthYear: number;
   birthMonth: number;
@@ -126,7 +128,7 @@ export class UserSajuStore {
     userTroubleText?: string;
   }): MabosalSessionState | null {
     // 가입 · 온보딩 · 회원정보 수정이 모두 통과하는 단일 입력점
-    const date = normalizeBirthDate(params.birthDate);
+    const date = normalizeBirthDate(params.birthDate, params.calendarType);
     if (!date) return null;
 
     const me = getIdentity();
@@ -209,7 +211,7 @@ export class UserSajuStore {
     }
 
     // 계정에 등록된 생년월일이 있으면 프로필로 복원
-    const date = normalizeBirthDate(account.birthDate);
+    const date = normalizeBirthDate(account.birthDate, account.calendarType);
     if (date) {
       const time = normalizeBirthTime(account.birthTime);
       const restored: UserSajuProfile = {
@@ -265,7 +267,7 @@ export class UserSajuStore {
       const birthTime = profile.isUnknownTime ? null : (profile.birthTime || null);
       const sessionEngine = new MabosalSessionEngine();
       const res = sessionEngine.createSession({
-        birthDate: profile.solarBirthDate,
+        birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: birthTime,
         gender: profile.gender || 'male',
         region: profile.birthRegion || 'Seoul',
@@ -331,7 +333,7 @@ export class UserSajuStore {
     try {
       // 1. 고객 전용 4단계 상품 출력 세트 생성
       const commonInput: CommonCaseInput = {
-        solarBirthDate: profile.solarBirthDate,
+        solarBirthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: profile.birthTime || null,
         isUnknownTime: profile.isUnknownTime,
         gender: profile.gender,
@@ -349,7 +351,7 @@ export class UserSajuStore {
       // 2. 고객 전용 Phase 13 세션 엔진 구동
       const sessionEngine = new MabosalSessionEngine();
       const sessionRes = sessionEngine.createSession({
-        birthDate: profile.solarBirthDate,
+        birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: profile.birthTime || undefined,
         gender: profile.gender,
         region: profile.birthRegion,
@@ -391,7 +393,7 @@ export class UserSajuStore {
     try {
       // 1. Phase 83 4단계 상품 출력 세트 생성
       const commonInput: CommonCaseInput = {
-        solarBirthDate: profile.solarBirthDate,
+        solarBirthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: profile.birthTime || null,
         isUnknownTime: profile.isUnknownTime,
         gender: profile.gender,
@@ -409,7 +411,7 @@ export class UserSajuStore {
       // 2. Phase 13 세션 엔진 구동
       const sessionEngine = new MabosalSessionEngine();
       const sessionRes = sessionEngine.createSession({
-        birthDate: profile.solarBirthDate,
+        birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: profile.birthTime || undefined,
         gender: profile.gender,
         region: profile.birthRegion,

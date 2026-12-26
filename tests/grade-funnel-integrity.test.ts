@@ -52,7 +52,6 @@ describe('GradeFunnel 엔진 데이터 직결 및 차별화 검증', () => {
         userName: '홍길동',
       },
       session: r1.data!,
-      countdownText: '02:58:00',
     });
     const html2 = renderGradeFunnelView({
       stage: 'webtoon',
@@ -68,7 +67,6 @@ describe('GradeFunnel 엔진 데이터 직결 및 차별화 검증', () => {
         userName: '김영희',
       },
       session: r2.data!,
-      countdownText: '02:58:00',
     });
 
     expect(html1).toContain(p1.dayPillarText);

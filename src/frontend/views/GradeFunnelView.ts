@@ -3,13 +3,19 @@
  * - Stage 0 (intro): 희소성·등급 테스트 후킹 랜딩
  * - Stage 1 (step1~step4): 1화면 1질문 스텝 입력 (생년월일 → 시간/모름 → 성별 → 이름)
  * - Stage 2 (loading): 먹물 번짐 + 4주 8자 원국 부상 로딩 연출
- * - Stage 3 (webtoon): 희소성 등급 카드 + 능력치 바 + 5컷 마보살 웹툰 + 클리프행어 + 목차 미리보기 + 하단 타이머 바
+ * - Stage 3 (webtoon): 희소성 등급 카드 + 능력치 바 + 5컷 마보살 웹툰 + 클리프행어 + 목차 미리보기 + 하단 안내 바
  */
 
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { FiveElement } from '../../core/types.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
 import { AuthService } from '../state/auth-service.js';
+import {
+  RARITY_SAMPLE_NOTE,
+  getRarityBadgeText,
+  getRarityGradeCode,
+  getRarityTopPercent,
+} from '../modules/rarity/rarity-distribution.js';
 
 export type GradeFunnelStage =
   | 'intro'
@@ -35,7 +41,6 @@ export interface GradeFunnelFormState {
 export interface GradeAbilityItem {
   label: string;
   score: number;
-  topPercent: number;
   color: string;
 }
 
@@ -110,18 +115,30 @@ function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
-function hashSeed(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h);
+/**
+ * 원국 종합 점수: 오행 편중·합·충·귀인·주도 신호만으로 계산한다 (난수·해시 보정 없음)
+ */
+export function computeRarityScore(session: MabosalSessionState): number {
+  const fact = session.fact;
+  const imbalanceScore = Math.round(fact.five_elements?.imbalanceScore ?? 30);
+  const harmoniesCount = fact.branch_harmonies?.length ?? 0;
+  const clashesCount = fact.branch_clashes?.length ?? 0;
+  const dominantCount = session.signalSet?.dominantSignals?.length ?? 0;
+  const nobleActivated = Boolean(session.signalSet?.signals?.['ma_noble']?.activation?.isActivated);
+
+  // 오행 극단 편중(imbalance >= 55) 또는 완전 균형(imbalance <= 18)에 가점
+  const imbalanceRarity = imbalanceScore >= 55 || imbalanceScore <= 18 ? 7 : imbalanceScore >= 40 ? 3 : 0;
+  const harmonyBonus = Math.min(harmoniesCount * 3, 9);
+  const clashPenalty = clashesCount >= 2 ? -4 : clashesCount === 1 ? -1 : 2;
+  const nobleBonus = nobleActivated ? 5 : 0;
+  const dominantBonus = Math.min(dominantCount, 4) * 2;
+
+  return 63 + imbalanceRarity + harmonyBonus + clashPenalty + nobleBonus + dominantBonus;
 }
 
 /**
  * 실제 마보살 만세력·오행·21마(Ma) 엔진 결과를 바탕으로
- * 결정론적 희소성 등급(SSS~A)과 상위 %, 4대 핵심 능력치를 산출합니다.
+ * 원국 등급(SSS~A)과 실측 분포 기준 상위 %, 4대 핵심 능력치를 산출합니다.
  */
 export function computeSajuGradeProfile(session: MabosalSessionState): SajuGradeProfile {
   const fact = session.fact;
@@ -136,8 +153,6 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
     (fe?.missingElements && fe.missingElements.length > 0 ? fe.missingElements[0] : fe?.weakestElement) || '수';
   const strongestPct = Math.round(fe?.distribution?.[strongestEl]?.percentage ?? 32);
   const weakestPct = Math.round(fe?.distribution?.[weakestEl]?.percentage ?? 5);
-  const imbalanceScore = Math.round(fe?.imbalanceScore ?? 30);
-
   const harmoniesCount = fact.branch_harmonies?.length ?? 0;
   const clashesCount = fact.branch_clashes?.length ?? 0;
   const dominantSignals = session.signalSet?.dominantSignals || [];
@@ -146,22 +161,8 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
   const nobleSignal = session.signalSet?.signals?.['ma_noble'];
   const nobleActivated = Boolean(nobleSignal?.activation?.isActivated);
 
-  const seed = hashSeed(`${dayPillarText}-${pillars.year.stem}${pillars.year.branch}-${pillars.month.stem}${pillars.month.branch}-${pillars.hour ? pillars.hour.stem + pillars.hour.branch : 'X'}`);
-
-  // 현실적인 분포를 위한 희소성 점수 산출 (55 ~ 97점 정규 분포형)
-  // - 오행 극단 편중(imbalance >= 55) 또는 완전 균형(imbalance <= 18)에 희소 가점
-  const imbalanceRarity = imbalanceScore >= 55 || imbalanceScore <= 18 ? 7 : imbalanceScore >= 40 ? 3 : 0;
-  const harmonyBonus = Math.min(harmoniesCount * 3, 9);
-  const clashPenalty = clashesCount >= 2 ? -4 : clashesCount === 1 ? -1 : 2;
-  const nobleBonus = nobleActivated ? 5 : 0;
-  const dominantBonus = Math.min(dominantSignals.length, 4) * 2;
-  const pillarSpread = (seed % 27) - 11; // -11 ~ +15 (60갑자·월일시 고유 편차)
-
-  const rarityScore = clamp(
-    63 + imbalanceRarity + harmonyBonus + clashPenalty + nobleBonus + dominantBonus + pillarSpread,
-    55,
-    97
-  );
+  const topPercent = getRarityTopPercent(computeRarityScore(session));
+  const gradeCode = getRarityGradeCode(topPercent);
 
   const TITLE_BY_ELEMENT_GRADE: Record<FiveElement, Record<SajuGradeProfile['gradeCode'], string>> = {
     목: {
@@ -190,7 +191,7 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
       SS: '백호위엄격(白虎威嚴格)',
       S: '정련명검격(精鍊名劍格)',
       'A+': '금석위개격(金石爲開格)',
-      A: '단단수확격(堅實收穫格)',
+      A: '견실수확격(堅實收穫格)',
     },
     수: {
       SSS: '창해용왕격(滄海龍王格)',
@@ -201,31 +202,13 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
     },
   };
 
-  let gradeCode: SajuGradeProfile['gradeCode'] = 'A+';
-  let gradeTagline = '숨은 재능은 크지만 흐름을 막는 마기(魔氣)만 걷어내면 급상승하는 사주';
-  let topPercent = 16.4;
-
-  if (rarityScore >= 92) {
-    gradeCode = 'SSS';
-    gradeTagline = '하늘의 귀인과 판을 뒤집는 기운이 동시에 깃든 초희귀 원국';
-    topPercent = Number((0.7 + (seed % 12) * 0.1).toFixed(1)); // 0.7% ~ 1.8%
-  } else if (rarityScore >= 84) {
-    gradeCode = 'SS';
-    gradeTagline = '남의 밑에 머물기보다 스스로 판을 설계해야 크게 터지는 희소 원국';
-    topPercent = Number((2.4 + (seed % 34) * 0.1).toFixed(1)); // 2.4% ~ 5.7%
-  } else if (rarityScore >= 75) {
-    gradeCode = 'S';
-    gradeTagline = '결정적 한 번의 전환점만 잡으면 평생의 그릇이 달라지는 상위 원국';
-    topPercent = Number((6.3 + (seed % 72) * 0.1).toFixed(1)); // 6.3% ~ 13.4%
-  } else if (rarityScore >= 66) {
-    gradeCode = 'A+';
-    gradeTagline = '숨은 재능은 크지만 흐름을 막는 마기(魔氣)만 걷어내면 급상승하는 사주';
-    topPercent = Number((14.2 + (seed % 105) * 0.1).toFixed(1)); // 14.2% ~ 24.6%
-  } else {
-    gradeCode = 'A';
-    gradeTagline = '초반의 굴곡을 자산으로 바꾸어 중후반에 크게 결실 맺는 실속형 사주';
-    topPercent = Number((25.5 + (seed % 115) * 0.1).toFixed(1)); // 25.5% ~ 36.9%
-  }
+  const GRADE_TAGLINE: Record<SajuGradeProfile['gradeCode'], string> = {
+    SSS: '귀인과 판을 뒤집는 기운이 함께 깃든, 보기 드문 원국',
+    SS: '남의 밑에 머물기보다 스스로 판을 설계해야 크게 터지는 희소 원국',
+    S: '결정적 한 번의 전환점을 잡으면 그릇이 크게 자라는 상위 원국',
+    'A+': '숨은 재능은 크지만 흐름을 막는 마기(魔氣)부터 걷어내야 하는 사주',
+    A: '초반의 굴곡을 자산으로 바꾸어 중후반에 결실 맺는 실속형 사주',
+  };
 
   const gradeTitle = TITLE_BY_ELEMENT_GRADE[dayEl]?.[gradeCode] || '청운지격(靑雲之格)';
 
@@ -250,9 +233,7 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
     '구설·변동마';
 
   const makeAbility = (label: string, base: number, color: string): GradeAbilityItem => {
-    const score = clamp(Math.round(base), 65, 98);
-    const pct = Number(clamp((100 - score) * 0.42 + 0.8, 1.1, 28.0).toFixed(1));
-    return { label, score, topPercent: pct, color };
+    return { label, score: clamp(Math.round(base), 65, 98), color };
   };
 
   const wealthActive = session.signalSet?.signals?.['ma_wealth']?.activation?.isActivated ? 9 : 0;
@@ -261,10 +242,10 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
   const strengthBonus = Math.round(((reportStrength?.score ?? 50) - 50) * 0.18);
 
   const abilities: GradeAbilityItem[] = [
-    makeAbility('결단·돌파력', 76 + strengthBonus + (strongestEl === '금' || strongestEl === '화' ? 8 : 3) + (seed % 8), '#f2ca50'),
-    makeAbility('재물·사업 감각', 74 + wealthActive + bizActive + Math.round(strongestPct * 0.12) + ((seed >> 2) % 7), '#4ade80'),
-    makeAbility('직관·판독력', 75 + (dayEl === '수' || dayEl === '목' ? 8 : 3) + careerActive + ((seed >> 3) % 7), '#60a5fa'),
-    makeAbility('귀인·인연복', 73 + (nobleActivated ? 12 : 3) + harmoniesCount * 4 + ((seed >> 4) % 7), '#c084fc'),
+    makeAbility('결단·돌파력', 76 + strengthBonus + (strongestEl === '금' || strongestEl === '화' ? 8 : 3), '#f2ca50'),
+    makeAbility('재물·사업 감각', 74 + wealthActive + bizActive + Math.round(strongestPct * 0.12), '#4ade80'),
+    makeAbility('직관·판독력', 75 + (dayEl === '수' || dayEl === '목' ? 8 : 3) + careerActive, '#60a5fa'),
+    makeAbility('귀인·인연복', 73 + (nobleActivated ? 12 : 3) + harmoniesCount * 4, '#c084fc'),
   ];
 
   const traitSet = ELEMENT_TRAIT[dayEl] || ELEMENT_TRAIT['목'];
@@ -275,7 +256,7 @@ export function computeSajuGradeProfile(session: MabosalSessionState): SajuGrade
   return {
     gradeCode,
     gradeTitle,
-    gradeTagline: flowHeadline || gradeTagline,
+    gradeTagline: flowHeadline || GRADE_TAGLINE[gradeCode],
     topPercent,
     dayPillarText,
     dayElementKor: ELEMENT_KOR[dayEl],
@@ -315,7 +296,7 @@ function renderIntroStage(): string {
       </h1>
       <p class="gf-hero-sub">
         뻔한 띠별 신년운세가 아닙니다. 생년월일시 여덟 글자와 21개 마(魔) 신호를 정밀 판독해<br/>
-        마보살이 1:1 대화로 <strong>2027년 핵심 흐름과 희소성 등급(상위 %)</strong>을 짚어드립니다.
+        마보살이 1:1 대화로 <strong>2027년 핵심 흐름과 원국 등급</strong>을 짚어드립니다.
       </p>
 
       <div class="gf-intro-metrics">
@@ -324,8 +305,8 @@ function renderIntroStage(): string {
           <span>정미년 신년 총운</span>
         </div>
         <div class="gf-metric-chip">
-          <strong>상위 %</strong>
-          <span>사주 희소 등급 산출</span>
+          <strong>5단계</strong>
+          <span>원국 등급 산출</span>
         </div>
         <div class="gf-metric-chip">
           <strong>0원</strong>
@@ -419,7 +400,7 @@ function renderStep1(form: GradeFunnelFormState): string {
           autocomplete="bday"
           maxlength="14"
           class="gf-big-digit-input"
-          placeholder="1993 . 08 . 15"
+          placeholder="예: 19930815"
           value="${escapeHtml(formatted)}"
         />
         <span class="gf-input-hint" id="gf-birth-hint">연도 4자리 + 월 2자리 + 일 2자리를 한 번에 입력하세요</span>
@@ -584,9 +565,7 @@ function renderLoadingStage(userName: string, session: MabosalSessionState | nul
 
 function renderWebtoonStage(
   userName: string,
-  session: MabosalSessionState,
-  countdownText: string
-): string {
+  session: MabosalSessionState): string {
   const name = escapeHtml(userName || '의뢰인');
   const profile = computeSajuGradeProfile(session);
   const pillars = session.fact.four_pillars;
@@ -622,9 +601,11 @@ function renderWebtoonStage(
     {
       img: '/assets/webtoon/cut-03-surprise.jpg',
       speaker: '마보살',
-      mood: '희소성 발견',
+      mood: '희소성 판독',
       lines: [
-        `잠시만요… 원국 안쪽 구조를 다시 보니 결코 평범한 그릇이 아닙니다. <strong>상위 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 해당하는 원국입니다.`,
+        profile.topPercent <= 30
+          ? `잠시만요… 원국 안쪽 구조를 다시 보니 흔한 배치가 아닙니다. 마보살 종합 점수로 <strong>상위 약 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 드는 원국입니다.`
+          : `잠시만요… 원국 안쪽 구조를 다시 보았습니다. <strong>${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)}</strong>이로군요. 드문 사주라고 부풀려 말씀드리지는 않겠습니다. 이 원국은 희소함보다 때를 어떻게 쓰느냐에서 갈립니다.`,
         `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 자리하고 있으며, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 서서히 깨어나고 있습니다.`}`,
       ],
     },
@@ -651,7 +632,7 @@ function renderWebtoonStage(
   const entryTocPreview = [
     '01. 4주 8자 원국 정밀 해부 & 일간 본원 기질',
     '02. 오행 과다·결핍 균형과 개운 보완 처방',
-    '03. 타고난 숨은 재능 & 상위 % 핵심 역량 활용법',
+    '03. 타고난 숨은 재능 & 핵심 역량 활용법',
     '04. 올해 핵심 전환점 & 피해야 할 마(魔)의 시기',
     '05~13. 재물·직장·인연·현실 행동 전략 완결 (총 13개 챕터)',
   ];
@@ -685,7 +666,7 @@ function renderWebtoonStage(
 
   return `
     <section class="gf-stage gf-webtoon-stage">
-      <!-- 1. 마보살 1:1 정밀 감정 (제1장 첫인사 -> 제2장 본성 간파 -> 제3장 희소성 발견) -->
+      <!-- 1. 마보살 1:1 정밀 감정 (제1장 첫인사 -> 제2장 본성 간파 -> 제3장 희소성 판독) -->
       <div class="gf-webtoon-header">
         <span>✦</span>
         <span>2027 정미년 · 마보살 1:1 정밀 감정 풀이</span>
@@ -695,11 +676,11 @@ function renderWebtoonStage(
         ${cuts.slice(0, 3).map((cut, i) => renderCutCard(cut, i)).join('')}
       </div>
 
-      <!-- 2. 제3장(희소성 발견) 직후 희소성 등급 감정서 카드 극적 공개 -->
+      <!-- 2. 제3장(희소성 판독) 직후 희소성 등급 감정서 카드 극적 공개 -->
       <div class="gf-grade-card">
         <div class="gf-grade-top">
           <span class="gf-grade-eyebrow">${name}님의 마보살 사주 희소성 감정서</span>
-          <span class="gf-grade-pill">상위 ${profile.topPercent}% 희소 원국</span>
+          <span class="gf-grade-pill">${getRarityBadgeText(profile.topPercent)}</span>
         </div>
 
         <div class="gf-grade-main">
@@ -727,7 +708,7 @@ function renderWebtoonStage(
             <div class="gf-ability-row">
               <div class="gf-ability-head">
                 <span class="gf-ability-name">${ab.label}</span>
-                <span class="gf-ability-score"><strong>${ab.score}점</strong> · 상위 ${ab.topPercent}%</span>
+                <span class="gf-ability-score"><strong>${ab.score}점</strong></span>
               </div>
               <div class="gf-ability-track">
                 <div class="gf-ability-bar" style="width:${ab.score}%; background:${ab.color};"></div>
@@ -737,6 +718,7 @@ function renderWebtoonStage(
             )
             .join('')}
         </div>
+        <p class="gf-grade-note">${RARITY_SAMPLE_NOTE}</p>
       </div>
 
       <!-- 3. 감정서 공개 직후 반전 경고 & 2027 신년 해법 (제4장 ~ 제5장) -->
@@ -773,7 +755,7 @@ function renderWebtoonStage(
             <div class="gf-showcase-media">
               <img src="/assets/webtoon/scene-wealth.jpg" alt="2027 정미년 신년운세 총운 및 12개월 월운 비책" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">2027 신년 시즌 1위 · 마보살</span>
+                <span class="gf-plan-tag featured">2027 신년 특집 · 마보살</span>
                 <h4>마보살의 2027 정미년(丁未年) 신년운세 완결판</h4>
                 <div class="gf-showcase-price">29,900원</div>
               </div>
@@ -803,12 +785,12 @@ function renderWebtoonStage(
             </div>
           </article>
 
-          <!-- 1화면: 마보살의 정통사주 (운명 설계서 · 34,900원 · 메인 BEST) -->
+          <!-- 1화면: 마보살의 정통사주 (운명 설계서 · 34,900원 · 대표 상품) -->
           <article class="gf-showcase-slide is-featured">
             <div class="gf-showcase-media">
               <img src="/assets/webtoon/scene-classic.jpg" alt="마보살의 정통사주 운명 설계서" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">메인 BEST · 마보살 · 18 CHAPTERS</span>
+                <span class="gf-plan-tag featured">대표 상품 · 마보살 · 18 CHAPTERS</span>
                 <h4>마보살의 정통사주 — 운명 설계서</h4>
                 <div class="gf-showcase-price">34,900원</div>
               </div>
@@ -1016,14 +998,10 @@ function renderWebtoonStage(
         </div>
       </div>
 
-      <!-- 4. 하단 고정 긴급성 카운트다운 바 -->
+      <!-- 4. 하단 고정 안내 바 -->
       <div class="gf-sticky-bar no-print" id="gf-sticky-bar">
         <div class="gf-sticky-inner">
-          <div class="gf-sticky-timer">
-            <span class="gf-timer-dot"></span>
-            <span class="gf-timer-label">전용 감정서 보관</span>
-            <strong id="gf-countdown-val">${countdownText}</strong>
-          </div>
+          <span class="gf-sticky-label">열두 달 흐름</span>
           <button type="button" id="gf-btn-sticky-cta" class="gf-sticky-cta-btn">
             2027 신년운세 전체보기
             <span>→</span>
@@ -1038,9 +1016,8 @@ export function renderGradeFunnelView(params: {
   stage: GradeFunnelStage;
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
-  countdownText: string;
 }): string {
-  const { stage, form, session, countdownText } = params;
+  const { stage, form, session } = params;
 
   let bodyHtml = '';
   if (stage === 'intro') bodyHtml = renderIntroStage();
@@ -1049,7 +1026,7 @@ export function renderGradeFunnelView(params: {
   else if (stage === 'step3') bodyHtml = renderStep3(form);
   else if (stage === 'step4') bodyHtml = renderStep4(form);
   else if (stage === 'loading') bodyHtml = renderLoadingStage(form.userName, session);
-  else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session, countdownText);
+  else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session);
   else bodyHtml = renderIntroStage();
 
   return `

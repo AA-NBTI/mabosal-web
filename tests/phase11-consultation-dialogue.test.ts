@@ -207,7 +207,7 @@ describe('Phase 11: Consultation Dialogue Layer Audit Suite', () => {
       expect(ans.tracePath?.signalsUsed.length).toBeGreaterThan(0);
       expect(ans.tracePath?.rsiBand).toBeDefined();
       expect(ans.evidence).toContain('[근거 1] 원천 사주 Fact');
-      expect(ans.evidence).toContain('[근거 2] 활성화된 21 MaSignal');
+      expect(ans.evidence).toContain('[근거 2] 활성화된 마(魔) 신호');
     });
   });
 

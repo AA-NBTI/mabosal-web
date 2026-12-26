@@ -108,12 +108,13 @@ export class CustomerPresentationTranslator {
    */
   private checkSamhapWithLuck(saju: DynamicSajuAnalysis, daewoonBranch: string, sewoonBranch: string, monthBranch: string) {
     const tripleEngine = new BranchTripleHarmonyEngine();
+    const hour = saju.fourPillars.hour;
     return tripleEngine.analyzeIndependent({
       pillars: {
         year: { stem: saju.fourPillars.year.stem as HeavenlyStem, branch: saju.fourPillars.year.branch as EarthlyBranch },
         month: { stem: saju.fourPillars.month.stem as HeavenlyStem, branch: saju.fourPillars.month.branch as EarthlyBranch },
         day: { stem: saju.fourPillars.day.stem as HeavenlyStem, branch: saju.fourPillars.day.branch as EarthlyBranch },
-        hour: { stem: saju.fourPillars.hour.stem as HeavenlyStem, branch: saju.fourPillars.hour.branch as EarthlyBranch },
+        hour: hour ? { stem: hour.stem as HeavenlyStem, branch: hour.branch as EarthlyBranch } : null,
       },
       luckBranches: {
         daewoon: (daewoonBranch || undefined) as EarthlyBranch | undefined,

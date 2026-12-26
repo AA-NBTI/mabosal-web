@@ -54,7 +54,7 @@ export class CatalogStore {
       price: 39900,
       originalPrice: 80000,
       description: '18개 심층 서술 섹션 + 12개월 월운 스플라인 + 대운 주기 곡선',
-      badge: 'BEST',
+      badge: '대표',
       enabled: true,
       category: 'core',
       chaptersCount: 18,

@@ -11,6 +11,7 @@
 
 import { FourPillars, HeavenlyStem } from '../../core/types.js';
 import { MaModuleInputFact, MaSignalSet } from '../ma/ma-types.js';
+import { RSI_BAND_LABEL_KO } from '../phase6/phase6-types.js';
 import { Phase7Output } from '../phase7/phase7-pipeline.js';
 import { sanitizeSafetyLanguage, THEME_TITLE_MAP } from '../phase9/persona-rules.js';
 import { MabosalPersonaRenderResult } from '../phase9/phase9-types.js';
@@ -328,7 +329,7 @@ export class Phase10UserReportBuilder {
     const strength = fact.day_master_strength.classification;
 
     let coreStructureVerdict =
-      `이 사주는 일간 ${dayStem}의 고유한 결실 의지와 [${rsiBand}] 안정도가 어우러져, ` +
+      `이 사주는 일간 ${dayStem}의 고유한 결실 의지와 ${RSI_BAND_LABEL_KO[rsiBand]} 국면이 어우러져, ` +
       `단기적인 요행보다 꾸준한 자기 관리와 전문성 축적으로 인생의 큰 틀을 세워가는 구조입니다.`;
 
     if (signalSet.signals['ma_business']?.activation.state === 'DOMINANT') {

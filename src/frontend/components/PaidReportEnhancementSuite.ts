@@ -2,12 +2,13 @@
  * 정통 유료 리포트 전 라인업(ENTRY 13장 · PAID 18장 · CONFLICT 20장 · PREMIUM 29장) 공통 프리미엄 UX 강화 모듈
  *
  * - 모바일 고정 대단원 점프 탭 네비게이션 + 고유 결과 링크 복사
- * - 천기문 스타일 5대 타고난 천명 능력치 & 상위 백분율(%) 바 대시보드 (원국 100% 동적 산출)
+ * - 천기문 스타일 5대 타고난 천명 능력치 점수 바 대시보드 (원국 100% 동적 산출)
  * - 터치형 봉인 해제 시크릿 비책 카드 3종 ("눌러서 봉인 해제")
  * - 리포트 화면 내 직결 4부작 마보살 AI 초장문 맞춤 심층 첨삭 허브 (6모델 폴백 Edge Function 연동)
  * - 소장·캡처용 금빛 '마보살 평생 천명 호신 개운패(天命 護身開運牌)' 인장 카드
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
 import type { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { AuthService } from '../state/auth-service.js';
@@ -84,14 +85,13 @@ const ELEMENT_GUIDE: Record<
   },
 };
 
-function resolvePrimaryYongshinEl(
+export function resolvePrimaryYongshinEl(
   yongshinLabel: string,
   fallback: '목' | '화' | '토' | '금' | '수'
 ): '목' | '화' | '토' | '금' | '수' {
-  for (const el of ['목', '화', '토', '금', '수'] as const) {
-    if (yongshinLabel.includes(el)) return el;
-  }
-  return fallback;
+  // 표기는 '금(金) / 목(木)'처럼 용신이 먼저다. 오행 나열 순서로 찾으면 희신을 용신으로 잘못 잡는다.
+  const first = yongshinLabel.match(/[목화토금수]/)?.[0];
+  return first ? (first as '목' | '화' | '토' | '금' | '수') : fallback;
 }
 
 export function ensurePaidReportSnapshot(
@@ -106,18 +106,8 @@ export function ensurePaidReportSnapshot(
     savedProf?.userName ||
     (user.role !== 'guest' ? user.name : '의뢰인');
   const curGender = (state.gender || savedProf?.gender || 'female') as 'female' | 'male';
-  const bDate = (
-    state.sessionState?.request?.birthDate ||
-    savedProf?.solarBirthDate ||
-    ctx.solarDate
-  ).replace(/\./g, '-');
-  const bTime =
-    state.sessionState?.request?.birthTime ??
-    savedProf?.birthTime ??
-    ctx.birthTime;
-  const calType = (state.calendarType || savedProf?.calendarType || 'solar') as
-    | 'solar'
-    | 'lunar';
+  const birth = resolveBirthDate(state, ctx.solarDate);
+  const bTime = ctx.birthTime;
 
   const personaMap: Record<typeof tier, DestinyPersonaId> = {
     ENTRY: 'mabosal_entry',
@@ -129,10 +119,10 @@ export function ensurePaidReportSnapshot(
   const created = createDestinySnapshot({
     userName,
     gender: curGender,
-    calendarType: calType,
-    isLeapMonth: Boolean(state.isLeapMonth),
-    birthDate: bDate,
-    birthTime: bTime || null,
+    calendarType: birth.calendarType,
+    isLeapMonth: birth.isLeapMonth,
+    birthDate: birth.birthDate,
+    birthTime: bTime,
     personaId: personaMap[tier],
     tier,
   });
@@ -144,7 +134,7 @@ export function renderPaidStickyActBar(params: {
   tabs: Array<{ target: string; label: string }>;
 }): string {
   return `
-    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동" style="position:sticky; top:56px; z-index:45; background:rgba(11,15,25,0.94); backdrop-filter:blur(14px); border:1px solid rgba(242,202,80,0.28); border-radius:12px; padding:0.45rem 0.55rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.4rem; overflow-x:auto; scrollbar-width:none;">
+    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동" style="background:rgba(11,15,25,0.94); border:1px solid rgba(242,202,80,0.28); border-radius:12px; padding:0.45rem 0.55rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.4rem; overflow-x:auto; scrollbar-width:none;">
       ${params.tabs
         .map(
           (t, i) => `
@@ -179,26 +169,24 @@ export function renderPaidStickyActBar(params: {
 
 export function renderPaidFiveAxisKpiBoard(
   ctx: ReportMetaContext,
-  headingLabel = '타고난 5대 천명 역량 지수 & 상위 백분율'
+  headingLabel = '타고난 5대 천명 역량 지수'
 ): string {
   const clamp = (n: number) => Math.max(66, Math.min(97, Math.round(n)));
-  const toTop = (sc: number) => Math.max(2, Math.min(32, Math.round(101 - sc)));
 
   const base = Math.max(72, Math.min(92, ctx.rsiScore));
-  const seed = (ctx.dayPillar.charCodeAt(0) + ctx.woodCount * 3 + ctx.fireCount * 5 + ctx.metalCount * 7) % 7;
 
-  const corePower = clamp(base + (ctx.shingangStatus.includes('신강') ? 6 : 3) + (seed % 3));
-  const wealthPower = clamp(base + (ctx.dominantTenGodGroup.includes('재') || ctx.dominantTenGodGroup.includes('식신') ? 7 : 3) + ((seed + 1) % 4));
-  const careerPower = clamp(base + (ctx.dominantTenGodGroup.includes('관') || ctx.dominantTenGodGroup.includes('인') ? 7 : 4) + ((seed + 2) % 3));
-  const noblePower = clamp(base + (ctx.natalRelationsSummary.includes('합') ? 7 : 3) + ((seed + 3) % 4));
-  const defensePower = clamp(base + (ctx.deficientCount > 0 ? 6 : 2) + ((seed + 4) % 4));
+  const corePower = clamp(base + (ctx.shingangStatus.includes('신강') ? 6 : 3));
+  const wealthPower = clamp(base + (ctx.dominantTenGodGroup.includes('재') || ctx.dominantTenGodGroup.includes('식신') ? 7 : 3));
+  const careerPower = clamp(base + (ctx.dominantTenGodGroup.includes('관') || ctx.dominantTenGodGroup.includes('인') ? 7 : 4));
+  const noblePower = clamp(base + (ctx.natalRelationsSummary.includes('합') ? 7 : 3));
+  const defensePower = clamp(base + (ctx.deficientCount > 0 ? 6 : 2));
 
   const axes = [
-    { label: '자아 본원 · 결단 추진력', score: corePower, top: toTop(corePower), color: '#f2ca50' },
-    { label: '재물 그릇 · 자산 축적력', score: wealthPower, top: toTop(wealthPower), color: '#34d399' },
-    { label: '직업 · 사회적 성취 잠재력', score: careerPower, top: toTop(careerPower), color: '#60a5fa' },
-    { label: '귀인 흡입력 · 인연 복록', score: noblePower, top: toTop(noblePower), color: '#f472b6' },
-    { label: '위기 방어 · 회복탄력성', score: defensePower, top: toTop(defensePower), color: '#a78bfa' },
+    { label: '자아 본원 · 결단 추진력', score: corePower, color: '#f2ca50' },
+    { label: '재물 그릇 · 자산 축적력', score: wealthPower, color: '#34d399' },
+    { label: '직업 · 사회적 성취 잠재력', score: careerPower, color: '#60a5fa' },
+    { label: '귀인 흡입력 · 인연 복록', score: noblePower, color: '#f472b6' },
+    { label: '위기 방어 · 회복탄력성', score: defensePower, color: '#a78bfa' },
   ];
 
   return `
@@ -216,7 +204,6 @@ export function renderPaidFiveAxisKpiBoard(
               <strong style="color:#f1f5f9;">${escapeHtml(ax.label)}</strong>
               <span style="font-variant-numeric:tabular-nums;">
                 <strong style="color:${ax.color}; font-size:0.92rem;">${ax.score}점</strong>
-                <small style="color:#94a3b8; margin-left:0.3rem;">상위 ${ax.top}%</small>
               </span>
             </div>
             <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;">

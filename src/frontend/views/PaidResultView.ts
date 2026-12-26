@@ -5,6 +5,8 @@
  * - 상충마살 특화 및 1:1 상담 연결 CTA
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { ModuleRegistry } from '../state/module-registry.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
@@ -76,10 +78,9 @@ export function renderPaidResultView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
  const curGender = state.gender || savedProf?.gender || 'female';
  const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
- const bDate = state.sessionState?.request?.birthDate || savedProf?.solarBirthDate || '1995.04.12';
- const bTime = state.sessionState?.request?.birthTime || savedProf?.birthTime || '09:20';
- const calType = state.calendarType || savedProf?.calendarType || 'solar';
- const birthSummary = `${bDate} ${bTime} · ${calType === 'lunar' ? '음력' : '양력'}`;
+ const birth = resolveBirthDate(state, '1995-04-12');
+ const bTime = formatBirthTime(resolveBirthTime(state));
+ const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
  return `
  <div class="result-view-container paid-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
@@ -148,9 +149,9 @@ export function renderPaidResultView(state: AppStateData): string {
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
 
- <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 + 천기문식 5대 역량 상위 % 바 -->
+ <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 + 천기문식 5대 역량 점수 바 -->
  ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
- ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 정통사주 5대 천명 역량 & 상위 백분율')}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 정통사주 5대 천명 역량')}
  </div>
 
  ${renderIntroSectorMabosalCard('pillars', userName)}

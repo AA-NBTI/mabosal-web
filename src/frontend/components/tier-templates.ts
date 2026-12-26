@@ -5,10 +5,13 @@
  * 사용자 예시 텍스트의 구조, 톤앤매너, 섹션 및 서술 체계를 100% 충실하게 구현
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { LifeAnalysisWarehouseBuilder, detectBranchSinsals } from '../../modules/life-analysis/life-analysis-warehouse.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
+import { resolveYongshin, resolveYongshinFromFact } from '../../modules/saju-core/yongshin-resolver.js';
 import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
@@ -17,7 +20,8 @@ import { getYear2027FullReportMarkdown } from '../views/Year2027StoryEngine.js';
 export interface ReportMetaContext {
   birthText: string;
   solarDate: string;
-  birthTime: string;
+  /** 태어난 시간. 모르면 null */
+  birthTime: string | null;
   genderKo: string;
   yearPillar: string;
   monthPillar: string;
@@ -101,9 +105,6 @@ const ELEMENT_HANJA_CHAR: Record<'목' | '화' | '토' | '금' | '수', string> 
 const GENERATES: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
   목: '화', 화: '토', 토: '금', 금: '수', 수: '목',
 };
-const GENERATED_BY: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
-  목: '수', 화: '목', 토: '화', 금: '토', 수: '금',
-};
 const CONTROLS: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
   목: '토', 화: '금', 토: '수', 금: '목', 수: '화',
 };
@@ -111,24 +112,19 @@ const CONTROLLED_BY: Record<'목' | '화' | '토' | '금' | '수', '목' | '화'
   목: '금', 화: '수', 토: '목', 금: '화', 수: '토',
 };
 
-function readElementCount(entry: any): number | null {
-  if (typeof entry === 'number') return entry;
-  if (entry && typeof entry.count === 'number') return entry.count;
-  return null;
-}
-
 export function extractReportContext(state: AppStateData): ReportMetaContext {
   const set = state.productOutputSet;
   const session = state.sessionState;
   const common = set?.common;
 
   const savedProfile = UserSajuStore.getProfile();
-  const solarDate = common?.input?.solarBirthDate || session?.request?.birthDate || savedProfile?.solarBirthDate || '1998-04-12';
-  const birthTime = common?.input?.birthTime || session?.request?.birthTime || savedProfile?.birthTime || '09:20';
+  const solarDate = common?.input?.solarBirthDate || resolveBirthDate(state, '1998-04-12').solarDate;
+  const birthTime = resolveBirthTime(state);
   const genderKo = (common?.input?.gender || state.gender || savedProfile?.gender || 'female') === 'female' ? '여성' : '남성';
 
+  const birth = resolveBirthDate(state, solarDate);
   const [y, m, d] = solarDate.split('-');
-  const birthText = `${y}년 ${parseInt(m, 10)}월 ${parseInt(d, 10)}일 ${birthTime || '시간 미상'} / ${genderKo}`;
+  const birthText = `${y}년 ${parseInt(m, 10)}월 ${parseInt(d, 10)}일${birth.calendarType === 'lunar' ? `(${birth.calendarLabel} ${birth.birthDate})` : ''} ${formatBirthTime(birthTime)} / ${genderKo}`;
 
   const pillars = session?.fact?.four_pillars || common?.pillars || {
     year: { stem: '무', branch: '인' },
@@ -155,24 +151,14 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   const dayMaster = `${pillars.day.stem}${dayMasterElement}`;
   const dayMasterHanja = `${STEM_HANJA[pillars.day.stem] || '己'}${ELEMENT_HANJA_CHAR[dayMasterElement]}`;
 
-  // 원국 4주에서 직접 오행 개수 집계 (엔진 distribution 누락/불일치 방지)
-  const calculatedCounts: Record<'목' | '화' | '토' | '금' | '수', number> = {
-    목: 0, 화: 0, 토: 0, 금: 0, 수: 0,
-  };
-  for (const p of [pillars.year, pillars.month, pillars.day, pillars.hour]) {
-    if (!p) continue;
-    const se = STEM_ELEMENT_MAP[p.stem];
-    const be = BRANCH_ELEMENT_MAP[p.branch];
-    if (se) calculatedCounts[se] += 1;
-    if (be) calculatedCounts[be] += 1;
-  }
-
-  const dist = session?.fact?.five_elements?.distribution as any;
-  const woodCount = readElementCount(dist?.['목']) ?? calculatedCounts.목;
-  const fireCount = readElementCount(dist?.['화']) ?? calculatedCounts.화;
-  const earthCount = readElementCount(dist?.['토']) ?? calculatedCounts.토;
-  const metalCount = readElementCount(dist?.['금']) ?? calculatedCounts.금;
-  const waterCount = readElementCount(dist?.['수']) ?? calculatedCounts.수;
+  // 오행 개수·강약·용신은 회원 행운지수와 달력도 함께 쓰는 단일 규칙으로 정한다
+  const balance = resolveYongshin({
+    pillars,
+    distribution: session?.fact?.five_elements?.distribution,
+    dominantElement: session?.fact?.five_elements?.dominantElement,
+    classification: session?.fact?.day_master_strength?.classification,
+  });
+  const { 목: woodCount, 화: fireCount, 토: earthCount, 금: metalCount, 수: waterCount } = balance.counts;
 
   const countEntries: Array<{ el: '목' | '화' | '토' | '금' | '수'; count: number }> = [
     { el: '목', count: woodCount },
@@ -184,21 +170,19 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
 
   const sortedDesc = [...countEntries].sort((a, b) => b.count - a.count);
   const sortedAsc = [...countEntries].sort((a, b) => a.count - b.count);
-  const engineDom = session?.fact?.five_elements?.dominantElement as ('목' | '화' | '토' | '금' | '수' | undefined);
-  const domEl = (engineDom && ELEMENT_FULL_LABEL[engineDom]) ? engineDom : sortedDesc[0].el;
-  const defEl = sortedAsc[0].el;
+  const domEl = balance.dominant;
+  const defEl = balance.deficient;
 
-  const rawStrength = String(session?.fact?.day_master_strength?.classification || '중화');
-  const isStrong = rawStrength.includes('강');
-  const isWeak = rawStrength.includes('약');
+  const isStrong = balance.strength === 'strong';
+  const isWeak = balance.strength === 'weak';
   const shingangStatus = isStrong
     ? '신강(身强)'
     : isWeak
       ? '신약(身弱)'
       : '중화(中和)';
 
-  const yongEl1 = isStrong ? GENERATES[dayMasterElement] : isWeak ? GENERATED_BY[dayMasterElement] : defEl;
-  const yongEl2 = isStrong ? CONTROLLED_BY[dayMasterElement] : isWeak ? dayMasterElement : CONTROLS[domEl];
+  const yongEl1 = balance.yongshin;
+  const yongEl2 = balance.heeshin;
   const yongshin = yongEl1 === yongEl2
     ? ELEMENT_FULL_LABEL[yongEl1]
     : `${ELEMENT_FULL_LABEL[yongEl1]} / ${ELEMENT_FULL_LABEL[yongEl2]}`;
@@ -475,9 +459,10 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
       birthYear: parseInt(normalizedSolar.split('-')[0], 10) || 1990,
       birthMonth: parseInt(normalizedSolar.split('-')[1], 10) || 2,
       birthDay: parseInt(normalizedSolar.split('-')[2], 10) || 25,
-      birthTimeRaw: birthTime || '14:30',
+      birthTimeRaw: birthTime,
       gender: state.gender || UserSajuStore.getProfile()?.gender || 'female',
-      calendarType: state.calendarType || UserSajuStore.getProfile()?.calendarType || 'solar',
+      // solarDate는 이미 양력이다
+      calendarType: 'solar',
     });
     if (!session?.fact?.four_pillars && wh.natalLayer.geokguk?.name) {
       geokgukName = wh.natalLayer.geokguk.name;
@@ -509,7 +494,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   return {
     birthText,
     solarDate,
-    birthTime: birthTime || '09:20',
+    birthTime,
     genderKo,
     yearPillar: yp,
     monthPillar: mp,
@@ -636,15 +621,13 @@ function toGanjiHanja(stem: string, branch: string): string {
  */
 export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOptions {
   const saved = UserSajuStore.getProfile();
-  const rawDate = state.sessionState?.request?.birthDate || saved?.solarBirthDate || '1990-02-25';
-  const normalizedDate = rawDate.replace(/\./g, '-');
+  const normalizedDate = resolveBirthDate(state, '1990-02-25').solarDate;
   const [yStr, mStr, dStr] = normalizedDate.split('-');
   const birthYear = parseInt(yStr, 10) || 1990;
   const birthMonth = parseInt(mStr, 10) || 2;
   const birthDay = parseInt(dStr, 10) || 25;
-  const birthTime = state.sessionState?.request?.birthTime || saved?.birthTime || '14:30';
+  const birthTime = resolveBirthTime(state);
   const gender = (state.gender || saved?.gender || 'female') as 'male' | 'female';
-  const calendarType = (state.calendarType || saved?.calendarType || 'solar') as 'solar' | 'lunar';
 
   try {
     const builder = new LifeAnalysisWarehouseBuilder();
@@ -654,7 +637,9 @@ export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOpt
       birthDay,
       birthTimeRaw: birthTime,
       gender,
-      calendarType,
+      calendarType: 'solar',
+      // 태어난 시간을 모르면 창고가 세운 사주가 리포트와 다를 수 있으므로, 리포트에 적힌 용신을 그대로 넘긴다
+      yongshin: state.sessionState?.fact?.four_pillars ? resolveYongshinFromFact(state.sessionState.fact) : undefined,
     });
     const records = wh.daewoonLayer.records;
     if (records.length > 0) {
@@ -1792,7 +1777,8 @@ export function extractNarrativeTocItems(md: string): ReportTocItem[] {
       autoNo = parseInt(match[1], 10);
       items.push({ no: autoNo, title: match[2].trim(), targetId: `nsec-${autoNo}` });
     } else {
-      autoNo++;
+      // 첫 장보다 앞선 번호 없는 도입부는 0번(서막) — renderNarrativeReport와 같은 규칙
+      autoNo = items.length === 0 ? 0 : autoNo + 1;
       items.push({ no: autoNo, title: rawTitle, targetId: `nsec-${autoNo}` });
     }
   }
@@ -1806,7 +1792,7 @@ export function renderReportTocBox(items: ReportTocItem[], headingLabel: string 
   if (!items || items.length === 0) return '';
 
   const listHtml = items.map(item => {
-    const numStr = String(item.no).padStart(2, '0');
+    const numStr = item.no > 0 ? String(item.no).padStart(2, '0') : '서막';
     const clickAttr = item.targetId
       ? `onclick="document.getElementById('${item.targetId}')?.scrollIntoView({behavior:'smooth',block:'start'})"`
       : '';
@@ -1866,7 +1852,7 @@ export function renderNarrativeReport(md: string): string {
                 <span class="material-symbols-outlined" style="font-size: 20px;">${iconName}</span>
               </div>
               <div>
-                <h3 class="section-heading" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #ffffff; font-family: var(--font-serif); letter-spacing: -0.01em;"><span style="color: var(--primary); font-weight: 800; margin-right: 0.4rem; font-variant-numeric: tabular-nums;">${String(currentSectionNo).padStart(2, '0')}.</span>${escapeHtml(currentSectionTitle)}</h3>
+                <h3 class="section-heading" style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #ffffff; font-family: var(--font-serif); letter-spacing: -0.01em;"><span style="color: var(--primary); font-weight: 800; margin-right: 0.4rem; font-variant-numeric: tabular-nums;">${currentSectionNo > 0 ? `${String(currentSectionNo).padStart(2, '0')}.` : ''}</span>${escapeHtml(currentSectionTitle)}</h3>
               </div>
             </div>
           </div>
@@ -1893,7 +1879,8 @@ export function renderNarrativeReport(md: string): string {
         currentSectionNo = parseInt(match[1], 10);
         currentSectionTitle = match[2];
       } else {
-        currentSectionNo++;
+        // 번호 없는 도입부가 첫 장이면 0번(서막)으로 두어 본문 1장과 번호가 겹치지 않게 한다
+        currentSectionNo = currentSectionNo === 0 && !outputHtml ? 0 : currentSectionNo + 1;
         currentSectionTitle = rawTitle;
       }
       continue;
@@ -2093,10 +2080,9 @@ export function generateDownloadableReportText(state: AppStateData): string {
   const userName = state.userName || savedProfile?.userName || '의뢰인';
   const currentGender = state.gender || savedProfile?.gender || 'female';
   const genderTag = currentGender === 'female' ? '곤명(坤命 · 陰)' : '건명(乾命 · 陽)';
-  const birthDateStr = state.sessionState?.request?.birthDate || savedProfile?.solarBirthDate || '1995-04-12';
-  const birthTimeStr = state.sessionState?.request?.birthTime || savedProfile?.birthTime || '09:20';
-  const calTypeStr = state.calendarType || savedProfile?.calendarType || 'solar';
-  const birthSummary = `${birthDateStr} ${birthTimeStr} (${calTypeStr === 'lunar' ? '음력' : '양력'})`;
+  const birth = resolveBirthDate(state, '1995-04-12');
+  const birthTimeStr = formatBirthTime(resolveBirthTime(state));
+  const birthSummary = `${birth.birthDate} ${birthTimeStr} (${birth.calendarLabel})`;
 
   const session = state.sessionState;
   const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars || {
@@ -2191,7 +2177,7 @@ export function generateDownloadableReportText(state: AppStateData): string {
   doc += `[ 1. 의뢰인 명식 개요 ]\n`;
   doc += `• 이름 / 명식 : ${userName} (${genderTag})\n`;
   doc += `• 생년월일시  : ${birthSummary}\n`;
-  doc += `• 사주 사주원국: ${pillars.hour.stem}${pillars.hour.branch}시 ${pillars.day.stem}${pillars.day.branch}일 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.year.stem}${pillars.year.branch}년\n`;
+  doc += `• 사주 사주원국: ${pillars.hour ? `${pillars.hour.stem}${pillars.hour.branch}시` : '시주 미상'} ${pillars.day.stem}${pillars.day.branch}일 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.year.stem}${pillars.year.branch}년\n`;
   doc += `• 오행 구성   : 목(木) ${reportCtx.woodCount} · 화(火) ${reportCtx.fireCount} · 토(土) ${reportCtx.earthCount} · 금(金) ${reportCtx.metalCount} · 수(水) ${reportCtx.waterCount}\n`;
   doc += `• 감정 등급   : ${reportTypeName}\n\n`;
 

@@ -9,6 +9,8 @@
  */
 
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
+import { getSolarMonthDayPicks, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
+import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
 
 export interface ZodiacInfoMeta {
   key: string;
@@ -273,6 +275,33 @@ function computeZodiacDayMetrics(
     avoidTag,
   };
 }
+
+/** 간지 값은 '갑' 또는 { char: '갑' } 두 형태로 들어온다 */
+type GanjiValue = string | { char?: string } | undefined;
+const ganjiChar = (v: GanjiValue): string | undefined => (typeof v === 'object' ? v?.char : v);
+
+/** 개인 달력의 양력 한 달 길일 (날짜 'YYYY-MM-DD' → 판정 근거). 2027 상품과 같은 길일 엔진을 쓴다 */
+function getPersonalLuckyPicks(
+  year: number,
+  month: number,
+  sajuCore: any
+): Map<string, DayPick> {
+  const pillars = sajuCore?.four_pillars || sajuCore?.pillars;
+  const strength = sajuCore?.day_master_strength || sajuCore?.dayMasterStrength;
+  const input: AuspiciousDayInput = {
+    dayStem: (ganjiChar(pillars?.day?.stem) || '갑') as HeavenlyStem,
+    dayBranch: (ganjiChar(pillars?.day?.branch) || '자') as EarthlyBranch,
+    otherBranches: [pillars?.year, pillars?.month, pillars?.hour]
+      .map(p => ganjiChar(p?.branch))
+      .filter(Boolean) as EarthlyBranch[],
+    yongshin: (strength?.yongshin || '화') as FiveElement,
+    heeshin: (strength?.heeshin || '토') as FiveElement,
+  };
+  return new Map(getSolarMonthDayPicks(year, month, input).luckyDays.map(d => [d.date, d]));
+}
+
+const toIsoDate = (year: number, month: number, day: number): string =>
+  `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 export const dailyZodiacMagiEngine = {
   getYearsForZodiac(zodiacKey: string): number[] {
@@ -761,11 +790,13 @@ export const dailyZodiacMagiEngine = {
   /**
    * [1:1 개인 사주 원국 맞춤 일진 지표 공통 산출]
    * 개인화 행운달력·마기달력이 동일 지표를 공유하여 항상 행운% + 마기% = 100% 보장
+   * 길일 여부(isGoldenDay)는 점수가 아니라 길일 엔진의 판정을 그대로 받는다
    */
   _computePersonalizedDayMetrics(
     targetDate: Date,
     dayBranch: string,
-    sajuContext: { sajuCore: any; signal?: any; relationship?: any; userName?: string; gender?: 'male' | 'female' }
+    sajuContext: { sajuCore: any; signal?: any; relationship?: any; userName?: string; gender?: 'male' | 'female' },
+    isGoldenDay: boolean
   ) {
     const { sajuCore, signal, relationship, userName = '의뢰인', gender = 'male' } = sajuContext;
     const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
@@ -801,8 +832,8 @@ export const dailyZodiacMagiEngine = {
     luckyRate = Math.max(10, Math.min(97, luckyRate));
     const magiRate = 100 - luckyRate;
 
-    const isGoldenDay = luckyRate >= 90 && !isClash && !isPenalty;
-    const isWarningDay = isClash || isPenalty || magiRate >= 65;
+    // 길일은 엔진에서 일지충·형을 이미 제외했다. 점수만 낮은 날이 길일과 경보일로 동시에 표시되지 않게 막는다.
+    const isWarningDay = isClash || isPenalty || (magiRate >= 65 && !isGoldenDay);
 
     let actionTag = '계획 추진';
     if (isGoldenDay) {
@@ -866,10 +897,11 @@ export const dailyZodiacMagiEngine = {
 
     const totalDays = new Date(year, month, 0).getDate();
     const daysData = [];
+    const luckyPicks = getPersonalLuckyPicks(year, month, sajuCore);
 
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
-      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext);
+      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
 
       daysData.push({
         date: day,
@@ -896,7 +928,8 @@ export const dailyZodiacMagiEngine = {
       yongshin,
       heeshin,
       days: daysData,
-      bestDays: daysData.filter(d => d.isGoldenDay).map(d => `${month}월 ${d.date}일(${['일','월','화','수','목','금','토'][d.dayOfWeek]})`),
+      bestDays: [...luckyPicks.values()].map(d => d.label),
+      luckyPicks: [...luckyPicks.values()],
     };
   },
 
@@ -929,10 +962,11 @@ export const dailyZodiacMagiEngine = {
 
     const totalDays = new Date(year, month, 0).getDate();
     const daysData = [];
+    const luckyPicks = getPersonalLuckyPicks(year, month, sajuCore);
 
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
-      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext);
+      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
 
       daysData.push({
         date: day,

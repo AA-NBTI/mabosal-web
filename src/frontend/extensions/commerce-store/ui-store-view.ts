@@ -96,13 +96,13 @@ const STORE_SHORT_LABELS: Record<string, { short: string; desc: string; subItems
   all: {
     short: '전체',
     desc: '마보살 인하우스 정밀 사주 리포트 · 전자책 · 강의 · 굿즈 전 품목',
-    subItems: ['정통 사주 분석 리포트', '2027 정묘년 신년운세', '명리학 실전 전자책', '온라인 마스터 클래스'],
-    tags: ['#전품목', '#베스트셀러', '#즉시열람', '#인기상품']
+    subItems: ['정통 사주 분석 리포트', '2027 정미년 신년운세', '명리학 실전 전자책', '온라인 마스터 클래스'],
+    tags: ['#전품목', '#사주리포트', '#즉시열람', '#전자책']
   },
   report: {
     short: '리포트',
     desc: '사주 원국과 10년 평생 대운, 현실 고민 3대 솔루션을 담은 정통 리포트',
-    subItems: ['마보살 정통 유료 사주풀이', '2027 정묘년 신년운세 비결서', '평생 재물운 & 파재살 방어', '직업·이직·사업운 리포트', '애정·궁합·재회 리포트', '오행 건강 체질'],
+    subItems: ['마보살 정통 유료 사주풀이', '2027 정미년 신년운세 비결서', '평생 재물운 & 파재살 방어', '직업·이직·사업운 리포트', '애정·궁합·재회 리포트', '오행 건강 체질'],
     tags: ['#평생대운', '#신년운세', '#재물운', '#이직운', '#애정궁합']
   },
   ebook: {
@@ -715,9 +715,11 @@ export function renderCommerceStoreView(state: AppStateData): string {
                     구매 고객 후기 (${productReviews.length})
                   </h3>
                   <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--primary);">
-                    <span>★</span>
-                    <strong style="color: #fff;">${reviewStats.average.toFixed(1)}</strong>
-                    <span style="color: #94a3b8; font-size: 0.8rem;">/ 5.0 (총 ${reviewStats.count}건의 평가)</span>
+                    ${reviewStats.count > 0 ? `
+                      <span>★</span>
+                      <strong style="color: #fff;">${reviewStats.average.toFixed(1)}</strong>
+                      <span style="color: #94a3b8; font-size: 0.8rem;">/ 5.0 (총 ${reviewStats.count}건의 평가)</span>
+                    ` : '<span style="color: #94a3b8; font-size: 0.8rem;">아직 등록된 평가가 없습니다</span>'}
                   </div>
                 </div>
                 <button type="button" class="btn-open-write-review" data-product-id="${p.id}" data-product-title="${esc(p.title)}" style="background: rgba(242, 202, 80, 0.15); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); font-weight: 700; font-size: 0.82rem; padding: 0.5rem 0.95rem; border-radius: 8px; cursor: pointer;">
@@ -815,7 +817,7 @@ export function renderCommerceStoreView(state: AppStateData): string {
                       ${STORE_CATEGORIES.find(c => c.id === p.category)?.label || p.category}
                     </span>
                     <span style="color: #fbbf24; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.15rem;">
-                      ★ ${reviewStats.average.toFixed(1)} (${reviewStats.count})
+                      ${reviewStats.count > 0 ? `★ ${reviewStats.average.toFixed(1)} (${reviewStats.count})` : ''}
                     </span>
                   </div>
 

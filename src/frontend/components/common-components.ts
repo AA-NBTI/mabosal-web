@@ -1,4 +1,6 @@
 import { ModuleRegistry } from '../state/module-registry.js';
+import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
+import type { EarthlyBranch, HeavenlyStem, TenGod } from '../../core/types.js';
 /**
  * 마보살 공통 재사용 컴포넌트 모듈 (Stitch 테마 기반)
  * 1. 4주 8자 만세력 미니 원국 카드 (Trust Anchor)
@@ -15,6 +17,28 @@ const BRANCH_HANJA: Record<string, string> = {
   자: '子', 축: '丑', 인: '寅', 묘: '卯', 진: '辰', 사: '巳',
   오: '午', 미: '未', 신: '申', 유: '酉', 술: '戌', 해: '亥',
 };
+
+const TEN_GOD_HANJA: Record<TenGod, string> = {
+  비견: '比肩', 겁재: '劫財', 식신: '食神', 상관: '傷官', 편재: '偏財',
+  정재: '正財', 편관: '偏官', 정관: '正官', 편인: '偏印', 정인: '正印',
+};
+
+const UNKNOWN_LABEL = '미상';
+const tenGodsEngine = new TenGodsEngine();
+
+/** 일간 기준 천간 십신 라벨 (글자가 없거나 잘못된 경우 임의 값 대신 '미상') */
+function getStemTenGodLabel(dayStem: string, stem?: string): string {
+  if (!stem || !STEM_HANJA[stem] || !STEM_HANJA[dayStem]) return UNKNOWN_LABEL;
+  const tenGod = tenGodsEngine.getTenGodForStem(dayStem as HeavenlyStem, stem as HeavenlyStem);
+  return `${tenGod} (${TEN_GOD_HANJA[tenGod]})`;
+}
+
+/** 일간 기준 지지 십신 라벨 (지장간 정기 기준) */
+function getBranchTenGodLabel(dayStem: string, branch?: string): string {
+  if (!branch || !BRANCH_HANJA[branch] || !STEM_HANJA[dayStem]) return UNKNOWN_LABEL;
+  const tenGod = tenGodsEngine.getTenGodForBranchMain(dayStem as HeavenlyStem, branch as EarthlyBranch);
+  return `${tenGod} (${TEN_GOD_HANJA[tenGod]})`;
+}
 
 export interface MiniPillarsData {
   year: { stem: string; branch: string };
@@ -90,8 +114,9 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
   const mBranch = pillars.month.branch;
   const dStem = pillars.day.stem;
   const dBranch = pillars.day.branch;
-  const hStem = pillars.hour ? pillars.hour.stem : '신';
-  const hBranch = pillars.hour ? pillars.hour.branch : '미';
+  // 출생시간을 모르면 임의의 시주를 만들지 않고 '미상'으로 표시
+  const hStem = pillars.hour ? pillars.hour.stem : UNKNOWN_LABEL;
+  const hBranch = pillars.hour ? pillars.hour.branch : UNKNOWN_LABEL;
 
   const yStemH = STEM_HANJA[yStem] || yStem;
   const yBranchH = BRANCH_HANJA[yBranch] || yBranch;
@@ -99,8 +124,8 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
   const mBranchH = BRANCH_HANJA[mBranch] || mBranch;
   const dStemH = STEM_HANJA[dStem] || dStem;
   const dBranchH = BRANCH_HANJA[dBranch] || dBranch;
-  const hStemH = pillars.hour ? (STEM_HANJA[hStem] || hStem) : '辛';
-  const hBranchH = pillars.hour ? (BRANCH_HANJA[hBranch] || hBranch) : '未';
+  const hStemH = pillars.hour ? (STEM_HANJA[hStem] || hStem) : '—';
+  const hBranchH = pillars.hour ? (BRANCH_HANJA[hBranch] || hBranch) : '—';
 
   const yStemStyle = getStemTileStyle(yStem);
   const yBranchStyle = getBranchTileStyle(yBranch);
@@ -112,11 +137,12 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
   const hBranchStyle = getBranchTileStyle(hBranch);
 
   // 상단 간지 요약: 한자만 있는 부분에 한글 병기
-  const koreanHanjaSummary = `${yStem}${yBranch}(${yStemH}${yBranchH})년 ${mStem}${mBranch}(${mStemH}${mBranchH})월 ${dStem}${dBranch}(${dStemH}${dBranchH})일 ${hStem}${hBranch}(${hStemH}${hBranchH})시`;
+  const hourSummary = pillars.hour ? `${hStem}${hBranch}(${hStemH}${hBranchH})시` : '시주 미상';
+  const koreanHanjaSummary = `${yStem}${yBranch}(${yStemH}${yBranchH})년 ${mStem}${mBranch}(${mStemH}${mBranchH})월 ${dStem}${dBranch}(${dStemH}${dBranchH})일 ${hourSummary}`;
   const dayDesc = pillars.dayMasterDesc || DAY_MASTER_DEFAULT_DESC[pillars.day.stem] || `${pillars.day.stem} 일원`;
 
   return `
-    <div class="mini-pillars-card cheonmyeongwon-wonkook-wrapper" style="width: 100%; max-width: 480px; margin: 0 auto 1.75rem;">
+    <div class="mini-pillars-card cheonmyeongwon-wonkook-wrapper" style="width: 100%; margin: 0 0 1.75rem;">
       <!-- Celestial Emblem & Astrological Header (천명원 _5 태극 천문 엠블럼) -->
       <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; margin-bottom: 1.25rem;">
         <div style="position: absolute; top: -1rem; width: 12rem; height: 12rem; border-radius: 9999px; background: rgba(242, 202, 80, 0.08); filter: blur(36px); pointer-events: none;"></div>
@@ -188,10 +214,10 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
 
         <!-- 천간 십신(十神) -->
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 0.5rem; font-size: 0.72rem;">
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">정관 (正官)</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getStemTenGodLabel(dStem, pillars.hour?.stem)}</div>
           <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--primary); font-weight: 700; border: 1px solid rgba(242, 202, 80, 0.25);">일원 (我)</div>
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">편관 (七殺)</div>
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">정인 (正印)</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getStemTenGodLabel(dStem, mStem)}</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getStemTenGodLabel(dStem, yStem)}</div>
         </div>
 
         <!-- 천간(天干) 글자 타일 매트릭스 (배경 컬러 통일 및 한자 옆 한글 병기) -->
@@ -260,10 +286,10 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
 
         <!-- 지지 십신(十神) -->
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 0.65rem; font-size: 0.72rem;">
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">정재 (正財)</div>
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--primary); font-weight: 700; border: 1px solid rgba(242, 202, 80, 0.25);">편재 (偏財)</div>
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">편관 (七殺)</div>
-          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">정관 (正官)</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getBranchTenGodLabel(dStem, pillars.hour?.branch)}</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--primary); font-weight: 700; border: 1px solid rgba(242, 202, 80, 0.25);">${getBranchTenGodLabel(dStem, dBranch)}</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getBranchTenGodLabel(dStem, mBranch)}</div>
+          <div style="background: var(--surface-container-low); padding: 0.3rem 0.1rem; border-radius: 4px; color: var(--text-secondary);">${getBranchTenGodLabel(dStem, yBranch)}</div>
         </div>
 
         <!-- 지장간(Hidden Stems 支藏干) 라벨 및 한글/한자 병기 매트릭스 -->
@@ -272,10 +298,10 @@ export function renderMiniSajuPillarsCard(pillars: MiniPillarsData): string {
           <span style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted);">지장간 (支藏干)</span>
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; text-align: center; font-size: 0.72rem;">
-          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[hBranch] || '정·을·기 (丁·乙·己)'}</div>
-          <div style="background: var(--surface-container-low); border: 1px solid rgba(242,202,80,0.25); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--primary); font-weight: 600; font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[dBranch] || '을·계·무 (乙·癸·戊)'}</div>
-          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[mBranch] || '무·임·경 (戊·壬·庚)'}</div>
-          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[yBranch] || '경·신 (庚·辛)'}</div>
+          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[hBranch] || UNKNOWN_LABEL}</div>
+          <div style="background: var(--surface-container-low); border: 1px solid rgba(242,202,80,0.25); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--primary); font-weight: 600; font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[dBranch] || UNKNOWN_LABEL}</div>
+          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[mBranch] || UNKNOWN_LABEL}</div>
+          <div style="background: var(--surface-container-low); border: 1px solid rgba(255,255,255,0.04); padding: 0.35rem 0.1rem; border-radius: 6px; color: var(--text-secondary); font-family: var(--font-sans);">${HIDDEN_STEMS_MAP[yBranch] || UNKNOWN_LABEL}</div>
         </div>
       </section>
     </div>

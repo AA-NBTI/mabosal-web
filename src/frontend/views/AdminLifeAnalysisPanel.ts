@@ -115,6 +115,7 @@ export function executeLifeAnalysis(params: {
   birthMinute?: number | null;
   gender: 'male' | 'female';
   calendarType?: 'solar' | 'lunar';
+  isLeapMonth?: boolean;
 }): CanonicalLifeDataWarehouse {
   currentWarehouse = builder.buildWarehouse(params);
   selectedDaewoonOrder = currentWarehouse.daewoonLayer.currentDaewoonOrder;
@@ -2163,10 +2164,10 @@ export function renderAdminLifeAnalysisPanel(): string {
           compact: true,
           gender: inp.gender === 'male' ? 'male' : 'female',
           birthDate: `${bYear}${String(bMonth).padStart(2, '0')}${String(bDay).padStart(2, '0')}`,
-          birthTime: inp.birthTime || '09:20',
+          birthTime: inp.birthTime ?? undefined,
           calendarType: inp.calendarType === 'lunar' ? 'lunar' : 'solar',
           birthRegion: (inp as any).birthRegion || '서울',
-          isUnknownTime: Boolean((inp as any).isUnknownTime),
+          isUnknownTime: !inp.birthTime,
           isLeapMonth: Boolean((inp as any).isLeapMonth),
           trailingActionHtml: `
             <div style="min-width: 110px;">

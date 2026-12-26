@@ -51,11 +51,27 @@ export type CohesionLevel = 'STABLE' | 'MODERATE' | 'FRAGILE';
 export type TensionLevel = 'LOW' | 'TENSE' | 'CRITICAL';
 export type ResilienceLevel = 'HIGH' | 'PARTIAL' | 'DEFICIENT';
 
+/** 고객에게 보여주는 2차 상호작용 이름 */
+export const SECOND_ACTION_LABEL_KO: Record<SecondRelationshipAction, string> = {
+  AMPLIFIED: '강화',
+  CONFLICTING: '충돌',
+  MITIGATED: '완화',
+  TRANSFERRED: '전이',
+};
+
 export type RSIBand =
   | 'SERENE'            // 평온·견고: 안정된 구심점과 무충 상태
   | 'BALANCED_TENSION'   // 건전한 긴장: 충격/압박이 강하나 탄력성이 완전 흡수하여 도약 동력화
   | 'TURBULENT'         // 격변·과부하: 완충 없는 정면 충돌과 과열로 인한 구조 균열
   | 'LATENT';           // 잠복·대기: 격발 인자도 구심점도 미약하여 외부 운(대운/세운) 대기
+
+/** 고객에게 보여주는 문장에서 쓰는 안정도 이름 (내부 코드값을 문장에 직접 넣지 않는다) */
+export const RSI_BAND_LABEL_KO: Record<RSIBand, string> = {
+  SERENE: '평온·견고',
+  BALANCED_TENSION: '긴장·활성화',
+  TURBULENT: '변동·과부하',
+  LATENT: '잠복·대기',
+};
 
 export interface RSIMatrixResult {
   cohesion: CohesionLevel;

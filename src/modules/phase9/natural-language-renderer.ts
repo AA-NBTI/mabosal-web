@@ -10,7 +10,7 @@
  */
 
 import { MaModuleInputFact, MaSignalSet } from '../ma/ma-types.js';
-import { InterpretationNode, InterpretationTheme, RSIAssessment } from '../phase6/phase6-types.js';
+import { InterpretationNode, InterpretationTheme, RSIAssessment, RSI_BAND_LABEL_KO } from '../phase6/phase6-types.js';
 import {
   explainSajuTerms,
   formatCertaintyToNaturalLanguage,
@@ -90,7 +90,7 @@ export class NaturalLanguageRenderer {
 
     let summary = node.structure.conclusion;
     let evidence = `사주 원국의 지지 충돌 요인(${clashes.map(c => c.name).join(', ') || '무'}) 및 안전 관련 기운을 바탕으로 분석된 결과입니다.`;
-    let interpretation = `안정성 지수(${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand}) 환경 속에서 일상의 물리적 장력 분산 여부를 점검합니다.`;
+    let interpretation = `안정성 지수(${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]}) 환경 속에서 일상의 물리적 장력 분산 여부를 점검합니다.`;
     let caution = node.structure.actionableCaution.guideline;
 
     // [ISS-P8-001 대응]: 지지 충돌이 존재하고 사고마가 ACTIVE 이상인 경우
@@ -138,7 +138,7 @@ export class NaturalLanguageRenderer {
 
     let summary = node.structure.conclusion;
     let evidence = `일간(${fact?.day_stem || '본원'})의 기초 감당력(${dayStrength})과 오행 분포(최강:${dominantEl}, 결핍·최약:${missingEl})를 바탕으로 분석된 기혈 순환 지표입니다.`;
-    let interpretation = `신체 에너지의 조화도(${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand})를 바탕으로 기혈 항상성의 완충 리듬을 점검합니다.`;
+    let interpretation = `신체 에너지의 조화도(${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]})를 바탕으로 기혈 항상성의 완충 리듬을 점검합니다.`;
     let caution = node.structure.actionableCaution.guideline;
 
     // [ISS-P8-002 대응]: 오행 맞춤형 서술 분기
@@ -184,7 +184,7 @@ export class NaturalLanguageRenderer {
 
     let summary = node.structure.conclusion;
     let evidence = `사업마(${businessSig?.activation.state || '미작동'}) 신호와 일간 감당력을 결합하여 독립적 실행력을 검토한 결과입니다.`;
-    let interpretation = `시장 환경의 변동성(${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand}) 속에서 사업 자원의 유통성과 위험 관리 균형을 분석합니다.`;
+    let interpretation = `시장 환경의 변동성(${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]}) 속에서 사업 자원의 유통성과 위험 관리 균형을 분석합니다.`;
     let caution = node.structure.actionableCaution.guideline;
 
     if (isLowSignal) {
@@ -225,7 +225,7 @@ export class NaturalLanguageRenderer {
 
     const summary = node.structure.conclusion;
     const evidence = `재물마(${wealthSig?.activation.state || '통상'})와 자산마(${assetSig?.activation.state || '잠복'})의 상호작용 및 원국 재성 투간 상태를 바탕으로 분석되었습니다.`;
-    const interpretation = `안정성 지표(${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand}) 하에서 유동 현금 흐름이 실물 자산으로 안착되는 순환성을 검토합니다.`;
+    const interpretation = `안정성 지표(${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]}) 하에서 유동 현금 흐름이 실물 자산으로 안착되는 순환성을 검토합니다.`;
     const caution = node.structure.actionableCaution.guideline;
 
     return {
@@ -259,7 +259,7 @@ export class NaturalLanguageRenderer {
 
     const summary = node.structure.conclusion;
     const evidence = `직장마(${careerSig?.activation.state || '통상'}) 및 문서마(${docSig?.activation.state || '잠복'})의 결합과 관성(조직) 기운의 안착도를 토대로 평가되었습니다.`;
-    const interpretation = `조직 내 직무 권한과 전문 자격의 지속성을 ${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand} 안정도 맥락에서 조망합니다.`;
+    const interpretation = `조직 내 직무 권한과 전문 자격의 지속성을 ${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]} 안정도 맥락에서 조망합니다.`;
     const caution = node.structure.actionableCaution.guideline;
 
     return {
@@ -292,7 +292,7 @@ export class NaturalLanguageRenderer {
 
     const summary = node.structure.conclusion;
     const evidence = `배우자궁(일지)의 안착 상태와 결혼마(${marriageSig?.activation.state || '통상'}) 신호를 바탕으로 동반자적 유대감을 조명하였습니다.`;
-    const interpretation = `관계의 구조적 지지력(${rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand})을 확인하여 정서적 안정과 소통의 방향을 제시합니다.`;
+    const interpretation = `관계의 구조적 지지력(${RSI_BAND_LABEL_KO[rsi?.band || node.structure.relationshipAndRSIImpact.rsiBand]})을 확인하여 정서적 안정과 소통의 방향을 제시합니다.`;
     const caution = node.structure.actionableCaution.guideline;
 
     return {

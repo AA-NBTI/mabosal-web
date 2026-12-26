@@ -192,7 +192,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['general.knowledge', 'wealth.flow', 'career.change'],
     status: 'active',
     createdAt: '2026-10-17',
-    salesCount: 87,
+    salesCount: 0,
   },
 
   // 3. [정통 사주] 정통사주: 평생 대운 & 18개 정밀 심층 리포트 (39,900원)
@@ -203,8 +203,8 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     price: 39900,
     originalPrice: 59000,
     tagLine: '18개 정밀 챕터 + 12개월 월운 상세 흐름 완벽 수록',
-    badge: '인기 1위',
-    description: '사주 원국과 오행 분포, 대운의 흐름을 심층 분석하여 18개 핵심 챕터와 12개월 월운 전체를 완벽 해설한 베스트셀러 정통 리포트입니다.',
+    badge: '18장 심층',
+    description: '사주 원국과 오행 분포, 대운의 흐름을 심층 분석하여 18개 핵심 챕터와 12개월 월운 전체를 풀어낸 정통 리포트입니다.',
     detailsHtml: `
       <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
         <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">정통 사주풀이 18개 정밀 섹션 구성</h4>
@@ -230,7 +230,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['wealth.flow', 'career.change', 'mind.stress'],
     status: 'active',
     createdAt: '2026-10-01',
-    salesCount: 312,
+    salesCount: 0,
   },
 
   // 4. [정통 사주] 상충·마·살: 관계 갈등 & 이직·퇴사 특화 리포트 (79,900원)
@@ -266,7 +266,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['mind.stress', 'career.transition'],
     status: 'active',
     createdAt: '2026-10-01',
-    salesCount: 94,
+    salesCount: 0,
   },
 
   // =========================================================================
@@ -307,7 +307,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['wealth.flow', 'career.change', 'mind.stress'],
     status: 'hidden',
     createdAt: '2026-10-01',
-    salesCount: 68,
+    salesCount: 0,
   },
 
   // 6. [무료 체험] 마보살 기초 원국 & 4개 핵심 체험 분석 (0원) - [꺼둠]
@@ -328,7 +328,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['general.knowledge'],
     status: 'hidden',
     createdAt: '2026-10-01',
-    salesCount: 520,
+    salesCount: 0,
   },
 
   // 7. [정통 입문] 마보살 정통 사주 진단서 (19,900원 · 13개 섹션 완결본) - [꺼둠]
@@ -349,7 +349,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['wealth.flow', 'career.change'],
     status: 'hidden',
     createdAt: '2026-10-12',
-    salesCount: 389,
+    salesCount: 0,
   },
 
   // 8. [5대 특화 운세 리포트군 - 신년/직장/재물/애정/재회/궁합] - [꺼둠]
@@ -368,9 +368,9 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     reportTier: 'YEAR_2027',
     targetSignals: ['career.change', 'money.gain'],
     status: 'hidden',
-    badge: 'BEST',
+    badge: '추천',
     createdAt: '2026-10-01T00:00:00.000Z',
-    salesCount: 310,
+    salesCount: 0,
   },
   {
     id: 'prod-report-career',
@@ -387,9 +387,9 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     reportTier: 'CAREER',
     targetSignals: ['career.change', 'career.transition'],
     status: 'hidden',
-    badge: '인기',
+    badge: '추천',
     createdAt: '2026-10-02T00:00:00.000Z',
-    salesCount: 245,
+    salesCount: 0,
   },
   {
     id: 'prod-report-wealth',
@@ -408,7 +408,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     status: 'hidden',
     badge: 'MD추천',
     createdAt: '2026-10-03T00:00:00.000Z',
-    salesCount: 189,
+    salesCount: 0,
   },
   {
     id: 'prod-report-relation',
@@ -426,7 +426,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['mind.stress'],
     status: 'hidden',
     createdAt: '2026-10-04T00:00:00.000Z',
-    salesCount: 165,
+    salesCount: 0,
   },
   {
     id: 'prod-report-reunion',
@@ -443,9 +443,9 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     reportTier: 'REUNION',
     targetSignals: ['mind.stress'],
     status: 'hidden',
-    badge: '인기',
+    badge: '추천',
     createdAt: '2026-10-04T00:00:00.000Z',
-    salesCount: 165,
+    salesCount: 0,
   },
   {
     id: 'prod-report-chemistry',
@@ -464,7 +464,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     status: 'hidden',
     badge: '정밀역학',
     createdAt: '2026-10-05T00:00:00.000Z',
-    salesCount: 140,
+    salesCount: 0,
   },
 
   // 9. [원론 마스터북 2권~4권] - [꺼둠]
@@ -487,9 +487,9 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     contentPayload: 'https://mabosal.com/downloads/wealth-defense-2026.pdf',
     targetSignals: ['money.loss'],
     status: 'hidden',
-    badge: 'BEST',
+    badge: '추천',
     createdAt: '2026-10-06T00:00:00.000Z',
-    salesCount: 142,
+    salesCount: 0,
   },
   {
     id: 'prod-vod-career',
@@ -507,7 +507,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     status: 'hidden',
     badge: 'MD추천',
     createdAt: '2026-10-07T00:00:00.000Z',
-    salesCount: 88,
+    salesCount: 0,
   },
   {
     id: 'prod-lecture-payment-test',
@@ -542,7 +542,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     targetSignals: ['mind.stress', 'legal.dispute'],
     status: 'hidden',
     createdAt: '2026-10-09T00:00:00.000Z',
-    salesCount: 120,
+    salesCount: 0,
   },
 ];
 

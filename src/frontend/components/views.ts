@@ -2130,27 +2130,27 @@ export function renderEvidenceTraceModal(state: AppStateData): string {
 
  <div class="trace-tree">
  <div class="trace-step-node">
- <div class="trace-step-title">1단계: 최종 해석 (Interpretation)</div>
+ <div class="trace-step-title">1단계: 최종 해석</div>
  <div class="trace-step-content">${data.summary}</div>
  </div>
 
  <div class="trace-step-node">
- <div class="trace-step-title">2단계: 활성화된 MaSignal 목록</div>
+ <div class="trace-step-title">2단계: 활성화된 마(魔) 신호</div>
  <div class="trace-step-content">
  ${data.signals.slice(0, 6).join(', ')} 등 총 ${data.signals.length}개 신호 감지
  </div>
  </div>
 
  <div class="trace-step-node">
- <div class="trace-step-title">3단계: 2차 상호작용 및 RSI 안정도</div>
+ <div class="trace-step-title">3단계: 2차 상호작용 및 안정도</div>
  <div class="trace-step-content">
- RSI 밴드: [${data.rsiBand}]<br />
+ 안정도: [${data.rsiBand}]<br />
  상호작용: ${data.secondRelationships.slice(0, 3).join(', ') || '안정적 독립 구조'}
  </div>
  </div>
 
  <div class="trace-step-node" style="border-left-color: var(--accent-blue);">
- <div class="trace-step-title" style="color: var(--accent-blue);">4단계: 원천 사주 Fact (Pillar & Stem)</div>
+ <div class="trace-step-title" style="color: var(--accent-blue);">4단계: 원국 정보</div>
  <div class="trace-step-content">
  ${data.originFacts.map(f => `<div>• ${f}</div>`).join('')}
  </div>

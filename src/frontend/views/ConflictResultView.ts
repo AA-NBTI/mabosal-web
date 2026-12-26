@@ -6,6 +6,8 @@
  * - 20개 특화 서술형 섹션 (축진파/인사해, 원국 관계 지도, 갈등 방어 대화법)
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getConflictMalSalReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
@@ -37,7 +39,7 @@ export function renderConflictResultView(state: AppStateData): string {
  const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
  const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
  const birthSummary = state.sessionState?.request?.birthDate
- ? `${state.sessionState.request.birthDate} ${state.sessionState.request.birthTime || '14:30'} · ${state.calendarType === 'lunar' ? '음력' : '양력'}`
+ ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
  : '1993.08.15 14:30 · 양력 (31세)';
 
 
@@ -104,7 +106,7 @@ export function renderConflictResultView(state: AppStateData): string {
  <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
- ${renderPaidFiveAxisKpiBoard(reportCtx, '상충·마(魔) 방비 5대 역량 & 상위 백분율')}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, '상충·마(魔) 방비 5대 역량')}
  </div>
 
  ${renderIntroSectorMabosalCard('pillars')}

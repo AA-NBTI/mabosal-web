@@ -4,6 +4,7 @@
  * - 다중 모델 폴백 루프 Edge Function(generate-destiny-report) 연동 지원
  */
 
+import { toSolarBirthDate } from '../modules/birth-date/index.js';
 import { PageModule, PageContext } from './types.js';
 import {
   fetchDestinySnapshotByToken,
@@ -30,6 +31,7 @@ const engine = new MabosalSessionEngine();
 let activeTab: DestinyViewerTab = 'profile';
 let activeSnapshot: DestinyReportSnapshot | null = null;
 let activeSession: MabosalSessionState | null = null;
+let activeSessionKey = '';
 let copiedLink = false;
 let generatingPart: string | null = null;
 let generationNote: string | null = null;
@@ -47,8 +49,17 @@ function hydrateSessionForSnapshot(snap: DestinyReportSnapshot | null): void {
     return;
   }
 
+  // appState 변경 → 앱 전체 재렌더 → render() → 다시 이 함수로 돌아온다.
+  // 이미 반영한 값을 또 설정하면 끝없이 반복되므로, 같은 사주면 세션을 재사용하고 달라진 값만 설정한다.
+  const solarDate = toSolarBirthDate(snap);
+  const sessionKey = `${solarDate}|${snap.birthTime ?? ''}|${snap.gender}`;
+  if (activeSession && activeSessionKey === sessionKey) {
+    syncAppState(snap, activeSession);
+    return;
+  }
+
   const res = engine.createSession({
-    birthDate: snap.birthDate,
+    birthDate: solarDate,
     birthTime: snap.birthTime,
     gender: snap.gender,
     region: '서울',
@@ -56,10 +67,17 @@ function hydrateSessionForSnapshot(snap: DestinyReportSnapshot | null): void {
   });
   if (res.success && res.data) {
     activeSession = res.data;
-    appState.setUserName(snap.userName);
-    appState.setGender(snap.gender);
-    appState.setSession(res.data);
+    activeSessionKey = sessionKey;
+    syncAppState(snap, res.data);
   }
+}
+
+function syncAppState(snap: DestinyReportSnapshot, session: MabosalSessionState): void {
+  if (appState.getState().userName !== snap.userName) appState.setUserName(snap.userName);
+  if (appState.getState().gender !== snap.gender) appState.setGender(snap.gender);
+  if (appState.getState().calendarType !== snap.calendarType) appState.setCalendarType(snap.calendarType);
+  if (appState.getState().isLeapMonth !== Boolean(snap.isLeapMonth)) appState.setLeapMonth(Boolean(snap.isLeapMonth));
+  if (appState.getState().sessionState !== session) appState.setSession(session);
 }
 
 function loadLocalSnapshot(token: string): void {
@@ -135,7 +153,7 @@ function bindEvents(container: HTMLElement): void {
         fact: {
           userName: activeSnapshot.userName,
           gender: activeSnapshot.gender,
-          birthDate: activeSnapshot.birthDate,
+          birthDate: toSolarBirthDate(activeSnapshot),
           birthTime: activeSnapshot.birthTime,
           dayPillar: profile.dayPillarText,
           fourPillarsText,

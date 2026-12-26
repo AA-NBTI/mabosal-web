@@ -1,7 +1,7 @@
 /**
  * 천기문 스타일 "당신의 운명 설계서" 전용 탭 웹 리포트 뷰어 (/r/:token)
  * - 상단 고정 부(Part) 탭 네비게이션 (운명 프로필 · 1부~4부 · 전체 목차)
- * - 핵심 능력치 상위 % 바 그래프 + 4주 8자 원국표 + 오행 분포 시각화
+ * - 핵심 능력치 점수 바 그래프 + 4주 8자 원국표 + 오행 분포 시각화
  * - 챕터별 움직이는 일러스트 배너(CSS 루프 애니메이션) + 클릭형 처방 카드
  * - 고유 결과 링크 복사 & A4 PDF 저장 지원
  * - 2차 LLM 초장문 생성 시 snapshot.llmSections를 자동 우선 렌더링
@@ -10,6 +10,7 @@
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { DestinyReportSnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 import { computeSajuGradeProfile } from './GradeFunnelView.js';
+import { RARITY_SAMPLE_NOTE, getRarityBadgeText } from '../modules/rarity/rarity-distribution.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import { AuthService } from '../state/auth-service.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
@@ -169,7 +170,7 @@ export function renderDestinyReportViewer(params: {
         <div class="gf-grade-card" style="margin-top:1.25rem;">
           <div class="gf-grade-top">
             <span class="gf-grade-eyebrow">정통 명리 희소성 판정</span>
-            <span class="gf-grade-pill">상위 ${profile.topPercent}% 희소 원국</span>
+            <span class="gf-grade-pill">${getRarityBadgeText(profile.topPercent)}</span>
           </div>
           <div class="gf-grade-main">
             <div class="gf-grade-emblem">
@@ -189,7 +190,7 @@ export function renderDestinyReportViewer(params: {
               <div class="gf-ability-row">
                 <div class="gf-ability-head">
                   <span class="gf-ability-name">${ab.label}</span>
-                  <span class="gf-ability-score"><strong>${ab.score}점</strong> · 상위 ${ab.topPercent}%</span>
+                  <span class="gf-ability-score"><strong>${ab.score}점</strong></span>
                 </div>
                 <div class="gf-ability-track">
                   <div class="gf-ability-bar" style="width:${ab.score}%; background:${ab.color};"></div>
@@ -199,6 +200,7 @@ export function renderDestinyReportViewer(params: {
               )
               .join('')}
           </div>
+          <p class="gf-grade-note">${RARITY_SAMPLE_NOTE}</p>
         </div>
 
         ${renderMiniSajuPillarsCard({
@@ -441,7 +443,7 @@ export function renderDestinyReportViewer(params: {
         </div>
       </div>
 
-      <!-- 천기문식 상단 고정 부(Part) 탭 네비게이션 -->
+      <!-- 부(Part) 선택 탭 (화면을 따라다니지 않음) -->
       <nav class="drv-tabs no-print" aria-label="리포트 목차 탭">
         ${TAB_ITEMS.map(
           t => `

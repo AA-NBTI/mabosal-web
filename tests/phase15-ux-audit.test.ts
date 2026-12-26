@@ -71,9 +71,9 @@ describe('Phase 15: Real User Experience & Design Audit Suite', () => {
       const modalHtml = renderEvidenceTraceModal(appState.getState());
       expect(modalHtml).toContain('명리적 근거 추적');
       expect(modalHtml).toContain('1단계: 최종 해석');
-      expect(modalHtml).toContain('2단계: 활성화된 MaSignal 목록');
-      expect(modalHtml).toContain('3단계: 2차 상호작용 및 RSI 안정도');
-      expect(modalHtml).toContain('4단계: 원천 사주 Fact');
+      expect(modalHtml).toContain('2단계: 활성화된 마(魔) 신호');
+      expect(modalHtml).toContain('3단계: 2차 상호작용 및 안정도');
+      expect(modalHtml).toContain('4단계: 원국 정보');
 
       appState.closeTraceModal();
     });

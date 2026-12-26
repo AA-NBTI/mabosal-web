@@ -12,6 +12,7 @@
  */
 
 import { MaModuleInputFact, MaSignalEntity, MaSignalSet } from '../ma/ma-types.js';
+import { RSI_BAND_LABEL_KO, SECOND_ACTION_LABEL_KO } from '../phase6/phase6-types.js';
 import { Phase7Output } from '../phase7/phase7-pipeline.js';
 import { sanitizeSafetyLanguage } from '../phase9/persona-rules.js';
 import { MabosalFinalUserReport, ThemeReportItem } from '../phase10/phase10-types.js';
@@ -135,7 +136,7 @@ export class ConsultationDialogueEngine {
       `일간의 기운(${params.fact.day_stem})과 재성·식상의 조화로 볼 때 자산의 유입 흐름이 뚜렷한 근거가 됩니다.`;
 
     const structure = wealthItem?.structuralInterpretation ||
-      `현재 사주의 2차 기운 구조(${params.phase7Output.rsi.band})상 자산의 입출입 변동성을 인지하고, 안정적인 저축 파이프라인을 다져두는 것이 핵심입니다.`;
+      `현재 사주의 2차 기운 구조(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})상 자산의 입출입 변동성을 인지하고, 안정적인 저축 파이프라인을 다져두는 것이 핵심입니다.`;
 
     const actionableAdvice = isEarningFocused
       ? '버는 힘이 강할수록 나가는 틈새도 커질 수 있으니, 수익의 일정 비율은 반드시 즉시 묶어두는 강제 저축 습관을 권합니다.'
@@ -181,7 +182,7 @@ export class ConsultationDialogueEngine {
       `사주의 관성과 인성 구조를 통해 체계적인 조직 환경과의 적합성을 확인합니다.`;
 
     const structure = careerItem?.structuralInterpretation ||
-      `원국의 안정도(${params.phase7Output.rsi.band})와 조직 기운이 맞물려 일정한 직무 책임성을 강조하고 있습니다.`;
+      `원국의 안정도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})와 조직 기운이 맞물려 일정한 직무 책임성을 강조하고 있습니다.`;
 
     const actionableAdvice = careerItem?.actionableCaution ||
       '조직의 가이드라인과 본인의 전문성을 일치시키며 꾸준한 평판 자산을 쌓아가는 전략이 가장 유효합니다.';
@@ -226,7 +227,7 @@ export class ConsultationDialogueEngine {
       `식상의 추진력과 재성의 시장 감각, 그리고 일간의 감당 능력이 결합되어 사업적 기운을 구성합니다.`;
 
     const structure = bizItem?.structuralInterpretation ||
-      `시장 변동성과 2차 긴장도(${params.phase7Output.rsi.band})가 작용하므로 리스크 관리가 병행되어야 합니다.`;
+      `시장 변동성과 2차 긴장도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})가 작용하므로 리스크 관리가 병행되어야 합니다.`;
 
     const actionableAdvice = bizItem?.actionableCaution ||
       '혼자서 모든 것을 감당하려 하기보다 계약과 시스템을 명확히 하고, 현금 유동성을 보수적으로 운용하십시오.';
@@ -271,7 +272,7 @@ export class ConsultationDialogueEngine {
       `일지 배우자궁과 인연성의 조화를 바탕으로 상호 존중의 흐름을 관찰할 수 있습니다.`;
 
     const structure = relItem?.structuralInterpretation ||
-      `감정적 기복이나 긴장 요소(${params.phase7Output.rsi.band})가 올 때 솔직한 대화로 완충하는 태도가 필요합니다.`;
+      `감정적 기복이나 긴장 요소(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})가 올 때 솔직한 대화로 완충하는 태도가 필요합니다.`;
 
     const actionableAdvice = relItem?.actionableCaution ||
       '상대방을 내 기준에 맞추려 하기보다는 다른 점을 인정하고 공동의 취미나 목표를 공유해 보십시오.';
@@ -316,7 +317,7 @@ export class ConsultationDialogueEngine {
       `원국의 오행 강약 및 한열조습 편중도를 통해 신체 리듬의 취약 포인트를 점검합니다.`;
 
     const structure = healthItem?.structuralInterpretation ||
-      `신체 회복 탄력성 지표(${params.phase7Output.rsi.band})를 고려할 때 무리한 밤샘이나 과로는 피해야 합니다.`;
+      `신체 회복 탄력성 지표(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})를 고려할 때 무리한 밤샘이나 과로는 피해야 합니다.`;
 
     const actionableAdvice = healthItem?.actionableCaution ||
       '충분한 수분 섭취와 규칙적인 수면 습관, 그리고 오행의 균형을 돕는 가벼운 스트레칭과 보행을 생활화하십시오.';
@@ -363,7 +364,7 @@ export class ConsultationDialogueEngine {
       `지지의 역마 기운 및 충·형 신호와의 관계를 분석하여 이동성 주의점을 파악합니다.`;
 
     const structure = safetyItem?.structuralInterpretation ||
-      `활동성이 높아지는 구간에서는 긴장도(${params.phase7Output.rsi.band})를 조절하는 심리적 여유가 요구됩니다.`;
+      `활동성이 높아지는 구간에서는 긴장도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})를 조절하는 심리적 여유가 요구됩니다.`;
 
     const actionableAdvice = safetyItem?.actionableCaution ||
       '장거리 이동이나 운전 시에는 여유 시간을 넉넉히 확보하고, 낯선 환경에서는 규정과 안전 수칙을 철저히 준수하십시오.';
@@ -405,7 +406,7 @@ export class ConsultationDialogueEngine {
 
     const conclusion = `당신의 사주는 ${summary.keyTendency} 구조를 지니고 있습니다.`;
     const evidence = `일간(${params.fact.day_stem})을 중심으로 ${params.fact.five_elements.dominantElement} 오행이 주도적인 역할을 하며, ${summary.headline} 기운이 뼈대를 이룹니다.`;
-    const structure = `2차 기운의 통합 안정도는 [${params.phase7Output.rsi.band}]로 분류되며, ${summary.rsiBandStatus.userExplanation} 특성을 나타냅니다.`;
+    const structure = `2차 기운의 통합 안정도는 [${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]}]로 분류되며, ${summary.rsiBandStatus.userExplanation} 특성을 나타냅니다.`;
     const actionableAdvice = finalSyn.lifeStrategy;
 
     const certaintyDescription = '전체 6대 테마와 사주 Fact를 종합하여 도출된 총괄 페르소나 분석입니다.';
@@ -448,7 +449,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = `직장 방면은 관성·인성의 체계(${careerItem?.summary || '조직 내 전문성 발휘'})를 따르는 반면, 사업 방면은 식상·재성의 독자적 실행력(${bizItem?.summary || '시장 기회 포착과 리스크 분산'})에 의존합니다.`;
 
-    const structure = `일간의 근력과 2차 기운 안정도(${params.phase7Output.rsi.band})로 볼 때, 직장은 정기적 예측 가능성이 높고 사업은 변동성 감당력과 파트너십 구축이 성패를 좌우합니다.`;
+    const structure = `일간의 근력과 2차 기운 안정도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})로 볼 때, 직장은 정기적 예측 가능성이 높고 사업은 변동성 감당력과 파트너십 구축이 성패를 좌우합니다.`;
 
     const actionableAdvice = '어느 길을 선택하시든, 초기에는 조직 내에서 전문성과 자본의 기반을 튼튼히 다진 후 독립적 역량을 단계적으로 시험해보는 지혜로운 전환을 권장합니다.';
 
@@ -501,7 +502,7 @@ export class ConsultationDialogueEngine {
         ? `시간축 신호는 원국 자체를 바꾸는 것이 아니라, 잠재되어 있던 테마의 활동성을 외부 환경에서 깨워주는 역할을 합니다.`
         : '대운과 세운의 시간축 정보가 구체화될 때 특정 테마의 발현 시점이 더욱 선명해집니다.';
 
-    const structure = `원국의 뼈대와 시간축의 파도가 만날 때 2차 긴장도(${params.phase7Output.rsi.band})가 조절되며, 이는 환경적 기회와 주의점을 동시에 부여합니다.`;
+    const structure = `원국의 뼈대와 시간축의 파도가 만날 때 2차 긴장도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})가 조절되며, 이는 환경적 기회와 주의점을 동시에 부여합니다.`;
 
     const actionableAdvice = isConfusedQuestion
       ? '자신의 타고난 원국적 강점을 바탕으로, 현재 들어온 운의 계절에 맞춰 유연하게 처신하는 것이 명리학적 지혜입니다.'
@@ -553,6 +554,13 @@ export class ConsultationDialogueEngine {
       m => `${m.action}: ${m.sourceModuleId} ↔ ${m.targetModuleId}`
     );
 
+    // 고객 문장에는 내부 식별자 대신 한국어 이름을 쓴다 (추적용 tracePath는 원본 식별자 유지)
+    const signalName = (id: string): string => params.signalSet.signals[id]?.koreanName || '기타 신호';
+    const signalNames = signalsUsed.map(signalName);
+    const relationshipNames = params.phase7Output.secondRelationships.map(
+      m => `${signalName(m.sourceModuleId)} ↔ ${signalName(m.targetModuleId)} ${SECOND_ACTION_LABEL_KO[m.action]}`
+    );
+
     const rsiBand = params.phase7Output.rsi.band;
 
     const originFacts: string[] = [
@@ -569,10 +577,10 @@ export class ConsultationDialogueEngine {
     const conclusion = '마보살의 해석은 임의의 상상이 아니라, 당신이 태어난 날의 원천 Fact에서 신호와 관계를 거쳐 엄격하게 추적된 결과입니다.';
 
     const evidence = `[근거 1] 원천 사주 Fact: 일간 ${params.fact.day_stem} 및 4주 배치\n` +
-      `[근거 2] 활성화된 21 MaSignal: ${signalsUsed.slice(0, 5).join(', ')} 등 총 ${signalsUsed.length}개 신호 감지\n` +
-      `[근거 3] 2차 상호작용: ${secondRelationships.slice(0, 3).join(', ') || '안정적 독립 관계'}`;
+      `[근거 2] 활성화된 마(魔) 신호: ${signalNames.slice(0, 5).join(', ')} 등 총 ${signalsUsed.length}개 신호 감지\n` +
+      `[근거 3] 2차 상호작용: ${relationshipNames.slice(0, 3).join(', ') || '안정적 독립 관계'}`;
 
-    const structure = `이 신호들이 결합하여 RSI 지표 [${rsiBand}]의 구조적 긴장도와 복원력을 형성하고, 6대 테마의 최종 결론을 짓게 됩니다.`;
+    const structure = `이 신호들이 결합하여 안정도 지표 [${RSI_BAND_LABEL_KO[rsiBand]}]의 구조적 긴장도와 복원력을 형성하고, 6대 테마의 최종 결론을 짓게 됩니다.`;
 
     const actionableAdvice = '이처럼 투명한 명리 추적 체계를 통해 나의 강점과 취약점을 객관적으로 파악하고 삶의 도구로 활용하십시오.';
 
@@ -627,7 +635,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = `사업 및 재물 측면(${bizItem?.summary || '기회 포착'} / ${wealthItem?.summary || '자산 흐름'})과 신체·인간관계 측면(${healthItem?.summary || '기혈 순환 조절'} / ${relItem?.summary || '상호 존중'})이 복합적으로 얽혀 있습니다.`;
 
-    const structure = `원국의 2차 긴장도(${params.phase7Output.rsi.band})상 성과를 내기 위해 몸을 불사르는 경향이 있으므로, 일과 휴식의 완충 장치가 없으면 피로 누적이나 관계적 마찰이 발생하기 쉽습니다.`;
+    const structure = `원국의 2차 긴장도(${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]})상 성과를 내기 위해 몸을 불사르는 경향이 있으므로, 일과 휴식의 완충 장치가 없으면 피로 누적이나 관계적 마찰이 발생하기 쉽습니다.`;
 
     const actionableAdvice = '수익 창출에만 몰두하지 마시고, 업무 위임과 규칙적인 휴식 시간을 시스템화하여 건강과 주변 사람들을 챙기면서 지속 가능한 성취를 도모하십시오.';
 
@@ -668,7 +676,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = `원국의 식상이나 재성이 주는 추진력과 기회 신호가 활성화되어 있는 동시에, 2차 관계의 마찰이나 일간의 감당 부담 신호가 병존하고 있습니다.`;
 
-    const structure = `통합 안정도 지표 [${params.phase7Output.rsi.band}]가 보여주듯, 순풍이 불 때 배의 키를 잡지 않으면 전복될 수 있듯이 기운이 강할수록 통제와 관리가 더욱 절실합니다.`;
+    const structure = `통합 안정도 지표 [${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]}]가 보여주듯, 순풍이 불 때 배의 키를 잡지 않으면 전복될 수 있듯이 기운이 강할수록 통제와 관리가 더욱 절실합니다.`;
 
     const actionableAdvice = '조심하라는 당부는 발걸음을 멈추라는 뜻이 아니라, 기회의 파도를 탈 때 안전벨트를 단단히 매고 전진하라는 실질적 조언입니다.';
 
@@ -709,7 +717,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = `당신의 사주 원국에 나타난 긴장이나 취약점은 "반드시 망하거나 불행해진다"는 뜻이 아니라, 삶에서 더 세심하게 다루어야 할 환경적 과제와 성향을 뜻합니다.`;
 
-    const structure = `안정도 지표 [${params.phase7Output.rsi.band}]와 원국의 복원력은 자신의 선택과 전략에 따라 얼마든지 위험을 완충하고 길을 개척할 수 있음을 증명합니다.`;
+    const structure = `안정도 지표 [${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]}]와 원국의 복원력은 자신의 선택과 전략에 따라 얼마든지 위험을 완충하고 길을 개척할 수 있음을 증명합니다.`;
 
     const actionableAdvice = '운명에 굴복하기보다 취약한 지점을 시스템과 지혜로 보완하십시오. 준비된 사람에게 사주는 실패의 예언이 아니라 도약의 나침반입니다.';
 
@@ -750,7 +758,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = '사주 분석은 하나의 길을 억지로 선택해주는 도구가 아니라, 각 선택지가 갖는 구조적 장단점과 위험 요소를 객관적으로 짚어내는 학문입니다.';
 
-    const structure = `원국의 2차 안정도 [${params.phase7Output.rsi.band}]를 고려할 때 극단적인 이분법적 판단보다는 입체적인 리스크 관리가 필요합니다.`;
+    const structure = `원국의 2차 안정도 [${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]}]를 고려할 때 극단적인 이분법적 판단보다는 입체적인 리스크 관리가 필요합니다.`;
 
     const actionableAdvice = '정중하고 차분한 질문을 통해 본인이 주도적으로 해결책을 찾아갈 수 있도록 도와드리겠습니다.';
 
@@ -792,7 +800,7 @@ export class ConsultationDialogueEngine {
 
     const evidence = `일간 ${params.fact.day_stem}의 특성과 ${params.fact.five_elements.dominantElement} 오행의 활력이 사주 전체를 견인하고 있습니다.`;
 
-    const structure = `안정도 지표는 [${params.phase7Output.rsi.band}] 상태로, 전반적으로 큰 굴곡을 완충할 수 있는 잠재력을 갖추고 있습니다.`;
+    const structure = `안정도 지표는 [${RSI_BAND_LABEL_KO[params.phase7Output.rsi.band]}] 상태로, 전반적으로 큰 굴곡을 완충할 수 있는 잠재력을 갖추고 있습니다.`;
 
     const actionableAdvice = '궁금하신 분야가 직장 이직인지, 재물 축적인지, 혹은 연애·결혼인지 구체적으로 말씀해 주시면 그 영역의 명리 신호를 더욱 깊이 있게 짚어드리겠습니다.';
 

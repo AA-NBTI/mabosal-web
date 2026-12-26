@@ -31,7 +31,7 @@ export const SAJU_BOOK_VOL1_PRODUCT: StoreProduct = {
   targetSignals: ['general.knowledge', 'future.planning', 'career.change'],
   status: 'active',
   createdAt: '2026-10-24',
-  salesCount: 184,
+  salesCount: 0,
   options: [
     {
       id: 'opt-vol1-pdf',
@@ -394,7 +394,7 @@ export const SAJU_BOOK_VOL2_PRODUCT: StoreProduct = {
   targetSignals: ['general.knowledge', 'career.change', 'wealth.growth'],
   status: 'active',
   createdAt: '2026-10-25',
-  salesCount: 142,
+  salesCount: 0,
   options: [
     {
       id: 'opt-vol2-pdf',
@@ -709,7 +709,7 @@ export const SAJU_BOOK_VOL3_PRODUCT: StoreProduct = {
   targetSignals: ['general.knowledge', 'future.planning', 'mind.stress'],
   status: 'active',
   createdAt: '2026-10-25',
-  salesCount: 128,
+  salesCount: 0,
   options: [
     {
       id: 'opt-vol3-pdf',
@@ -787,7 +787,7 @@ export const SAJU_BOOK_VOL4_PRODUCT: StoreProduct = {
   targetSignals: ['future.planning', 'career.change', 'wealth.growth'],
   status: 'active',
   createdAt: '2026-10-25',
-  salesCount: 167,
+  salesCount: 0,
   options: [
     {
       id: 'opt-vol4-pdf',

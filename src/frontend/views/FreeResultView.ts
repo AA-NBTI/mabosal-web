@@ -5,6 +5,8 @@
  * - 하단 유료 심층(18섹션) / 2027 단품 업그레이드 페이월 & 파트너스 배너
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { AuthService } from '../state/auth-service.js';
 import { ModuleRegistry } from '../state/module-registry.js';
@@ -35,7 +37,7 @@ export function renderFreeResultView(state: AppStateData): string {
  const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
  const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
  const birthSummary = state.sessionState?.request?.birthDate
- ? `${state.sessionState.request.birthDate} ${state.sessionState.request.birthTime || '14:30'} · ${state.calendarType === 'lunar' ? '음력' : '양력'}`
+ ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
  : '1993.08.15 14:30 · 양력 (31세)';
 
  return `

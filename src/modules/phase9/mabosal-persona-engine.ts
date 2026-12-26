@@ -8,7 +8,7 @@
  */
 
 import { MaModuleInputFact, MaSignalSet } from '../ma/ma-types.js';
-import { InterpretationTheme } from '../phase6/phase6-types.js';
+import { InterpretationTheme, RSI_BAND_LABEL_KO } from '../phase6/phase6-types.js';
 import { Phase7Output } from '../phase7/phase7-pipeline.js';
 import { NaturalLanguageRenderer, RenderContext } from './natural-language-renderer.js';
 import { MabosalPersonaRenderResult, RenderedThemeInterpretation } from './phase9-types.js';
@@ -70,7 +70,7 @@ export class MabosalPersonaEngine {
       `사주는 정해진 운명의 족쇄가 아니라, 나 자신을 온전히 이해하고 삶의 파도를 지혜롭게 타기 위한 나침반입니다.`;
 
     let overallToneAndAdvice =
-      `현재 당신의 전체적인 사주 안정성 구조는 [${rsiBand}] 상태로 분석됩니다. ` +
+      `현재 당신의 전체적인 사주 안정성 구조는 [${RSI_BAND_LABEL_KO[rsiBand]}] 상태로 분석됩니다. ` +
       `일간의 기운(${dayStrength})을 바탕으로, 강한 영역은 세상과 조화롭게 나누고 비어 있는 영역은 조급하지 않게 채워가실 때 ` +
       `가장 평온하고 주도적인 삶의 성취를 이루실 수 있을 것입니다.`;
 

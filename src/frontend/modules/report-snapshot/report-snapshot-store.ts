@@ -37,7 +37,8 @@ export interface DestinyReportSnapshot {
   gender: 'female' | 'male';
   calendarType: 'solar' | 'lunar';
   isLeapMonth: boolean;
-  birthDate: string; // YYYY-MM-DD
+  /** 고객이 적은 날짜 'YYYY-MM-DD'. calendarType이 'lunar'면 음력 날짜 */
+  birthDate: string;
   birthTime: string | null; // HH:mm or null
   personaId: DestinyPersonaId;
   tier: 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027';
@@ -149,6 +150,9 @@ export function createDestinySnapshot(
   const existing = Object.values(all).find(
     s =>
       s.birthDate === input.birthDate &&
+      // 같은 숫자라도 양력과 음력(윤달)은 다른 사주다
+      s.calendarType === input.calendarType &&
+      Boolean(s.isLeapMonth) === Boolean(input.isLeapMonth) &&
       s.birthTime === input.birthTime &&
       s.gender === input.gender &&
       s.userName === input.userName &&

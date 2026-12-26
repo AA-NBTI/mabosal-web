@@ -5,6 +5,8 @@
  * - 결제 권한(canViewTier('ENTRY')) 게이트 및 소장용 TXT / A4 PDF 저장 지원
  */
 
+import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { AuthService } from '../state/auth-service.js';
 import { ModuleRegistry } from '../state/module-registry.js';
@@ -74,10 +76,9 @@ export function renderEntryResultView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
   const curGender = state.gender || savedProf?.gender || 'female';
   const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
-  const bDate = state.sessionState?.request?.birthDate || savedProf?.solarBirthDate || '1993.08.15';
-  const bTime = state.sessionState?.request?.birthTime || savedProf?.birthTime || '14:30';
-  const calType = state.calendarType || savedProf?.calendarType || 'solar';
-  const birthSummary = `${bDate} ${bTime} · ${calType === 'lunar' ? '음력' : '양력'}`;
+  const birth = resolveBirthDate(state, '1993-08-15');
+  const bTime = formatBirthTime(resolveBirthTime(state));
+  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
   return `
     <div class="result-view-container entry-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
@@ -140,7 +141,7 @@ export function renderEntryResultView(state: AppStateData): string {
 
       <div id="pr-overview" style="scroll-margin-top:112px;">
         ${tocHtml}
-        ${renderPaidFiveAxisKpiBoard(reportCtx, '입문 진단 5대 천명 역량 & 상위 백분율')}
+        ${renderPaidFiveAxisKpiBoard(reportCtx, '입문 진단 5대 천명 역량')}
       </div>
 
       ${renderIntroSectorMabosalCard('pillars', userName)}
