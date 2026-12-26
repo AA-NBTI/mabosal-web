@@ -478,17 +478,42 @@ export function renderDailyAuspiciousHoursWidget(options?: AuspiciousHoursOption
  * 5. 천명원 4대 핵심 영역별 심층 분석 아코디언 카드 (재물, 직업·사업, 애정·인연, 건강·활력)
  * 천명원(Stitch) 실제 프로덕션 마크업 및 데이터 소스 100% 이식
  */
-export function renderCheonmyeongwonLifeAspectsAccordion(): string {
+export interface CheonmyeongwonLifeAspectsOptions {
+ yongshin?: string;
+ dominantElement?: string;
+ dayBranchLabel?: string;
+ geokgukName?: string;
+ peakMonthText?: string;
+ dipMonthText?: string;
+}
+
+export function renderCheonmyeongwonLifeAspectsAccordion(opts?: CheonmyeongwonLifeAspectsOptions): string {
+ const yong = opts?.yongshin || '금(金) / 수(水)';
+ const dom = opts?.dominantElement || '토(土)';
+ const dayBr = opts?.dayBranchLabel || '일지(배우자궁)';
+ const geok = opts?.geokgukName || '정통 격국';
+ const peakTxt = opts?.peakMonthText || '상승 승부월';
+ const dipTxt = opts?.dipMonthText || '조정 방비월';
+ const dirLabel = yong.includes('목')
+   ? '동방(東) · 성장과 개척 기운'
+   : yong.includes('화')
+     ? '남방(南) · 표현과 명예 기운'
+     : yong.includes('금')
+       ? '서방(西) · 결단과 정리 기운'
+       : yong.includes('수')
+         ? '북방(北) · 지혜와 유동성 기운'
+         : '중앙 · 안정과 문서 기운';
+
  return `
  <section class="life-aspects-section" style="margin-bottom: 2rem;">
  <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.85rem;">
  <div>
  <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700; letter-spacing: 0.05em;">4-PILLAR DEEP ASPECTS</span>
  <h3 style="font-family: var(--font-serif); font-size: 1.22rem; font-weight: 700; color: #fff; margin: 0.15rem 0 0 0;">
- 4대 핵심 영역별 심층 분석
+ 핵심 영역별 원국 × 세운 맞춤 진단
  </h3>
  </div>
- <span style="font-size: 0.75rem; color: var(--text-muted);">원국과 세운의 정밀 풀이</span>
+ <span style="font-size: 0.75rem; color: var(--text-muted);">${geok} · 용신 ${yong}</span>
  </div>
 
  <div style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -502,25 +527,18 @@ export function renderCheonmyeongwonLifeAspectsAccordion(): string {
  <div>
  <div style="display: flex; align-items: center; gap: 0.35rem;">
  <span style="font-size: 1rem; font-weight: 700; color: #fff;">재물운 (財運)</span>
- <div style="display: flex; color: var(--primary);">
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star_half</span>
+ </div>
+ <div style="font-size: 0.75rem; color: var(--text-muted);">${yong} 기준 자산 축적 및 현금 흐름 통제</div>
  </div>
  </div>
- <div style="font-size: 0.75rem; color: var(--text-muted);">뜻밖의 횡재수와 투자 결실</div>
+ <span style="background: rgba(242, 202, 80, 0.15); color: var(--primary); font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">맞춤 처방</span>
  </div>
- </div>
- <span style="background: rgba(242, 202, 80, 0.15); color: var(--primary); font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">상승기</span>
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 0.5rem;">
- 하반기 8월~11월 사이 현금 흐름이 가장 왕성하며 문서운과 결합되어 부동산 또는 장기 보유 자산에서 큰 반등이 예상됩니다. 다만 음력 7월에는 충동적 지출이나 보증 요구가 발생할 수 있으니 자금 인출 창구를 엄격히 묶어두는 것이 현명합니다.
+ <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; margin-bottom: 0.5rem;">
+ ${peakTxt} 전후로 현금 회수와 수익 계약 흐름이 가장 탄력을 받으며, ${yong} 기운과 결합된 문서·실무 자산에서 안정적 증식이 따릅니다. 반면 ${dipTxt}에는 ${dom} 과열로 인한 충동 지출이나 금전 대여 요청을 엄격히 차단하십시오.
  </div>
  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); background: var(--surface-container-lowest); padding: 0.45rem 0.75rem; border-radius: 6px;">
- <span>행운의 투자 방위</span>
- <span style="color: var(--primary); font-weight: 700;">동남방 (木·火 기운 합치)</span>
+ <span>수호 용신 방위</span>
+ <span style="color: var(--primary); font-weight: 700;">${dirLabel}</span>
  </div>
  </div>
 
@@ -534,25 +552,18 @@ export function renderCheonmyeongwonLifeAspectsAccordion(): string {
  <div>
  <div style="display: flex; align-items: center; gap: 0.35rem;">
  <span style="font-size: 1rem; font-weight: 700; color: #fff;">직업 · 사업운 (官運)</span>
- <div style="display: flex; color: var(--primary);">
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
+ </div>
+ <div style="font-size: 0.75rem; color: var(--text-muted);">${geok} 역량 발휘 및 권한·역할 명문화</div>
  </div>
  </div>
- <div style="font-size: 0.75rem; color: var(--text-muted);">이직 및 프로젝트 주도 길운</div>
+ <span style="background: rgba(80, 200, 120, 0.15); color: #50c878; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">승부 구간</span>
  </div>
- </div>
- <span style="background: rgba(80, 200, 120, 0.15); color: #50c878; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">대길운</span>
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 0.5rem;">
- 새로운 환경으로 이동하거나 독자적 비즈니스를 론칭하기에 최적화된 기운입니다. 손윗사람이나 경력직 멘토와의 협업에서 돌파구가 열립니다. 본인의 전문성을 대외적으로 공표할 때 계약 성사율이 극대화됩니다.
+ <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; margin-bottom: 0.5rem;">
+ ${geok} 고유의 강점을 내세워 업무 책임 범위(R&amp;R)와 보상 조건을 명확히 문서화할 때 평가와 단가가 동시에 올라갑니다. 이직·협상·신규 프로젝트 발표는 ${peakTxt} 흐름에 맞추어 배치하십시오.
  </div>
  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); background: var(--surface-container-lowest); padding: 0.45rem 0.75rem; border-radius: 6px;">
- <span>승진 및 계약 길일</span>
- <span style="color: var(--primary); font-weight: 700;">양력 5월 12일, 9월 21일</span>
+ <span>최적 추진 / 신중 방비 구간</span>
+ <span style="color: var(--primary); font-weight: 700;">추진 ${peakTxt} · 방비 ${dipTxt}</span>
  </div>
  </div>
 
@@ -565,26 +576,19 @@ export function renderCheonmyeongwonLifeAspectsAccordion(): string {
  </div>
  <div>
  <div style="display: flex; align-items: center; gap: 0.35rem;">
- <span style="font-size: 1rem; font-weight: 700; color: #fff;">애정 · 인연운 (緣運)</span>
- <div style="display: flex; color: var(--primary);">
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 1;">star</span>
- <span class="material-symbols-outlined" style="font-size: 13px; font-variation-settings: 'FILL' 0;">star</span>
+ <span style="font-size: 1rem; font-weight: 700; color: #fff;">애정 · 귀인운 (緣運)</span>
+ </div>
+ <div style="font-size: 0.75rem; color: var(--text-muted);">배우자궁 ${dayBr} 조율 및 ${yong} 귀인 결속</div>
  </div>
  </div>
- <div style="font-size: 0.75rem; color: var(--text-muted);">기존 결속 심화 및 4월·10월 귀인</div>
+ <span style="background: rgba(255, 51, 133, 0.15); color: var(--tertiary); font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">귀인 감응</span>
  </div>
- </div>
- <span style="background: rgba(255, 51, 133, 0.15); color: var(--tertiary); font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">조화로움</span>
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 0.5rem;">
- 상반기에는 감정적 기복을 줄이고 상호 신뢰를 다지는 대화가 요구됩니다. 솔로는 봄철(4월)과 가을철(10월)에 취미·직무 모임에서 오래 갈 귀인을 마주하게 됩니다.
+ <div style="background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.85rem; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; margin-bottom: 0.5rem;">
+ 배우자궁 ${dayBr}의 특성상 말보다 약속 이행과 생활 리듬이 안정된 인연과 깊은 신뢰가 쌓입니다. 부족한 ${yong} 에너지를 채워주는 차분하고 원칙 있는 조력자를 가까이 두십시오.
  </div>
  <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); background: var(--surface-container-lowest); padding: 0.45rem 0.75rem; border-radius: 6px;">
- <span>최적의 데이트·만남 일진</span>
- <span style="color: var(--tertiary); font-weight: 700;">주말 미시(13:30 ~ 15:30)</span>
+ <span>핵심 귀인 기운</span>
+ <span style="color: var(--tertiary); font-weight: 700;">${yong} 보완 인연</span>
  </div>
  </div>
  </div>

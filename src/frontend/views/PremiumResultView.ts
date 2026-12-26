@@ -13,11 +13,19 @@ import { UserSajuStore } from '../state/user-saju-store.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import { appState } from '../state/app-state.js';
-import { buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPremiumReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
+import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPremiumReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
-import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype } from '../components/VisualCharts.js';
+import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype, renderDaewunLifeCycleChart, renderSplineMonthlyChart } from '../components/VisualCharts.js';
+import {
+  ensurePaidReportSnapshot,
+  renderPaidAiDeepExpansionHub,
+  renderPaidFiveAxisKpiBoard,
+  renderPaidLifetimeTalismanCard,
+  renderPaidSealSecretsSuite,
+  renderPaidStickyActBar,
+} from '../components/PaidReportEnhancementSuite.js';
 
 export function renderPremiumResultView(state: AppStateData): string {
   // [보안 게이트키퍼] 정식 결제 완료 주문(StoreOrder) 검증
@@ -110,8 +118,28 @@ export function renderPremiumResultView(state: AppStateData): string {
    dialogue: `"${userName}님, 평생 대운의 큰 물줄기부터 현실 딜레마 A/B 대조, 4주 실행 로드맵까지 단 한 글자도 빼놓지 않고 29장에 정성껏 담아냈습니다."`,
  })}
 
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PREMIUM');
+   return renderPaidStickyActBar({
+     token: snap.token,
+     tabs: [
+       { target: 'pr-overview', label: 'VIP 지수' },
+       { target: 'nsec-1', label: '원국·십신' },
+       { target: 'nsec-5', label: '직업·재물·관계' },
+       { target: 'nsec-13', label: '대운·2027월력' },
+       { target: 'nsec-19', label: '신살·로드맵' },
+       { target: 'pr-seals', label: '봉인 비책' },
+       { target: 'pr-ai-hub', label: 'AI 초장문' },
+       { target: 'pr-talisman', label: '호신개운패' },
+     ],
+   });
+ })()}
+
+ <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, 'VIP 마스터 5대 천명 역량 & 상위 백분율')}
+ </div>
 
  ${renderIntroSectorMabosalCard('pillars', userName)}
  <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
@@ -122,7 +150,7 @@ export function renderPremiumResultView(state: AppStateData): string {
  hour: pillars.hour,
  })}
 
- <!-- 천명원 5번 규격: 오행 에너지 분포도 & 일주 본원 핵심 성향 카드 -->
+ <!-- 천명원 5번 규격: 오행 에너지 분포도 & 일주 본원 핵심 성향 카드 + 대운·2027 월운 차트 -->
  ${(() => {
  const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`, ['#천명주도', '#황금대운', '#위기돌파', '#최고의사결정', '#평생보관']);
  return `
@@ -130,13 +158,34 @@ export function renderPremiumResultView(state: AppStateData): string {
  ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
  ${renderIntroSectorMabosalCard('daymaster', userName)}
  ${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}
+ ${renderDaewunLifeCycleChart(buildDynamicDaewunProps(state))}
+ ${renderSplineMonthlyChart({
+   yearTitle: '2027 정미년(丁未年) 세운',
+   subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
+   data: buildDynamicMonthlyScores(state, 2027),
+ })}
  `;
  })()}
 
  <!-- 29개 VIP 전수 서술형 결과지 본문 -->
- <div class="product-sections-container premium-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem;">
+ <div class="product-sections-container premium-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
  ${narrativeHtml}
  </div>
+
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PREMIUM');
+   return `
+     ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'vip')}
+     ${renderPaidAiDeepExpansionHub(snap, userName)}
+     ${renderPaidLifetimeTalismanCard({
+       state,
+       ctx: reportCtx,
+       userName,
+       tierBadge: 'VIP 통합 마스터 29장 완결본',
+       token: snap.token,
+     })}
+   `;
+ })()}
 
  <!-- 디지털 금고 및 영구 보관 카드 -->
  <div class="no-print" style="background: linear-gradient(135deg, rgba(242, 202, 80, 0.12), rgba(15, 19, 29, 0.95)); border: 1px solid rgba(242, 202, 80, 0.4); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">

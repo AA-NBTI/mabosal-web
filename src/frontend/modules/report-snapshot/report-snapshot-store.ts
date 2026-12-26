@@ -9,6 +9,7 @@ import { supabase } from '../supabase/supabase-client.js';
 
 export type DestinyPersonaId =
   | 'mabosal_classic'
+  | 'mabosal_2027'
   | 'mabosal_entry'
   | 'dohwa_love'
   | 'cheongun_chemistry'
@@ -39,7 +40,7 @@ export interface DestinyReportSnapshot {
   birthDate: string; // YYYY-MM-DD
   birthTime: string | null; // HH:mm or null
   personaId: DestinyPersonaId;
-  tier: 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM';
+  tier: 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027';
   /** AI 초장문 분할 생성 결과 (part1 ~ part4 Markdown) */
   llmSections?: Record<string, string>;
   generationMeta?: DestinyGenerationMeta;

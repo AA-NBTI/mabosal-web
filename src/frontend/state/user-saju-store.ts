@@ -16,7 +16,7 @@ import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js'
 import { getStorage, readJson, writeJson, removeKey, PersistenceKeys } from '../modules/persistence/index.js';
 import { getIdentity } from '../modules/identity/index.js';
 import { profileStorageKey, resolveProfileOwnerId, normalizeBirthDate, normalizeBirthTime } from '../modules/saju-profile/profile-core.js';
-import { resolveOrderForView, hasEntitlement } from '../modules/entitlement/entitlement-core.js';
+import { resolveOrderForView, getViewableReportOrders, hasEntitlement } from '../modules/entitlement/entitlement-core.js';
 
 export interface UserSajuProfile {
   userName: string;
@@ -426,6 +426,8 @@ export class UserSajuStore {
 
   /**
    * 새로고침 시 고객이 직전에 보던 특정 상품 리포트를 100% 온전하게 복원
+   * - URL에 ?orderId=... 가 명시된 경우 해당 주문을 최우선 복원
+   * - URL에 ?tier=... (예: YEAR_2027, PAID, PREMIUM 등)가 명시된 경우 이전 주문으로 덮어쓰지 않고 요청된 티어를 우선 복원
    */
   public static restoreLastActiveAnalysis(orderIdParam?: string | null, tierParam?: string | null): void {
     const me = getIdentity();
@@ -437,9 +439,36 @@ export class UserSajuStore {
 
     try {
       const orders = readJson<any[]>(PersistenceKeys.orders, []);
+
+      // 1) 명시적 orderId 파라미터가 있으면 해당 주문 최우선
+      if (orderIdParam) {
+        const byId = resolveOrderForView(orders, me, orderIdParam);
+        if (byId) {
+          this.ensureAnalysisReadyFromOrder(byId);
+          return;
+        }
+      }
+
+      // 2) 명시적 tier 파라미터(?tier=YEAR_2027 등)가 있는 경우
+      if (tierParam) {
+        if (me.role === 'admin' || tierParam === 'FREE') {
+          this.ensureAnalysisReady(tierParam as ProductTierTab);
+          return;
+        }
+        const viewable = getViewableReportOrders(orders, me);
+        const matchedTierOrder = viewable.find(
+          (o: any) => ReportRouterMapper.resolveTier(o.productId, o.reportTier) === tierParam
+        );
+        if (matchedTierOrder) {
+          this.ensureAnalysisReadyFromOrder(matchedTierOrder);
+          appState.setActiveTierTab(tierParam as ProductTierTab);
+          return;
+        }
+      }
+
+      // 3) 파라미터가 없으면 직전 열람 주문 또는 최신 결제 완료 주문 복원
       const lastId = getStorage().getItem('mm_last_active_order_id');
-      // 지정/직전 주문이 본인 소유가 아니면 본인의 최신 결제 완료 주문으로 대체
-      const found = resolveOrderForView(orders, me, orderIdParam || lastId) || resolveOrderForView(orders, me, null);
+      const found = resolveOrderForView(orders, me, lastId) || resolveOrderForView(orders, me, null);
       if (found) {
         this.ensureAnalysisReadyFromOrder(found);
         return;

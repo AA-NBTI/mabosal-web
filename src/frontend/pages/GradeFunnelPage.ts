@@ -479,13 +479,17 @@ function bindEvents(container: HTMLElement): void {
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 최고 관리자 프리패스: 결제 과정 없이 모든 유료 사주풀이 화면 즉시 열람
+  // 최고 관리자 프리패스: 결제 과정 없이 모든 유료 사주풀이 화면 즉시 열람 (새로고침 시에도 ?tier=... 그대로 유지)
   container.querySelectorAll('.gf-admin-preview-btn[data-admin-tier]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tier = btn.getAttribute('data-admin-tier') as ProductTierTab;
       if (!tier) return;
+      UserSajuStore.ensureAnalysisReady(tier);
+      if (currentSession) {
+        appState.setSession(currentSession);
+      }
       appState.setActiveTierTab(tier);
-      navigateTo('/result');
+      navigateTo('/result', { query: { tier } });
     });
   });
 

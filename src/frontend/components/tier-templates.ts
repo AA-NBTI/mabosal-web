@@ -414,22 +414,42 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
        ...sinsalRows.slice(0, 6).map(r => `| ${r.name} | ${r.pillar} | ${r.branch} | ${r.meaning} |`)].join('\n')
     : `| 신살 | 발생 위치 | 발생 지지 | 현실적 의미 |\n| :--- | :--- | :--- | :--- |\n| 주요 흉살 없음 | 일지 | ${pillars.day.branch} | 원국 기본 오행과 합충 위주로 안정적 해석 가능 |`;
 
-  // 2027 정미년 12개월 동적 흐름 (오호둔월법: 정/임년 1월=임인)
+  // 2027 정미년 12개월 동적 흐름 (오호둔월법: 정/임년 1월=임인, 십신 + 원국 상호작용 + 실전 행동 지침 결합)
   const stems10 = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
   const monthBranches12 = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
+  const tgActionMap: Record<string, string> = {
+    비견: '주도권 확보 및 단독 성과 기록 유리, 동업·공동지출 선 긋기',
+    겁재: '경쟁 돌파력 상승, 월초 현금 선(先) 잠금으로 충동 지출 방어',
+    식신: '실무 생산성·콘텐츠·기획 산출물 호평 및 안정적 수익 연결',
+    상관: '혁신 제안과 언변 부각, 계약 약관 검토 및 화법 수위 조절',
+    편재: '외부 미팅·신규 거래·유동 수익 활기, 목표 도달 시 분할 확정',
+    정재: '고정 수입·정산·실속 자산 축적 안정, 새는 고정비 구조조정',
+    편관: '중책 완수로 직위 상승, 무리한 레버리지 금지 및 체력 안배',
+    정관: '승진·면접·공식 계약·명예 상승 길운, 원칙과 문서 신뢰 유지',
+    편인: '자격 취득·전략 기획·전문 분석 집중, 검증된 데이터 기반 판단',
+    정인: '윗사람 후원 및 문서·권리 계약 순풍, 장기 안전 자산 점검',
+  };
   const monthly2027Entries = monthBranches12.map((b, i) => {
     const stem = stems10[(8 + i) % 10]; // 2027 정미년 -> 1월 임인(index 8)
+    const sTg = safeStemTenGod(stem);
+    const bTg = safeBranchTenGod(b);
     const rel = describeTargetBranch(b);
-    const point = rel.tags.join(', ');
-    return { month: i + 1, ganji: `${stem}${b}`, branch: b, point };
+    const point = `${rel.tags.join(', ')} · 천간 ${sTg}/지지 ${bTg}`;
+    const action = tgActionMap[sTg] || '용신 기준 완급 조절 및 서면 확인';
+    return { month: i + 1, ganji: `${stem}${b}`, branch: b, sTg, bTg, point, action };
   });
   const monthly2027ListMarkdown = monthly2027Entries
-    .map(m => `- **${m.month}월 (${m.ganji}월):** ${m.point}`)
+    .map(
+      m =>
+        `- **${m.month}월 (${m.ganji}월 · ${m.sTg}/${m.bTg}):** ${m.point} — ${m.action}`
+    )
     .join('\n');
   const monthly2027TableMarkdown = [
-    '| 절기 기준 월 | 월운 간지 | 원국 상호작용 | 현실 포인트 |',
-    '| :--- | :--- | :--- | :--- |',
-    ...monthly2027Entries.map(m => `| ${m.month}월 | ${m.ganji}월 | ${m.branch} 지지 작용 | ${m.point} |`),
+    '| 절기 월 | 월운 간지 | 십신(천간/지지) | 원국 상호작용 | 핵심 행동 지침 |',
+    '| :--- | :--- | :--- | :--- | :--- |',
+    ...monthly2027Entries.map(
+      m => `| ${m.month}월 | ${m.ganji}월 | ${m.sTg} / ${m.bTg} | ${m.point.split(' · ')[0]} | ${m.action} |`
+    ),
   ].join('\n');
 
   // 격국 · 강약 점수 · 현재/다음 대운 동적 계산

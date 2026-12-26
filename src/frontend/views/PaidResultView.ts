@@ -17,6 +17,14 @@ import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../componen
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
+  ensurePaidReportSnapshot,
+  renderPaidAiDeepExpansionHub,
+  renderPaidFiveAxisKpiBoard,
+  renderPaidLifetimeTalismanCard,
+  renderPaidSealSecretsSuite,
+  renderPaidStickyActBar,
+} from '../components/PaidReportEnhancementSuite.js';
+import {
  renderDaewunLifeCycleChart,
  renderSplineMonthlyChart,
  renderGoldProgressRing,
@@ -120,11 +128,30 @@ export function renderPaidResultView(state: AppStateData): string {
    dialogue: `"${userName}님, 4주 8자 원국에서 12개월 월운과 재물·직장·인연의 승부처까지 모두 정리해 두었습니다. 중요한 결정을 앞두실 때마다 이 설계서를 다시 펼쳐보십시오."`,
  })}
 
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
+   return renderPaidStickyActBar({
+     token: snap.token,
+     tabs: [
+       { target: 'pr-overview', label: '운명 지수' },
+       { target: 'nsec-1', label: '본원·격국' },
+       { target: 'nsec-4', label: '직업·재물·인연' },
+       { target: 'nsec-10', label: '대운·2027월력' },
+       { target: 'pr-seals', label: '봉인 비책' },
+       { target: 'pr-ai-hub', label: 'AI 초장문' },
+       { target: 'pr-talisman', label: '호신개운패' },
+     ],
+   });
+ })()}
+
+ <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
 
- <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 -->
+ <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 + 천기문식 5대 역량 상위 % 바 -->
  ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 정통사주 5대 천명 역량 & 상위 백분율')}
+ </div>
 
  ${renderIntroSectorMabosalCard('pillars', userName)}
  <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
@@ -149,27 +176,56 @@ export function renderPaidResultView(state: AppStateData): string {
  <!-- [천명원 핵심 비주얼 2] 대운 10년 주기 라이프사이클 곡선 차트 -->
  ${ModuleRegistry.isEnabled('daewun_lifecycle_curve') ? renderDaewunLifeCycleChart(buildDynamicDaewunProps(state)) : ''}
 
- <!-- [천명원 핵심 비주얼 3] 12개월 월운 스플라인 추이 SVG 차트 -->
+ <!-- [천명원 핵심 비주얼 3] 2027 정미년 12개월 월운 스플라인 추이 SVG 차트 & 동적 영역 진단 -->
  ${(() => {
- const targetYear = new Date().getFullYear();
- return ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
- yearTitle: `${targetYear}년 세운(歲運)`,
- subTitle: '12개월 월별 에너지 파동',
- data: buildDynamicMonthlyScores(state, targetYear),
- }) : '';
+ const m2027 = buildDynamicMonthlyScores(state, 2027);
+ const peakM = m2027.find(m => m.isPeak) || m2027[5];
+ const dipM = m2027.find(m => m.isDip) || m2027[3];
+ return `
+   ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
+     yearTitle: '2027 정미년(丁未年) 세운',
+     subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
+     data: m2027,
+   }) : ''}
+   ${renderCheonmyeongwonLifeAspectsAccordion({
+     yongshin: reportCtx.yongshin,
+     dominantElement: reportCtx.dominantElement,
+     dayBranchLabel: reportCtx.dayBranchLabel,
+     geokgukName: reportCtx.geokgukName,
+     peakMonthText: `2027년 ${peakM.month}월(${peakM.stemBranch}월)`,
+     dipMonthText: `2027년 ${dipM.month}월(${dipM.stemBranch}월)`,
+   })}
+ `;
  })()}
 
- <!-- [천명원 핵심 비주얼 4] 4대 핵심 영역별 심층 분석 아코디언 (재물, 직업, 애정) -->
- ${renderCheonmyeongwonLifeAspectsAccordion()}
-
  <!-- 18개 심층 서술형 결과지 본문 -->
- <div class="product-sections-container paid-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem;">
+ <div class="product-sections-container paid-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
  ${narrativeHtml}
  </div>
 
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
+   return `
+     ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
+     ${renderPaidAiDeepExpansionHub(snap, userName)}
+     ${renderPaidLifetimeTalismanCard({
+       state,
+       ctx: reportCtx,
+       userName,
+       tierBadge: '정통사주 18장 정본',
+       token: snap.token,
+     })}
+   `;
+ })()}
+
  <!-- [천명원 6번 & 4번 규격] 사주 리포트 마이페이지 [주문내역] 단일 확인 시스템 -->
  ${(() => {
- const orderCount = Math.max(1, UserOrderService.getCurrentUserOrderSummarySync().orders.length);
+ let orderCount = 1;
+ try {
+   orderCount = Math.max(1, UserOrderService.getCurrentUserOrderSummarySync().orders.length);
+ } catch {
+   orderCount = 1;
+ }
  return `
  ${ModuleRegistry.isEnabled('archive_digital_vault') ? renderCheonmyeongwonArchiveVault({
  userName,

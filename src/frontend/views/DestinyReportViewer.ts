@@ -21,12 +21,14 @@ import {
   renderNarrativeReport,
 } from '../components/tier-templates.js';
 import { renderCheonmyeongwonFiveElementsMultiBar } from '../components/VisualCharts.js';
+import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
 import { appState } from '../state/app-state.js';
 
-export type DestinyViewerTab = 'profile' | 'part1' | 'part2' | 'part3' | 'part4' | 'toc';
+export type DestinyViewerTab = 'profile' | 'year2027' | 'part1' | 'part2' | 'part3' | 'part4' | 'toc';
 
 const TAB_ITEMS: { id: DestinyViewerTab; label: string; short: string; lockedForFree?: boolean }[] = [
   { id: 'profile', label: '운명 프로필', short: '프로필' },
+  { id: 'year2027', label: '2027 정미년 신년운세', short: '2027 신년', lockedForFree: true },
   { id: 'part1', label: '1부 · 나라는 사람', short: '1부 본원' },
   { id: 'part2', label: '2부 · 재물과 일', short: '2부 재물', lockedForFree: true },
   { id: 'part3', label: '3부 · 인연과 귀인', short: '3부 인연', lockedForFree: true },
@@ -111,6 +113,7 @@ export function renderDestinyReportViewer(params: {
 
   const hasFullAccess =
     AuthService.isAdmin() ||
+    canViewTier('YEAR_2027') ||
     canViewTier('PAID') ||
     canViewTier('PREMIUM') ||
     canViewTier('ENTRY') ||
@@ -217,6 +220,13 @@ export function renderDestinyReportViewer(params: {
         )}
       </div>
     `;
+  } else if (activeTab === 'year2027') {
+    tabBodyHtml = hasFullAccess
+      ? renderYear2027MasterpieceView(appState.getState())
+      : renderLockedPartGate(
+          '2027 정미년(丁未年) 신년운세 8막 · 12절기 완결판',
+          `${name}님의 ${profile.dayPillarText} 일주 원국과 2027 정미년 화·조토 기운이 맞물리는 1~12월 승부처·귀인·호신 개운패가 준비되어 있습니다...`
+        );
   } else if (activeTab === 'part1') {
     const llmText = snapshot.llmSections?.part1;
     const reportCtx = extractReportContext(appState.getState());

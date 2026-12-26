@@ -26,6 +26,13 @@ import {
   renderCheonmyeongwonDayMasterArchetype,
 } from '../components/VisualCharts.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import {
+  ensurePaidReportSnapshot,
+  renderPaidFiveAxisKpiBoard,
+  renderPaidLifetimeTalismanCard,
+  renderPaidSealSecretsSuite,
+  renderPaidStickyActBar,
+} from '../components/PaidReportEnhancementSuite.js';
 
 export function renderEntryResultView(state: AppStateData): string {
   const hasValidOrder = canViewTier('ENTRY');
@@ -116,7 +123,25 @@ export function renderEntryResultView(state: AppStateData): string {
         dialogue: `"${userName}님, 사주 원국표와 오행 균형, 그리고 지금 반드시 짚고 가셔야 할 현실 행동 전략 13장을 차분히 펼쳐드리겠습니다."`,
       })}
 
-      ${tocHtml}
+      ${(() => {
+        const snap = ensurePaidReportSnapshot(state, reportCtx, 'ENTRY');
+        return renderPaidStickyActBar({
+          token: snap.token,
+          tabs: [
+            { target: 'pr-overview', label: '입문 지수' },
+            { target: 'nsec-1', label: '원국·강점' },
+            { target: 'nsec-4', label: '일·재물·인연' },
+            { target: 'nsec-8', label: '대운·2027전망' },
+            { target: 'pr-seals', label: '봉인 비책' },
+            { target: 'pr-talisman', label: '호신개운패' },
+          ],
+        });
+      })()}
+
+      <div id="pr-overview" style="scroll-margin-top:112px;">
+        ${tocHtml}
+        ${renderPaidFiveAxisKpiBoard(reportCtx, '입문 진단 5대 천명 역량 & 상위 백분율')}
+      </div>
 
       ${renderIntroSectorMabosalCard('pillars', userName)}
       ${renderMiniSajuPillarsCard({
@@ -134,9 +159,23 @@ export function renderEntryResultView(state: AppStateData): string {
         `;
       })()}
 
-      <div class="product-sections-container entry-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem;">
+      <div class="product-sections-container entry-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
         ${narrativeHtml}
       </div>
+
+      ${(() => {
+        const snap = ensurePaidReportSnapshot(state, reportCtx, 'ENTRY');
+        return `
+          ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'entry')}
+          ${renderPaidLifetimeTalismanCard({
+            state,
+            ctx: reportCtx,
+            userName,
+            tierBadge: '입문 사주 진단서 13장 정본',
+            token: snap.token,
+          })}
+        `;
+      })()}
 
       <div class="no-print" style="background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>

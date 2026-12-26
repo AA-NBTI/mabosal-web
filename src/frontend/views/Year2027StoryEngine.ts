@@ -819,7 +819,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const calType = (state.calendarType || savedProf?.calendarType || 'solar') as 'solar' | 'lunar';
   const birthSummary = `${bDate} ${bTime || '시간 미상'} · ${calType === 'lunar' ? '음력' : '양력'}`;
 
-  // 고유 스냅샷 토큰 자동 보장 (영구 링크 복사 및 AI 심층 초장문 저장용)
+  // 고유 스냅샷 토큰 자동 보장 (영구 링크 복사 및 AI 심층 초장문 저장용 — /r/:token 진입 시 2027 8막 화면 직결)
   const snapshot = createDestinySnapshot({
     userName,
     gender: curGender,
@@ -827,8 +827,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     isLeapMonth: false,
     birthDate: bDate,
     birthTime: bTime || null,
-    personaId: 'mabosal_classic',
-    tier: 'PAID',
+    personaId: 'mabosal_2027',
+    tier: 'YEAR_2027',
   });
   const latestSnap = getDestinySnapshot(snapshot.token) || snapshot;
   const aiSections = latestSnap.llmSections || {};

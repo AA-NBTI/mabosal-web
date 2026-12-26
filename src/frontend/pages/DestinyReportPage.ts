@@ -17,6 +17,7 @@ import {
   renderDestinyReportViewer,
   type DestinyViewerTab,
 } from '../views/DestinyReportViewer.js';
+import { renderYear2027MasterpieceView } from '../views/Year2027StoryEngine.js';
 import { computeSajuGradeProfile } from '../views/GradeFunnelView.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -184,19 +185,25 @@ function bindEvents(container: HTMLElement): void {
   });
 }
 
-function rerender(container: HTMLElement): void {
+function renderActiveSnapshotHtml(): string {
   if (!activeSnapshot || !activeSession) {
-    container.innerHTML = renderNotFound();
-  } else {
-    container.innerHTML = renderDestinyReportViewer({
-      snapshot: activeSnapshot,
-      session: activeSession,
-      activeTab,
-      copiedLink,
-      generatingPart,
-      generationNote,
-    });
+    return renderNotFound();
   }
+  if (activeSnapshot.tier === 'YEAR_2027' || activeSnapshot.personaId === 'mabosal_2027') {
+    return renderYear2027MasterpieceView(appState.getState());
+  }
+  return renderDestinyReportViewer({
+    snapshot: activeSnapshot,
+    session: activeSession,
+    activeTab,
+    copiedLink,
+    generatingPart,
+    generationNote,
+  });
+}
+
+function rerender(container: HTMLElement): void {
+  container.innerHTML = renderActiveSnapshotHtml();
   bindEvents(container);
 }
 
@@ -205,17 +212,7 @@ export const DestinyReportPage: PageModule = {
   render(ctx: PageContext): string {
     const token = resolveToken(ctx);
     loadLocalSnapshot(token);
-    if (!activeSnapshot || !activeSession) {
-      return renderNotFound();
-    }
-    return renderDestinyReportViewer({
-      snapshot: activeSnapshot,
-      session: activeSession,
-      activeTab,
-      copiedLink,
-      generatingPart,
-      generationNote,
-    });
+    return renderActiveSnapshotHtml();
   },
   onMount(container: HTMLElement, ctx: PageContext): void {
     bindEvents(container);

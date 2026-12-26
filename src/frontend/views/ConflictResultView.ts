@@ -13,6 +13,14 @@ import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype } from '../components/VisualCharts.js';
 import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import {
+  ensurePaidReportSnapshot,
+  renderPaidAiDeepExpansionHub,
+  renderPaidFiveAxisKpiBoard,
+  renderPaidLifetimeTalismanCard,
+  renderPaidSealSecretsSuite,
+  renderPaidStickyActBar,
+} from '../components/PaidReportEnhancementSuite.js';
 
 export function renderConflictResultView(state: AppStateData): string {
  const session = state.sessionState;
@@ -38,7 +46,7 @@ export function renderConflictResultView(state: AppStateData): string {
  ${renderPdfReportCover({
    tierLabel: 'CONFLICT & MAL-SAL · 20 CHAPTERS',
    reportTitle: '마보살 상충·마·살 특화 분석 리포트',
-   reportSubtitle: '인간관계 충돌(축진파/인사해), 망신살·신살 위치, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.',
+   reportSubtitle: `${reportCtx.primaryNatalRelTitle} · ${reportCtx.primarySinsalName} 중심 원국 역동, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.`,
    userName,
    genderTag,
    birthSummary,
@@ -66,7 +74,7 @@ export function renderConflictResultView(state: AppStateData): string {
  마보살 상충·마·살 특화 분석 리포트
  </h1>
  <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0; line-height: 1.5;">
- 인간관계 충돌(축진파/인사해), 망신살·신살 위치, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.
+ 원국 역동(${reportCtx.primaryNatalRelTitle}) 및 ${reportCtx.primarySinsalName} 위치 정밀 해독, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.
  </p>
  </div>
 
@@ -77,8 +85,27 @@ export function renderConflictResultView(state: AppStateData): string {
    dialogue: `"이유 없이 부딪히고 꼬이는 시기에는 원국 속 상충과 마(魔)의 결을 먼저 읽으셔야 합니다. 피해야 할 함정과 정면 돌파의 시기를 정확히 나누어 두었으니 차분히 참고해 보십시오."`,
  })}
 
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
+   return renderPaidStickyActBar({
+     token: snap.token,
+     tabs: [
+       { target: 'pr-overview', label: '방비 지수' },
+       { target: 'nsec-1', label: '원국 역동' },
+       { target: 'nsec-6', label: '2026~2028' },
+       { target: 'nsec-10', label: '신살·4주점검' },
+       { target: 'pr-seals', label: '봉인 비책' },
+       { target: 'pr-ai-hub', label: 'AI 초장문' },
+       { target: 'pr-talisman', label: '호신개운패' },
+     ],
+   });
+ })()}
+
+ <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
  ${tocHtml}
+ ${renderPaidFiveAxisKpiBoard(reportCtx, '상충·마(魔) 방비 5대 역량 & 상위 백분율')}
+ </div>
 
  ${renderIntroSectorMabosalCard('pillars')}
  <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
@@ -101,9 +128,24 @@ export function renderConflictResultView(state: AppStateData): string {
  })()}
 
  <!-- 20개 상충마살 특화 서술형 결과지 본문 -->
- <div class="product-sections-container conflict-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2.5rem;">
+ <div class="product-sections-container conflict-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
  ${narrativeHtml}
  </div>
+
+ ${(() => {
+   const snap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
+   return `
+     ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'conflict')}
+     ${renderPaidAiDeepExpansionHub(snap, userName)}
+     ${renderPaidLifetimeTalismanCard({
+       state,
+       ctx: reportCtx,
+       userName,
+       tierBadge: '상충·마기 방비서 20장 정본',
+       token: snap.token,
+     })}
+   `;
+ })()}
 
  <!-- 하단: VIP 프리미엄 업그레이드 연계 카드 -->
  <div class="no-print" style="background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
