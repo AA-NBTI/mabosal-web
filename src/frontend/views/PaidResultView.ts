@@ -26,6 +26,7 @@ import {
   renderPaidSealSecretsSuite,
   renderPaidStickyActBar,
 } from '../components/PaidReportEnhancementSuite.js';
+import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
  renderDaewunLifeCycleChart,
  renderSplineMonthlyChart,
@@ -49,10 +50,10 @@ export function renderPaidResultView(state: AppStateData): string {
             <span class="material-symbols-outlined" style="font-size: 32px;">lock</span>
           </div>
           <h2 style="font-size: 1.45rem; font-weight: 800; color: #fff; margin: 0 0 0.6rem 0;">
-            마보살 정통 유료 사주풀이 (39,900원)
+            마보살 운명 설계서 &amp; 2027 완전 분석판 (34,900원)
           </h2>
           <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 2rem 0;">
-            본 리포트는 18개 전문 섹션과 12개월 월운 전체 해설이 포함되어 있으며, 정식 주문 및 결제 완료 후 열람하실 수 있습니다.
+            본 리포트는 18막 풀컬러 스토리와 2027 정미년 12절기 전월 월력, 봉인 비책 및 AI 초장문 서사가 통합된 단일 완결판으로, 결제 완료 후 열람하실 수 있습니다.
           </p>
           <button type="button" class="btn-select-product" data-tier="PAID" style="width: 100%; padding: 1rem; border-radius: 10px; background: var(--primary); color: #1c1500; font-size: 1.05rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
             구매하기
@@ -85,9 +86,9 @@ export function renderPaidResultView(state: AppStateData): string {
  return `
  <div class="result-view-container paid-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
  ${renderPdfReportCover({
-   tierLabel: '유료 심층 분석 · 18 CHAPTERS',
-   reportTitle: '마보살 유료 심층 사주풀이',
-   reportSubtitle: '격국·용신·신강약 심층 규명, 12개월 월별 상세 운세, 재물·직업·연애 3개년 변화 순서와 실천 행동 처방 완결본입니다.',
+   tierLabel: '단일 올인원 완결판 · 18막 스토리 & 2027 12절기',
+   reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',
+   reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 18막 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
    userName,
    genderTag,
    birthSummary,
@@ -98,7 +99,7 @@ export function renderPaidResultView(state: AppStateData): string {
  <div class="no-print" style="margin-bottom: 1.5rem; text-align: left;">
  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
  <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 6px; font-weight: 700;">
- 심층 분석 리포트
+ ✦ 단일 시그니처 완결판 · 34,900원 정본
  </span>
  <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
  <button class="btn-cta-secondary btn-download-txt" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
@@ -112,11 +113,11 @@ export function renderPaidResultView(state: AppStateData): string {
  
  </div>
  </div>
- <h1 style="font-size: 1.85rem; font-weight: 700; color: var(--primary); margin: 0 0 0.35rem 0;">
- 마보살 유료 심층 사주풀이
+ <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--primary); margin: 0 0 0.35rem 0; word-break: keep-all;">
+ 마보살 운명 설계서 — 평생 원국 &amp; 2027 정미년 완전 분석판
  </h1>
- <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
- 격국·용신·신강약 심층 규명, 12개월 월별 상세 운세, 재물·직업·연애 3개년 변화 순서와 실천 행동 처방 완결본입니다.
+ <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0; line-height: 1.55;">
+ 평생 4주 원국·격국·용신·대운 18막 스토리텔링과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 및 AI 초장문 서사를 하나로 통합한 완결본입니다.
  </p>
  </div>
 
@@ -124,9 +125,9 @@ export function renderPaidResultView(state: AppStateData): string {
 
  ${renderMabosalStoryBanner({
    image: '/assets/webtoon/scene-classic.jpg',
-   badge: '마보살의 정통사주 · 운명 설계서 18 CHAPTERS',
-   title: `${userName}님의 운명 설계서를 봉인 해제하다`,
-   dialogue: `"${userName}님, 4주 8자 원국에서 12개월 월운과 재물·직장·인연의 승부처까지 모두 정리해 두었습니다. 중요한 결정을 앞두실 때마다 이 설계서를 다시 펼쳐보십시오."`,
+   badge: '마보살 단일 완결판 · 18막 스토리 × 2027 12절기 월력',
+   title: `${userName}님의 평생 운명 설계서와 2027 정미년 비책을 봉인 해제하다`,
+   dialogue: `"${userName}님, 타고난 여덟 글자의 평생 그릇부터 2027년 열두 달 매달의 길일과 승부처까지 단 한 권에 모두 담아두었습니다. 중요한 결정을 앞두실 때마다 이 설계서를 펼쳐보십시오."`,
  })}
 
  ${(() => {
@@ -135,9 +136,10 @@ export function renderPaidResultView(state: AppStateData): string {
      token: snap.token,
      tabs: [
        { target: 'pr-overview', label: '운명 지수' },
-       { target: 'nsec-1', label: '본원·격국' },
-       { target: 'nsec-4', label: '직업·재물·인연' },
-       { target: 'nsec-10', label: '대운·2027월력' },
+       { target: 'nsec-1', label: '1~3막 본원' },
+       { target: 'nsec-4', label: '4~9막 재물·인연' },
+       { target: 'nsec-10', label: '10~18막 대운·처방' },
+       { target: 'pr-almanac-2027', label: '2027 12개월 월력' },
        { target: 'pr-seals', label: '봉인 비책' },
        { target: 'pr-ai-hub', label: 'AI 초장문' },
        { target: 'pr-talisman', label: '호신개운패' },
@@ -199,10 +201,13 @@ export function renderPaidResultView(state: AppStateData): string {
  `;
  })()}
 
- <!-- 18개 심층 서술형 결과지 본문 -->
+ <!-- 18개 심층 서술형 결과지 본문 (1~18막 전 챕터 풀컬러 고유 원화 연출) -->
  <div class="product-sections-container paid-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
  ${narrativeHtml}
  </div>
+
+ <!-- 2027 정미년(丁未年) 1월~12월 전월 정밀 월력 캘린더 통합 수록 -->
+ ${renderYear2027TwelveMonthAlmanacSection(state)}
 
  ${(() => {
    const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
@@ -213,7 +218,7 @@ export function renderPaidResultView(state: AppStateData): string {
        state,
        ctx: reportCtx,
        userName,
-       tierBadge: '정통사주 18장 정본',
+       tierBadge: '운명 설계서 & 2027 완결판',
        token: snap.token,
      })}
    `;

@@ -195,28 +195,27 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 0,
   },
 
-  // 3. [정통 사주] 정통사주: 평생 대운 & 18개 정밀 심층 리포트 (39,900원)
+  // 3. [단일 시그니처 완결판] 마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판 (34,900원)
   {
     id: 'prod-paid-saju-premium',
-    title: '정통사주: 평생 대운 & 18개 정밀 심층 리포트',
+    title: '마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판',
     category: 'report',
-    price: 39900,
+    price: 34900,
     originalPrice: 59000,
-    tagLine: '18개 정밀 챕터 + 12개월 월운 상세 흐름 완벽 수록',
-    badge: '18장 심층',
-    description: '사주 원국과 오행 분포, 대운의 흐름을 심층 분석하여 18개 핵심 챕터와 12개월 월운 전체를 풀어낸 정통 리포트입니다.',
+    tagLine: '18막 풀컬러 웹툰 스토리 + 2027 정미년 12절기 전월 월력 + AI 초장문 완결판',
+    badge: '단일 완결판',
+    description: '4주 8자 평생 원국·격국·재물·천직·인연·10년 대운부터 2027 정미년(丁未年) 1~12월 전월 정밀 월력, 봉인 비책, AI 초장문 심층 풀이, 호신 개운패까지 한 권에 모두 담은 마보살 대표 완결판입니다.',
     detailsHtml: `
       <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
-        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">정통 사주풀이 18개 정밀 섹션 구성</h4>
+        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">마보살 운명 설계서 올인원 완결 구성</h4>
         <ul style="margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.88rem;">
-          <li>원국과 오행의 균형 및 격국 심층 해설</li>
-          <li>10년 대운과 직업·재물·연애운 흐름</li>
-          <li>12개월 월별 운세 흐름 및 주의 시기</li>
-          <li>사주 맞춤형 일상 개운법 및 실천 지침</li>
+          <li>제1~9막: 4주 원국·오행·십신·격국·천직·재물·연애·삶의 터전·건강 풀컬러 스토리</li>
+          <li>제10~15막: 10년 대운 전환점 &amp; 2027 정미년 1월~12월 전월 정밀 월력 캘린더</li>
+          <li>제16~18막: 용신 환경·행동 처방, 터치형 봉인 비책, AI 초장문 서사, 천명 호신 개운패</li>
         </ul>
       </div>
     `,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&auto=format&fit=crop&q=80',
+    thumbnailUrl: '/assets/webtoon/scene-classic.jpg',
     galleryImages: [
       'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&auto=format&fit=crop&q=80',
       'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
@@ -264,7 +263,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     contentPayload: 'CONFLICT_MALSAL',
     reportTier: 'CONFLICT_MALSAL',
     targetSignals: ['mind.stress', 'career.transition'],
-    status: 'active',
+    status: 'hidden',
     createdAt: '2026-10-01',
     salesCount: 0,
   },

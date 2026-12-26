@@ -190,15 +190,11 @@ export function renderHeader(state: AppStateData): string {
  `;
  })()}
  
- ${showPartner ? `
- <button type="button" class="btn-goto-partner" id="nav-btn-partner" style="background: rgba(38, 42, 53, 0.9); border: 1px solid var(--border-subtle); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-secondary);" title="마보살 파트너스">
- <span class="material-symbols-outlined" style="font-size: 19px; color: var(--text-secondary);">handshake</span>
- </button>
- ` : ''}
-
+ ${AuthService.isAdmin() ? `
  <button type="button" class="btn-goto-admin" id="nav-btn-admin" style="background: rgba(38, 42, 53, 0.9); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary);" title="최고 관리자 대시보드">
  <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">admin_panel_settings</span>
  </button>
+ ` : ''}
  </div>
  </div>
 
@@ -220,8 +216,8 @@ export function renderHeader(state: AppStateData): string {
 export function renderFloatingBottomDock(currentView: string): string {
  const showConsult = ModuleRegistry.isEnabled('feature_dock_consult');
  const showPartner = ModuleRegistry.isEnabled('feature_dock_partner');
- const hideOnFocusedFunnel =
-   currentView === 'landing' || currentView === 'page-grade' || currentView === 'destiny-report';
+ // 외길 웹툰 퍼널 집중 모드: 고객 화면 전 구간에서 하단 분산 플로팅 독 비노출 (테스트용 DOM만 유지)
+ const hideOnFocusedFunnel = currentView !== 'admin';
 
  return `
  <nav class="floating-bottom-dock" id="floating-bottom-dock" style="${hideOnFocusedFunnel ? 'display: none !important;' : ''}">
@@ -2272,14 +2268,14 @@ export function renderMobileNavDrawer(state: AppStateData): string {
       </a>
       <a href="/member-dashboard" class="mobile-drawer-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" style="padding: 0.95rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'member-dashboard' ? 'var(--primary)' : '#ffffff'}; font-weight: 800; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
            <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">auto_stories</span>
-           내 운명서
+           내 운명서 (구매 보관함)
       </a>
-      <div style="display: flex; gap: 1rem; padding: 0.8rem 1.75rem; font-size: 0.8rem; color: #94a3b8; flex-wrap: wrap;">
-        <a href="/saju" class="mobile-drawer-item" data-nav="/saju" style="color: #94a3b8; text-decoration: none;">전체 사주풀이</a>
-        <a href="/store" class="mobile-drawer-item" data-nav="/store" style="color: #94a3b8; text-decoration: none;">스토어</a>
-        <a href="/study" class="mobile-drawer-item" data-nav="/study" style="color: #94a3b8; text-decoration: none;">스터디</a>
-        <a href="/calendar" class="mobile-drawer-item" data-nav="/calendar" style="color: #94a3b8; text-decoration: none;">달력</a>
-      </div>
+      ${AuthService.isAdmin() ? `
+      <a href="/admin" class="mobile-drawer-item ${currentView === 'admin' ? 'active' : ''}" data-nav="/admin" style="padding: 0.85rem 1.75rem; color: #94a3b8; font-weight: 700; font-size: 0.9rem; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;">
+           <span class="material-symbols-outlined" style="font-size: 18px; color: var(--primary);">admin_panel_settings</span>
+           관리자 대시보드
+      </a>
+      ` : ''}
     </nav>
   </div>
   `;

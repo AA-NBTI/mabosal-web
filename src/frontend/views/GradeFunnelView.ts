@@ -563,9 +563,13 @@ function renderLoadingStage(userName: string, session: MabosalSessionState | nul
   `;
 }
 
+export type GradeFocusTopic = 'year2027' | 'wealth' | 'career' | 'love';
+
 function renderWebtoonStage(
   userName: string,
-  session: MabosalSessionState): string {
+  session: MabosalSessionState,
+  focusTopic: GradeFocusTopic = 'year2027'
+): string {
   const name = escapeHtml(userName || '의뢰인');
   const profile = computeSajuGradeProfile(session);
   const pillars = session.fact.four_pillars;
@@ -609,39 +613,87 @@ function renderWebtoonStage(
         `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 자리하고 있으며, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 서서히 깨어나고 있습니다.`}`,
       ],
     },
+  ];
+
+  const focusMetaMap: Record<
+    GradeFocusTopic,
+    {
+      cut4Mood: string;
+      cut4Lines: [string, string];
+      cut5Mood: string;
+      cut5Lines: [string, string];
+      offerHook: string;
+    }
+  > = {
+    year2027: {
+      cut4Mood: '마(魔)의 경고 · 신년 기류',
+      cut4Lines: [
+        `다만 한 가지 유념하셔야 합니다. <strong>${escapeHtml(profile.dayPillarText)} 일주의 귀한 기운을 지금 절반도 온전히 쓰지 못하고 계십니다.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
+        `${cautionTheme?.actionableCaution ? `원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치시면 2027년 큰 운이 들어와도 손에서 빠져나갈 수 있습니다.` : `원국 안쪽의 <strong>${escapeHtml(profile.cautionHook)}</strong>이 결정적 순간마다 발목을 잡고 있기 때문입니다.`}`,
+      ],
+      cut5Mood: '2027 정미년 봉인 해법',
+      cut5Lines: [
+        `특히 다가오는 <strong>2027년 정미년(丁未年) 12개월 중 승부를 걸 황금 달과 ${escapeHtml(profile.cautionMaName)} 방비 달</strong>이 이미 원국에 또렷이 찍혀 있습니다… 아쉽지만 무료 감정은 여기까지입니다.`,
+        `평생 사주 원국 18막 풀이와 2027년 1월~12월 매달의 길일·재물·이직·귀인 비책은 아래 <strong>마보살 운명 설계서 완결판</strong> 한 권에 모두 봉인해 두었습니다.`,
+      ],
+      offerHook: `${name}님, 타고난 여덟 글자의 평생 그릇부터 2027년 정미년 1~12월 매달 어디서 치고 나가고 어디서 지갑을 잠가야 할지 이 한 권에 단 한 글자도 빠짐없이 담아두었습니다.`,
+    },
+    wealth: {
+      cut4Mood: '마(魔)의 경고 · 재물 누수',
+      cut4Lines: [
+        `${name}님, 재물 매듭을 고르셨군요. <strong>${escapeHtml(profile.dayPillarText)} 원국에는 분명 큰돈을 담을 그릇이 있는데, 밑바닥의 작은 틈으로 현금이 새어 나가는 구조</strong>가 함께 보입니다.`,
+        `부족한 <strong>${escapeHtml(profile.weakestElementKor)}</strong> 기운을 잠그지 않은 채 ${escapeHtml(profile.cautionHook)}이 흔들리는 달에 계약이나 투자를 밀어붙이면 애써 모은 목돈이 흩어지기 쉽습니다.`,
+      ],
+      cut5Mood: '재물 금고 & 수확 타이밍',
+      cut5Lines: [
+        `${name}님의 통장에 진짜 목돈이 고이는 <strong>고유 수익 통로와 2027년 금전운이 폭발하는 정확한 달, 절대 사인하면 안 되는 손재수 주의월</strong>은… 무료 감정에서는 여기까지만 열어드리겠습니다.`,
+        `평생 재물 그릇 분석부터 2027년 1~12월 매달의 금전 길일·주의일까지 아래 <strong>단일 완결판 운명 설계서</strong>에서 지금 바로 봉인을 풀어 확인하십시오.`,
+      ],
+      offerHook: `${name}님, 내 사주에서 돈이 모이는 진짜 물길과 손재수 차단 원칙, 그리고 2027년 12개월 매달의 현금 흐름 타이밍까지 이 한 권으로 완전히 끝내드리겠습니다.`,
+    },
+    career: {
+      cut4Mood: '마(魔)의 경고 · 거취 갈림길',
+      cut4Lines: [
+        `${name}님, 일과 거취의 매듭을 짚으셨군요. <strong>남의 짐까지 책임지느라 정작 내 몸값과 공로는 제값을 받지 못하는 피로</strong>가 원국의 <strong>${escapeHtml(profile.cautionHook)}</strong>에서 읽힙니다.`,
+        `떠나야 할 달에 억지로 버티면 병이 되고, 뿌리내려야 할 달에 성급히 움직이면 손실이 됩니다. 지금 가장 경계할 것은 감정적인 즉흥 결단입니다.`,
+      ],
+      cut5Mood: '천직 & 이직·승부 골든타임',
+      cut5Lines: [
+        `${name}님이 가장 비싸게 인정받을 <strong>천직의 무대와 2027년 이직·계약·확장 도장을 찍어야 할 결정적 달</strong>이 원국 대운과 정확히 맞물려 있습니다… 무료 풀이는 여기까지 전해드립니다.`,
+        `평생 직업·격국 18막 스토리와 2027년 12개월 커리어 승부 달력을 아래 <strong>마보살 운명 설계서 완결판</strong> 한 권에 모두 정리해 두었습니다.`,
+      ],
+      offerHook: `${name}님, 지금 자리를 지킬지 옮길지, 내 그릇이 가장 크게 빛나는 무대와 2027년 1~12월 계약·승진 길일까지 이 한 권에 명쾌한 답을 적어두었습니다.`,
+    },
+    love: {
+      cut4Mood: '마(魔)의 경고 · 인연의 매듭',
+      cut4Lines: [
+        `${name}님, 사람과 인연의 매듭을 고르셨군요. <strong>마음을 쉽게 열지 않으면서도 한번 정을 주면 혼자 속앓이를 떠안는 ${escapeHtml(profile.dayPillarText)}의 결</strong>이 보입니다.`,
+        `원국의 <strong>${escapeHtml(profile.cautionHook)}</strong>이 작동할 때는 내 에너지를 갉아먹는 인연이 귀인의 탈을 쓰고 다가오기 쉬우니 옥석을 가리는 눈이 절실합니다.`,
+      ],
+      cut5Mood: '결정적 귀인 & 인연 도래월',
+      cut5Lines: [
+        `다가오는 2027년 ${name}님의 부족한 <strong>${escapeHtml(profile.weakestElementKor)}</strong>을 채워줄 <strong>진짜 배필·귀인의 특징과 인연운이 만개하는 정확한 달</strong>은… 무료 감정에서는 여기까지만 말씀드리겠습니다.`,
+        `배우자궁 심층 해독과 나를 살리는 귀인 식별법, 2027년 12개월 인연 캘린더를 아래 <strong>마보살 운명 설계서 완결판</strong>에서 직접 열어보십시오.`,
+      ],
+      offerHook: `${name}님, 평생 배우자궁의 인연 지도와 2027년 내 운을 단숨에 열어줄 결정적 귀인의 특징·만나는 시기까지 이 한 권에 소상히 담아두었습니다.`,
+    },
+  };
+
+  const activeFocus = focusMetaMap[focusTopic] || focusMetaMap.year2027;
+  cuts.push(
     {
       img: '/assets/webtoon/cut-04-warning.jpg',
       speaker: '마보살',
-      mood: '마(魔)의 경고',
-      lines: [
-        `다만 한 가지 유념하셔야 합니다. <strong>그 귀한 팔자를 지금 절반도 온전히 쓰지 못하고 계십니다.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
-        `${cautionTheme?.actionableCaution ? `원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치시면 크게 돌아가실 수 있습니다.` : `원국 안쪽의 <strong>${escapeHtml(profile.cautionHook)}</strong>이 결정적인 순간마다 흐름을 가로막고 있기 때문입니다.`}`,
-      ],
+      mood: activeFocus.cut4Mood,
+      lines: activeFocus.cut4Lines,
     },
     {
       img: '/assets/webtoon/cut-05-cliffhanger.jpg',
       speaker: '마보살',
-      mood: '2027 신년 해법',
-      lines: [
-        `특히 다가오는 <strong>2027년 정미년(丁未年)에 귀인이 다가오는 정확한 달과 ${escapeHtml(profile.cautionMaName)} 방비법</strong>은… 아쉽지만 무료 풀이는 여기까지 전해드리겠습니다.`,
-        `2027년 12개월 월별 승부처와 타고난 재능을 터뜨리는 현실 행동 전략은 <strong>마보살 신년·정통 운명 설계서</strong>에 빠짐없이 봉인해 두었으니 직접 확인해 보십시오.`,
-      ],
-    },
-  ];
-
-  const entryTocPreview = [
-    '01. 4주 8자 원국 정밀 해부 & 일간 본원 기질',
-    '02. 오행 과다·결핍 균형과 개운 보완 처방',
-    '03. 타고난 숨은 재능 & 핵심 역량 활용법',
-    '04. 올해 핵심 전환점 & 피해야 할 마(魔)의 시기',
-    '05~13. 재물·직장·인연·현실 행동 전략 완결 (총 13개 챕터)',
-  ];
-
-  const paidTocPreview = [
-    '01~06. 4주 원국·십성·신살·대운 구조 심층 해독',
-    '07~12. 12개월 월별 승부처·주의 구간·귀인 타이밍',
-    '13~18. 재물·커리어·관계 6대 영역 정밀 처방전 (총 18개 챕터)',
-  ];
+      mood: activeFocus.cut5Mood,
+      lines: activeFocus.cut5Lines,
+    }
+  );
 
   const renderCutCard = (cut: (typeof cuts)[number], idx: number) => `
     <article class="gf-cut-card ${idx === cuts.length - 1 ? 'is-cliffhanger' : ''}">
@@ -721,266 +773,105 @@ function renderWebtoonStage(
         <p class="gf-grade-note">${RARITY_SAMPLE_NOTE}</p>
       </div>
 
-      <!-- 3. 감정서 공개 직후 반전 경고 & 2027 신년 해법 (제4장 ~ 제5장) -->
-      <div class="gf-webtoon-feed">
+      <!-- 2-B. 인터랙티브 1:1 대화 선택 컷 (선택 즉시 제4장·제5장 마보살 대사가 맞춤 전환) -->
+      <div class="gf-focus-picker" style="background:rgba(17,22,36,0.95); border:1.5px solid rgba(242,202,80,0.42); border-radius:16px; padding:1.15rem 1.1rem; margin:0 0 1.35rem; box-shadow:0 10px 28px rgba(0,0,0,0.4);">
+        <div class="gf-speech-bubble" style="margin:0 0 0.85rem;">
+          <span class="gf-speaker-tag">마보살의 질문</span>
+          <p style="margin:0;">"${name}님, 지금 가장 먼저 풀고 싶은 매듭 하나를 골라 눌러 주십시오. 이어지는 제4장·제5장에서 그 매듭부터 바로 짚어드리겠습니다."</p>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.55rem;">
+          ${(
+            [
+              { id: 'year2027', title: '2027 신년 총운', sub: '12개월 승부처·분기점' },
+              { id: 'wealth', title: '재물 · 큰돈 흐름', sub: '수익 물길·손재 방어' },
+              { id: 'career', title: '직장 · 이직 · 사업', sub: '거취 결단·천직 무대' },
+              { id: 'love', title: '인연 · 연애 · 귀인', sub: '배우자궁·귀인 도래월' },
+            ] as const
+          )
+            .map(opt => {
+              const isSel = focusTopic === opt.id;
+              return `
+                <button
+                  type="button"
+                  class="gf-focus-btn ${isSel ? 'active' : ''}"
+                  data-focus-topic="${opt.id}"
+                  style="padding:0.75rem 0.7rem; border-radius:12px; text-align:left; cursor:pointer; transition:all 0.18s ease; border:1.5px solid ${
+                    isSel ? 'rgba(242,202,80,0.85)' : 'rgba(255,255,255,0.12)'
+                  }; background:${
+                    isSel ? 'rgba(242,202,80,0.18)' : 'rgba(255,255,255,0.04)'
+                  }; color:#ffffff;"
+                >
+                  <div style="font-size:0.88rem; font-weight:800; color:${isSel ? '#f2ca50' : '#f1f5f9'}; display:flex; align-items:center; justify-content:space-between;">
+                    <span>${opt.title}</span>
+                    <span>${isSel ? '✦' : '→'}</span>
+                  </div>
+                  <div style="font-size:0.73rem; color:#94a3b8; margin-top:0.2rem;">${opt.sub}</div>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 3. 감정서 공개 직후 반전 경고 & 맞춤 해법 클리프행어 (제4장 ~ 제5장) -->
+      <div class="gf-webtoon-feed" id="gf-dynamic-tail-cuts">
         ${cuts.slice(3).map((cut, i) => renderCutCard(cut, i + 3)).join('')}
       </div>
 
-      <!-- 4. 유료 본편 (2027 신년운세 메인 + 정통/특화/VIP 쇼케이스) -->
+      <!-- 4. 유료 본편 (A안 단일 올인원 시그니처 완결판 34,900원 단독 집중) -->
       <div id="gf-upgrade-section" class="gf-upgrade-box">
         <div class="gf-upgrade-badge">
           <span>✦</span>
-          ${name}님 전용 봉인 해제 · 2027 신년 &amp; 운명 설계서
+          ${name}님 전용 단일 완결판 · 평생 원국 18막 &amp; 2027 12절기 통합
         </div>
         ${
           isAdmin
             ? `
           <div class="gf-admin-banner">
-            <span><strong>최고 관리자 프리패스 활성</strong> — 결제 없이 아래 모든 유료 사주풀이와 전용 운명 설계서(/r/:token)를 즉시 열람할 수 있습니다.</span>
+            <span><strong>최고 관리자 프리패스 활성</strong> — 결제 없이 단일 통합 완결판(34,900원 정본)을 즉시 열람·검수할 수 있습니다.</span>
           </div>
         `
             : ''
         }
         <h3 class="gf-upgrade-title">
-          2027 정미년 <span class="gf-gold-text">12개월 월별 승부처·귀인·마기 방비</span><br/>
-          전용 운명 설계서에서 바로 확인하세요
+          평생 사주 원국부터 <span class="gf-gold-text">2027년 1~12월 승부처·귀인·방비책</span>까지<br/>
+          단 한 권의 운명 설계서로 끝내십시오
         </h3>
         <p class="gf-upgrade-sub">
-          방금 분석한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 일주 원국 데이터 그대로 전용 웹 뷰어와 고유 링크로 평생 소장할 수 있습니다.
+          여러 상품을 따로 구매하실 필요가 없습니다. 방금 판독한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 원국 데이터를 바탕으로 18막 전 챕터 풀컬러 스토리와 2027년 12개월 달력을 한 번에 열어드립니다.
         </p>
 
         <div class="gf-showcase-stack">
-          <!-- 0화면(시즌 메인): 2027 정미년 신년운세 총운 & 12개월 월운 비책 -->
+          <!-- 단일 시그니처 올인원 완결판 (34,900원) -->
           <article class="gf-showcase-slide is-featured">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-wealth.jpg" alt="2027 정미년 신년운세 총운 및 12개월 월운 비책" loading="lazy" />
+              <img src="/assets/webtoon/scene-classic.jpg" alt="마보살 운명 설계서 평생 원국 및 2027 완전 분석판" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">2027 신년 특집 · 마보살</span>
-                <h4>마보살의 2027 정미년(丁未年) 신년운세 완결판</h4>
-                <div class="gf-showcase-price">29,900원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"${name}님, 2027년 정미년의 화(火)와 조토(燥土) 기운이 원국에 들어올 때 상반기·하반기 어디서 승부를 걸고 어느 달에 지갑을 지켜야 할지 12개월 달력처럼 정확히 짚어두었습니다."</p>
-              </div>
-              <ul class="gf-toc-list">
-                <li>2027 정미년 총운 대진단 &amp; 상반기·하반기 운의 분기점</li>
-                <li>1월~12월 월별 길흉·재물·이직·귀인 승부처 완전 가이드</li>
-                <li>2027년 반드시 피해야 할 마(魔)의 구간과 개운 실천 비책</li>
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="YEAR_2027">관리자 프리패스 · 2027 신년운세 전체 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-report-year2027',
-                        label: '2027 정미년 신년운세 열기 (29,900원)',
-                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
-                        extraAttrs: 'data-title="2027 정미년 신년운세 총운 및 12개월 월운 비책" data-price="29900"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 1화면: 마보살의 정통사주 (운명 설계서 · 34,900원 · 대표 상품) -->
-          <article class="gf-showcase-slide is-featured">
-            <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-classic.jpg" alt="마보살의 정통사주 운명 설계서" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">대표 상품 · 마보살 · 18 CHAPTERS</span>
-                <h4>마보살의 정통사주 — 운명 설계서</h4>
+                <span class="gf-plan-tag featured">마보살 단일 완결판 · 18막 스토리 + 2027 12개월 월력</span>
+                <h4>마보살 운명 설계서 — 평생 원국 &amp; 2027 완전 분석판</h4>
                 <div class="gf-showcase-price">34,900원</div>
               </div>
             </div>
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"${name}님, 여덟 글자와 12개월 월운, 재물·일·귀인의 흐름을 한 권에 모두 정리해 두었습니다. 올해 어디서 승부를 걸고 어디서 멈춰야 할지 이 한 권이면 충분합니다."</p>
+                <p>"${activeFocus.offerHook}"</p>
               </div>
               <ul class="gf-toc-list">
-                ${paidTocPreview.map(t => `<li>${t}</li>`).join('')}
+                <li><strong>제1~9막 (평생 원국 · 풀컬러 스토리):</strong> 4주 8자 개안 · 오행 · 십신 · 격국 · 천직 · 평생 재물 물길 · 연애와 배우자궁 · 삶의 터전 · 건강 체질</li>
+                <li><strong>제10~15막 (10년 대운 &amp; 3개년 전환점):</strong> 현재·다음 대운의 갈림길과 2026~2028년 환경·관계·재물 이동 순서</li>
+                <li><strong>2027 정미년 1~12월 전월(全月) 정밀 월력:</strong> 열두 달 한 달도 빠짐없이 점수·재물·일·인연·황금 길일(吉日)·주의일 완전 수록</li>
+                <li><strong>제16~18막 &amp; 평생 소장 특전:</strong> 용신 개운 처방 · 눌러서 여는 봉인 비책 3선 · 4부작 AI 초장문 심층 서사 · 금빛 천명 호신 개운패</li>
               </ul>
               <div class="gf-plan-cta">
                 ${
                   isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 마보살 정통사주 전체 바로 보기</button>`
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 통합 운명 설계서(34,900원 완결판) 바로 보기</button>`
                     : renderStoreProductButton({
                         productId: 'prod-paid-saju-premium',
-                        label: '마보살 정통사주 전체 풀이 열기 (34,900원)',
-                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 2화면: 마보살의 입문 사주 진단서 (19,900원) -->
-          <article class="gf-showcase-slide">
-            <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-entry.jpg" alt="마보살의 입문 사주 진단서" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">입문 추천 · 마보살 · 13 CHAPTERS</span>
-                <h4>마보살의 입문 사주 진단서</h4>
-                <div class="gf-showcase-price">19,900원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"처음 사주를 제대로 마주하시는 분이라면, 원국표와 오행 균형·강점·현실 전략 13장을 부담 없이 시작해 보시지요."</p>
-              </div>
-              <ul class="gf-toc-list">
-                ${entryTocPreview.map(t => `<li>${t}</li>`).join('')}
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="ENTRY">관리자 프리패스 · 입문 사주 진단서 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-saju-entry-promo',
-                        label: '입문 사주 진단서 열기 (19,900원)',
-                        style: 'width:100%; padding:0.92rem 1.2rem; font-weight:800; font-size:0.94rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 3화면: 마보살의 연애·재회보감 (34,900원) -->
-          <article class="gf-showcase-slide">
-            <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-love.jpg" alt="마보살의 연애 재회보감" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">연애·재회 특화 · 마보살</span>
-                <h4>마보살의 연애·재회보감</h4>
-                <div class="gf-showcase-price">34,900원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"왜 비슷한 사랑에서 마음이 다치시는지, 그리고 지금 떠오르는 그 인연과 다시 닿을 골든타임이 언제인지 원국을 따라 정확히 짚어드리겠습니다."</p>
-              </div>
-              <ul class="gf-toc-list">
-                <li>반복되는 연애 패턴 & 상대방 속마음 정밀 해독</li>
-                <li>나를 살리는 이상형·인연 도래 시기 & 재회 골든타임 처방</li>
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="LOVE_REUNION">관리자 프리패스 · 연애·재회보감 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-report-relation',
-                        label: '연애·재회보감 열기 (34,900원)',
-                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살의 연애·재회보감" data-price="34900"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 4화면: 마보살의 2인 궁합보감 (42,900원) -->
-          <article class="gf-showcase-slide">
-            <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-chemistry.jpg" alt="마보살의 2인 궁합보감" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">2인 정밀 궁합 · 마보살</span>
-                <h4>마보살의 2인 궁합보감</h4>
-                <div class="gf-showcase-price">42,900원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"두 사람의 여덟 글자를 나란히 비춰보면 어디서 서로를 살리고 어디서 부딪히는지 숨김없이 드러납니다. 연애에서 결혼까지의 지도를 확인해 보십시오."</p>
-              </div>
-              <ul class="gf-toc-list">
-                <li>두 사람의 오행 보완·합충(合沖) 구조 정밀 대조</li>
-                <li>갈등 유발 트리거 해법 & 결혼·동반자 인연 수명 분석</li>
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="CHEMISTRY">관리자 프리패스 · 2인 궁합보감 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-report-chemistry',
-                        label: '2인 궁합보감 열기 (42,900원)',
-                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살의 2인 궁합보감" data-price="42900"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 5화면: 마보살의 상충·마기 방비서 (49,000원) -->
-          <article class="gf-showcase-slide">
-            <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-conflict.jpg" alt="마보살의 상충 마기 방비서" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag">갈등·마기 특화 · 마보살 · 20 CHAPTERS</span>
-                <h4>마보살의 상충·마기 방비서</h4>
-                <div class="gf-showcase-price">49,000원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"이유 없이 일이 꼬이고 사람과 부딪히는 시기에는 원국 안의 상충·마(魔)가 움직이고 있는 법입니다. 정면으로 맞서기보다 흐름을 돌리는 방비책을 미리 익혀두십시오."</p>
-              </div>
-              <ul class="gf-toc-list">
-                <li>원국 상충·파·해 및 주의 신살(망신·구설·손재) 정밀 위치 규명</li>
-                <li>퇴사 vs 잔류 4주 점검표 & 인간관계 갈등 방어 실전 대화법</li>
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="CONFLICT_MALSAL">관리자 프리패스 · 상충·마기 방비서 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-saju-conflict',
-                        label: '상충·마기 방비서 열기 (49,000원)',
-                        style: 'width:100%; padding:0.9rem 1.2rem; font-weight:800; font-size:0.92rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살 상충·마·살 특화 분석 리포트" data-price="49000"',
-                      })
-                }
-              </div>
-            </div>
-          </article>
-
-          <!-- 6화면: 최고위 VIP 통합 마스터 (29 CHAPTERS · 99,000원) -->
-          <article class="gf-showcase-slide is-featured">
-            <div class="gf-showcase-media">
-              <img src="/assets/chapters/ch-29.jpg" alt="마보살 VIP 통합 마스터 29장 완결판" loading="lazy" />
-              <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">최고위 완결판 · 마보살 · 29 CHAPTERS</span>
-                <h4>마보살 VIP 통합 마스터 (29장 완결판)</h4>
-                <div class="gf-showcase-price">99,000원</div>
-              </div>
-            </div>
-            <div class="gf-showcase-body">
-              <div class="gf-speech-bubble">
-                <span class="gf-speaker-tag">마보살</span>
-                <p>"${name}님, 원국·파해·3개년 세운·신살·퇴사 vs 잔류 A/B 판정·4주 실행 로드맵까지 29막 전체 서사를 단 한 글자도 빠짐없이 담아낸 최고위 운명서입니다."</p>
-              </div>
-              <ul class="gf-toc-list">
-                <li>1~18막: 사주 원국·십신·격국·직업·재물·연애·대운·2026~2028 3개년 흐름</li>
-                <li>19~29막: 신살 집중 해독·퇴사 vs 잔류 판정·4주 실행 로드맵·최종 변화 방향</li>
-              </ul>
-              <div class="gf-plan-cta">
-                ${
-                  isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PREMIUM">관리자 프리패스 · VIP 통합 마스터(29장) 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-paid-saju-vip',
-                        label: 'VIP 통합 마스터 29장 완결판 열기 (99,000원)',
-                        style: 'width:100%; padding:0.95rem 1.2rem; font-weight:800; font-size:0.95rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살 VIP 통합 마스터 리포트 (29장 완결판)" data-price="99000"',
+                        label: '마보살 운명 설계서 & 2027 완전 분석판 열기 (34,900원)',
+                        style: 'width:100%; padding:1rem 1.2rem; font-weight:800; font-size:0.98rem; border-radius:12px;',
+                        extraAttrs: 'data-title="마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판" data-price="34900"',
                       })
                 }
               </div>
@@ -989,11 +880,8 @@ function renderWebtoonStage(
         </div>
 
         <div class="gf-secondary-actions">
-          <button type="button" id="gf-btn-open-destiny-viewer" class="gf-ghost-btn is-gold">
-            내 전용 운명 설계서 미리보기 (고유 링크)
-          </button>
           <button type="button" id="gf-btn-retry" class="gf-ghost-btn">
-            다른 생년월일로 다시 측정하기
+            다른 생년월일로 다시 감정하기
           </button>
         </div>
       </div>
@@ -1001,9 +889,9 @@ function renderWebtoonStage(
       <!-- 4. 하단 고정 안내 바 -->
       <div class="gf-sticky-bar no-print" id="gf-sticky-bar">
         <div class="gf-sticky-inner">
-          <span class="gf-sticky-label">열두 달 흐름</span>
+          <span class="gf-sticky-label">${name}님 전용 완결판</span>
           <button type="button" id="gf-btn-sticky-cta" class="gf-sticky-cta-btn">
-            2027 신년운세 전체보기
+            운명 설계서 전체 열기 (34,900원)
             <span>→</span>
           </button>
         </div>
@@ -1016,8 +904,9 @@ export function renderGradeFunnelView(params: {
   stage: GradeFunnelStage;
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
+  focusTopic?: GradeFocusTopic;
 }): string {
-  const { stage, form, session } = params;
+  const { stage, form, session, focusTopic = 'year2027' } = params;
 
   let bodyHtml = '';
   if (stage === 'intro') bodyHtml = renderIntroStage();
@@ -1026,7 +915,7 @@ export function renderGradeFunnelView(params: {
   else if (stage === 'step3') bodyHtml = renderStep3(form);
   else if (stage === 'step4') bodyHtml = renderStep4(form);
   else if (stage === 'loading') bodyHtml = renderLoadingStage(form.userName, session);
-  else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session);
+  else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session, focusTopic);
   else bodyHtml = renderIntroStage();
 
   return `

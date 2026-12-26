@@ -8,6 +8,7 @@ import { toSolarBirthDate, validateLunarDate } from '../modules/birth-date/index
 import { PageModule, PageContext } from './types.js';
 import {
   renderGradeFunnelView,
+  type GradeFocusTopic,
   type GradeFunnelFormState,
   type GradeFunnelStage,
 } from '../views/GradeFunnelView.js';
@@ -25,6 +26,7 @@ const sessionEngine = new MabosalSessionEngine();
 
 let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
+let currentFocusTopic: GradeFocusTopic = 'year2027';
 let currentSnapshotToken = '';
 let hydratedOnce = false;
 let isSyncingAppState = false;
@@ -454,6 +456,22 @@ function bindEvents(container: HTMLElement): void {
     }
   });
 
+  // Stage 3: 인터랙티브 고민 매듭 선택 -> 스크롤 튀지 않고 제4장·제5장 대사 및 쇼케이스 즉시 전환
+  container.querySelectorAll('.gf-focus-btn[data-focus-topic]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextTopic = btn.getAttribute('data-focus-topic') as GradeFocusTopic | null;
+      if (!nextTopic || nextTopic === currentFocusTopic) return;
+      currentFocusTopic = nextTopic;
+      container.innerHTML = renderGradeFunnelView({
+        stage: currentStage,
+        form: formState,
+        session: currentSession,
+        focusTopic: currentFocusTopic,
+      });
+      bindEvents(container);
+    });
+  });
+
   // Stage 3: 하단 고정 CTA -> 업그레이드 영역으로 부드럽게 이동
   container.querySelector('#gf-btn-sticky-cta')?.addEventListener('click', () => {
     const target = container.querySelector('#gf-upgrade-section');
@@ -500,6 +518,7 @@ export const GradeFunnelPage: PageModule = {
       stage: currentStage,
       form: formState,
       session: currentSession,
+      focusTopic: currentFocusTopic,
     });
   },
   onMount(container: HTMLElement): void {

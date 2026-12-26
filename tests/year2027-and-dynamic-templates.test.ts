@@ -6,6 +6,8 @@ import { getDestinySnapshot } from '../src/frontend/modules/report-snapshot/repo
 import { renderYear2027SingleProductView } from '../src/frontend/views/SingleProductViews.js';
 import { renderEntryResultView } from '../src/frontend/views/EntryResultView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
+import { renderGradeFunnelView } from '../src/frontend/views/GradeFunnelView.js';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { renderConflictResultView } from '../src/frontend/views/ConflictResultView.js';
 import { renderPremiumResultView } from '../src/frontend/views/PremiumResultView.js';
 import {
@@ -235,8 +237,70 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(premiumHtml).toContain('paid-ai-deep-hub');
       expect(paidHtml).toContain('data-y27-seal="paid-wealth"');
       expect(premiumHtml).toContain('data-y27-seal="vip-wealth"');
+
+      // 4) 단일 완결판(PAID, 34,900원) 본편의 18막 전체가 단 한 장의 누락·중복 없이 18종 고유 원화 + 히어로 1종 = 19종 비중복 이미지로 렌더링되고 2027 1~12월 전월 월력이 통합되어 있는지 검증
+      const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
+        m => m[1]
+      );
+      expect(chapterImgs).toHaveLength(18);
+      expect(new Set(chapterImgs).size).toBe(18);
+      expect(paidHtml).toContain('id="pr-almanac-2027"');
+      expect(paidHtml).toContain('1월 (壬寅월)');
+      expect(paidHtml).toContain('12월 (癸丑월)');
+      expect(paidHtml).toContain('34,900원 정본');
     } finally {
       adminSpy.mockRestore();
     }
+  });
+
+  it('A안 외길 웹툰 퍼널이 고민 선택(4종)에 따라 제4·5장 대사를 맞춤 전환하며, 궁합 등 부수 상품을 모두 잠그고 34,900원 단일 완결판 1개만 노출한다', () => {
+    const engine = new MabosalSessionEngine();
+    const sessRes = engine.createSession({
+      birthDate: '1991-07-19',
+      birthTime: '14:30',
+      gender: 'female',
+      region: '서울',
+      depthMode: 'STANDARD',
+    });
+    expect(sessRes.success && sessRes.data).toBeTruthy();
+
+    const baseForm = {
+      calendarType: 'solar' as const,
+      isLeapMonth: false,
+      birthYear: '1991',
+      birthMonth: '7',
+      birthDay: '19',
+      birthTime: '14:30',
+      isUnknownTime: false,
+      gender: 'female' as const,
+      userName: '한소희',
+    };
+
+    const htmlWealth = renderGradeFunnelView({
+      stage: 'webtoon',
+      form: baseForm,
+      session: sessRes.data!,
+      focusTopic: 'wealth',
+    });
+    const htmlCareer = renderGradeFunnelView({
+      stage: 'webtoon',
+      form: baseForm,
+      session: sessRes.data!,
+      focusTopic: 'career',
+    });
+
+    // 고민 매듭 선택에 따라 제4·5장 대사 전환 확인
+    expect(htmlWealth).toContain('재물 매듭을 고르셨군요');
+    expect(htmlCareer).toContain('일과 거취의 매듭을 짚으셨군요');
+    expect(htmlWealth).not.toEqual(htmlCareer);
+
+    // 단일 쇼케이스 슬라이드 1개만 존재 & 궁합/연애재회/입문/VIP 등 분산 상품 미노출 검증
+    const slideCount = (htmlWealth.match(/class="gf-showcase-slide/g) || []).length;
+    expect(slideCount).toBe(1);
+    expect(htmlWealth).toContain('34,900원');
+    expect(htmlWealth).not.toContain('2인 궁합보감');
+    expect(htmlWealth).not.toContain('연애·재회보감');
+    expect(htmlWealth).not.toContain('입문 사주 진단서');
+    expect(htmlWealth).not.toContain('VIP 통합 마스터');
   });
 });

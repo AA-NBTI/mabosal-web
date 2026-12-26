@@ -824,6 +824,49 @@ function formatSimpleMarkdownToHtml(md: string): string {
     .join('\n');
 }
 
+export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): string {
+  const session = state.sessionState;
+  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  if (!pillars) return '';
+  const reportCtx = extractReportContext(state);
+  const monthly2027 = buildDynamicMonthlyScores(state, 2027);
+  const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
+
+  return `
+    <section id="pr-almanac-2027" class="paid-almanac-2027-section" style="scroll-margin-top:112px; margin:2rem 0;">
+      <div style="background:linear-gradient(155deg, rgba(242,202,80,0.12), rgba(13,17,28,0.96)); border:1.5px solid rgba(242,202,80,0.38); border-radius:18px; padding:1.35rem 1.25rem; margin-bottom:1.15rem;">
+        <span style="display:inline-block; padding:0.2rem 0.65rem; border-radius:999px; background:rgba(242,202,80,0.18); border:1px solid rgba(242,202,80,0.5); color:#f2ca50; font-size:0.74rem; font-weight:800; margin-bottom:0.4rem;">
+          ✦ 2027 정미년(丁未年) 12절기 전월(全月) 정밀 월력 캘린더
+        </span>
+        <h3 style="margin:0; font-family:var(--font-serif); font-size:1.3rem; font-weight:800; color:#ffffff; line-height:1.35;">
+          1월(壬寅월)부터 12월(癸丑월)까지 매달의 재물·일·인연·황금 길일
+        </h3>
+        <p style="margin:0.35rem 0 0; font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+          ${escapeHtml(reportCtx.dayPillar)} 일주와 용신(${escapeHtml(reportCtx.yongshin)})을 기준으로 산출한 2027년 열두 달 실전 행동 달력입니다. 매달 초 이 페이지를 펼쳐 승부일과 주의일을 먼저 확인하십시오.
+        </p>
+      </div>
+
+      <div style="margin-bottom:1.35rem;">
+        <div style="font-size:0.85rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding-left:0.2rem;">
+          ✦ 2027 상반기 정밀 월력 (1월~6월 · 씨앗과 도약의 계절)
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.85rem;">
+          ${monthDetails.slice(0, 6).map(renderMonthCard).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.85rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding-left:0.2rem;">
+          ✦ 2027 하반기 정밀 월력 (7월~12월 · 수확과 성벽의 계절)
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.85rem;">
+          ${monthDetails.slice(6, 12).map(renderMonthCard).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 export function renderYear2027MasterpieceView(state: AppStateData): string {
   const session = state.sessionState;
   const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;

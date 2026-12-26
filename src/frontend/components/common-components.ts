@@ -389,29 +389,8 @@ export function renderCharmPricingCheckoutModal(options: CheckoutModalOptions): 
  * 3. 마보살 파트너스 프로모션 배너 (결과지 하단 배치)
  */
 export function renderAffiliatePromoBanner(): string {
-  // [요청 3 반영]: 최고 관리자에서 파트너스 기능이 꺼져 있으면 배너 완전 미노출
-  if (!ModuleRegistry.isEnabled('feature_dock_partner')) {
-    return '';
-  }
-
-  return `
-    <div class="affiliate-promo-banner" style="background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 14px; padding: 1.35rem 1.5rem; margin: 2rem 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);">
-      <div style="max-width: 580px;">
-        <div style="font-size: 0.78rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.35rem;">
-          <span class="material-symbols-outlined" style="font-size: 16px;">handshake</span> 마보살 파트너스 안내
-        </div>
-        <div style="font-family: var(--font-serif); font-size: 1.08rem; font-weight: 700; color: #fff; margin-bottom: 0.3rem;">
-          친구에게 추천하고 결제 금액의 30%를 현금으로 돌려받으세요!
-        </div>
-        <div style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
-          사주 유튜버, 블로거가 아니어도 누구나 1초 만에 전용 추천 링크를 발급받을 수 있습니다.
-        </div>
-      </div>
-      <button type="button" class="btn-cta-secondary" id="btn-goto-partner-portal" style="padding: 0.65rem 1.35rem; font-size: 0.88rem; font-weight: 700; white-space: nowrap; border-radius: 8px;">
-        파트너스 시작하기 →
-      </button>
-    </div>
-  `;
+  // 외길 웹툰 퍼널 집중 모드: 유료 리포트 몰입을 깨는 하단 파트너스 홍보 배너 전면 미노출
+  return '';
 }
 
 /**

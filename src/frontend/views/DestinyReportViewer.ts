@@ -62,15 +62,9 @@ function renderLockedPartGate(partTitle: string, previewLine: string): string {
         <div class="drv-lock-btns">
           ${renderStoreProductButton({
             productId: 'prod-paid-saju-premium',
-            label: '마보살 정통사주 전체 열기 (34,900원)',
-            style: 'padding:0.85rem 1.35rem; font-weight:800; font-size:0.9rem; border-radius:10px;',
-            extraAttrs: 'data-title="마보살 정통 심층 사주 리포트 (18개 정밀 분석)" data-price="34900"',
-          })}
-          ${renderStoreProductButton({
-            productId: 'prod-saju-entry-promo',
-            label: '정통 입문 진단서 (19,900원)',
-            style: 'padding:0.78rem 1.2rem; font-weight:700; font-size:0.85rem; border-radius:10px; background:rgba(255,255,255,0.08); color:#e2e8f0; border:1px solid rgba(255,255,255,0.2);',
-            extraAttrs: 'data-title="마보살 정통 사주 진단서 (입문 13개 정밀 분석)" data-price="19900"',
+            label: '마보살 운명 설계서 & 2027 완전 분석판 열기 (34,900원)',
+            style: 'width:100%; padding:0.9rem 1.35rem; font-weight:800; font-size:0.92rem; border-radius:10px;',
+            extraAttrs: 'data-title="마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판" data-price="34900"',
           })}
         </div>
       </div>
