@@ -39,7 +39,7 @@ export interface FunnelPaymentResult {
 
 export class FunnelCheckoutHelper {
   public static readonly PRODUCT_ID = 'prod-paid-saju-premium';
-  public static readonly PRODUCT_TITLE = '마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판';
+  public static readonly PRODUCT_TITLE = '마보살 운명 설계서';
   public static readonly PRICE = 34900;
   public static readonly ORIGINAL_PRICE = 59000;
 
@@ -49,12 +49,30 @@ export class FunnelCheckoutHelper {
   public static renderCheckoutModal(): string {
     const state = appState.getState();
     const sajuSnap = UserSajuStore.getProfile();
+    const sessionReq = state.sessionState?.request;
     const currentUser = AuthService.getCurrentUser();
     const hasSaju = Boolean(sajuSnap && sajuSnap.solarBirthDate?.trim());
+
+    // 방금 퍼널에서 입력·계산한 대상자 정보를 최우선으로 일치시킴
     const userName =
-      state.userName ||
-      sajuSnap?.userName ||
+      (state.userName && state.userName.trim()) ||
+      (sajuSnap?.userName && sajuSnap.userName.trim()) ||
       (currentUser.role !== 'guest' ? currentUser.name : '의뢰인');
+    const resolvedGender = sessionReq?.gender || sajuSnap?.gender || state.gender || 'female';
+    const resolvedBirthDate =
+      (sajuSnap?.birthYear && sajuSnap?.birthMonth && sajuSnap?.birthDay
+        ? `${sajuSnap.birthYear}-${String(sajuSnap.birthMonth).padStart(2, '0')}-${String(sajuSnap.birthDay).padStart(2, '0')}`
+        : '') ||
+      sessionReq?.birthDate ||
+      sajuSnap?.solarBirthDate ||
+      '';
+    const resolvedCalendar = sajuSnap?.calendarType === 'lunar'
+      ? (sajuSnap.isLeapMonth ? '음력 윤달' : '음력')
+      : '양력';
+    const resolvedTime = sajuSnap?.isUnknownTime
+      ? '시간 모름'
+      : (sajuSnap?.birthTime || sessionReq?.birthTime || '');
+
     const savedPhone =
       currentUser.role !== 'guest' && currentUser.phone && currentUser.phone !== '010-0000-0000'
         ? currentUser.phone
@@ -63,32 +81,29 @@ export class FunnelCheckoutHelper {
     const defaultMethod: FunnelPayMethod = cardEnabled ? 'card' : 'bank_transfer';
 
     const birthInfoText =
-      hasSaju && sajuSnap
-        ? `${userName} (${sajuSnap.gender === 'female' ? '여성' : '남성'}, ${sajuSnap.solarBirthDate}${sajuSnap.birthTime ? ` ${sajuSnap.birthTime}` : ''})`
+      hasSaju && resolvedBirthDate
+        ? `${userName} (${resolvedGender === 'female' ? '여성' : '남성'} · ${resolvedCalendar} ${resolvedBirthDate}${resolvedTime ? ` ${resolvedTime}` : ''})`
         : '';
 
     const ctaLabel = !hasSaju
       ? '사주 입력 후 결제 가능'
       : defaultMethod === 'card'
-        ? `₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()} 카드 즉시 결제하고 열기`
-        : `₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()} 무통장 입금 신청하기`;
+        ? `${FunnelCheckoutHelper.PRICE.toLocaleString()}원 카드 결제`
+        : `${FunnelCheckoutHelper.PRICE.toLocaleString()}원 무통장 신청`;
 
     return `
     <div id="modal-funnel-checkout" style="position: fixed; inset: 0; background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 0.9rem; box-sizing: border-box; animation: fadeIn 0.18s ease;">
-      <div style="background: linear-gradient(165deg, #151b2c 0%, #0d111d 100%); border: 1.5px solid rgba(242, 202, 80, 0.45); border-radius: 20px; max-width: 460px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 1.45rem 1.3rem 1.35rem; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82); color: #dfe2f1; font-family: var(--font-body); position: relative;">
+      <div style="background: linear-gradient(165deg, #151b2c 0%, #0d111d 100%); border: 1.5px solid rgba(242, 202, 80, 0.45); border-radius: 20px; max-width: 440px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 1.4rem 1.25rem 1.3rem; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82); color: #dfe2f1; font-family: var(--font-body); position: relative;">
 
         <!-- 닫기 버튼 -->
-        <button type="button" class="btn-close-funnel-modal" aria-label="결제창 닫기" style="position: absolute; top: 1rem; right: 1rem; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">×</button>
+        <button type="button" class="btn-close-funnel-modal" aria-label="결제창 닫기" style="position: absolute; top: 0.95rem; right: 0.95rem; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">×</button>
 
         <!-- 상단 헤더 -->
         <div style="text-align: left; margin-bottom: 1rem; padding-right: 2rem;">
-          <div style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 800; color: var(--primary); background: rgba(242,202,80,0.14); border: 1px solid rgba(242,202,80,0.3); padding: 0.18rem 0.58rem; border-radius: 999px; margin-bottom: 0.45rem;">
-            <span class="material-symbols-outlined" style="font-size: 13px;">bolt</span>
-            로그인·장바구니 없이 원클릭 즉시 열람
-          </div>
-          <h3 style="font-family: var(--font-serif); font-size: 1.16rem; font-weight: 900; color: #ffffff; margin: 0; line-height: 1.35; word-break: keep-all;">
+          <h3 style="font-family: var(--font-serif); font-size: 1.22rem; font-weight: 900; color: #ffffff; margin: 0 0 0.25rem 0; line-height: 1.3;">
             ${FunnelCheckoutHelper.PRODUCT_TITLE}
           </h3>
+          <div style="font-size: 0.78rem; color: #94a3b8;">결제 완료 즉시 전체 풀이가 바로 열립니다</div>
         </div>
 
         <!-- 주문 요약 카드 -->

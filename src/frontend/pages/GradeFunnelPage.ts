@@ -189,7 +189,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
   try {
     UserSajuStore.saveProfile({
       userName: displayName,
-      solarBirthDate: resolved.enteredDate,
+      solarBirthDate: resolved.solarDate,
       birthYear: Number(formState.birthYear),
       birthMonth: Number(formState.birthMonth),
       birthDay: Number(formState.birthDay),

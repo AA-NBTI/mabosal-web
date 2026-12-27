@@ -4778,9 +4778,9 @@ ${content}
           const btnLabel = document.getElementById('funnel-pay-btn-label');
           if (btnLabel) {
             const priceStr = FunnelCheckoutHelper.PRICE.toLocaleString();
-            if (radio.value === 'card') btnLabel.textContent = `₩ ${priceStr} 카드 즉시 결제하고 열기`;
-            else if (radio.value === 'easy_pay') btnLabel.textContent = `₩ ${priceStr} 간편결제하고 즉시 열기`;
-            else btnLabel.textContent = `₩ ${priceStr} 무통장 입금 신청하기`;
+            if (radio.value === 'card') btnLabel.textContent = `${priceStr}원 카드 결제`;
+            else if (radio.value === 'easy_pay') btnLabel.textContent = `${priceStr}원 간편결제`;
+            else btnLabel.textContent = `${priceStr}원 무통장 신청`;
           }
         }
       }

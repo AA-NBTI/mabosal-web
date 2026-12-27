@@ -49,14 +49,14 @@ export function renderPaidResultView(state: AppStateData): string {
           <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(242, 202, 80, 0.12); border: 1px solid var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; color: var(--primary);">
             <span class="material-symbols-outlined" style="font-size: 32px;">lock</span>
           </div>
-          <h2 style="font-size: 1.45rem; font-weight: 800; color: #fff; margin: 0 0 0.6rem 0;">
-            마보살 운명 설계서 &amp; 2027 완전 분석판 (34,900원)
+          <h2 style="font-size: 1.35rem; font-weight: 800; color: #fff; margin: 0 0 0.55rem 0;">
+            마보살 운명 설계서
           </h2>
-          <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 2rem 0;">
-            본 리포트는 18막 풀컬러 스토리와 2027 정미년 12절기 전월 월력, 봉인 비책 및 AI 초장문 서사가 통합된 단일 완결판으로, 결제 완료 후 열람하실 수 있습니다.
+          <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 1.75rem 0;">
+            평생 사주 원국부터 2027년 12개월 월력, 맞춤 개운 비책까지 결제 후 바로 열람하실 수 있습니다.
           </p>
-          <button type="button" class="btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-tier="PAID" style="width: 100%; padding: 1rem; border-radius: 10px; background: var(--primary); color: #1c1500; font-size: 1.05rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
-            원클릭 결제하고 바로 열기 (34,900원)
+          <button type="button" class="btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-tier="PAID" style="width: 100%; padding: 1rem; border-radius: 12px; background: var(--primary); color: #1c1500; font-size: 1rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
+            전체 풀이 열기 · 34,900원
           </button>
         </div>
       </div>
@@ -99,14 +99,14 @@ export function renderPaidResultView(state: AppStateData): string {
  <!-- 1. 최상단: 글보다 마보살 풀컬러 그림이 제일 먼저 등장 -->
  ${renderMabosalStoryBanner({
    image: '/assets/webtoon/scene-classic.jpg',
-   badge: '마보살 운명 설계서 · 평생 원국 × 2027 정미년',
-   title: `${userName}님의 평생 운명 설계서와 2027 정미년 비책을 열다`,
-   dialogue: `"${userName}님, 타고난 여덟 글자의 평생 그릇부터 2027년 열두 달의 길일과 승부처까지 단 한 권에 모두 담아두었습니다. 중요한 결정을 앞두실 때마다 펼쳐보십시오."`,
+   badge: '마보살 운명 설계서',
+   title: `${userName}님의 운명 설계서`,
+   dialogue: `"${userName}님, 타고난 여덟 글자의 흐름부터 2027년 열두 달의 승부처까지 모두 담아두었습니다."`,
  })}
 
  <!-- 2. 타이틀 & 소장용 저장 액션 바 -->
- <div class="no-print paid-hero-meta-bar" style="margin: 0 0 1.25rem; padding: 1rem 1.1rem; border-radius: 14px; background: rgba(15, 20, 34, 0.88); border: 1px solid rgba(242, 202, 80, 0.22); text-align: left;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.55rem;">
+ <div class="no-print paid-hero-meta-bar" style="margin: 0 0 1.25rem; padding: 0.9rem 1.05rem; border-radius: 14px; background: rgba(15, 20, 34, 0.88); border: 1px solid rgba(242, 202, 80, 0.22); text-align: left;">
+ <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
  <span class="card-badge gold-badge" style="font-size: 0.78rem; padding: 0.22rem 0.62rem; background: rgba(242, 202, 80, 0.14); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.34); border-radius: 999px; font-weight: 700;">
  ✦ 마보살 완결 정본 · ${birthSummary}
  </span>
@@ -121,12 +121,6 @@ export function renderPaidResultView(state: AppStateData): string {
  </button>
  </div>
  </div>
- <h1 style="font-size: 1.38rem; font-weight: 800; color: #f8fafc; margin: 0 0 0.3rem 0; word-break: keep-all; line-height: 1.35;">
- ${userName}님의 평생 원국 &amp; 2027 정미년 완전 분석판
- </h1>
- <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0; line-height: 1.55;">
- 평생 사주 원국·격국·재물·인연·10년 대운과 2027 정미년 12개월 정밀 월력, 봉인 비책까지 한 권에 담은 정통 풀이입니다.
- </p>
  </div>
 
  ${(() => {

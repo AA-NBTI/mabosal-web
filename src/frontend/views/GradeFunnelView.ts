@@ -818,37 +818,27 @@ function renderWebtoonStage(
         ${cuts.slice(3).map((cut, i) => renderCutCard(cut, i + 3)).join('')}
       </div>
 
-      <!-- 4. 유료 본편 (A안 단일 올인원 시그니처 완결판 34,900원 단독 집중) -->
+      <!-- 4. 유료 본편 (단일 완결판 34,900원 · 미니멀 구성) -->
       <div id="gf-upgrade-section" class="gf-upgrade-box">
-        <div class="gf-upgrade-badge">
-          <span>✦</span>
-          ${name}님 전용 단일 완결판 · 평생 원국 18막 &amp; 2027 12절기 통합
-        </div>
         ${
           isAdmin
             ? `
           <div class="gf-admin-banner">
-            <span><strong>최고 관리자 프리패스 활성</strong> — 결제 없이 단일 통합 완결판(34,900원 정본)을 즉시 열람·검수할 수 있습니다.</span>
+            <span><strong>관리자 프리패스</strong> — 결제 없이 운명 설계서 본편을 바로 확인할 수 있습니다.</span>
           </div>
         `
             : ''
         }
         <h3 class="gf-upgrade-title">
-          평생 사주 원국부터 <span class="gf-gold-text">2027년 1~12월 승부처·귀인·방비책</span>까지<br/>
-          단 한 권의 운명 설계서로 끝내십시오
+          ${name}님의 <span class="gf-gold-text">전체 운명 설계서</span>를 열어보십시오
         </h3>
-        <p class="gf-upgrade-sub">
-          여러 상품을 따로 구매하실 필요가 없습니다. 방금 판독한 ${name}님의 ${escapeHtml(profile.dayPillarText)} 원국 데이터를 바탕으로 18막 전 챕터 풀컬러 스토리와 2027년 12개월 달력을 한 번에 열어드립니다.
-        </p>
 
         <div class="gf-showcase-stack">
-          <!-- 단일 시그니처 올인원 완결판 (34,900원) -->
           <article class="gf-showcase-slide is-featured">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/scene-classic.jpg" alt="마보살 운명 설계서 평생 원국 및 2027 완전 분석판" loading="lazy" />
+              <img src="/assets/webtoon/scene-classic.jpg" alt="마보살 운명 설계서" loading="lazy" />
               <div class="gf-showcase-overlay">
-                <span class="gf-plan-tag featured">마보살 단일 완결판 · 18막 스토리 + 2027 12개월 월력</span>
-                <h4>마보살 운명 설계서 — 평생 원국 &amp; 2027 완전 분석판</h4>
+                <h4>마보살 운명 설계서</h4>
                 <div class="gf-showcase-price">34,900원</div>
               </div>
             </div>
@@ -858,16 +848,15 @@ function renderWebtoonStage(
                 <p>"${activeFocus.offerHook}"</p>
               </div>
               <ul class="gf-toc-list">
-                <li><strong>제1~9막 (평생 원국 · 풀컬러 스토리):</strong> 4주 8자 개안 · 오행 · 십신 · 격국 · 천직 · 평생 재물 물길 · 연애와 배우자궁 · 삶의 터전 · 건강 체질</li>
-                <li><strong>제10~15막 (10년 대운 &amp; 3개년 전환점):</strong> 현재·다음 대운의 갈림길과 2026~2028년 환경·관계·재물 이동 순서</li>
-                <li><strong>2027 정미년 1~12월 전월(全月) 정밀 월력:</strong> 열두 달 한 달도 빠짐없이 점수·재물·일·인연·황금 길일(吉日)·주의일 완전 수록</li>
-                <li><strong>제16~18막 &amp; 평생 소장 특전:</strong> 용신 개운 처방 · 눌러서 여는 봉인 비책 3선 · 4부작 AI 초장문 심층 서사 · 금빛 천명 호신 개운패</li>
+                <li><strong>평생 사주 원국:</strong> 타고난 기질 · 재물 · 직업 · 인연 · 10년 대운</li>
+                <li><strong>2027 정미년 월력:</strong> 1~12월 월별 흐름 · 길일 · 주의일</li>
+                <li><strong>맞춤 개운 비책:</strong> 용신 처방 · 봉인 비책 · 평생 호신 개운패</li>
               </ul>
               <div class="gf-plan-cta">
                 ${
                   isAdmin
-                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 통합 운명 설계서(34,900원 완결판) 바로 보기</button>`
-                    : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-title="마보살 운명 설계서 — 평생 원국 &amp; 2027 정미년 완전 분석판" data-price="34900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:0.98rem; border-radius:12px;">마보살 운명 설계서 &amp; 2027 완전 분석판 열기 (34,900원)</button>`
+                    ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 바로 보기</button>`
+                    : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-title="마보살 운명 설계서" data-price="34900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:1rem; border-radius:12px;">전체 풀이 열기 · 34,900원</button>`
                 }
               </div>
             </div>
@@ -876,18 +865,7 @@ function renderWebtoonStage(
 
         <div class="gf-secondary-actions">
           <button type="button" id="gf-btn-retry" class="gf-ghost-btn">
-            다른 생년월일로 다시 감정하기
-          </button>
-        </div>
-      </div>
-
-      <!-- 4. 하단 고정 안내 바 -->
-      <div class="gf-sticky-bar no-print" id="gf-sticky-bar">
-        <div class="gf-sticky-inner">
-          <span class="gf-sticky-label">${name}님 전용 완결판</span>
-          <button type="button" id="gf-btn-sticky-cta" class="gf-sticky-cta-btn">
-            운명 설계서 전체 열기 (34,900원)
-            <span>→</span>
+            다른 생년월일로 다시 보기
           </button>
         </div>
       </div>
