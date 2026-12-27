@@ -18,6 +18,7 @@ export type AppViewType =
   | 'landing' 
   | 'page-saju' 
   | 'page-grade' 
+  | 'page-ma' 
   | 'page-fortune' 
   | 'page-career' 
   | 'page-wealth' 

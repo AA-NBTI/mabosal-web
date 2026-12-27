@@ -61,6 +61,13 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
     ogTitle: '당신의 운명 설계서 | 마보살',
     ogDescription: '고유 링크로 언제든 다시 열람하는 마보살 전용 사주 완전 분석판.',
   },
+  'page-ma': {
+    title: '마보살 파마(破魔) 진단 | 내 운을 가로막는 마(魔)의 정체와 해법',
+    description: '일이 반복해서 꼬이고 막히는 이유, 원국 속 마(魔)·상충·신살의 정체를 무료로 진단하고 파마 해법서를 확인하십시오.',
+    canonicalPath: '/ma',
+    ogTitle: '내 사주의 마(魔) 진단 | 마보살',
+    ogDescription: '왜 나만 같은 자리에서 막힐까? 마보살 정통 파마 진단 무료 체험.',
+  },
   'page-fortune': {
     title: '2027 신년운세 | 정미년(丁未年) 신년 총운 & 12절기 월운 비책 - 마보살',
     description: '2027년 정미년(丁未年) 화기운과 조토가 내 사주에 미치는 영향! 상반기·하반기 대운 전환과 12개월 월별 기회 및 위험 완벽 분석.',
@@ -216,6 +223,7 @@ export function parseRouteFromLocation(): { view: AppViewType; pathname: string;
 
   if (pathname === '/saju') return { view: 'page-saju', pathname, params };
   if (pathname === '/grade') return { view: 'page-grade', pathname, params };
+  if (pathname === '/ma') return { view: 'page-ma', pathname, params };
   if (pathname === '/fortune') return { view: 'page-fortune', pathname, params };
   if (pathname === '/career') return { view: 'page-career', pathname, params };
   if (pathname === '/wealth') return { view: 'page-wealth', pathname, params };
@@ -250,6 +258,7 @@ function mapParamToView(param: string): AppViewType {
   switch (param) {
     case 'saju': return 'page-saju';
     case 'grade': return 'page-grade';
+    case 'ma': return 'page-ma';
     case 'fortune': return 'page-fortune';
     case 'career': return 'page-career';
     case 'wealth': return 'page-wealth';
@@ -285,6 +294,7 @@ export function getViewPath(view: AppViewType): string {
     case 'landing': return '/';
     case 'page-saju': return '/saju';
     case 'page-grade': return '/grade';
+    case 'page-ma': return '/ma';
     case 'page-fortune': return '/fortune';
     case 'page-career': return '/career';
     case 'page-wealth': return '/wealth';
@@ -397,6 +407,7 @@ export function navigateTo(target: AppViewType | string, options?: { replace?: b
     const pathOnly = dummyUrl.pathname;
     if (pathOnly === '/saju') targetView = 'page-saju';
     else if (pathOnly === '/grade') targetView = 'page-grade';
+    else if (pathOnly === '/ma') targetView = 'page-ma';
     else if (pathOnly === '/fortune') targetView = 'page-fortune';
     else if (pathOnly === '/career') targetView = 'page-career';
     else if (pathOnly === '/wealth') targetView = 'page-wealth';

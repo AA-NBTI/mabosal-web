@@ -1,0 +1,560 @@
+/**
+ * B안 A/B 테스트 전용: 마보살 정통 파마(破魔) 진단 웹툰 퍼널 (/ma · 44,900원)
+ * - 현재 A안(희소성·운명 설계서 34,900원, /)은 그대로 유지하고,
+ *   마보살 본래 컨셉인 "막힘의 원인인 마(魔) 진단 및 파마(破魔) 해법"으로 100% 일관된 세계관을 제공
+ * - 무료 5컷 모두 파마/해독/결계 전용 고유 원화(ch-19, ch-20, ch-10, ch-21, ch-26) 사용
+ */
+
+import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
+import { renderMiniSajuPillarsCard } from '../components/common-components.js';
+import { AuthService } from '../state/auth-service.js';
+import type { GradeFunnelFormState, GradeFunnelStage } from './GradeFunnelView.js';
+
+type ElKey = '목' | '화' | '토' | '금' | '수';
+
+function toElKey(raw: string): ElKey {
+  if (raw === '목' || raw === 'wood') return '목';
+  if (raw === '화' || raw === 'fire') return '화';
+  if (raw === '토' || raw === 'earth') return '토';
+  if (raw === '금' || raw === 'metal') return '금';
+  if (raw === '수' || raw === 'water') return '수';
+  return '토';
+}
+
+export interface MaDiagnosisProfile {
+  maTypeName: string;
+  maSubtitle: string;
+  interferenceScore: number;
+  urgencyBadge: string;
+  dayPillarText: string;
+  dayElementKor: string;
+  dominantEl: string;
+  deficientEl: string;
+  conflictSummary: string;
+  sinsalKeyword: string;
+  metrics: Array<{ label: string; score: number; color: string }>;
+}
+
+const ELEMENT_KOR: Record<ElKey, string> = {
+  목: '목(木)',
+  화: '화(火)',
+  토: '토(土)',
+  금: '금(金)',
+  수: '수(水)',
+};
+
+const STEM_ELEMENT: Record<string, ElKey> = {
+  갑: '목', 을: '목',
+  병: '화', 정: '화',
+  무: '토', 기: '토',
+  경: '금', 신: '금',
+  임: '수', 계: '수',
+};
+
+const MA_TYPE_BY_DOMINANT: Record<
+  ElKey,
+  { name: string; sub: string; warning: string; breakPoint: string }
+> = {
+  목: {
+    name: '독주·조급마(焦急魔)',
+    sub: '밀어붙이는 기운이 과열되어 결정적 문턱에서 마찰이 생기는 막힘',
+    warning: '남들보다 먼저 움직이고도 마지막 조율에서 판이 어그러지거나, 혼자 짊어지다 기운이 꺾이는 흐름이 반복됩니다.',
+    breakPoint: '성급한 확장과 직설적 충돌을 멈추고, 결실을 지키는 금(金)·토(土)의 경계를 세워야 마가 풀립니다.',
+  },
+  화: {
+    name: '소진·구설마(口舌魔)',
+    sub: '화력이 한쪽으로 치솟아 감정 소모와 말실수·오해로 운이 새는 막힘',
+    warning: '열심히 베풀고도 오해를 사거나, 초반에 힘을 다 쏟아부은 뒤 정작 수확기에 지쳐 기회를 놓치는 패턴이 강합니다.',
+    breakPoint: '감정이 뜨거워지는 순간 즉답을 피하고, 수(水)의 냉정함으로 조건과 관계를 걸러내야 마가 꺾입니다.',
+  },
+  토: {
+    name: '정체·고착마(固着魔)',
+    sub: '익숙한 자리를 지키려다 변화의 타이밍을 놓쳐 답답함이 쌓이는 막힘',
+    warning: '참고 버티는 힘이 오히려 독이 되어, 이미 기운이 다한 자리나 관계에서 너무 오래 머물며 손해를 보는 흐름이 큽니다.',
+    breakPoint: '관성적으로 버티던 짐을 내려놓고, 목(木)·금(金)의 결단으로 묵은 매듭 하나를 끊어야 새 물길이 열립니다.',
+  },
+  금: {
+    name: '긴장·단절마(斷絶魔)',
+    sub: '기준이 너무 날카로워 가까운 인연과 협력의 문이 닫히는 막힘',
+    warning: '옳은 판단을 하고도 주변과 각이 서거나, 완벽을 기다리다 정작 눈앞의 실속 있는 기회를 흘려보내기 쉽습니다.',
+    breakPoint: '날을 세우는 대신 화(火)·수(水)의 유연함을 더해 귀인이 다가올 여백을 열어야 운이 풀립니다.',
+  },
+  수: {
+    name: '분산·유실마(流失魔)',
+    sub: '생각과 에너지가 사방으로 흩어져 재물과 성과가 손에 안 남는 막힘',
+    warning: '아이디어와 감각은 뛰어나나 실행이 분산되거나, 들어온 재물이 예상치 못한 지출로 빠져나가는 손재의 틈이 생깁니다.',
+    breakPoint: '흩어진 물길을 토(土)의 둑으로 막아 핵심 1~2가지에 화력을 묶어두어야 비로소 큰 자산이 고입니다.',
+  },
+};
+
+function escapeHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function computeMaDiagnosisProfile(session: MabosalSessionState): MaDiagnosisProfile {
+  const pillars = session.fact.four_pillars;
+  const dist = session.fact.five_elements;
+  const dayStem = pillars.day.stem;
+  const dayBranch = pillars.day.branch;
+  const dayEl: ElKey = STEM_ELEMENT[dayStem] || '토';
+
+  const entries = (Object.entries(dist) as Array<[string, number]>)
+    .map(([k, v]) => [toElKey(k), Number(v) || 0] as [ElKey, number])
+    .sort((a, b) => b[1] - a[1]);
+  const dominantElKey: ElKey = entries[0]?.[0] || dayEl;
+  const deficientElKey: ElKey = entries[entries.length - 1]?.[0] || '수';
+  const maxVal = entries[0]?.[1] || 2;
+  const minVal = entries[entries.length - 1]?.[1] || 0;
+
+  const maInfo = MA_TYPE_BY_DOMINANT[dominantElKey];
+  const imbalance = Math.max(0, maxVal - minVal);
+  const rels: any[] = Array.isArray((session.fact as any)?.relations) ? (session.fact as any).relations : [];
+  const clashCount = rels.filter((r: any) =>
+    /충|형|파|해|원진/i.test(String(r?.type || r?.label || r?.name || ''))
+  ).length;
+
+  const interferenceScore = Math.min(94, Math.max(64, 64 + imbalance * 5 + clashCount * 6));
+  const urgencyBadge =
+    interferenceScore >= 82
+      ? '긴급 파마(破魔) 권고'
+      : interferenceScore >= 73
+        ? '주의 · 매듭 해소 필요'
+        : '잠재 마(魔) 선제 차단';
+
+  const primaryRel = rels[0] as any;
+  const conflictSummary = primaryRel
+    ? String(primaryRel.label || primaryRel.name || primaryRel.type || `${dayBranch}궁 역동`)
+    : `${ELEMENT_KOR[dominantElKey]} 과열 · ${ELEMENT_KOR[deficientElKey]} 결핍`;
+
+  const sessionMa = (session as any)?.ma;
+  const sinsalKeyword =
+    sessionMa?.active_ma?.[0]?.label ||
+    sessionMa?.primary_ma ||
+    maInfo.name;
+
+  const clamp = (n: number) => Math.max(58, Math.min(96, Math.round(n)));
+
+  return {
+    maTypeName: maInfo.name,
+    maSubtitle: maInfo.sub,
+    interferenceScore,
+    urgencyBadge,
+    dayPillarText: `${dayStem}${dayBranch} 일주`,
+    dayElementKor: ELEMENT_KOR[dayEl],
+    dominantEl: ELEMENT_KOR[dominantElKey],
+    deficientEl: ELEMENT_KOR[deficientElKey],
+    conflictSummary,
+    sinsalKeyword: String(sinsalKeyword),
+    metrics: [
+      { label: '마(魔) 간섭 강도', score: interferenceScore, color: '#f87171' },
+      { label: '재물 누수 경계', score: clamp(interferenceScore - 4 + (dominantElKey === '수' || dominantElKey === '목' ? 7 : 0)), color: '#fbbf24' },
+      { label: '관계 마찰 민감도', score: clamp(interferenceScore - 6 + clashCount * 5), color: '#c084fc' },
+      { label: '파마(破魔) 시 반등 잠재력', score: clamp(82 + imbalance * 2), color: '#34d399' },
+    ],
+  };
+}
+
+function renderMaIntroStage(): string {
+  return `
+    <section class="gf-stage gf-intro-stage">
+      <div class="gf-intro-glow"></div>
+
+      <div class="gf-hero-teaser-card" style="margin-top: 0; margin-bottom: 1.5rem; border-color: rgba(248, 113, 113, 0.42);">
+        <img src="/assets/chapters/ch-26.jpg" alt="마보살 파마 결계" class="gf-teaser-img" loading="eager" />
+        <div class="gf-teaser-caption">
+          <span class="gf-speaker-tag" style="background: rgba(248, 113, 113, 0.22); color: #fca5a5;">마보살 · 파마(破魔) 진단</span>
+          <p>"애쓴 만큼 풀리지 않고 같은 자리에서 계속 막힌다면, 팔자가 나쁜 게 아니라 운을 틀어막은 ‘마(魔)’가 걸린 것입니다."</p>
+        </div>
+      </div>
+
+      <div class="gf-badge-pill" style="border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; background: rgba(248, 113, 113, 0.12);">
+        <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
+        마보살 정통 파마(破魔) 진단 · 무료 체험
+      </div>
+      <h1 class="gf-intro-title">
+        왜 나만 유독 같은 자리에서<br/>
+        <span class="gf-gold-text">일이 꼬이고 막힐까요?</span>
+      </h1>
+      <p class="gf-intro-sub">
+        당신의 사주 원국에 숨어 재물·일·인연의 물길을 막고 있는<br/>
+        <strong>‘마(魔)’의 정체와 간섭 강도</strong>를 무료로 진단해 드립니다.
+      </p>
+
+      <div class="gf-intro-actions">
+        <button type="button" id="ma-btn-start" class="gf-primary-btn">
+          <span>내 사주의 마(魔) 진단하기</span>
+          <span class="gf-btn-arrow">→</span>
+        </button>
+        <p class="gf-intro-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 마(魔) 진단서 즉시 확인</p>
+      </div>
+    </section>
+  `;
+}
+
+function renderMaStepHeader(step: number, total: number, title: string, desc: string): string {
+  const pct = Math.round((step / total) * 100);
+  return `
+    <div class="gf-step-top">
+      <div class="gf-step-nav">
+        <button type="button" id="ma-btn-back" class="gf-back-btn">← 이전</button>
+        <span class="gf-step-count">${step} / ${total}</span>
+      </div>
+      <div class="gf-progress-track">
+        <div class="gf-progress-fill" style="width:${pct}%"></div>
+      </div>
+      <h2 class="gf-step-title">${title}</h2>
+      <p class="gf-step-desc">${desc}</p>
+    </div>
+  `;
+}
+
+function renderMaStep1(form: GradeFunnelFormState): string {
+  const digits = `${form.birthYear}${form.birthMonth ? form.birthMonth.padStart(2, '0') : ''}${form.birthDay ? form.birthDay.padStart(2, '0') : ''}`;
+  const formatted =
+    digits.length > 6
+      ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`
+      : digits.length > 4
+        ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}`
+        : digits;
+
+  return `
+    <section class="gf-stage gf-step-stage">
+      ${renderMaStepHeader(1, 4, '생년월일을 입력해 주세요', '숫자 8자리만 적으면 마(魔)의 뿌리가 담긴 원국을 계산합니다.')}
+      <div class="gf-calendar-toggle">
+        <button type="button" class="gf-toggle-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
+        <button type="button" class="gf-toggle-btn ${form.calendarType === 'lunar' ? 'active' : ''}" data-cal="lunar">음력</button>
+      </div>
+      ${
+        form.calendarType === 'lunar'
+          ? `<label class="gf-leap-check"><input type="checkbox" id="ma-leap-check" ${form.isLeapMonth ? 'checked' : ''} /><span>윤달 출생입니다</span></label>`
+          : ''
+      }
+      <div class="gf-text-input-wrap">
+        <input type="tel" id="ma-birth-digits" class="gf-text-input" inputmode="numeric" maxlength="10" placeholder="예: 19930815" value="${escapeHtml(formatted)}" autocomplete="bday" />
+      </div>
+      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
+      <button type="button" id="ma-btn-next" class="gf-primary-btn">다음 단계로 →</button>
+    </section>
+  `;
+}
+
+const SIJIN_LIST = [
+  { label: '자시', range: '23:30~01:29', sample: '00:30' },
+  { label: '축시', range: '01:30~03:29', sample: '02:30' },
+  { label: '인시', range: '03:30~05:29', sample: '04:30' },
+  { label: '묘시', range: '05:30~07:29', sample: '06:30' },
+  { label: '진시', range: '07:30~09:29', sample: '08:30' },
+  { label: '사시', range: '09:30~11:29', sample: '10:30' },
+  { label: '오시', range: '11:30~13:29', sample: '12:30' },
+  { label: '미시', range: '13:30~15:29', sample: '14:30' },
+  { label: '신시', range: '15:30~17:29', sample: '16:30' },
+  { label: '유시', range: '17:30~19:29', sample: '18:30' },
+  { label: '술시', range: '19:30~21:29', sample: '20:30' },
+  { label: '해시', range: '21:30~23:29', sample: '22:30' },
+];
+
+function renderMaStep2(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-stage">
+      ${renderMaStepHeader(2, 4, '태어난 시간을 알려주세요', '정확한 시각 4자리를 적거나, 아래 12시진 중 하나를 누르세요.')}
+      <div class="gf-text-input-wrap" style="margin-bottom:0.85rem;">
+        <input type="tel" id="ma-time-digits" class="gf-text-input" inputmode="numeric" maxlength="5" placeholder="예: 1430 (오후 2시 30분)" value="${escapeHtml(form.isUnknownTime ? '' : form.birthTime)}" />
+      </div>
+      <div class="gf-sijin-grid">
+        ${SIJIN_LIST.map(
+          s => `
+          <button type="button" class="gf-sijin-card ${!form.isUnknownTime && form.birthTime === s.sample ? 'active' : ''}" data-sijin-time="${s.sample}">
+            <strong>${s.label}</strong>
+            <span>${s.range}</span>
+          </button>
+        `
+        ).join('')}
+      </div>
+      <button type="button" id="ma-toggle-unknown-time" class="gf-ghost-btn" style="width:100%; margin:0.85rem 0 0.75rem;">
+        태어난 시간을 모릅니다 (시간 미상으로 진행)
+      </button>
+      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
+      <button type="button" id="ma-btn-next" class="gf-primary-btn">다음 단계로 →</button>
+    </section>
+  `;
+}
+
+function renderMaStep3(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-stage">
+      ${renderMaStepHeader(3, 4, '성별을 선택해 주세요', '대운의 순행·역행과 마(魔)가 발동하는 시기를 가르는 기준입니다.')}
+      <div class="gf-gender-grid">
+        <button type="button" class="gf-gender-card ${form.gender === 'female' ? 'active' : ''}" data-gender="female">
+          <span class="gf-gender-hanja">坤</span>
+          <strong>여성</strong>
+        </button>
+        <button type="button" class="gf-gender-card ${form.gender === 'male' ? 'active' : ''}" data-gender="male">
+          <span class="gf-gender-hanja">乾</span>
+          <strong>남성</strong>
+        </button>
+      </div>
+    </section>
+  `;
+}
+
+function renderMaStep4(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-stage">
+      ${renderMaStepHeader(4, 4, '마보살이 불러드릴 이름을 알려주세요', '별명이나 이름만 적으셔도 됩니다.')}
+      <div class="gf-text-input-wrap">
+        <input type="text" id="ma-user-name" class="gf-text-input" maxlength="20" placeholder="예: 김민수" value="${escapeHtml(form.userName)}" />
+      </div>
+      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
+      <button type="button" id="ma-btn-submit" class="gf-primary-btn">내 사주의 마(魔) 진단 시작 →</button>
+    </section>
+  `;
+}
+
+function renderMaLoadingStage(userName: string, session: MabosalSessionState | null): string {
+  const name = escapeHtml(userName.trim() || '의뢰인');
+  const p = session?.fact?.four_pillars;
+  return `
+    <section class="gf-stage gf-loading-stage">
+      <div class="gf-ink-circle"></div>
+      <p class="gf-loading-title" id="ma-loading-text">${name}님의 여덟 글자에서 막힌 마(魔)의 뿌리를 찾고 있습니다...</p>
+      ${
+        p
+          ? `
+        <div class="gf-floating-pillars">
+          <div class="gf-fp-col"><span>년주</span><strong>${escapeHtml(p.year.stem + p.year.branch)}</strong></div>
+          <div class="gf-fp-col"><span>월주</span><strong>${escapeHtml(p.month.stem + p.month.branch)}</strong></div>
+          <div class="gf-fp-col is-day"><span>일주</span><strong>${escapeHtml(p.day.stem + p.day.branch)}</strong></div>
+          <div class="gf-fp-col"><span>시주</span><strong>${p.hour ? escapeHtml(p.hour.stem + p.hour.branch) : '미상'}</strong></div>
+        </div>
+      `
+          : ''
+      }
+      <p class="gf-loading-sub">원국 상충 · 신살 · 2027 정미년 마(魔) 발동 지점을 정밀 대조 중입니다</p>
+    </section>
+  `;
+}
+
+function renderMaWebtoonStage(userName: string, session: MabosalSessionState): string {
+  const name = escapeHtml(userName.trim() || '의뢰인');
+  const isAdmin = AuthService.isAdmin();
+  const profile = computeMaDiagnosisProfile(session);
+  const pillars = session.fact.four_pillars;
+  const domKey: ElKey = toElKey(
+    (Object.entries(session.fact.five_elements) as Array<[string, number]>).sort((a, b) => b[1] - a[1])[0]?.[0] || '토'
+  );
+  const maCopy = MA_TYPE_BY_DOMINANT[domKey];
+
+  const cuts = [
+    {
+      img: '/assets/chapters/ch-19.jpg',
+      mood: '마기(魔氣) 포착',
+      lines: [
+        `"${name}님, 그동안 남들보다 결코 덜 애쓴 것이 아닌데 유독 결정적인 문턱에서 일이 꼬이는 기운이 느껴지셨을 겁니다."`,
+        `"먼저 여덟 글자 원국부터 펼쳐, 어디서 물길이 막혀 있는지 눈으로 직접 확인해 보시지요."`,
+      ],
+    },
+    {
+      img: '/assets/chapters/ch-20.jpg',
+      mood: '원국 매듭 해독',
+      lines: [
+        `"${escapeHtml(profile.dayPillarText)} 원국을 들여다보니, ${escapeHtml(profile.dominantEl)} 기운이 강하게 쏠린 반면 ${escapeHtml(profile.deficientEl)} 순환이 막혀 있습니다."`,
+        `"여기에 <strong>${escapeHtml(profile.conflictSummary)}</strong> 역동이 겹치며, 좋은 운이 들어오려 할 때마다 중간에서 기운을 꺾어버리는 붉은 매듭이 보입니다."`,
+      ],
+    },
+    {
+      img: '/assets/chapters/ch-10.jpg',
+      mood: '핵심 마(魔) 적중',
+      lines: [
+        `"분명히 짚어드리겠습니다. 지금 ${name}님의 운을 가로막고 있는 정체는 바로 <strong>${escapeHtml(profile.maTypeName)}</strong>입니다."`,
+        `"${escapeHtml(maCopy.warning)}"`,
+      ],
+    },
+    {
+      img: '/assets/chapters/ch-21.jpg',
+      mood: '파마(破魔)의 실마리',
+      lines: [
+        `"다행인 것은 ${name}님의 타고난 그릇 자체가 약한 것이 아니라는 점입니다. 막고 있는 <strong>${escapeHtml(profile.maTypeName)}</strong>의 매듭 하나만 풀어내면 반등의 폭이 누구보다 큽니다."`,
+        `"${escapeHtml(maCopy.breakPoint)}"`,
+      ],
+    },
+    {
+      img: '/assets/chapters/ch-26.jpg',
+      mood: '2027 파마(破魔) 결단',
+      lines: [
+        `"하지만 2027년 정미년의 화(火) 기운이 원국을 건드리기 전에 이 마(魔)를 차단해 두지 않으면, 같은 소모와 후회가 한 번 더 반복될 수 있습니다."`,
+        `"어느 달에 마가 발동하고 어떻게 끊어내야 재물과 귀인이 열리는지, 20장 완전 파마 해법서에 모두 담아두었습니다."`,
+      ],
+    },
+  ];
+
+  const renderCut = (cut: (typeof cuts)[number], idx: number) => `
+    <article class="gf-webtoon-cut">
+      <div class="gf-cut-media">
+        <img src="${cut.img}" alt="마보살 파마 진단 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+        <span class="gf-cut-index">제${idx + 1}장 · ${cut.mood}</span>
+      </div>
+      <div class="gf-cut-dialogues">
+        ${cut.lines
+          .map(
+            line => `
+          <div class="gf-speech-bubble">
+            <span class="gf-speaker-tag">마보살</span>
+            <p>${line}</p>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </article>
+  `;
+
+  return `
+    <section class="gf-stage gf-webtoon-stage">
+      <div class="gf-webtoon-header" style="border-color: rgba(248, 113, 113, 0.35); color: #fca5a5;">
+        <span>✦</span>
+        <span>마보살 정통 파마(破魔) 1:1 정밀 진단</span>
+      </div>
+
+      <!-- 제1장 직후 4주 8자 원국표 선공개 -->
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.25rem;">
+        ${renderCut(cuts[0], 0)}
+      </div>
+
+      <div class="gf-natal-pillars-wrap" style="margin: 0 0 1.45rem;">
+        ${renderMiniSajuPillarsCard({
+          year: pillars.year,
+          month: pillars.month,
+          day: pillars.day,
+          hour: pillars.hour,
+        })}
+      </div>
+
+      <!-- 제2장 · 제3장 -->
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
+        ${cuts.slice(1, 3).map((cut, i) => renderCut(cut, i + 1)).join('')}
+      </div>
+
+      <!-- 마보살 마(魔) 정밀 진단서 카드 -->
+      <div class="gf-grade-card" style="border-color: rgba(248, 113, 113, 0.45); background: linear-gradient(155deg, rgba(45, 16, 26, 0.92), rgba(11, 15, 25, 0.97));">
+        <div class="gf-grade-top">
+          <span class="gf-grade-eyebrow" style="color: #fca5a5;">${name}님의 마보살 마(魔) 정밀 진단서</span>
+          <span class="gf-grade-pill" style="background: rgba(248, 113, 113, 0.2); border-color: rgba(248, 113, 113, 0.55); color: #fecaca;">${escapeHtml(profile.urgencyBadge)}</span>
+        </div>
+
+        <div class="gf-grade-main">
+          <div class="gf-grade-emblem" style="border-color: rgba(248, 113, 113, 0.6); background: rgba(248, 113, 113, 0.14);">
+            <span class="gf-grade-code" style="color: #fca5a5; font-size: 1.45rem;">${profile.interferenceScore}%</span>
+            <small>마 간섭</small>
+          </div>
+          <div class="gf-grade-info">
+            <h2>${escapeHtml(profile.maTypeName)}</h2>
+            <p>${escapeHtml(profile.maSubtitle)}</p>
+          </div>
+        </div>
+
+        <div class="gf-ability-grid">
+          ${profile.metrics
+            .map(
+              m => `
+            <div class="gf-ability-row">
+              <div class="gf-ability-head">
+                <span class="gf-ability-name">${m.label}</span>
+                <span class="gf-ability-score"><strong>${m.score}점</strong></span>
+              </div>
+              <div class="gf-ability-track">
+                <div class="gf-ability-bar" style="width:${m.score}%; background:${m.color};"></div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 제4장 · 제5장 클리프행어 -->
+      <div class="gf-webtoon-feed">
+        ${cuts.slice(3).map((cut, i) => renderCut(cut, i + 3)).join('')}
+      </div>
+
+      <!-- 유료 파마 해법서 단일 카드 (44,900원) -->
+      <div id="ma-upgrade-section" class="gf-upgrade-box">
+        ${
+          isAdmin
+            ? `
+          <div class="gf-admin-banner">
+            <span><strong>관리자 프리패스</strong> — 결제 없이 44,900원 파마 완전 해법서를 바로 확인할 수 있습니다.</span>
+          </div>
+        `
+            : ''
+        }
+        <h3 class="gf-upgrade-title">
+          ${name}님의 <span class="gf-gold-text">마(魔)를 끊고 운을 여는 해법서</span>를 확인하십시오
+        </h3>
+
+        <div class="gf-showcase-stack">
+          <article class="gf-showcase-slide is-featured" style="border-color: rgba(248, 113, 113, 0.45);">
+            <div class="gf-showcase-media">
+              <img src="/assets/chapters/ch-26.jpg" alt="마보살 파마 완전 해법서" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <h4>마보살 파마(破魔) 완전 해법서</h4>
+                <div class="gf-showcase-price">44,900원</div>
+              </div>
+            </div>
+            <div class="gf-showcase-body">
+              <div class="gf-speech-bubble">
+                <span class="gf-speaker-tag">마보살</span>
+                <p>"${escapeHtml(profile.maTypeName)}의 뿌리를 정확히 도려내고, 2027년 열두 달 중 막아야 할 달과 승부 걸 달을 낱낱이 밝혀두었습니다."</p>
+              </div>
+              <ul class="gf-toc-list">
+                <li><strong>원국 상충·마(魔)·신살 해독:</strong> 반복되는 막힘·손재·관계 충돌의 근본 원인 20장 정밀 풀이</li>
+                <li><strong>2027 정미년 방비·승부 월력:</strong> 1~12월 개인별 최대 방비월·최고 승부월 행동 지침</li>
+                <li><strong>파마(破魔) 차단 비책:</strong> 용신 환경·행동 처방 · 봉인 비책 · 평생 천명 호신 개운패</li>
+              </ul>
+              <div class="gf-plan-cta">
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn ma-admin-preview-btn" data-admin-tier="CONFLICT_MALSAL">관리자 바로 보기 (44,900원 파마 해법서)</button>`
+                    : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-saju-conflict" data-title="마보살 파마(破魔) 완전 해법서" data-price="44900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:1rem; border-radius:12px;">파마 해법서 열기 · 44,900원</button>`
+                }
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="gf-secondary-actions">
+          <button type="button" id="ma-btn-retry" class="gf-ghost-btn">
+            다른 생년월일로 다시 진단하기
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function renderMaFunnelView(params: {
+  stage: GradeFunnelStage;
+  form: GradeFunnelFormState;
+  session: MabosalSessionState | null;
+}): string {
+  const { stage, form, session } = params;
+  let bodyHtml = '';
+  if (stage === 'intro') bodyHtml = renderMaIntroStage();
+  else if (stage === 'step1') bodyHtml = renderMaStep1(form);
+  else if (stage === 'step2') bodyHtml = renderMaStep2(form);
+  else if (stage === 'step3') bodyHtml = renderMaStep3(form);
+  else if (stage === 'step4') bodyHtml = renderMaStep4(form);
+  else if (stage === 'loading') bodyHtml = renderMaLoadingStage(form.userName, session);
+  else if (stage === 'webtoon' && session) bodyHtml = renderMaWebtoonStage(form.userName, session);
+  else bodyHtml = renderMaIntroStage();
+
+  return `
+    <div class="grade-funnel-root ma-funnel-root" id="ma-funnel-root">
+      ${bodyHtml}
+    </div>
+  `;
+}

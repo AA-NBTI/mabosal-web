@@ -24,6 +24,7 @@ import { recordGuestCompletedReceipt } from '../../modules/entitlement/index.js'
 export type FunnelPayMethod = 'card' | 'easy_pay' | 'bank_transfer';
 
 export interface FunnelPaymentOptions {
+  productId?: string;
   method?: FunnelPayMethod;
   buyerName?: string;
   buyerPhone?: string;
@@ -34,8 +35,31 @@ export interface FunnelPaymentResult {
   success: boolean;
   message: string;
   autoOpenReport?: boolean;
+  reportTier?: 'PAID' | 'CONFLICT_MALSAL';
   orderId?: string;
 }
+
+const FUNNEL_PRODUCT_MAP: Record<
+  string,
+  { id: string; title: string; price: number; originalPrice: number; tier: 'PAID' | 'CONFLICT_MALSAL'; upgradeCode: string }
+> = {
+  'prod-paid-saju-premium': {
+    id: 'prod-paid-saju-premium',
+    title: '마보살 운명 설계서',
+    price: 34900,
+    originalPrice: 59000,
+    tier: 'PAID',
+    upgradeCode: 'paid_detailed_saju',
+  },
+  'prod-saju-conflict': {
+    id: 'prod-saju-conflict',
+    title: '마보살 파마(破魔) 완전 해법서',
+    price: 44900,
+    originalPrice: 79000,
+    tier: 'CONFLICT_MALSAL',
+    upgradeCode: 'conflict_malsal',
+  },
+};
 
 export class FunnelCheckoutHelper {
   public static readonly PRODUCT_ID = 'prod-paid-saju-premium';
@@ -43,10 +67,15 @@ export class FunnelCheckoutHelper {
   public static readonly PRICE = 34900;
   public static readonly ORIGINAL_PRICE = 59000;
 
+  public static resolveProduct(productId?: string) {
+    return (productId && FUNNEL_PRODUCT_MAP[productId]) || FUNNEL_PRODUCT_MAP[this.PRODUCT_ID];
+  }
+
   /**
-   * 원클릭 간편 결제 시트 HTML 렌더링
+   * 원클릭 간편 결제 시트 HTML 렌더링 (34,900원 운명 설계서 / 44,900원 파마 해법서 공용)
    */
-  public static renderCheckoutModal(): string {
+  public static renderCheckoutModal(productId?: string): string {
+    const prod = this.resolveProduct(productId);
     const state = appState.getState();
     const sajuSnap = UserSajuStore.getProfile();
     const sessionReq = state.sessionState?.request;
@@ -88,11 +117,11 @@ export class FunnelCheckoutHelper {
     const ctaLabel = !hasSaju
       ? '사주 입력 후 결제 가능'
       : defaultMethod === 'card'
-        ? `${FunnelCheckoutHelper.PRICE.toLocaleString()}원 카드 결제`
-        : `${FunnelCheckoutHelper.PRICE.toLocaleString()}원 무통장 신청`;
+        ? `${prod.price.toLocaleString()}원 카드 결제`
+        : `${prod.price.toLocaleString()}원 무통장 신청`;
 
     return `
-    <div id="modal-funnel-checkout" style="position: fixed; inset: 0; background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 0.9rem; box-sizing: border-box; animation: fadeIn 0.18s ease;">
+    <div id="modal-funnel-checkout" data-product-id="${prod.id}" data-price="${prod.price}" style="position: fixed; inset: 0; background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 0.9rem; box-sizing: border-box; animation: fadeIn 0.18s ease;">
       <div style="background: linear-gradient(165deg, #151b2c 0%, #0d111d 100%); border: 1.5px solid rgba(242, 202, 80, 0.45); border-radius: 20px; max-width: 440px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 1.4rem 1.25rem 1.3rem; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82); color: #dfe2f1; font-family: var(--font-body); position: relative;">
 
         <!-- 닫기 버튼 -->
@@ -101,7 +130,7 @@ export class FunnelCheckoutHelper {
         <!-- 상단 헤더 -->
         <div style="text-align: left; margin-bottom: 1rem; padding-right: 2rem;">
           <h3 style="font-family: var(--font-serif); font-size: 1.22rem; font-weight: 900; color: #ffffff; margin: 0 0 0.25rem 0; line-height: 1.3;">
-            ${FunnelCheckoutHelper.PRODUCT_TITLE}
+            ${prod.title}
           </h3>
           <div style="font-size: 0.78rem; color: #94a3b8;">결제 완료 즉시 전체 풀이가 바로 열립니다</div>
         </div>
@@ -119,8 +148,8 @@ export class FunnelCheckoutHelper {
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
             <span style="color: #94a3b8;">최종 결제 금액</span>
             <div style="display: flex; align-items: baseline; gap: 0.45rem;">
-              <span style="font-size: 0.76rem; color: #64748b; text-decoration: line-through;">₩ ${FunnelCheckoutHelper.ORIGINAL_PRICE.toLocaleString()}</span>
-              <span style="font-size: 1.32rem; font-weight: 900; color: var(--primary); font-family: var(--font-display);">₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()}</span>
+              <span style="font-size: 0.76rem; color: #64748b; text-decoration: line-through;">₩ ${prod.originalPrice.toLocaleString()}</span>
+              <span style="font-size: 1.32rem; font-weight: 900; color: var(--primary); font-family: var(--font-display);">₩ ${prod.price.toLocaleString()}</span>
             </div>
           </div>
         </div>
@@ -201,6 +230,7 @@ export class FunnelCheckoutHelper {
    * 원클릭 결제 실행 (포트원 V2 카드·간편결제 직결 + 무통장 입금 접수)
    */
   public static async executePayment(options?: FunnelPaymentOptions): Promise<FunnelPaymentResult> {
+    const prod = this.resolveProduct(options?.productId);
     const state = appState.getState();
     const sajuSnap = UserSajuStore.getProfile();
     const currentUser = AuthService.getCurrentUser();
@@ -229,16 +259,17 @@ export class FunnelCheckoutHelper {
 
     // 중복 결제 방지 (이미 완료된 동일 상품 주문이 있는 경우 즉시 열람)
     const already =
-      isProductAlreadyPurchased(this.PRODUCT_ID, userName) ||
-      isProductAlreadyPurchased(this.PRODUCT_ID);
+      isProductAlreadyPurchased(prod.id, userName) ||
+      isProductAlreadyPurchased(prod.id);
     if (already) {
-      await frontendAdapter.upgradeTier('paid_detailed_saju');
-      UserSajuStore.ensureAnalysisReady('PAID');
-      appState.setActiveTierTab('PAID');
+      await frontendAdapter.upgradeTier(prod.upgradeCode as any);
+      UserSajuStore.ensureAnalysisReady(prod.tier);
+      appState.setActiveTierTab(prod.tier);
       return {
         success: true,
         autoOpenReport: true,
-        message: '이미 결제가 완료된 운명 설계서입니다. 즉시 열람합니다.',
+        reportTier: prod.tier,
+        message: `이미 결제가 완료된 ${prod.title}입니다. 즉시 열람합니다.`,
       };
     }
 
@@ -246,7 +277,7 @@ export class FunnelCheckoutHelper {
     if (method === 'card' || method === 'easy_pay') {
       const result = await PaymentService.checkout({
         userId: currentUser.role !== 'guest' ? currentUser.id : undefined,
-        productId: this.PRODUCT_ID,
+        productId: prod.id,
         buyerName: userName,
         buyerPhone,
         buyerEmail,
@@ -254,16 +285,17 @@ export class FunnelCheckoutHelper {
       });
 
       if (result.kind === 'order') {
-        recordGuestCompletedReceipt(result.order.orderId, 'PAID');
-        await frontendAdapter.upgradeTier('paid_detailed_saju');
-        UserSajuStore.ensureAnalysisReady('PAID');
-        appState.setActiveTierTab('PAID');
-        AbTestService.trackEvent('purchase', this.PRICE);
+        recordGuestCompletedReceipt(result.order.orderId, prod.tier);
+        await frontendAdapter.upgradeTier(prod.upgradeCode as any);
+        UserSajuStore.ensureAnalysisReady(prod.tier);
+        appState.setActiveTierTab(prod.tier);
+        AbTestService.trackEvent('purchase', prod.price);
         return {
           success: true,
           autoOpenReport: true,
+          reportTier: prod.tier,
           orderId: result.order.orderId,
-          message: '결제가 완료되었습니다! 마보살 운명 설계서를 즉시 열어드립니다.',
+          message: `결제가 완료되었습니다! ${prod.title}를 즉시 열어드립니다.`,
         };
       }
 
@@ -283,7 +315,7 @@ export class FunnelCheckoutHelper {
     // 2) 무통장 입금 접수 (입금 확인 전까지 pending 유지)
     try {
       const order = createStoreOrder({
-        productId: this.PRODUCT_ID,
+        productId: prod.id,
         buyerName: userName,
         buyerPhone,
         buyerEmail,
@@ -299,12 +331,12 @@ export class FunnelCheckoutHelper {
         order.orderId
       );
 
-      AbTestService.trackEvent('purchase', this.PRICE);
+      AbTestService.trackEvent('purchase', prod.price);
 
       return {
         success: true,
         orderId: order.orderId,
-        message: `[무통장 입금 신청 완료]\n주문번호: #${order.orderId.slice(-8)}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n입금 확인 즉시 운명 설계서가 정상 제공됩니다.`,
+        message: `[무통장 입금 신청 완료]\n주문번호: #${order.orderId.slice(-8)}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n입금 확인 즉시 ${prod.title}가 정상 제공됩니다.`,
       };
     } catch (err: any) {
       console.error('[FunnelCheckout] execution error:', err);

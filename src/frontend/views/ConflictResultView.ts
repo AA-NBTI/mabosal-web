@@ -1,23 +1,40 @@
 /**
- * 상충·마·살 특화 독립 전용 결과지 화면 (79,900원) - 천명원 통일 디자인 시스템
- * - 천명원 폰트 (Noto Serif KR + Space Grotesk + Pretendard)
- * - 4주 8자 만세력 미니 원국 카드 + 오행 멀티바 + 일주 아키타입 카드
- * - 소장용 TXT 다운로드 + 정본 PDF 다운로드 버튼 탑재
- * - 20개 특화 서술형 섹션 (축진파/인사해, 원국 관계 지도, 갈등 방어 대화법)
+ * B안 A/B 테스트 전용: 마보살 파마(破魔) 완전 해법서 (44,900원 · CONFLICT_MALSAL)
+ * - 최상단 고정 탭 -> 첫 그림(황금 결계 ch-26) -> 서막 3컷 + 대운/월별 세선 차트 + 원국×세운 맞춤 진단 컷
+ * - 상충·마·살 20장 정밀 해독 본문(인라인 심층 풀이 포함) + 2027 12개월 4분기 월력(고점/저점 마보살 컷)
+ * - 봉인 비책 + 천명 호신 개운패 + 맨 아래 단일 소장 바(링크 복사 + PDF 저장)
  */
 
 import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
-import { buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getConflictMalSalReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
-import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
+import { UserSajuStore } from '../state/user-saju-store.js';
+import { AuthService } from '../state/auth-service.js';
+import { canViewTier } from '../modules/entitlement/index.js';
+import {
+  buildDynamicDaewunProps,
+  buildDynamicMonthlyScores,
+  buildDynamicVisualChartProps,
+  extractNarrativeTocItems,
+  extractReportContext,
+  getConflictMalSalReportMarkdown,
+  renderNarrativeReport,
+  renderReportTocBox,
+} from '../components/tier-templates.js';
+import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
-import { renderCheonmyeongwonFiveElementsMultiBar, renderCheonmyeongwonDayMasterArchetype } from '../components/VisualCharts.js';
-import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import {
+  renderCheonmyeongwonFiveElementsMultiBar,
+  renderCheonmyeongwonDayMasterArchetype,
+  renderCheonmyeongwonLifeAspectsAccordion,
+  renderDaewunLifeCycleChart,
+  renderSplineMonthlyChart,
+} from '../components/VisualCharts.js';
+import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
   ensurePaidReportSnapshot,
-  renderPaidAiDeepExpansionHub,
+  injectInlineMabosalDeepDrawers,
   renderPaidFiveAxisKpiBoard,
   renderPaidLifetimeTalismanCard,
   renderPaidSealSecretsSuite,
@@ -25,153 +42,174 @@ import {
 } from '../components/PaidReportEnhancementSuite.js';
 
 export function renderConflictResultView(state: AppStateData): string {
- const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
- if (!pillars) {
-  return renderEmptySajuGuideView('상충·마·살 특화 리포트');
- }
+  const hasValidOrder = canViewTier('CONFLICT_MALSAL');
 
- const reportCtx = extractReportContext(state);
- const narrativeMarkdown = getConflictMalSalReportMarkdown(reportCtx);
- const narrativeHtml = renderNarrativeReport(narrativeMarkdown);
- const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '상충·마·살 특화 목차');
+  if (!hasValidOrder) {
+    return `
+      <div class="result-view-container" style="max-width: 580px; margin: 3rem auto; padding: 2rem 1.5rem; text-align: center;">
+        <div style="background: rgba(14, 18, 28, 0.9); border: 1.5px solid rgba(248, 113, 113, 0.42); border-radius: 18px; padding: 2.6rem 1.5rem; box-shadow: 0 12px 40px rgba(0,0,0,0.6);">
+          <div style="width: 60px; height: 60px; border-radius: 50%; background: rgba(248, 113, 113, 0.14); border: 1px solid #f87171; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; color: #fca5a5;">
+            <span class="material-symbols-outlined" style="font-size: 32px;">lock</span>
+          </div>
+          <h2 style="font-size: 1.35rem; font-weight: 800; color: #fff; margin: 0 0 0.55rem 0;">
+            마보살 파마(破魔) 완전 해법서
+          </h2>
+          <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 1.75rem 0;">
+            원국 속 상충·마(魔)·신살 20장 정밀 해독과 2027년 12개월 방비·승부 월력을 결제 후 바로 열람하실 수 있습니다.
+          </p>
+          <button type="button" class="btn-open-oneclick-checkout" data-product-id="prod-saju-conflict" data-tier="CONFLICT_MALSAL" style="width: 100%; padding: 1rem; border-radius: 12px; background: var(--primary); color: #1c1500; font-size: 1rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
+            파마 해법서 열기 · 44,900원
+          </button>
+        </div>
+      </div>
+    `;
+  }
 
- const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
- const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
- const birthSummary = state.sessionState?.request?.birthDate
- ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
- : '1993.08.15 14:30 · 양력 (31세)';
+  const session = state.sessionState;
+  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  if (!pillars) {
+    return renderEmptySajuGuideView('마보살 파마(破魔) 완전 해법서');
+  }
 
+  const reportCtx = extractReportContext(state);
+  const conflictSnap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
+  const narrativeMarkdown = getConflictMalSalReportMarkdown(reportCtx);
+  const narrativeHtml = injectInlineMabosalDeepDrawers(renderNarrativeReport(narrativeMarkdown), conflictSnap);
+  const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '파마(破魔) 해법서 목차');
 
- return `
- <div class="result-view-container conflict-result-view" style="max-width: 580px; margin: 0 auto; padding: 1.25rem 1rem 4rem; font-family: var(--font-body);">
- ${renderPdfReportCover({
-   tierLabel: 'CONFLICT & MAL-SAL · 20 CHAPTERS',
-   reportTitle: '마보살 상충·마·살 특화 분석 리포트',
-   reportSubtitle: `${reportCtx.primaryNatalRelTitle} · ${reportCtx.primarySinsalName} 중심 원국 역동, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.`,
-   userName,
-   genderTag,
-   birthSummary,
-   dayPillar: `${pillars.day.stem}${pillars.day.branch} 일주`,
-   chapterCount: 20,
- })}
- <!-- 최상단 서비스 타이틀 & 다운로드 버튼군 -->
- <div style="margin-bottom: 1.5rem; text-align: left;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
- <span class="card-badge gold-badge" style="font-family: var(--font-display); font-size: 0.78rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 6px; font-weight: 700;">
- CONFLICT &amp; MAL-SAL · 20 CHAPTERS
- </span>
- <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
- <button type="button" class="btn-cta-secondary btn-download-txt" style="padding: 0.4rem 0.75rem; font-size: 0.8rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
- <span class="material-symbols-outlined" style="font-size: 16px;">description</span>
- 소장용 TXT 다운로드
- </button>
- <button type="button" class="btn-cta-secondary btn-download-pdf" style="padding: 0.4rem 0.75rem; font-size: 0.8rem; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
- <span class="material-symbols-outlined" style="font-size: 16px;">print</span>
- PDF 인쇄
- </button>
- </div>
- </div>
- <h1 style="font-family: var(--font-serif); font-size: 1.65rem; font-weight: 700; color: #dfe2f1; margin: 0 0 0.35rem 0;">
- 마보살 상충·마·살 특화 분석 리포트
- </h1>
- <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0; line-height: 1.5;">
- 원국 역동(${reportCtx.primaryNatalRelTitle}) 및 ${reportCtx.primarySinsalName} 위치 정밀 해독, 퇴사 vs 잔류 4주 점검표, 갈등 방어 대화법 집중 분석 완결본입니다.
- </p>
- </div>
+  const savedProf = UserSajuStore.getProfile();
+  const user = AuthService.getCurrentUser();
+  const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
+  const curGender = state.gender || savedProf?.gender || 'female';
+  const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
+  const birth = resolveBirthDate(state, '1995-04-12');
+  const bTime = formatBirthTime(resolveBirthTime(state));
+  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
- ${renderMabosalStoryBanner({
-   image: '/assets/webtoon/scene-conflict.jpg',
-   badge: '상충·마·살 특화 방비서 · 20 CHAPTERS',
-   title: `흐름을 막는 마기(魔氣)를 걷어내다`,
-   dialogue: `"이유 없이 부딪히고 꼬이는 시기에는 원국 속 상충과 마(魔)의 결을 먼저 읽으셔야 합니다. 피해야 할 함정과 정면 돌파의 시기를 정확히 나누어 두었으니 차분히 참고해 보십시오."`,
- })}
+  const m2027 = buildDynamicMonthlyScores(state, 2027);
+  const peakM = m2027.find(m => m.isPeak) || m2027[5];
+  const dipM = m2027.find(m => m.isDip) || m2027[3];
+  const dynCharts = buildDynamicVisualChartProps(
+    reportCtx,
+    `${pillars.day.stem}${pillars.day.branch} 일주`,
+    ['#파마결계', '#상충해소', '#손재방어', '#관계정돈', '#반등타이밍']
+  );
 
- ${(() => {
-   const snap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
-   return renderPaidStickyActBar({
-     token: snap.token,
-     tabs: [
-       { target: 'pr-overview', label: '방비 지수' },
-       { target: 'nsec-1', label: '원국 역동' },
-       { target: 'nsec-6', label: '2026~2028' },
-       { target: 'nsec-10', label: '신살·4주점검' },
-       { target: 'pr-seals', label: '봉인 비책' },
-       { target: 'pr-ai-hub', label: 'AI 초장문' },
-       { target: 'pr-talisman', label: '호신개운패' },
-     ],
-   });
- })()}
+  return `
+  <div class="result-view-container paid-result-view conflict-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
+    ${renderPdfReportCover({
+      tierLabel: '마보살 파마(破魔) 완전 해법서 · 20 CHAPTERS',
+      reportTitle: '마보살 파마(破魔) 완전 해법서',
+      reportSubtitle: `${reportCtx.primaryNatalRelTitle} · ${reportCtx.primarySinsalName} 정밀 해독과 2027 정미년 12개월 방비·승부 월력 완결본입니다.`,
+      userName,
+      genderTag,
+      birthSummary,
+      dayPillar: `${pillars.day.stem}${pillars.day.branch} 일주`,
+      chapterCount: 20,
+    })}
 
- <div id="pr-overview" style="scroll-margin-top:112px;">
- <!-- 리포트 최상단 숫자 목차 -->
- ${tocHtml}
- ${renderPaidFiveAxisKpiBoard(reportCtx, '상충·마(魔) 방비 5대 역량')}
- </div>
+    <!-- 1. 최상단 고정 탭 -->
+    ${renderPaidStickyActBar({
+      token: conflictSnap.token,
+      tabs: [
+        { target: 'pr-overview', label: '파마 지수' },
+        { target: 'nsec-1', label: '원국 충돌' },
+        { target: 'nsec-6', label: '세운 흐름' },
+        { target: 'nsec-10', label: '신살·파마' },
+        { target: 'pr-sec-almanac-2027', label: '2027 월력' },
+        { target: 'pr-sec-seals', label: '봉인 비책' },
+        { target: 'pr-sec-talisman', label: '개운패' },
+      ],
+    })}
 
- ${renderIntroSectorMabosalCard('pillars')}
- <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
- ${renderMiniSajuPillarsCard({
- year: pillars.year,
- month: pillars.month,
- day: pillars.day,
- hour: pillars.hour,
- })}
+    <!-- 2. 첫 번째 마보살 파마 결계 히어로 그림 -->
+    ${renderMabosalStoryBanner({
+      image: '/assets/chapters/ch-26.jpg',
+      badge: `마보살 파마(破魔) 정본 · ${birthSummary}`,
+      title: `${userName}님의 운을 막는 마기(魔氣)를 걷어내다`,
+      dialogue: `"${userName}님, 이유 없이 부딪히고 꼬이던 매듭의 뿌리를 정확히 짚어두었습니다. 피해야 할 함정과 정면 돌파의 시기를 차분히 확인해 보십시오."`,
+    })}
 
- <!-- 천명원 5번 규격: 오행 에너지 분포도 & 일주 본원 핵심 성향 카드 -->
- ${(() => {
- const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`, ['#갈등방어', '#상충극복', '#현실대안', '#멘탈방어', '#타이밍']);
- return `
- ${renderIntroSectorMabosalCard('elements')}
- ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
- ${renderIntroSectorMabosalCard('daymaster')}
- ${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}
- `;
- })()}
+    <div id="pr-overview" style="scroll-margin-top:112px;">
+      ${tocHtml}
+      ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 파마(破魔) 5대 방비 역량')}
+    </div>
 
- <!-- 20개 상충마살 특화 서술형 결과지 본문 -->
- <div class="product-sections-container conflict-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
- ${narrativeHtml}
- </div>
+    ${renderIntroSectorMabosalCard('pillars', userName)}
+    ${renderMiniSajuPillarsCard({
+      year: pillars.year,
+      month: pillars.month,
+      day: pillars.day,
+      hour: pillars.hour,
+    })}
 
- ${(() => {
-   const snap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
-   return `
-     ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'conflict')}
-     ${renderPaidAiDeepExpansionHub(snap, userName)}
-     ${renderPaidLifetimeTalismanCard({
-       state,
-       ctx: reportCtx,
-       userName,
-       tierBadge: '상충·마기 방비서 20장 정본',
-       token: snap.token,
-     })}
-   `;
- })()}
+    ${renderIntroSectorMabosalCard('elements', userName)}
+    ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
 
- <!-- 하단: VIP 프리미엄 업그레이드 연계 카드 -->
- <div class="no-print" style="background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
- <div>
- <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
- 마보살 최고급 VIP 전수 풀이
- </div>
- <div style="font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700; color: #dfe2f1; margin-bottom: 0.35rem;">
- 프리미엄 정밀 사주 진단 (29개 섹션 완비)
- </div>
- <div style="font-size: 0.82rem; color: var(--text-muted);">
- 원국·격국·신살·대운·세운 전수 분석과 현실 딜레마 A/B 대안, 4주 실행 로드맵 완비
- </div>
- </div>
- ${renderStoreProductButton({
-   productId: 'prod-paid-saju-vip',
-   label: '구매하기',
-   style: 'padding: 0.65rem 1.25rem; font-weight: 700; font-size: 0.88rem;',
-   extraAttrs: 'data-title="마보살 프리미엄 정밀 사주 진단" data-price="149900" data-original="250000"',
- })}
- </div>
+    ${renderIntroSectorMabosalCard('daymaster', userName)}
+    ${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}
 
- <!-- 공통 2: 마보살 파트너스 제휴 마케팅 배너 -->
- ${renderAffiliatePromoBanner()}
- </div>
- `;
+    ${renderDaewunLifeCycleChart(buildDynamicDaewunProps(state))}
+    ${renderSplineMonthlyChart({
+      yearTitle: '2027 정미년(丁未年) 파마·승부 파동',
+      subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 기운 추이',
+      data: m2027,
+    })}
+
+    ${renderIntroSectorMabosalCard('lifeAspects', userName)}
+    ${renderCheonmyeongwonLifeAspectsAccordion({
+      yongshin: reportCtx.yongshin,
+      dominantElement: reportCtx.dominantElement,
+      dayBranchLabel: reportCtx.dayBranchLabel,
+      geokgukName: reportCtx.geokgukName,
+      peakMonthText: `2027년 ${peakM.month}월(${peakM.stemBranch}월)`,
+      dipMonthText: `2027년 ${dipM.month}월(${dipM.stemBranch}월)`,
+    })}
+
+    <!-- 20개 상충·마·살 파마 본문 + 인라인 마보살 심층 풀이 -->
+    <div class="product-sections-container conflict-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
+      ${narrativeHtml}
+    </div>
+
+    <!-- 2027 12개월 4분기 월력 (고점·저점 마보살 컷 포함) -->
+    <div id="pr-sec-almanac-2027">
+      ${renderIntroSectorMabosalCard('almanac2027', userName)}
+      ${renderYear2027TwelveMonthAlmanacSection(state)}
+    </div>
+
+    <div id="pr-sec-seals">
+      ${renderIntroSectorMabosalCard('seals', userName)}
+      ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'conflict')}
+    </div>
+
+    <div id="pr-sec-talisman">
+      ${renderIntroSectorMabosalCard('talisman', userName)}
+      ${renderPaidLifetimeTalismanCard({
+        state,
+        ctx: reportCtx,
+        userName,
+        tierBadge: '파마(破魔) 완전 해법서',
+        token: conflictSnap.token,
+      })}
+    </div>
+
+    <!-- 피날레 마보살 컷 & 하단 단일 소장 바 -->
+    ${renderIntroSectorMabosalCard('vault', userName)}
+    <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
+      <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+        이 파마(破魔) 해법서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
+      </p>
+      <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
+        <button type="button" class="btn-y27-copy-link" data-y27-token="${conflictSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+          <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+          평생 소장 링크 복사
+        </button>
+        <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+          <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
+          PDF 저장
+        </button>
+      </div>
+    </section>
+  </div>
+  `;
 }

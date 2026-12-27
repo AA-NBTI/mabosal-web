@@ -232,38 +232,38 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 0,
   },
 
-  // 4. [정통 사주] 상충·마·살: 관계 갈등 & 이직·퇴사 특화 리포트 (79,900원)
+  // 4. [B안 A/B 테스트 · 마보살 파마(破魔) 완전 해법서] (44,900원)
   {
     id: 'prod-saju-conflict',
-    title: '상충·마·살: 관계 갈등 & 이직·퇴사 특화 리포트',
+    title: '마보살 파마(破魔) 완전 해법서',
     category: 'report',
-    price: 79900,
-    originalPrice: 120000,
-    tagLine: '인간관계 충돌(축진파/인사해), 퇴사 vs 잔류 4주 집중 점검',
-    badge: '갈등 특화',
-    description: '내 사주에 얽힌 충(衝), 형(刑), 파(破), 해(害)와 살(煞)의 충돌 지점을 정밀 분석하여 인간관계 스트레스와 이직·퇴사의 유불리를 명쾌하게 판정합니다.',
+    price: 44900,
+    originalPrice: 79000,
+    tagLine: '내 운을 막는 마(魔)·상충·신살 20장 정밀 해독 & 2027 월력 파마 비책',
+    badge: '파마 해법서',
+    description: '일이 꼬이고 반복해서 막히는 원국 속 충·형·파·해와 마(魔)·신살의 정체를 정확히 짚어내고, 2027년 12개월 방비·승부 달력과 마 차단 비책까지 한 권에 담은 마보살 정통 파마 해법서입니다.',
     detailsHtml: `
       <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
-        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">상충·마·살 20개 섹션 분석 내용</h4>
+        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">마보살 파마(破魔) 완전 해법서 구성</h4>
         <ul style="margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.88rem;">
-          <li>원국 내 상충 및 원진, 귀문관살 정밀 검증</li>
-          <li>직장 동료 및 상사와의 관계 갈등 회피법</li>
-          <li>손재마 및 관재구설 방어 행동 처방</li>
+          <li>원국 내 상충·원진·마(魔)·신살 위치 정밀 검증</li>
+          <li>손재마·관계마·정체마 차단 행동 및 환경 비책</li>
+          <li>2027 정미년 1~12월 승부월·방비월 정밀 월력 통합</li>
         </ul>
       </div>
     `,
-    thumbnailUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80',
+    thumbnailUrl: '/assets/chapters/ch-26.jpg',
     galleryImages: [
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&auto=format&fit=crop&q=80',
+      '/assets/chapters/ch-26.jpg',
+      '/assets/chapters/ch-19.jpg',
+      '/assets/chapters/ch-20.jpg',
     ],
     thumbnailIcon: 'bolt',
     deliveryType: 'saju_report',
     contentPayload: 'CONFLICT_MALSAL',
     reportTier: 'CONFLICT_MALSAL',
     targetSignals: ['mind.stress', 'career.transition'],
-    status: 'hidden',
+    status: 'active',
     createdAt: '2026-10-01',
     salesCount: 0,
   },

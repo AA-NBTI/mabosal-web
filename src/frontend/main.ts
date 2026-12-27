@@ -727,7 +727,7 @@ class MabosalApp {
           return;
         }
         // 첫 진입/퍼널 화면에서는 본문(#page-outlet) 파괴 없이 헤더·드로어만 조용히 갱신 (초기 깜빡임 방지)
-        if (curView === 'landing' || curView === 'analyze' || curView === 'destiny-report') {
+        if (curView === 'landing' || curView === 'page-ma' || curView === 'analyze' || curView === 'destiny-report') {
           if (authChanged && this.isShellMounted) {
             this.ensureLayoutShell(appState.getState());
           }
@@ -1238,12 +1238,21 @@ ${content}
     const result = await PaymentService.handleReturn(params);
     if (result.kind === 'order') {
       setLastStoreOrder(result.order);
-      if (result.order.productId === FunnelCheckoutHelper.PRODUCT_ID && result.order.status === 'completed') {
-        recordGuestCompletedReceipt(result.order.orderId, 'PAID');
-        UserSajuStore.ensureAnalysisReady('PAID');
-        appState.setActiveTierTab('PAID');
-        navigateTo('/result', { query: { tier: 'PAID' } });
-        return;
+      if (result.order.status === 'completed') {
+        if (result.order.productId === 'prod-paid-saju-premium') {
+          recordGuestCompletedReceipt(result.order.orderId, 'PAID');
+          UserSajuStore.ensureAnalysisReady('PAID');
+          appState.setActiveTierTab('PAID');
+          navigateTo('/result', { query: { tier: 'PAID' } });
+          return;
+        }
+        if (result.order.productId === 'prod-saju-conflict') {
+          recordGuestCompletedReceipt(result.order.orderId, 'CONFLICT_MALSAL');
+          UserSajuStore.ensureAnalysisReady('CONFLICT_MALSAL');
+          appState.setActiveTierTab('CONFLICT_MALSAL');
+          navigateTo('/result', { query: { tier: 'CONFLICT_MALSAL' } });
+          return;
+        }
       }
     } else if (result.kind === 'error') {
       alert(result.message);
@@ -4747,8 +4756,9 @@ ${content}
       return;
     }
 
-    // [A안 원클릭 직결 결제 시트 오픈]
-    if (target.closest('.btn-open-oneclick-checkout')) {
+    // [A안/B안 원클릭 직결 결제 시트 오픈]
+    const oneclickBtn = target.closest('.btn-open-oneclick-checkout') as HTMLElement | null;
+    if (oneclickBtn) {
       e.preventDefault();
       if (!UserSajuStore.hasSajuProfile()) {
         this.openSajuOnboardingModal({
@@ -4757,14 +4767,15 @@ ${content}
         });
         return;
       }
+      const productId = oneclickBtn.getAttribute('data-product-id') || FunnelCheckoutHelper.PRODUCT_ID;
       const slot = document.getElementById('funnel-checkout-modal-slot');
       if (slot) {
-        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal();
+        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal(productId);
       }
       return;
     }
 
-    // [A안 원클릭 결제 시트: 결제 수단 카드 클릭 토글]
+    // [원클릭 결제 시트: 결제 수단 카드 클릭 토글]
     const payOptLabel = target.closest('.funnel-pay-option') as HTMLElement | null;
     if (payOptLabel) {
       const radio = payOptLabel.querySelector('input[name="funnel-pay-method"]') as HTMLInputElement | null;
@@ -4772,6 +4783,7 @@ ${content}
         radio.checked = true;
         const modal = document.getElementById('modal-funnel-checkout');
         if (modal) {
+          const modalPrice = Number(modal.getAttribute('data-price') || FunnelCheckoutHelper.PRICE);
           modal.querySelectorAll<HTMLElement>('.funnel-pay-option').forEach(opt => {
             const isSel = opt === payOptLabel;
             opt.style.background = isSel ? 'rgba(242,202,80,0.14)' : 'rgba(255,255,255,0.03)';
@@ -4783,7 +4795,7 @@ ${content}
           if (bankBox) bankBox.style.display = radio.value === 'bank_transfer' ? 'block' : 'none';
           const btnLabel = document.getElementById('funnel-pay-btn-label');
           if (btnLabel) {
-            const priceStr = FunnelCheckoutHelper.PRICE.toLocaleString();
+            const priceStr = modalPrice.toLocaleString();
             if (radio.value === 'card') btnLabel.textContent = `${priceStr}원 카드 결제`;
             else if (radio.value === 'easy_pay') btnLabel.textContent = `${priceStr}원 간편결제`;
             else btnLabel.textContent = `${priceStr}원 무통장 신청`;
@@ -4793,7 +4805,7 @@ ${content}
       return;
     }
 
-    // [A안 원클릭 결제 시트: 결제 실행]
+    // [원클릭 결제 시트: 결제 실행]
     const confirmFunnelPayBtn = target.closest('#btn-confirm-funnel-pay') as HTMLButtonElement | null;
     if (confirmFunnelPayBtn) {
       e.preventDefault();
@@ -4806,6 +4818,8 @@ ${content}
         phoneInput?.focus();
         return;
       }
+      const modal = document.getElementById('modal-funnel-checkout');
+      const productId = modal?.getAttribute('data-product-id') || FunnelCheckoutHelper.PRODUCT_ID;
       const checkedRadio = document.querySelector('input[name="funnel-pay-method"]:checked') as HTMLInputElement | null;
       const method = (checkedRadio?.value || 'card') as 'card' | 'easy_pay' | 'bank_transfer';
 
@@ -4816,14 +4830,16 @@ ${content}
 
       try {
         const res = await FunnelCheckoutHelper.executePayment({
+          productId,
           method,
           buyerPhone: phoneRaw,
         });
         if (res.success && res.autoOpenReport) {
           const slot = document.getElementById('funnel-checkout-modal-slot');
           if (slot) slot.innerHTML = '';
-          appState.setActiveTierTab('PAID');
-          navigateTo('/result', { query: { tier: 'PAID' } });
+          const nextTier = res.reportTier || 'PAID';
+          appState.setActiveTierTab(nextTier);
+          navigateTo('/result', { query: { tier: nextTier } });
           return;
         }
         if (res.success) {

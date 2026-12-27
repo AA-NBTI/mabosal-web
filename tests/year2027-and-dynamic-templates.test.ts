@@ -7,6 +7,8 @@ import { renderYear2027SingleProductView } from '../src/frontend/views/SinglePro
 import { renderEntryResultView } from '../src/frontend/views/EntryResultView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
 import { renderGradeFunnelView } from '../src/frontend/views/GradeFunnelView.js';
+import { renderMaFunnelView } from '../src/frontend/views/MaFunnelView.js';
+import { FunnelCheckoutHelper } from '../src/frontend/views/pages/FunnelCheckoutHelper.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { renderConflictResultView } from '../src/frontend/views/ConflictResultView.js';
 import { renderPremiumResultView } from '../src/frontend/views/PremiumResultView.js';
@@ -367,5 +369,48 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(doc).not.toContain('파이프라인');
       expect(doc).not.toContain('업무 변경 기록표');
     }
+  });
+
+  it('B안 A/B 테스트(/ma, 44,900원 파마 퍼널)가 독립된 마(魔) 진단 웹툰·44,900원 결제 시트·최신 파마 결과지를 정상 렌더링한다', () => {
+    const engine = new MabosalSessionEngine();
+    const sessRes = engine.createSession({
+      birthDate: '1991-07-19',
+      birthTime: '14:30',
+      gender: 'female',
+      region: '서울',
+      depthMode: 'STANDARD',
+    });
+    expect(sessRes.success && sessRes.data).toBeTruthy();
+
+    const baseForm = {
+      calendarType: 'solar' as const,
+      isLeapMonth: false,
+      birthYear: '1991',
+      birthMonth: '7',
+      birthDay: '19',
+      birthTime: '14:30',
+      isUnknownTime: false,
+      gender: 'female' as const,
+      userName: '한소희',
+    };
+
+    const introHtml = renderMaFunnelView({ stage: 'intro', form: baseForm, session: null });
+    expect(introHtml).toContain('내 사주의 마(魔) 진단하기');
+    expect(introHtml).toContain('/assets/chapters/ch-26.jpg');
+
+    const webtoonHtml = renderMaFunnelView({ stage: 'webtoon', form: baseForm, session: sessRes.data! });
+    expect(webtoonHtml).toContain('마보살 마(魔) 정밀 진단서');
+    expect(webtoonHtml).toContain('44,900원');
+    expect(webtoonHtml).toContain('data-product-id="prod-saju-conflict"');
+    expect(webtoonHtml).toContain('/assets/chapters/ch-19.jpg');
+    expect(webtoonHtml).toContain('/assets/chapters/ch-20.jpg');
+    expect(webtoonHtml).toContain('/assets/chapters/ch-10.jpg');
+    expect(webtoonHtml).toContain('/assets/chapters/ch-21.jpg');
+
+    // 44,900원 원클릭 결제 시트 확인
+    const checkoutHtml = FunnelCheckoutHelper.renderCheckoutModal('prod-saju-conflict');
+    expect(checkoutHtml).toContain('마보살 파마(破魔) 완전 해법서');
+    expect(checkoutHtml).toContain('44,900');
+    expect(checkoutHtml).toContain('data-product-id="prod-saju-conflict"');
   });
 });
