@@ -198,7 +198,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 14,
     actTag: '제14막 · 다음 대운의 바람',
     speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-22.jpg',
+    imageUrl: '/assets/chapters/ch-14.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -211,7 +211,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 15,
     actTag: '제15막 · 2026년 병오년의 흐름',
     speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-10.jpg',
+    imageUrl: '/assets/chapters/ch-15.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -224,7 +224,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 16,
     actTag: '제16막 · 2027년 열두 달 나침반',
     speaker: '마보살',
-    imageUrl: '/assets/webtoon/scene-wealth.jpg',
+    imageUrl: '/assets/chapters/ch-16.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -237,7 +237,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 17,
     actTag: '제17막 · 2028년 무신년의 결실',
     speaker: '마보살',
-    imageUrl: '/assets/webtoon/scene-entry.jpg',
+    imageUrl: '/assets/chapters/ch-17.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -250,7 +250,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 18,
     actTag: '제18막 · 핵심 흐름 완결',
     speaker: '마보살',
-    imageUrl: '/assets/webtoon/cut-05-cliffhanger.jpg',
+    imageUrl: '/assets/chapters/ch-18.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -276,9 +276,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 20,
     actTag: '제20막 · 핵심 신살 집중 해독',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-20.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '현재 고민과 가장 직접적으로 맞닿아 있는 핵심 신살을 집중 분석했습니다.',
       '왜 지금 이 사건이 반복되는지 그 숨은 고리를 명쾌하게 풀어드리겠습니다.',
@@ -289,9 +289,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 21,
     actTag: '제21막 · 문제의 핵심 구조',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-21.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '겉으로 드러난 증상보다 그 아래에 놓인 구조적 원인을 먼저 보아야 합니다.',
       '핵심 매듭 하나만 풀어내면 나머지 흐름은 훨씬 수월하게 정리됩니다.',
@@ -315,9 +315,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 23,
     actTag: '제23막 · 4주 실행 로드맵',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-23.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '큰 변화는 거창한 결심이 아니라 앞으로 4주의 구체적인 실천에서 시작됩니다.',
       '1주차부터 4주차까지 바로 적용하실 수 있는 현실 로드맵을 정리해 드립니다.',
@@ -328,9 +328,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 24,
     actTag: '제24막 · 가장 먼저 바꿀 한 가지',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-24.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '모든 것을 한꺼번에 바꾸려다 지치실 필요는 없습니다.',
       '오늘 바로 시작해 흐름을 바꾸는 첫 번째 행동 지렛대를 확인해 보시지요.',
@@ -341,7 +341,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 25,
     actTag: '제25막 · 용신 환경 개운 처방',
     speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-19.jpg',
+    imageUrl: '/assets/chapters/ch-25.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -354,7 +354,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 26,
     actTag: '제26막 · 마(魔) 차단 행동 처방',
     speaker: '마보살',
-    imageUrl: '/assets/chapters/ch-12.jpg',
+    imageUrl: '/assets/chapters/ch-26.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
@@ -367,9 +367,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 27,
     actTag: '제27막 · 미래 직업·선택 기준표',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-27.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '앞으로 어떤 제안이나 기회가 들어오든 이 기준표에 비춰보시면 답이 선명해집니다.',
       '본인의 그릇에 가장 잘 맞는 자리만 선별하는 평생의 나침반으로 활용해 보십시오.',
