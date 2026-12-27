@@ -238,16 +238,18 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(paidHtml).toContain('data-y27-seal="paid-wealth"');
       expect(premiumHtml).toContain('data-y27-seal="vip-wealth"');
 
-      // 4) 단일 완결판(PAID, 34,900원) 본편의 18막 전체가 단 한 장의 누락·중복 없이 18종 고유 원화 + 히어로 1종 = 19종 비중복 이미지로 렌더링되고 2027 1~12월 전월 월력이 통합되어 있는지 검증
+      // 4) 단일 완결판(PAID, 34,900원): 맨 위에 그림이 먼저 오고, 서막 3 + 본문 18 + 하단 5 = 총 26종 고유 웹툰 원화가 중복 0%로 렌더링되며 2027 전월 월력이 통합되어 있는지 검증
+      expect(paidHtml.indexOf('msb-story-banner')).toBeGreaterThan(-1);
+      expect(paidHtml.indexOf('msb-story-banner')).toBeLessThan(paidHtml.indexOf('paid-hero-meta-bar'));
       const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
         m => m[1]
       );
-      expect(chapterImgs).toHaveLength(18);
-      expect(new Set(chapterImgs).size).toBe(18);
+      expect(chapterImgs).toHaveLength(26);
+      expect(new Set(chapterImgs).size).toBe(26);
       expect(paidHtml).toContain('id="pr-almanac-2027"');
       expect(paidHtml).toContain('1월 (壬寅월)');
       expect(paidHtml).toContain('12월 (癸丑월)');
-      expect(paidHtml).toContain('34,900원 정본');
+      expect(paidHtml).toContain('마보살 완결 정본');
     } finally {
       adminSpy.mockRestore();
     }

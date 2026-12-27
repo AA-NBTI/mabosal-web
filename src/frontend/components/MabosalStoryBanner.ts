@@ -75,9 +75,15 @@ export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string
  * - 핵심 대단원(또는 커스텀 이미지/영상 등록 챕터)은 3:4 큰 세로 화면 + 2단 말풍선
  * - 일반 챕터는 이미지 중복 없이 세련된 도사 한마디 텍스트 큐로 전개
  */
+function stripActPrefix(tag: string): string {
+  return String(tag || '')
+    .replace(/^(?:제\s*\d+\s*막|서막(?:\s*\d+)?)\s*·\s*/u, '')
+    .trim();
+}
+
 export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string): string {
   const cfg = getChapterMediaForSection(sectionNo, sectionTitle);
-  const numLabel = String(sectionNo).padStart(2, '0');
+  const cleanLabel = stripActPrefix(cfg.actTag) || sectionTitle.trim();
   const hasVideo = Boolean(cfg.videoUrl?.trim());
   const hasVisual = Boolean(cfg.showVisualByDefault && (cfg.imageUrl?.trim() || hasVideo));
 
@@ -85,7 +91,7 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
     return `
       <div class="msb-chapter-text-cue tone-${cfg.tone} no-print">
         <div class="msb-cue-top">
-          <span class="msb-act-pill">${escapeHtml(cfg.actTag)}</span>
+          <span class="msb-act-pill">${escapeHtml(cleanLabel)}</span>
           <span class="msb-speaker-name">${escapeHtml(cfg.speaker)}</span>
         </div>
         <p class="msb-cue-line">"${escapeHtml(cfg.dialogueLines.filter(Boolean).join(' '))}"</p>
@@ -96,15 +102,15 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
   return `
     <div class="msb-mobile-chapter-stage tone-${cfg.tone} no-print">
       <div class="msb-mobile-media-frame">
-        ${renderMediaElement(cfg.imageUrl, cfg.videoUrl, `제${sectionNo}장 ${sectionTitle}`)}
+        ${renderMediaElement(cfg.imageUrl, cfg.videoUrl, cleanLabel)}
         <div class="msb-mobile-media-top">
-          <span class="msb-chapter-num">CH.${numLabel}</span>
-          <span class="msb-act-pill">${escapeHtml(cfg.actTag)}</span>
+          <span class="msb-act-pill">${escapeHtml(cleanLabel)}</span>
           ${hasVideo ? '<span class="msb-video-pill">MOTION</span>' : ''}
         </div>
       </div>
       <div class="msb-mobile-dialogue-stack">
         ${cfg.dialogueLines
+          .filter(Boolean)
           .map(
             line => `
           <div class="gf-speech-bubble">
@@ -119,45 +125,93 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
   `;
 }
 
+export type MabosalSectorKey =
+  | 'pillars'
+  | 'elements'
+  | 'daymaster'
+  | 'almanac2027'
+  | 'seals'
+  | 'aiHub'
+  | 'talisman'
+  | 'vault';
+
 /**
- * 유료 결과지 앞단 핵심 섹터(원국표 · 오행 분포 · 일주 본원) 전용 마보살 안내 바
- * (이미지 중복 방지를 위해 금빛 인장 아이콘 + 품격 있는 경어체 멘트로 통일)
+ * 유료 결과지 서막(원국표 · 오행 분포 · 일주 본원) 및 하단 핵심 섹터(2027 월력 · 봉인 비책 · AI 심층 · 개운패 · 보관함)
+ * 전용 풀 웹툰 컷 (본문 1~18장 일러스트와 0% 중복되는 ch-19~29 고유 원화 1:1 배치)
  */
 export function renderIntroSectorMabosalCard(
-  sector: 'pillars' | 'elements' | 'daymaster',
+  sector: MabosalSectorKey,
   userName?: string
 ): string {
   const who = userName ? `${escapeHtml(userName)}님, ` : '';
   const map: Record<
-    'pillars' | 'elements' | 'daymaster',
-    { icon: string; badge: string; line: string }
+    MabosalSectorKey,
+    { image: string; badge: string; tone: 'gold' | 'indigo' | 'crimson' | 'emerald'; line: string }
   > = {
     pillars: {
-      icon: 'auto_awesome',
-      badge: '서막 01 · 천명 원국 개시',
-      line: `"${who}먼저 여덟 글자 천명 원국표부터 펼쳐보겠습니다. 이 네 기둥이 인생 전체의 설계도입니다."`,
+      image: '/assets/chapters/ch-28.jpg',
+      badge: '천명 원국표',
+      tone: 'gold',
+      line: `${who}먼저 여덟 글자 천명 원국표부터 펼쳐보겠습니다. 이 네 기둥이 인생 전체의 설계도입니다.`,
     },
     elements: {
-      icon: 'donut_large',
-      badge: '서막 02 · 오행 에너지 해독',
-      line: `"다섯 기운 중 어디에 힘이 쏠려 있고 어디가 비어 있는지 확인해 보십시오. 운의 균형점이 여기 찍혀 있습니다."`,
+      image: '/assets/chapters/ch-24.jpg',
+      badge: '오행 에너지 분포',
+      tone: 'emerald',
+      line: `다섯 기운 중 어디에 힘이 쏠려 있고 어디가 비어 있는지 확인해 보십시오. 운의 균형점이 여기 찍혀 있습니다.`,
     },
     daymaster: {
-      icon: 'psychology',
-      badge: '서막 03 · 일주 본원 간파',
-      line: `"이제 일주(日柱) 본원이 품은 고유한 기질과 숨은 승부처를 차분히 짚어드리겠습니다."`,
+      image: '/assets/chapters/ch-20.jpg',
+      badge: '일주 본원 간파',
+      tone: 'indigo',
+      line: `이제 일주(日柱) 본원이 품은 고유한 기질과 숨은 승부처를 차분히 짚어드리겠습니다.`,
+    },
+    almanac2027: {
+      image: '/assets/chapters/ch-27.jpg',
+      badge: '2027 열두 달 월력',
+      tone: 'gold',
+      line: `2027년 정미년(丁未年) 열두 달 가운데 밀어붙일 달과 지킬 달을 한 달도 빠짐없이 밝혀두었습니다.`,
+    },
+    seals: {
+      image: '/assets/chapters/ch-19.jpg',
+      badge: '봉인 비책 3선',
+      tone: 'crimson',
+      line: `결정적 순간에만 열어보실 세 가지 비책을 봉인해 두었습니다. 카드를 눌러 하나씩 확인해 보십시오.`,
+    },
+    aiHub: {
+      image: '/assets/chapters/ch-21.jpg',
+      badge: '마보살 심층 첨삭',
+      tone: 'indigo',
+      line: `${who}원국 데이터를 바탕으로 더 깊은 풀이가 필요하시다면 아래에서 맞춤 장문 첨삭을 즉시 펼쳐보실 수 있습니다.`,
+    },
+    talisman: {
+      image: '/assets/chapters/ch-22.jpg',
+      badge: '천명 호신 개운패',
+      tone: 'gold',
+      line: `흔들리는 날마다 꺼내어 기운을 다잡으실 수 있도록 ${who}용신 기운을 담은 평생 호신 개운패를 새겨두었습니다.`,
+    },
+    vault: {
+      image: '/assets/chapters/ch-29.jpg',
+      badge: '운명 완결 & 새 출발',
+      tone: 'gold',
+      line: `이제 여덟 글자의 지도를 손에 쥐셨습니다. 중요한 갈림길마다 다시 펼쳐보며 당당히 걸어가십시오.`,
     },
   };
 
   const item = map[sector];
   return `
-    <div class="msb-intro-sector-card no-print">
-      <div class="msb-intro-seal" aria-hidden="true">
-        <span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);">${item.icon}</span>
+    <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-${item.tone} no-print">
+      <div class="msb-mobile-media-frame">
+        ${renderMediaElement(item.image, undefined, item.badge)}
+        <div class="msb-mobile-media-top">
+          <span class="msb-act-pill">${escapeHtml(item.badge)}</span>
+        </div>
       </div>
-      <div class="msb-intro-copy">
-        <span class="msb-act-pill">${item.badge}</span>
-        <p>${item.line}</p>
+      <div class="msb-mobile-dialogue-stack">
+        <div class="gf-speech-bubble">
+          <span class="gf-speaker-tag">마보살</span>
+          <p>"${item.line}"</p>
+        </div>
       </div>
     </div>
   `;

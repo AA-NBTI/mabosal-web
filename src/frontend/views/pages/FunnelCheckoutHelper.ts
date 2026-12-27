@@ -18,9 +18,9 @@ import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 
 export class FunnelCheckoutHelper {
   public static readonly PRODUCT_ID = 'prod-paid-saju-premium';
-  public static readonly PRODUCT_TITLE = '마보살 정통 유료 정밀 사주 분석서 (8대 심층 처방)';
-  public static readonly PRICE = 39900;
-  public static readonly ORIGINAL_PRICE = 79900;
+  public static readonly PRODUCT_TITLE = '마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판';
+  public static readonly PRICE = 34900;
+  public static readonly ORIGINAL_PRICE = 59000;
 
   /**
    * 결제 확인 모달 HTML 렌더링

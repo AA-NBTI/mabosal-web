@@ -134,35 +134,29 @@ export function renderPaidStickyActBar(params: {
   tabs: Array<{ target: string; label: string }>;
 }): string {
   return `
-    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동" style="background:rgba(11,15,25,0.94); border:1px solid rgba(242,202,80,0.28); border-radius:12px; padding:0.45rem 0.55rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:0.4rem; overflow-x:auto; scrollbar-width:none;">
-      ${params.tabs
-        .map(
-          (t, i) => `
+    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동">
+      <div class="paid-sticky-tabs-grid">
+        ${params.tabs
+          .map(
+            (t, i) => `
+          <button
+            type="button"
+            class="y27-nav-pill ${i === 0 ? 'is-active' : ''}"
+            data-y27-scroll="${escapeHtml(t.target)}"
+          >
+            ${escapeHtml(t.label)}
+          </button>
+        `
+          )
+          .join('')}
         <button
           type="button"
-          class="y27-nav-pill"
-          data-y27-scroll="${escapeHtml(t.target)}"
-          style="flex-shrink:0; padding:0.38rem 0.72rem; border-radius:999px; border:1px solid ${
-            i === 0 ? 'rgba(242,202,80,0.65)' : 'rgba(255,255,255,0.12)'
-          }; background:${
-            i === 0 ? 'rgba(242,202,80,0.2)' : 'rgba(255,255,255,0.04)'
-          }; color:${
-            i === 0 ? '#f2ca50' : '#cbd5e1'
-          }; font-size:0.76rem; font-weight:700; cursor:pointer; white-space:nowrap;"
+          class="btn-y27-copy-link paid-copy-link-pill"
+          data-y27-token="${escapeHtml(params.token)}"
         >
-          ${escapeHtml(t.label)}
+          링크 복사
         </button>
-      `
-        )
-        .join('')}
-      <button
-        type="button"
-        class="btn-y27-copy-link"
-        data-y27-token="${escapeHtml(params.token)}"
-        style="flex-shrink:0; margin-left:auto; padding:0.38rem 0.72rem; border-radius:999px; border:1px solid rgba(96,165,250,0.45); background:rgba(59,130,246,0.14); color:#93c5fd; font-size:0.75rem; font-weight:800; cursor:pointer; white-space:nowrap;"
-      >
-        고유 링크 복사
-      </button>
+      </div>
     </nav>
   `;
 }

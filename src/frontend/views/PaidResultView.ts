@@ -84,51 +84,50 @@ export function renderPaidResultView(state: AppStateData): string {
  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
  return `
- <div class="result-view-container paid-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
+ <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
  ${renderPdfReportCover({
-   tierLabel: '단일 올인원 완결판 · 18막 스토리 & 2027 12절기',
+   tierLabel: '단일 올인원 완결판 · 평생 원국 & 2027 12절기',
    reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',
-   reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 18막 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
+   reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
    userName,
    genderTag,
    birthSummary,
    dayPillar: `${pillars.day.stem}${pillars.day.branch} 일주`,
    chapterCount: 18,
  })}
- <!-- 최상단 서비스 타이틀 & 다운로드 버튼군 -->
- <div class="no-print" style="margin-bottom: 1.5rem; text-align: left;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 6px; font-weight: 700;">
- ✦ 단일 시그니처 완결판 · 34,900원 정본
- </span>
- <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
- <button class="btn-cta-secondary btn-download-txt" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
- <span class="material-symbols-outlined" style="font-size: 16px;">description</span>
- 소장용 TXT 다운로드
- </button>
- <button class="btn-cta-secondary btn-download-pdf" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
- <span class="material-symbols-outlined" style="font-size: 16px;">picture_as_pdf</span>
- PDF 저장
- </button>
- 
- </div>
- </div>
- <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--primary); margin: 0 0 0.35rem 0; word-break: keep-all;">
- 마보살 운명 설계서 — 평생 원국 &amp; 2027 정미년 완전 분석판
- </h1>
- <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0; line-height: 1.55;">
- 평생 4주 원국·격국·용신·대운 18막 스토리텔링과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 및 AI 초장문 서사를 하나로 통합한 완결본입니다.
- </p>
- </div>
 
-
-
+ <!-- 1. 최상단: 글보다 마보살 풀컬러 그림이 제일 먼저 등장 -->
  ${renderMabosalStoryBanner({
    image: '/assets/webtoon/scene-classic.jpg',
-   badge: '마보살 단일 완결판 · 18막 스토리 × 2027 12절기 월력',
-   title: `${userName}님의 평생 운명 설계서와 2027 정미년 비책을 봉인 해제하다`,
-   dialogue: `"${userName}님, 타고난 여덟 글자의 평생 그릇부터 2027년 열두 달 매달의 길일과 승부처까지 단 한 권에 모두 담아두었습니다. 중요한 결정을 앞두실 때마다 이 설계서를 펼쳐보십시오."`,
+   badge: '마보살 운명 설계서 · 평생 원국 × 2027 정미년',
+   title: `${userName}님의 평생 운명 설계서와 2027 정미년 비책을 열다`,
+   dialogue: `"${userName}님, 타고난 여덟 글자의 평생 그릇부터 2027년 열두 달의 길일과 승부처까지 단 한 권에 모두 담아두었습니다. 중요한 결정을 앞두실 때마다 펼쳐보십시오."`,
  })}
+
+ <!-- 2. 타이틀 & 소장용 저장 액션 바 -->
+ <div class="no-print paid-hero-meta-bar" style="margin: 0 0 1.25rem; padding: 1rem 1.1rem; border-radius: 14px; background: rgba(15, 20, 34, 0.88); border: 1px solid rgba(242, 202, 80, 0.22); text-align: left;">
+ <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.55rem;">
+ <span class="card-badge gold-badge" style="font-size: 0.78rem; padding: 0.22rem 0.62rem; background: rgba(242, 202, 80, 0.14); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.34); border-radius: 999px; font-weight: 700;">
+ ✦ 마보살 완결 정본 · ${birthSummary}
+ </span>
+ <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
+ <button class="btn-cta-secondary btn-download-txt" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.38); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
+ <span class="material-symbols-outlined" style="font-size: 15px;">description</span>
+ TXT 저장
+ </button>
+ <button class="btn-cta-secondary btn-download-pdf" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.38); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
+ <span class="material-symbols-outlined" style="font-size: 15px;">picture_as_pdf</span>
+ PDF 저장
+ </button>
+ </div>
+ </div>
+ <h1 style="font-size: 1.38rem; font-weight: 800; color: #f8fafc; margin: 0 0 0.3rem 0; word-break: keep-all; line-height: 1.35;">
+ ${userName}님의 평생 원국 &amp; 2027 정미년 완전 분석판
+ </h1>
+ <p style="color: var(--text-muted); font-size: 0.86rem; margin: 0; line-height: 1.55;">
+ 평생 사주 원국·격국·재물·인연·10년 대운과 2027 정미년 12개월 정밀 월력, 봉인 비책까지 한 권에 담은 정통 풀이입니다.
+ </p>
+ </div>
 
  ${(() => {
    const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
@@ -136,13 +135,13 @@ export function renderPaidResultView(state: AppStateData): string {
      token: snap.token,
      tabs: [
        { target: 'pr-overview', label: '운명 지수' },
-       { target: 'nsec-1', label: '1~3막 본원' },
-       { target: 'nsec-4', label: '4~9막 재물·인연' },
-       { target: 'nsec-10', label: '10~18막 대운·처방' },
-       { target: 'pr-almanac-2027', label: '2027 12개월 월력' },
+       { target: 'nsec-1', label: '본원·성향' },
+       { target: 'nsec-4', label: '재물·인연' },
+       { target: 'nsec-10', label: '대운·처방' },
+       { target: 'pr-almanac-2027', label: '2027 월력' },
        { target: 'pr-seals', label: '봉인 비책' },
-       { target: 'pr-ai-hub', label: 'AI 초장문' },
-       { target: 'pr-talisman', label: '호신개운패' },
+       { target: 'pr-ai-hub', label: 'AI 심층' },
+       { target: 'pr-talisman', label: '개운패' },
      ],
    });
  })()}
@@ -207,13 +206,17 @@ export function renderPaidResultView(state: AppStateData): string {
  </div>
 
  <!-- 2027 정미년(丁未年) 1월~12월 전월 정밀 월력 캘린더 통합 수록 -->
+ ${renderIntroSectorMabosalCard('almanac2027', userName)}
  ${renderYear2027TwelveMonthAlmanacSection(state)}
 
  ${(() => {
    const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
    return `
+     ${renderIntroSectorMabosalCard('seals', userName)}
      ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
+     ${renderIntroSectorMabosalCard('aiHub', userName)}
      ${renderPaidAiDeepExpansionHub(snap, userName)}
+     ${renderIntroSectorMabosalCard('talisman', userName)}
      ${renderPaidLifetimeTalismanCard({
        state,
        ctx: reportCtx,
@@ -233,10 +236,10 @@ export function renderPaidResultView(state: AppStateData): string {
    orderCount = 1;
  }
  return `
- ${ModuleRegistry.isEnabled('archive_digital_vault') ? renderCheonmyeongwonArchiveVault({
+ ${ModuleRegistry.isEnabled('archive_digital_vault') ? `${renderIntroSectorMabosalCard('vault', userName)}${renderCheonmyeongwonArchiveVault({
  userName,
  totalRecordsCount: orderCount,
- }) : ''}
+ })}` : ''}
  `;
  })()}
  </div>
