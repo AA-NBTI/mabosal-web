@@ -380,9 +380,9 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 28,
     actTag: '제28막 · 마보살 최종 진단',
     speaker: '마보살',
-    imageUrl: '',
+    imageUrl: '/assets/chapters/ch-28.jpg',
     videoUrl: '',
-    showVisualByDefault: false,
+    showVisualByDefault: true,
     dialogueLines: [
       '스물여덟 단계를 거치며 원국의 빛과 그림자를 빠짐없이 살펴보았습니다.',
       '이제 한 문장으로 압축된 마보살의 최종 진단을 확인해 보시지요.',
@@ -393,7 +393,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     chapterNo: 29,
     actTag: '제29막 · 천명 완결 & 새 출발',
     speaker: '마보살',
-    imageUrl: '/assets/webtoon/scene-classic.jpg',
+    imageUrl: '/assets/chapters/ch-29.jpg',
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [

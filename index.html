@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" style="background-color: #0b0f19; color: #f8fafc;">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,10 +27,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
+  <!-- 첫 화면 히어로 이미지 우선 프리로드 -->
+  <link rel="preload" as="image" href="/assets/webtoon/cut-01-greet.jpg" fetchpriority="high" />
+
   <!-- 스타일시트 -->
   <link rel="stylesheet" href="/src/frontend/styles/index.css" />
 </head>
-<body>
+<body style="margin: 0; background-color: #0b0f19; color: #f8fafc; min-height: 100vh;">
   <!-- 마보살 SPA 루트 엘리먼트 -->
   <div id="app"></div>
 

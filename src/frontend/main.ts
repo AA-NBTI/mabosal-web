@@ -611,15 +611,27 @@ class MabosalApp {
     void syncStoreProductsFromSupabase();
 
  if (typeof window !== 'undefined') {
-      const safeAsyncRerender = () => {
+      let asyncRerenderTimer: number | null = null;
+      const createScopedAsyncRerender = (allowedViews: ReadonlyArray<AppViewType>) => () => {
+        const curView = appState.getState().currentView;
+        if (!allowedViews.includes(curView)) return;
         const tag = (document.activeElement as HTMLElement | null)?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        this.render(appState.getState());
+        if (asyncRerenderTimer !== null) {
+          window.clearTimeout(asyncRerenderTimer);
+        }
+        asyncRerenderTimer = window.setTimeout(() => {
+          asyncRerenderTimer = null;
+          const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+          if (!allowedViews.includes(appState.getState().currentView)) return;
+          this.render(appState.getState());
+        }, 60);
       };
-      window.addEventListener('mabosal:products-updated', safeAsyncRerender);
-      window.addEventListener('mabosal:addresses-updated', safeAsyncRerender);
-      window.addEventListener('mabosal:orders-updated', safeAsyncRerender);
-      window.addEventListener('mabosal:transfers-updated', safeAsyncRerender);
+      window.addEventListener('mabosal:products-updated', createScopedAsyncRerender(['store', 'cart', 'checkout', 'admin']));
+      window.addEventListener('mabosal:addresses-updated', createScopedAsyncRerender(['checkout', 'member-dashboard', 'admin']));
+      window.addEventListener('mabosal:orders-updated', createScopedAsyncRerender(['member-dashboard', 'admin', 'result', 'report', 'checkout', 'cart', 'store']));
+      window.addEventListener('mabosal:transfers-updated', createScopedAsyncRerender(['admin', 'member-dashboard', 'checkout']));
       const urlParams = new URLSearchParams(window.location.search);
       const parsed = parseRouteFromLocation();
       let initialView = parsed.view;
@@ -695,10 +707,16 @@ class MabosalApp {
 
  
       // [멀티 유저 세션 격리] 로그인/로그아웃/계정 전환 시 실시간 동기화
+      let lastAuthSignature = `${AuthService.getCurrentUser().id || 'guest'}|${AuthService.getCurrentUser().role}`;
       window.addEventListener('mm-auth-changed', () => {
+        const currentUser = AuthService.getCurrentUser();
+        const nextAuthSignature = `${currentUser.id || 'guest'}|${currentUser.role}`;
+        const authChanged = nextAuthSignature !== lastAuthSignature;
+        lastAuthSignature = nextAuthSignature;
+
         YeopjeonTrackerState.getInstance().reload();
         this.updateCartBadges();
-        const isGuest = AuthService.getCurrentUser().role === 'guest';
+        const isGuest = currentUser.role === 'guest';
         if (isGuest) {
           this.performLogoutCleanup();
         }
@@ -706,6 +724,16 @@ class MabosalApp {
         if (this.isViewRestrictedForCurrentUser(curView)) {
           appState.setView('landing');
           window.history.replaceState({ view: 'landing' }, '', '/');
+          return;
+        }
+        // 첫 진입/퍼널 화면에서는 본문(#page-outlet) 파괴 없이 헤더·드로어만 조용히 갱신 (초기 깜빡임 방지)
+        if (curView === 'landing' || curView === 'analyze' || curView === 'destiny-report') {
+          if (authChanged && this.isShellMounted) {
+            this.ensureLayoutShell(appState.getState());
+          }
+          return;
+        }
+        if (!authChanged && this.isShellMounted) {
           return;
         }
         this.render(appState.getState());
