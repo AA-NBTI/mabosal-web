@@ -8,7 +8,7 @@
 
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { FiveElement } from '../../core/types.js';
-import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import { renderMiniSajuPillarsCard } from '../components/common-components.js';
 import { AuthService } from '../state/auth-service.js';
 import {
   RARITY_SAMPLE_NOTE,
@@ -718,14 +718,27 @@ function renderWebtoonStage(
 
   return `
     <section class="gf-stage gf-webtoon-stage">
-      <!-- 1. 마보살 1:1 정밀 감정 (제1장 첫인사 -> 제2장 본성 간파 -> 제3장 희소성 판독) -->
+      <!-- 1. 제1장(첫인사) 직후 내 사주팔자 4주 8자 원국표 선공개 -> 제2장·제3장 판독 -->
       <div class="gf-webtoon-header">
         <span>✦</span>
         <span>2027 정미년 · 마보살 1:1 정밀 감정 풀이</span>
       </div>
 
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.25rem;">
+        ${renderCutCard(cuts[0], 0)}
+      </div>
+
+      <div class="gf-natal-pillars-wrap" style="margin: 0 0 1.45rem;">
+        ${renderMiniSajuPillarsCard({
+          year: pillars.year,
+          month: pillars.month,
+          day: pillars.day,
+          hour: pillars.hour,
+        })}
+      </div>
+
       <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
-        ${cuts.slice(0, 3).map((cut, i) => renderCutCard(cut, i)).join('')}
+        ${cuts.slice(1, 3).map((cut, i) => renderCutCard(cut, i + 1)).join('')}
       </div>
 
       <!-- 2. 제3장(희소성 판독) 직후 희소성 등급 감정서 카드 극적 공개 -->
