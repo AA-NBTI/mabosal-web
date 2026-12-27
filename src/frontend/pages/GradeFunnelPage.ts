@@ -456,28 +456,6 @@ function bindEvents(container: HTMLElement): void {
     }
   });
 
-  // Stage 3: 인터랙티브 고민 매듭 선택 -> 스크롤 튀지 않고 제4장·제5장 대사 및 쇼케이스 즉시 전환
-  container.querySelectorAll('.gf-focus-btn[data-focus-topic]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nextTopic = btn.getAttribute('data-focus-topic') as GradeFocusTopic | null;
-      if (!nextTopic || nextTopic === currentFocusTopic) return;
-      currentFocusTopic = nextTopic;
-      container.innerHTML = renderGradeFunnelView({
-        stage: currentStage,
-        form: formState,
-        session: currentSession,
-        focusTopic: currentFocusTopic,
-      });
-      bindEvents(container);
-    });
-  });
-
-  // Stage 3: 하단 고정 CTA -> 업그레이드 영역으로 부드럽게 이동
-  container.querySelector('#gf-btn-sticky-cta')?.addEventListener('click', () => {
-    const target = container.querySelector('#gf-upgrade-section');
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
   // 최고 관리자 프리패스: 결제 과정 없이 모든 유료 사주풀이 화면 즉시 열람 (새로고침 시에도 ?tier=... 그대로 유지)
   container.querySelectorAll('.gf-admin-preview-btn[data-admin-tier]').forEach(btn => {
     btn.addEventListener('click', () => {

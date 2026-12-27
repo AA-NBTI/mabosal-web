@@ -773,46 +773,6 @@ function renderWebtoonStage(
         <p class="gf-grade-note">${RARITY_SAMPLE_NOTE}</p>
       </div>
 
-      <!-- 2-B. 인터랙티브 1:1 대화 선택 컷 (선택 즉시 제4장·제5장 마보살 대사가 맞춤 전환) -->
-      <div class="gf-focus-picker" style="background:rgba(17,22,36,0.95); border:1.5px solid rgba(242,202,80,0.42); border-radius:16px; padding:1.15rem 1.1rem; margin:0 0 1.35rem; box-shadow:0 10px 28px rgba(0,0,0,0.4);">
-        <div class="gf-speech-bubble" style="margin:0 0 0.85rem;">
-          <span class="gf-speaker-tag">마보살의 질문</span>
-          <p style="margin:0;">"${name}님, 지금 가장 먼저 풀고 싶은 매듭 하나를 골라 눌러 주십시오. 이어지는 제4장·제5장에서 그 매듭부터 바로 짚어드리겠습니다."</p>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.55rem;">
-          ${(
-            [
-              { id: 'year2027', title: '2027 신년 총운', sub: '12개월 승부처·분기점' },
-              { id: 'wealth', title: '재물 · 큰돈 흐름', sub: '수익 물길·손재 방어' },
-              { id: 'career', title: '직장 · 이직 · 사업', sub: '거취 결단·천직 무대' },
-              { id: 'love', title: '인연 · 연애 · 귀인', sub: '배우자궁·귀인 도래월' },
-            ] as const
-          )
-            .map(opt => {
-              const isSel = focusTopic === opt.id;
-              return `
-                <button
-                  type="button"
-                  class="gf-focus-btn ${isSel ? 'active' : ''}"
-                  data-focus-topic="${opt.id}"
-                  style="padding:0.75rem 0.7rem; border-radius:12px; text-align:left; cursor:pointer; transition:all 0.18s ease; border:1.5px solid ${
-                    isSel ? 'rgba(242,202,80,0.85)' : 'rgba(255,255,255,0.12)'
-                  }; background:${
-                    isSel ? 'rgba(242,202,80,0.18)' : 'rgba(255,255,255,0.04)'
-                  }; color:#ffffff;"
-                >
-                  <div style="font-size:0.88rem; font-weight:800; color:${isSel ? '#f2ca50' : '#f1f5f9'}; display:flex; align-items:center; justify-content:space-between;">
-                    <span>${opt.title}</span>
-                    <span>${isSel ? '✦' : '→'}</span>
-                  </div>
-                  <div style="font-size:0.73rem; color:#94a3b8; margin-top:0.2rem;">${opt.sub}</div>
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-      </div>
-
       <!-- 3. 감정서 공개 직후 반전 경고 & 맞춤 해법 클리프행어 (제4장 ~ 제5장) -->
       <div class="gf-webtoon-feed" id="gf-dynamic-tail-cuts">
         ${cuts.slice(3).map((cut, i) => renderCutCard(cut, i + 3)).join('')}
