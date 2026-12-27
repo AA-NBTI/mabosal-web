@@ -185,156 +185,245 @@ function renderMaIntroStage(): string {
         <strong>‘마(魔)’의 정체와 간섭 강도</strong>를 무료로 진단해 드립니다.
       </p>
 
-      <div class="gf-intro-actions">
-        <button type="button" id="ma-btn-start" class="gf-primary-btn">
-          <span>내 사주의 마(魔) 진단하기</span>
-          <span class="gf-btn-arrow">→</span>
-        </button>
-        <p class="gf-intro-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 마(魔) 진단서 즉시 확인</p>
-      </div>
+      <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn">
+        <span>✦</span>
+        내 사주의 마(魔) 진단하기
+      </button>
+
+      <p class="gf-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 마(魔) 진단서 즉시 확인</p>
     </section>
   `;
 }
 
-function renderMaStepHeader(step: number, total: number, title: string, desc: string): string {
-  const pct = Math.round((step / total) * 100);
+function renderMaStepHeader(step: number, title: string, subtitle: string): string {
+  const pct = (step / 4) * 100;
   return `
     <div class="gf-step-top">
-      <div class="gf-step-nav">
-        <button type="button" id="ma-btn-back" class="gf-back-btn">← 이전</button>
-        <span class="gf-step-count">${step} / ${total}</span>
-      </div>
-      <div class="gf-progress-track">
-        <div class="gf-progress-fill" style="width:${pct}%"></div>
-      </div>
-      <h2 class="gf-step-title">${title}</h2>
-      <p class="gf-step-desc">${desc}</p>
+      <button type="button" id="ma-btn-back" class="gf-back-btn" aria-label="이전 단계">
+        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+        이전
+      </button>
+      <span class="gf-step-counter">${step} / 4</span>
     </div>
+    <div class="gf-progress-track">
+      <div class="gf-progress-fill" style="width:${pct}%;"></div>
+    </div>
+    <h2 class="gf-step-title">${title}</h2>
+    <p class="gf-step-sub">${subtitle}</p>
   `;
 }
 
-function renderMaStep1(form: GradeFunnelFormState): string {
-  const digits = `${form.birthYear}${form.birthMonth ? form.birthMonth.padStart(2, '0') : ''}${form.birthDay ? form.birthDay.padStart(2, '0') : ''}`;
-  const formatted =
-    digits.length > 6
-      ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`
-      : digits.length > 4
-        ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}`
-        : digits;
+function formatMaBirthDigits(y: string, m: string, d: string): string {
+  const digits = `${(y || '').slice(0, 4)}${m ? String(m).padStart(2, '0') : ''}${d ? String(d).padStart(2, '0') : ''}`.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)} . ${digits.slice(4)}`;
+  return `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`;
+}
 
+function renderMaStep1(form: GradeFunnelFormState): string {
+  const formatted = formatMaBirthDigits(form.birthYear, form.birthMonth, form.birthDay);
   return `
-    <section class="gf-stage gf-step-stage">
-      ${renderMaStepHeader(1, 4, '생년월일을 입력해 주세요', '숫자 8자리만 적으면 마(魔)의 뿌리가 담긴 원국을 계산합니다.')}
-      <div class="gf-calendar-toggle">
-        <button type="button" class="gf-toggle-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
-        <button type="button" class="gf-toggle-btn ${form.calendarType === 'lunar' ? 'active' : ''}" data-cal="lunar">음력</button>
+    <section class="gf-stage gf-step-card">
+      ${renderMaStepHeader(1, '태어난 생년월일 8자리를 입력해 주세요', '숫자만 연속으로 입력하면 자동으로 정렬됩니다. (예: 19930815)')}
+
+      <div class="gf-cal-toggle">
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'lunar' ? 'active' : ''}" data-cal="lunar">음력</button>
       </div>
+
       ${
         form.calendarType === 'lunar'
-          ? `<label class="gf-leap-check"><input type="checkbox" id="ma-leap-check" ${form.isLeapMonth ? 'checked' : ''} /><span>윤달 출생입니다</span></label>`
+          ? `
+        <label class="gf-leap-check">
+          <input type="checkbox" id="ma-leap-check" ${form.isLeapMonth ? 'checked' : ''} />
+          <span>윤달(閏月) 출생입니다</span>
+        </label>
+      `
           : ''
       }
-      <div class="gf-text-input-wrap">
-        <input type="tel" id="ma-birth-digits" class="gf-text-input" inputmode="numeric" maxlength="10" placeholder="예: 19930815" value="${escapeHtml(formatted)}" autocomplete="bday" />
+
+      <div class="gf-onebox-wrap">
+        <label for="ma-birth-digits" class="gf-field-label">생년월일 8자리 (YYYYMMDD)</label>
+        <input
+          id="ma-birth-digits"
+          type="text"
+          inputmode="numeric"
+          autocomplete="bday"
+          maxlength="14"
+          class="gf-big-digit-input"
+          placeholder="예: 19930815"
+          value="${escapeHtml(formatted)}"
+        />
+        <span class="gf-input-hint">연도 4자리 + 월 2자리 + 일 2자리를 한 번에 입력하세요</span>
       </div>
-      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
-      <button type="button" id="ma-btn-next" class="gf-primary-btn">다음 단계로 →</button>
+
+      <div id="ma-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="ma-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
     </section>
   `;
 }
 
 const SIJIN_LIST = [
-  { label: '자시', range: '23:30~01:29', sample: '00:30' },
-  { label: '축시', range: '01:30~03:29', sample: '02:30' },
-  { label: '인시', range: '03:30~05:29', sample: '04:30' },
-  { label: '묘시', range: '05:30~07:29', sample: '06:30' },
-  { label: '진시', range: '07:30~09:29', sample: '08:30' },
-  { label: '사시', range: '09:30~11:29', sample: '10:30' },
-  { label: '오시', range: '11:30~13:29', sample: '12:30' },
-  { label: '미시', range: '13:30~15:29', sample: '14:30' },
-  { label: '신시', range: '15:30~17:29', sample: '16:30' },
-  { label: '유시', range: '17:30~19:29', sample: '18:30' },
-  { label: '술시', range: '19:30~21:29', sample: '20:30' },
-  { label: '해시', range: '21:30~23:29', sample: '22:30' },
+  { label: '자시', hanja: '子時', range: '23:30 ~ 01:29', sample: '00:30' },
+  { label: '축시', hanja: '丑時', range: '01:30 ~ 03:29', sample: '02:30' },
+  { label: '인시', hanja: '寅時', range: '03:30 ~ 05:29', sample: '04:30' },
+  { label: '묘시', hanja: '卯時', range: '05:30 ~ 07:29', sample: '06:30' },
+  { label: '진시', hanja: '辰時', range: '07:30 ~ 09:29', sample: '08:30' },
+  { label: '사시', hanja: '巳時', range: '09:30 ~ 11:29', sample: '10:30' },
+  { label: '오시', hanja: '午時', range: '11:30 ~ 13:29', sample: '12:30' },
+  { label: '미시', hanja: '未時', range: '13:30 ~ 15:29', sample: '14:30' },
+  { label: '신시', hanja: '申時', range: '15:30 ~ 17:29', sample: '16:30' },
+  { label: '유시', hanja: '酉時', range: '17:30 ~ 19:29', sample: '18:30' },
+  { label: '술시', hanja: '戌時', range: '19:30 ~ 21:29', sample: '20:30' },
+  { label: '해시', hanja: '亥時', range: '21:30 ~ 23:29', sample: '22:30' },
 ];
 
 function renderMaStep2(form: GradeFunnelFormState): string {
+  const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
   return `
-    <section class="gf-stage gf-step-stage">
-      ${renderMaStepHeader(2, 4, '태어난 시간을 알려주세요', '정확한 시각 4자리를 적거나, 아래 12시진 중 하나를 누르세요.')}
-      <div class="gf-text-input-wrap" style="margin-bottom:0.85rem;">
-        <input type="tel" id="ma-time-digits" class="gf-text-input" inputmode="numeric" maxlength="5" placeholder="예: 1430 (오후 2시 30분)" value="${escapeHtml(form.isUnknownTime ? '' : form.birthTime)}" />
+    <section class="gf-stage gf-step-card">
+      ${renderMaStepHeader(2, '태어난 시간대를 눌러주세요', '12시진 중 하나를 고르거나, 정확한 시각 4자리(예: 1430)를 입력할 수 있습니다.')}
+
+      <div class="gf-time-inline">
+        <label for="ma-time-digits" class="gf-field-label">정확한 시각 직접 입력 (선택 · 24시간 4자리)</label>
+        <input
+          id="ma-time-digits"
+          type="text"
+          inputmode="numeric"
+          maxlength="5"
+          class="gf-time-digit-input"
+          placeholder="예: 14:30 (1430 입력)"
+          value="${escapeHtml(timeDisplay)}"
+        />
       </div>
+
       <div class="gf-sijin-grid">
         ${SIJIN_LIST.map(
           s => `
-          <button type="button" class="gf-sijin-card ${!form.isUnknownTime && form.birthTime === s.sample ? 'active' : ''}" data-sijin-time="${s.sample}">
-            <strong>${s.label}</strong>
-            <span>${s.range}</span>
+          <button
+            type="button"
+            class="gf-sijin-card ${!form.isUnknownTime && form.birthTime === s.sample ? 'active' : ''}"
+            data-sijin-time="${s.sample}"
+          >
+            <div class="gf-sijin-head">
+              <strong>${s.label}</strong>
+              <span>${s.hanja}</span>
+            </div>
+            <small>${s.range}</small>
           </button>
         `
         ).join('')}
       </div>
-      <button type="button" id="ma-toggle-unknown-time" class="gf-ghost-btn" style="width:100%; margin:0.85rem 0 0.75rem;">
-        태어난 시간을 모릅니다 (시간 미상으로 진행)
+
+      <button type="button" id="ma-toggle-unknown-time" class="gf-unknown-btn ${form.isUnknownTime ? 'active' : ''}">
+        <span class="material-symbols-outlined" style="font-size:18px;">help_outline</span>
+        태어난 시간을 모르겠어요 (바로 다음 단계로)
       </button>
-      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
-      <button type="button" id="ma-btn-next" class="gf-primary-btn">다음 단계로 →</button>
+
+      <div id="ma-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="ma-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
     </section>
   `;
 }
 
 function renderMaStep3(form: GradeFunnelFormState): string {
   return `
-    <section class="gf-stage gf-step-stage">
-      ${renderMaStepHeader(3, 4, '성별을 선택해 주세요', '대운의 순행·역행과 마(魔)가 발동하는 시기를 가르는 기준입니다.')}
+    <section class="gf-stage gf-step-card">
+      ${renderMaStepHeader(3, '성별을 선택해 주세요', '대운의 순행·역행과 마(魔)가 발동하는 시기를 가르는 기준입니다.')}
+
       <div class="gf-gender-grid">
         <button type="button" class="gf-gender-card ${form.gender === 'female' ? 'active' : ''}" data-gender="female">
-          <span class="gf-gender-hanja">坤</span>
+          <span class="gf-gender-hanja">坤命</span>
           <strong>여성</strong>
+          <small>음(陰)의 흐름 판독</small>
         </button>
         <button type="button" class="gf-gender-card ${form.gender === 'male' ? 'active' : ''}" data-gender="male">
-          <span class="gf-gender-hanja">乾</span>
+          <span class="gf-gender-hanja">乾命</span>
           <strong>남성</strong>
+          <small>양(陽)의 흐름 판독</small>
         </button>
       </div>
+
+      <button type="button" id="ma-btn-next" class="gf-primary-btn">
+        다음으로
+        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
+      </button>
     </section>
   `;
 }
 
 function renderMaStep4(form: GradeFunnelFormState): string {
   return `
-    <section class="gf-stage gf-step-stage">
-      ${renderMaStepHeader(4, 4, '마보살이 불러드릴 이름을 알려주세요', '별명이나 이름만 적으셔도 됩니다.')}
-      <div class="gf-text-input-wrap">
-        <input type="text" id="ma-user-name" class="gf-text-input" maxlength="20" placeholder="예: 김민수" value="${escapeHtml(form.userName)}" />
+    <section class="gf-stage gf-step-card">
+      ${renderMaStepHeader(4, '어떻게 불러드리면 될까요?', '마보살이 이름을 부르며 1:1 마(魔) 진단을 시작합니다.')}
+
+      <div class="gf-input-box" style="margin-bottom: 1.25rem;">
+        <label for="ma-user-name">이름 또는 닉네임</label>
+        <input id="ma-user-name" type="text" maxlength="20" placeholder="예: 김마보" value="${escapeHtml(form.userName)}" />
       </div>
-      <div id="ma-step-error" class="gf-inline-error" style="display:none;"></div>
-      <button type="button" id="ma-btn-submit" class="gf-primary-btn">내 사주의 마(魔) 진단 시작 →</button>
+
+      <div id="ma-step-error" class="gf-error-msg" style="display:none;"></div>
+
+      <button type="button" id="ma-btn-submit" class="gf-primary-btn gf-pulse-btn">
+        <span>✦</span>
+        내 사주의 마(魔) 진단 시작
+      </button>
     </section>
   `;
 }
 
 function renderMaLoadingStage(userName: string, session: MabosalSessionState | null): string {
-  const name = escapeHtml(userName.trim() || '의뢰인');
-  const p = session?.fact?.four_pillars;
+  const pillars = session?.fact?.four_pillars;
+  const cols = pillars
+    ? [
+        { label: '시주', stem: pillars.hour?.stem || '—', branch: pillars.hour?.branch || '—' },
+        { label: '일주', stem: pillars.day.stem, branch: pillars.day.branch, highlight: true },
+        { label: '월주', stem: pillars.month.stem, branch: pillars.month.branch },
+        { label: '년주', stem: pillars.year.stem, branch: pillars.year.branch },
+      ]
+    : [
+        { label: '시주', stem: '時', branch: '柱' },
+        { label: '일주', stem: '日', branch: '柱', highlight: true },
+        { label: '월주', stem: '月', branch: '柱' },
+        { label: '년주', stem: '年', branch: '柱' },
+      ];
+
   return `
     <section class="gf-stage gf-loading-stage">
-      <div class="gf-ink-circle"></div>
-      <p class="gf-loading-title" id="ma-loading-text">${name}님의 여덟 글자에서 막힌 마(魔)의 뿌리를 찾고 있습니다...</p>
-      ${
-        p
-          ? `
-        <div class="gf-floating-pillars">
-          <div class="gf-fp-col"><span>년주</span><strong>${escapeHtml(p.year.stem + p.year.branch)}</strong></div>
-          <div class="gf-fp-col"><span>월주</span><strong>${escapeHtml(p.month.stem + p.month.branch)}</strong></div>
-          <div class="gf-fp-col is-day"><span>일주</span><strong>${escapeHtml(p.day.stem + p.day.branch)}</strong></div>
-          <div class="gf-fp-col"><span>시주</span><strong>${p.hour ? escapeHtml(p.hour.stem + p.hour.branch) : '미상'}</strong></div>
+      <div class="gf-ink-ripple">
+        <div class="gf-ink-ring r1"></div>
+        <div class="gf-ink-ring r2"></div>
+        <div class="gf-ink-core">
+          <span class="material-symbols-outlined" style="font-size:34px;color:var(--primary);">bolt</span>
         </div>
-      `
-          : ''
-      }
+      </div>
+
+      <h2 id="ma-loading-text" class="gf-loading-title">
+        ${escapeHtml(userName.trim() || '의뢰인')}님의 여덟 글자에서 막힌 마(魔)의 뿌리를 찾고 있습니다...
+      </h2>
       <p class="gf-loading-sub">원국 상충 · 신살 · 2027 정미년 마(魔) 발동 지점을 정밀 대조 중입니다</p>
+
+      <div class="gf-floating-pillars">
+        ${cols
+          .map(
+            (c, idx) => `
+          <div class="gf-pillar-tile ${c.highlight ? 'is-day' : ''}" style="animation-delay:${0.35 + idx * 0.28}s;">
+            <span class="gf-pillar-lbl">${c.label}</span>
+            <strong class="gf-pillar-char">${escapeHtml(c.stem)}</strong>
+            <strong class="gf-pillar-char">${escapeHtml(c.branch)}</strong>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
     </section>
   `;
 }

@@ -183,7 +183,7 @@ function bindEvents(container: HTMLElement): void {
     rerender(container);
   });
 
-  container.querySelectorAll('.gf-toggle-btn[data-cal]').forEach(btn => {
+  container.querySelectorAll('.gf-seg-btn[data-cal]').forEach(btn => {
     btn.addEventListener('click', () => {
       const cal = btn.getAttribute('data-cal') as 'solar' | 'lunar';
       formState.calendarType = cal;
@@ -208,9 +208,9 @@ function bindEvents(container: HTMLElement): void {
     const digits = birthDigitsInput.value.replace(/\D/g, '').slice(0, 8);
     const formatted =
       digits.length > 6
-        ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`
+        ? `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`
         : digits.length > 4
-          ? `${digits.slice(0, 4)}.${digits.slice(4, 6)}`
+          ? `${digits.slice(0, 4)} . ${digits.slice(4, 6)}`
           : digits;
     if (birthDigitsInput.value !== formatted) birthDigitsInput.value = formatted;
     syncBirthDigits(digits);
@@ -285,6 +285,9 @@ function bindEvents(container: HTMLElement): void {
       formState.birthTime = time.birthTime;
       formState.isUnknownTime = time.isUnknownTime;
       currentStage = 'step3';
+      rerender(container);
+    } else if (currentStage === 'step3') {
+      currentStage = 'step4';
       rerender(container);
     }
   });
