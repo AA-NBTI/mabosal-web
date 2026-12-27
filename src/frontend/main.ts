@@ -174,7 +174,7 @@ import { CatalogStore } from './state/catalog-store.js';
 import { AuthService } from './state/auth-service.js';
 import { YeopjeonTrackerState } from './state/yeopjeon-tracker-state.js';
 import { requireLogin } from './modules/identity/index.js';
-import { resolveMyOrderForView } from './modules/entitlement/index.js';
+import { resolveMyOrderForView, recordGuestCompletedReceipt } from './modules/entitlement/index.js';
 import { UserSajuStore } from './state/user-saju-store.js';
 import { IntelligentSajuRouter } from './modules/router/intelligent-saju-router.js';
 import { CartStore } from './state/cart-store.js';
@@ -1236,9 +1236,19 @@ ${content}
  /** 토스페이먼츠 결제창에서 돌아왔을 때(successUrl/failUrl) 처리 */
   private async handlePaymentReturn(params: URLSearchParams) {
     const result = await PaymentService.handleReturn(params);
+    if (result.kind === 'order') {
+      setLastStoreOrder(result.order);
+      if (result.order.productId === FunnelCheckoutHelper.PRODUCT_ID && result.order.status === 'completed') {
+        recordGuestCompletedReceipt(result.order.orderId, 'PAID');
+        UserSajuStore.ensureAnalysisReady('PAID');
+        appState.setActiveTierTab('PAID');
+        navigateTo('/result', { query: { tier: 'PAID' } });
+        return;
+      }
+    } else if (result.kind === 'error') {
+      alert(result.message);
+    }
     window.history.replaceState({ view: 'store' }, '', window.location.pathname + '?view=store');
-    if (result.kind === 'order') setLastStoreOrder(result.order);
-    else if (result.kind === 'error') alert(result.message);
     this.render(appState.getState());
   }
 
@@ -1315,6 +1325,7 @@ ${content}
    ${renderCheonmyeongwonShareModal()}
    ${renderAuthModal()}
    <div id="checkout-modal-container"></div>
+   <div id="funnel-checkout-modal-slot"></div>
    <div id="cart-modal-container"></div>
    <div id="order-review-modal-container"></div>
    <div id="review-write-modal-container"></div>
@@ -4726,6 +4737,101 @@ ${content}
         appState.setView('checkout');
         this.render(appState.getState());
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // [A안 원클릭 직결 결제 시트 오픈]
+    if (target.closest('.btn-open-oneclick-checkout')) {
+      e.preventDefault();
+      if (!UserSajuStore.hasSajuProfile()) {
+        this.openSajuOnboardingModal({
+          title: '사주 분석 대상 입력',
+          desc: '결제 후 바로 열어드릴 사주 생년월일시를 먼저 입력해 주세요.',
+        });
+        return;
+      }
+      const slot = document.getElementById('funnel-checkout-modal-slot');
+      if (slot) {
+        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal();
+      }
+      return;
+    }
+
+    // [A안 원클릭 결제 시트: 결제 수단 카드 클릭 토글]
+    const payOptLabel = target.closest('.funnel-pay-option') as HTMLElement | null;
+    if (payOptLabel) {
+      const radio = payOptLabel.querySelector('input[name="funnel-pay-method"]') as HTMLInputElement | null;
+      if (radio && !radio.disabled) {
+        radio.checked = true;
+        const modal = document.getElementById('modal-funnel-checkout');
+        if (modal) {
+          modal.querySelectorAll<HTMLElement>('.funnel-pay-option').forEach(opt => {
+            const isSel = opt === payOptLabel;
+            opt.style.background = isSel ? 'rgba(242,202,80,0.14)' : 'rgba(255,255,255,0.03)';
+            opt.style.borderColor = isSel ? 'var(--primary)' : 'rgba(255,255,255,0.1)';
+            const icon = opt.querySelector('.material-symbols-outlined') as HTMLElement | null;
+            if (icon) icon.style.color = isSel ? 'var(--primary)' : '#cbd5e1';
+          });
+          const bankBox = document.getElementById('funnel-bank-info-box');
+          if (bankBox) bankBox.style.display = radio.value === 'bank_transfer' ? 'block' : 'none';
+          const btnLabel = document.getElementById('funnel-pay-btn-label');
+          if (btnLabel) {
+            const priceStr = FunnelCheckoutHelper.PRICE.toLocaleString();
+            if (radio.value === 'card') btnLabel.textContent = `₩ ${priceStr} 카드 즉시 결제하고 열기`;
+            else if (radio.value === 'easy_pay') btnLabel.textContent = `₩ ${priceStr} 간편결제하고 즉시 열기`;
+            else btnLabel.textContent = `₩ ${priceStr} 무통장 입금 신청하기`;
+          }
+        }
+      }
+      return;
+    }
+
+    // [A안 원클릭 결제 시트: 결제 실행]
+    const confirmFunnelPayBtn = target.closest('#btn-confirm-funnel-pay') as HTMLButtonElement | null;
+    if (confirmFunnelPayBtn) {
+      e.preventDefault();
+      if (confirmFunnelPayBtn.disabled) return;
+      const phoneInput = document.getElementById('funnel-buyer-phone') as HTMLInputElement | null;
+      const phoneRaw = (phoneInput?.value || '').trim();
+      const phoneDigits = phoneRaw.replace(/\D/g, '');
+      if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+        alert('결제 확인 및 결과 보관용 휴대폰 번호(10~11자리)를 입력해 주세요.');
+        phoneInput?.focus();
+        return;
+      }
+      const checkedRadio = document.querySelector('input[name="funnel-pay-method"]:checked') as HTMLInputElement | null;
+      const method = (checkedRadio?.value || 'card') as 'card' | 'easy_pay' | 'bank_transfer';
+
+      confirmFunnelPayBtn.disabled = true;
+      const labelEl = document.getElementById('funnel-pay-btn-label');
+      const prevLabel = labelEl?.textContent || '';
+      if (labelEl) labelEl.textContent = '결제 진행 중...';
+
+      try {
+        const res = await FunnelCheckoutHelper.executePayment({
+          method,
+          buyerPhone: phoneRaw,
+        });
+        if (res.success && res.autoOpenReport) {
+          const slot = document.getElementById('funnel-checkout-modal-slot');
+          if (slot) slot.innerHTML = '';
+          appState.setActiveTierTab('PAID');
+          navigateTo('/result', { query: { tier: 'PAID' } });
+          return;
+        }
+        if (res.success) {
+          const slot = document.getElementById('funnel-checkout-modal-slot');
+          if (slot) slot.innerHTML = '';
+          alert(res.message);
+        } else {
+          alert(res.message);
+        }
+      } finally {
+        if (document.body.contains(confirmFunnelPayBtn)) {
+          confirmFunnelPayBtn.disabled = false;
+          if (labelEl && prevLabel) labelEl.textContent = prevLabel;
+        }
       }
       return;
     }

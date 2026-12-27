@@ -152,7 +152,12 @@ export class PaymentService {
     }
 
     // 2) 카드 · 간편결제 (포트원 PortOne)
-    if (input.method === 'card' || input.method === 'portone_card' || input.method === 'toss_card') {
+    if (
+      input.method === 'card' ||
+      input.method === 'easy_pay' ||
+      input.method === 'portone_card' ||
+      input.method === 'toss_card'
+    ) {
       const cfg = PaymentConfigStore.get();
       if (cfg.mode === 'bank_only') {
         return { kind: 'error', message: '현재 온라인 전자결제는 준비 중입니다. [무통장 입금]을 이용해 주세요.' };
@@ -175,7 +180,10 @@ export class PaymentService {
       try {
         const response = await PortOneGateway.requestPayment(
           { storeId: cfg.storeId, channelKey: cfg.channelKey },
-          draft
+          {
+            ...draft,
+            payMethod: input.method === 'easy_pay' ? 'EASY_PAY' : 'CARD',
+          }
         );
 
         // 포트원 응답 처리: code가 있으면 오류 또는 사용자 취소

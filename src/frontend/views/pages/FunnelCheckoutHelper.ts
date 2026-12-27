@@ -1,20 +1,41 @@
 /**
- * FunnelCheckoutHelper
- * 
- * B안 구매 전환 단일 퍼널 전용 결제 확인 모달 및 결제 트랜잭션 처리기
- * - 최종 주문 내역 확인 (상품명, 의뢰인 사주, 결제 금액 ₩39,900)
- * - 결제 성공·실패·취소 및 중복 결제 방지
- * - 서버/스토어 데이터 검증 및 마이페이지 영구 보관
- * - 결제 완료 후 8대 심층 리포트 즉시 제공
+ * FunnelCheckoutHelper (A안: 천기문식 최소 입력 원클릭 직결 결제 시트)
+ *
+ * - 무료 퍼널에서 입력한 이름·생년월일시를 그대로 이어받아 배송지·장바구니·강제 로그인 생략
+ * - 연락처(휴대폰 번호) 1칸만 가볍게 확인 후 포트원 V2(카드·간편결제) 또는 무통장 입금 즉시 실행
+ * - 카드/간편결제 승인 즉시 27장 풀 웹툰 운명서(/result?tier=PAID) 자동 오픈
  */
 
 import { appState } from '../../state/app-state.js';
 import { AuthService } from '../../state/auth-service.js';
 import { UserSajuStore } from '../../state/user-saju-store.js';
-import { createStoreOrder, isProductAlreadyPurchased, OFFICIAL_BANK_ACCOUNT } from '../../extensions/commerce-store/store-service.js';
+import {
+  createStoreOrder,
+  isProductAlreadyPurchased,
+  OFFICIAL_BANK_ACCOUNT,
+} from '../../extensions/commerce-store/store-service.js';
 import { frontendAdapter } from '../../adapter/engine-adapter.js';
 import { AbTestService } from '../../modules/ab-test/ab-test-service.js';
 import { VoucherStore } from '../../modules/voucher/voucher-store.js';
+import { PaymentConfigStore } from '../../modules/payment/payment-config.js';
+import { PaymentService } from '../../modules/payment/payment-service.js';
+import { recordGuestCompletedReceipt } from '../../modules/entitlement/index.js';
+
+export type FunnelPayMethod = 'card' | 'easy_pay' | 'bank_transfer';
+
+export interface FunnelPaymentOptions {
+  method?: FunnelPayMethod;
+  buyerName?: string;
+  buyerPhone?: string;
+  buyerEmail?: string;
+}
+
+export interface FunnelPaymentResult {
+  success: boolean;
+  message: string;
+  autoOpenReport?: boolean;
+  orderId?: string;
+}
 
 export class FunnelCheckoutHelper {
   public static readonly PRODUCT_ID = 'prod-paid-saju-premium';
@@ -23,114 +44,156 @@ export class FunnelCheckoutHelper {
   public static readonly ORIGINAL_PRICE = 59000;
 
   /**
-   * 결제 확인 모달 HTML 렌더링
+   * 원클릭 간편 결제 시트 HTML 렌더링
    */
   public static renderCheckoutModal(): string {
     const state = appState.getState();
-    const userName = state.userName || '의뢰인';
     const sajuSnap = UserSajuStore.getProfile();
+    const currentUser = AuthService.getCurrentUser();
     const hasSaju = Boolean(sajuSnap && sajuSnap.solarBirthDate?.trim());
-    const troubleText = state.userTroubleText || '최근 답답한 문제의 원인과 해결책 분석';
+    const userName =
+      state.userName ||
+      sajuSnap?.userName ||
+      (currentUser.role !== 'guest' ? currentUser.name : '의뢰인');
+    const savedPhone =
+      currentUser.role !== 'guest' && currentUser.phone && currentUser.phone !== '010-0000-0000'
+        ? currentUser.phone
+        : '';
+    const cardEnabled = PaymentConfigStore.isCardEnabled();
+    const defaultMethod: FunnelPayMethod = cardEnabled ? 'card' : 'bank_transfer';
+
+    const birthInfoText =
+      hasSaju && sajuSnap
+        ? `${userName} (${sajuSnap.gender === 'female' ? '여성' : '남성'}, ${sajuSnap.solarBirthDate}${sajuSnap.birthTime ? ` ${sajuSnap.birthTime}` : ''})`
+        : '';
+
+    const ctaLabel = !hasSaju
+      ? '사주 입력 후 결제 가능'
+      : defaultMethod === 'card'
+        ? `₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()} 카드 즉시 결제하고 열기`
+        : `₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()} 무통장 입금 신청하기`;
 
     return `
-    <div id="modal-funnel-checkout" style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(6px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box; animation: fadeIn 0.2s ease;">
-      <div style="background: var(--surface-container, #141722); border: 1.5px solid var(--primary, #f2ca50); border-radius: 20px; max-width: 500px; width: 100%; padding: 1.75rem 1.5rem; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8); color: #dfe2f1; font-family: var(--font-body); position: relative;">
-        
+    <div id="modal-funnel-checkout" style="position: fixed; inset: 0; background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(8px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 0.9rem; box-sizing: border-box; animation: fadeIn 0.18s ease;">
+      <div style="background: linear-gradient(165deg, #151b2c 0%, #0d111d 100%); border: 1.5px solid rgba(242, 202, 80, 0.45); border-radius: 20px; max-width: 460px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 1.45rem 1.3rem 1.35rem; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82); color: #dfe2f1; font-family: var(--font-body); position: relative;">
+
         <!-- 닫기 버튼 -->
-        <button type="button" class="btn-close-funnel-modal" style="position: absolute; top: 1.25rem; right: 1.25rem; background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; line-height: 1;">×</button>
+        <button type="button" class="btn-close-funnel-modal" aria-label="결제창 닫기" style="position: absolute; top: 1rem; right: 1rem; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">×</button>
 
         <!-- 상단 헤더 -->
-        <div style="text-align: center; margin-bottom: 1.25rem;">
-          <div style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 800; color: var(--primary); background: rgba(242,202,80,0.15); padding: 0.2rem 0.6rem; border-radius: 9999px; margin-bottom: 0.4rem;">
-            <span class="material-symbols-outlined" style="font-size: 14px;">verified_user</span> 결제 전 최종 주문 내역 확인
+        <div style="text-align: left; margin-bottom: 1rem; padding-right: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 800; color: var(--primary); background: rgba(242,202,80,0.14); border: 1px solid rgba(242,202,80,0.3); padding: 0.18rem 0.58rem; border-radius: 999px; margin-bottom: 0.45rem;">
+            <span class="material-symbols-outlined" style="font-size: 13px;">bolt</span>
+            로그인·장바구니 없이 원클릭 즉시 열람
           </div>
-          <h3 style="font-family: var(--font-serif); font-size: 1.3rem; font-weight: 900; color: #ffffff; margin: 0;">
+          <h3 style="font-family: var(--font-serif); font-size: 1.16rem; font-weight: 900; color: #ffffff; margin: 0; line-height: 1.35; word-break: keep-all;">
             ${FunnelCheckoutHelper.PRODUCT_TITLE}
           </h3>
         </div>
 
-        <!-- 주문 정보 요약 카드 -->
-        <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1rem 1.15rem; margin-bottom: 1.25rem; font-size: 0.82rem; line-height: 1.6;">
-          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
-            <span style="color: #94a3b8;">분석 대상자:</span>
-            ${hasSaju && sajuSnap ? `
-              <strong style="color: #fff;">${userName} (${sajuSnap.gender === 'female' ? '여성' : '남성'}, ${sajuSnap.solarBirthDate})</strong>
+        <!-- 주문 요약 카드 -->
+        <div style="background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; line-height: 1.55;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.48rem; margin-bottom: 0.48rem;">
+            <span style="color: #94a3b8; flex-shrink: 0;">분석 대상</span>
+            ${hasSaju ? `
+              <strong style="color: #f8fafc; text-align: right;">${birthInfoText}</strong>
             ` : `
               <strong style="color: #f87171;">미등록 (사주 입력 필수)</strong>
             `}
           </div>
-          <div style="display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
-            <span style="color: #94a3b8;">핵심 고민:</span>
-            <span style="color: #dfe2f1; max-width: 280px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${troubleText}</span>
-          </div>
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
-            <span style="color: #94a3b8;">최종 결제 금액:</span>
-            <span style="font-size: 1.35rem; font-weight: 900; color: var(--primary); font-family: var(--font-display);">₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()}</span>
+            <span style="color: #94a3b8;">최종 결제 금액</span>
+            <div style="display: flex; align-items: baseline; gap: 0.45rem;">
+              <span style="font-size: 0.76rem; color: #64748b; text-decoration: line-through;">₩ ${FunnelCheckoutHelper.ORIGINAL_PRICE.toLocaleString()}</span>
+              <span style="font-size: 1.32rem; font-weight: 900; color: var(--primary); font-family: var(--font-display);">₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()}</span>
+            </div>
           </div>
         </div>
 
-        <!-- 결제 수단 선택 -->
-        <div style="margin-bottom: 1.25rem;">
-          <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.5rem;">
-            결제 수단 선택
+        <!-- 최소 입력: 결과 보관용 휴대폰 번호 1칸 -->
+        <div style="margin-bottom: 1rem;">
+          <label for="funnel-buyer-phone" style="display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <span>결제 확인 · 결과 링크 보관용 연락처</span>
+            <span style="font-size: 0.7rem; color: #94a3b8; font-weight: 500;">회원가입 불필요</span>
           </label>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
-            <label style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 0.75rem 0.5rem; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); cursor: not-allowed; text-align: center; opacity: 0.45;" title="현재 카드사 심사 준비 중입니다.">
-              <input type="radio" name="funnel-pay-method" value="card" disabled style="display: none;" />
-              <span class="material-symbols-outlined" style="font-size: 20px; color: #94a3b8;">credit_card</span>
-              <span style="font-size: 0.78rem; font-weight: 700; color: #94a3b8;">신용/체크카드</span>
-              <span style="font-size: 0.65rem; color: #f87171; background: rgba(239, 68, 68, 0.15); padding: 0.05rem 0.3rem; border-radius: 3px; font-weight: 800;">심사 준비중</span>
+          <input
+            type="tel"
+            id="funnel-buyer-phone"
+            inputmode="numeric"
+            autocomplete="tel"
+            placeholder="010-1234-5678 (숫자만 입력해도 자동 정리)"
+            value="${savedPhone}"
+            style="width: 100%; box-sizing: border-box; padding: 0.72rem 0.9rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(7,10,18,0.88); color: #f8fafc; font-size: 0.92rem; outline: none;"
+          />
+        </div>
+
+        <!-- 결제 수단 선택 (포트원 V2 라이브 카드·간편결제 + 무통장) -->
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 0.78rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
+            결제 수단 선택
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+            <label class="funnel-pay-option" data-method="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.22rem; padding: 0.7rem 0.35rem; border-radius: 10px; background: ${defaultMethod === 'card' ? 'rgba(242,202,80,0.14)' : 'rgba(255,255,255,0.03)'}; border: 1.5px solid ${defaultMethod === 'card' ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}; cursor: ${cardEnabled ? 'pointer' : 'not-allowed'}; opacity: ${cardEnabled ? '1' : '0.45'}; text-align: center;">
+              <input type="radio" name="funnel-pay-method" value="card" ${defaultMethod === 'card' ? 'checked' : ''} ${!cardEnabled ? 'disabled' : ''} style="display: none;" />
+              <span class="material-symbols-outlined" style="font-size: 20px; color: ${defaultMethod === 'card' ? 'var(--primary)' : '#cbd5e1'};">credit_card</span>
+              <span style="font-size: 0.76rem; font-weight: 800; color: #fff;">신용·체크카드</span>
+              <span style="font-size: 0.63rem; color: ${cardEnabled ? '#4ade80' : '#f87171'}; background: ${cardEnabled ? 'rgba(74,222,128,0.14)' : 'rgba(239,68,68,0.15)'}; padding: 0.05rem 0.32rem; border-radius: 4px; font-weight: 800;">${cardEnabled ? '즉시 열람' : '준비중'}</span>
             </label>
-            <label style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 0.75rem 0.5rem; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); cursor: not-allowed; text-align: center; opacity: 0.45;" title="현재 토스페이 심사 준비 중입니다.">
-              <input type="radio" name="funnel-pay-method" value="tosspay" disabled style="display: none;" />
-              <span class="material-symbols-outlined" style="font-size: 20px; color: #94a3b8;">wallet</span>
-              <span style="font-size: 0.78rem; font-weight: 700; color: #94a3b8;">토스페이</span>
-              <span style="font-size: 0.65rem; color: #f87171; background: rgba(239, 68, 68, 0.15); padding: 0.05rem 0.3rem; border-radius: 3px; font-weight: 800;">심사 준비중</span>
+            <label class="funnel-pay-option" data-method="easy_pay" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.22rem; padding: 0.7rem 0.35rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.1); cursor: ${cardEnabled ? 'pointer' : 'not-allowed'}; opacity: ${cardEnabled ? '1' : '0.45'}; text-align: center;">
+              <input type="radio" name="funnel-pay-method" value="easy_pay" ${!cardEnabled ? 'disabled' : ''} style="display: none;" />
+              <span class="material-symbols-outlined" style="font-size: 20px; color: #cbd5e1;">wallet</span>
+              <span style="font-size: 0.76rem; font-weight: 800; color: #fff;">간편결제</span>
+              <span style="font-size: 0.63rem; color: ${cardEnabled ? '#93c5fd' : '#f87171'}; background: ${cardEnabled ? 'rgba(96,165,250,0.15)' : 'rgba(239,68,68,0.15)'}; padding: 0.05rem 0.32rem; border-radius: 4px; font-weight: 800;">${cardEnabled ? '카카오·토스' : '준비중'}</span>
             </label>
-            <label style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 0.75rem 0.5rem; border-radius: 10px; background: rgba(242,202,80,0.12); border: 1.5px solid var(--primary); cursor: pointer; text-align: center;">
-              <input type="radio" name="funnel-pay-method" value="bank_transfer" checked style="display: none;" />
-              <span class="material-symbols-outlined" style="font-size: 20px; color: var(--primary);">account_balance</span>
-              <span style="font-size: 0.78rem; font-weight: 800; color: #fff;">무통장 입금</span>
-              <span style="font-size: 0.65rem; color: #4ade80; background: rgba(74, 222, 128, 0.15); padding: 0.05rem 0.3rem; border-radius: 3px; font-weight: 800;">추천 · 접수</span>
+            <label class="funnel-pay-option" data-method="bank_transfer" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.22rem; padding: 0.7rem 0.35rem; border-radius: 10px; background: ${defaultMethod === 'bank_transfer' ? 'rgba(242,202,80,0.14)' : 'rgba(255,255,255,0.03)'}; border: 1.5px solid ${defaultMethod === 'bank_transfer' ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}; cursor: pointer; text-align: center;">
+              <input type="radio" name="funnel-pay-method" value="bank_transfer" ${defaultMethod === 'bank_transfer' ? 'checked' : ''} style="display: none;" />
+              <span class="material-symbols-outlined" style="font-size: 20px; color: ${defaultMethod === 'bank_transfer' ? 'var(--primary)' : '#cbd5e1'};">account_balance</span>
+              <span style="font-size: 0.76rem; font-weight: 800; color: #fff;">무통장 입금</span>
+              <span style="font-size: 0.63rem; color: #fbbf24; background: rgba(251,191,36,0.14); padding: 0.05rem 0.32rem; border-radius: 4px; font-weight: 800;">계좌 이체</span>
             </label>
           </div>
         </div>
 
-        <!-- 무통장 공식 입금 계좌 안내 -->
-        <div style="background: rgba(12, 16, 26, 0.95); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
-          <div style="font-size: 0.75rem; color: var(--primary); font-weight: 700; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.3rem;">
+        <!-- 무통장 공식 입금 계좌 안내 (무통장 선택 시 노출) -->
+        <div id="funnel-bank-info-box" style="display: ${defaultMethod === 'bank_transfer' ? 'block' : 'none'}; background: rgba(10, 14, 24, 0.95); border: 1px solid rgba(242, 202, 80, 0.32); border-radius: 10px; padding: 0.8rem 0.95rem; margin-bottom: 1rem;">
+          <div style="font-size: 0.74rem; color: var(--primary); font-weight: 700; margin-bottom: 0.22rem; display: flex; align-items: center; gap: 0.3rem;">
             <span class="material-symbols-outlined" style="font-size: 15px;">account_balance</span>
             공식 입금 계좌 안내
           </div>
-          <div style="font-size: 0.95rem; font-weight: 800; color: #fff;">
+          <div style="font-size: 0.92rem; font-weight: 800; color: #fff;">
             ${OFFICIAL_BANK_ACCOUNT.bankName} <span style="color: var(--primary);">${OFFICIAL_BANK_ACCOUNT.accountNumber}</span>
           </div>
-          <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 0.2rem;">
-            예금주: <strong style="color: #fff;">${OFFICIAL_BANK_ACCOUNT.holder}</strong>
-          </div>
-          <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 0.35rem; line-height: 1.4;">
-            ※ 입금 확인 후 온라인 리포트가 즉시 제공됩니다.
+          <div style="font-size: 0.76rem; color: #cbd5e1; margin-top: 0.16rem;">
+            예금주: <strong style="color: #fff;">${OFFICIAL_BANK_ACCOUNT.holder}</strong> · 입금 확인 즉시 열람
           </div>
         </div>
 
-        <!-- 최종 무통장 입금 신청 버튼 -->
-        <button type="button" id="btn-confirm-funnel-pay" ${!hasSaju ? 'disabled' : ''} style="width: 100%; background: ${!hasSaju ? '#334155' : 'var(--primary)'}; color: ${!hasSaju ? '#94a3b8' : '#1c1500'}; border: none; border-radius: 12px; padding: 1.1rem; font-size: 1.05rem; font-weight: 900; cursor: ${!hasSaju ? 'not-allowed' : 'pointer'}; display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: ${!hasSaju ? 'none' : '0 4px 20px rgba(242, 202, 80, 0.4)'}; transition: transform 0.15s ease;">
-          <span class="material-symbols-outlined" style="font-size: 20px;">send</span>
-          <span>${!hasSaju ? '사주 입력 후 신청 가능' : `₩ ${FunnelCheckoutHelper.PRICE.toLocaleString()} 무통장 입금 신청하기`}</span>
+        <!-- 최종 결제 실행 버튼 -->
+        <button type="button" id="btn-confirm-funnel-pay" ${!hasSaju ? 'disabled' : ''} style="width: 100%; background: ${!hasSaju ? '#334155' : 'linear-gradient(135deg, #f2ca50, #d4af37)'}; color: ${!hasSaju ? '#94a3b8' : '#1c1500'}; border: none; border-radius: 12px; padding: 1rem; font-size: 1rem; font-weight: 900; cursor: ${!hasSaju ? 'not-allowed' : 'pointer'}; display: flex; align-items: center; justify-content: center; gap: 0.45rem; box-shadow: ${!hasSaju ? 'none' : '0 6px 22px rgba(242, 202, 80, 0.38)'};">
+          <span class="material-symbols-outlined" style="font-size: 19px;">lock_open</span>
+          <span id="funnel-pay-btn-label">${ctaLabel}</span>
         </button>
 
+        <div style="text-align: center; font-size: 0.71rem; color: #94a3b8; margin-top: 0.65rem; line-height: 1.45;">
+          결제 완료 즉시 27컷 풀 웹툰 운명서와 평생 소장 고유 링크가 바로 열립니다.
+        </div>
       </div>
     </div>
     `;
   }
 
   /**
-   * 결제 실행 및 권한 승인 처리 (무통장 입금 접수)
+   * 원클릭 결제 실행 (포트원 V2 카드·간편결제 직결 + 무통장 입금 접수)
    */
-  public static async executePayment(): Promise<{ success: boolean; message: string }> {
+  public static async executePayment(options?: FunnelPaymentOptions): Promise<FunnelPaymentResult> {
     const state = appState.getState();
-    const userName = state.userName || '의뢰인';
+    const sajuSnap = UserSajuStore.getProfile();
     const currentUser = AuthService.getCurrentUser();
+    const userName =
+      options?.buyerName?.trim() ||
+      state.userName ||
+      sajuSnap?.userName ||
+      (currentUser.role !== 'guest' ? currentUser.name : '의뢰인');
 
     if (!UserSajuStore.hasSajuProfile()) {
       return {
@@ -139,26 +202,80 @@ export class FunnelCheckoutHelper {
       };
     }
 
-    // 중복 결제 방지 확인
-    const already = isProductAlreadyPurchased(this.PRODUCT_ID, userName) || isProductAlreadyPurchased(this.PRODUCT_ID);
+    const method: FunnelPayMethod = options?.method || 'bank_transfer';
+    const rawPhone = (options?.buyerPhone || currentUser.phone || '').replace(/[^0-9]/g, '');
+    const buyerPhone =
+      rawPhone.length >= 10
+        ? rawPhone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')
+        : currentUser.phone || '010-0000-0000';
+    const buyerEmail =
+      options?.buyerEmail?.trim() ||
+      (currentUser.role !== 'guest' && currentUser.email ? currentUser.email : 'guest@mabosal.com');
+
+    // 중복 결제 방지 (이미 완료된 동일 상품 주문이 있는 경우 즉시 열람)
+    const already =
+      isProductAlreadyPurchased(this.PRODUCT_ID, userName) ||
+      isProductAlreadyPurchased(this.PRODUCT_ID);
     if (already) {
       await frontendAdapter.upgradeTier('paid_detailed_saju');
+      UserSajuStore.ensureAnalysisReady('PAID');
       appState.setActiveTierTab('PAID');
-      return { success: true, message: '이미 결제가 완료된 사주 분석입니다. 8대 심층 리포트를 즉시 열람합니다.' };
+      return {
+        success: true,
+        autoOpenReport: true,
+        message: '이미 결제가 완료된 운명 설계서입니다. 즉시 열람합니다.',
+      };
     }
 
-    // 주문서 생성 (무통장 입금은 관리자 입금 확인 전까지 pending 상태 유지)
+    // 1) 포트원 V2 카드 / 간편결제 직결
+    if (method === 'card' || method === 'easy_pay') {
+      const result = await PaymentService.checkout({
+        userId: currentUser.role !== 'guest' ? currentUser.id : undefined,
+        productId: this.PRODUCT_ID,
+        buyerName: userName,
+        buyerPhone,
+        buyerEmail,
+        method,
+      });
+
+      if (result.kind === 'order') {
+        recordGuestCompletedReceipt(result.order.orderId, 'PAID');
+        await frontendAdapter.upgradeTier('paid_detailed_saju');
+        UserSajuStore.ensureAnalysisReady('PAID');
+        appState.setActiveTierTab('PAID');
+        AbTestService.trackEvent('purchase', this.PRICE);
+        return {
+          success: true,
+          autoOpenReport: true,
+          orderId: result.order.orderId,
+          message: '결제가 완료되었습니다! 마보살 운명 설계서를 즉시 열어드립니다.',
+        };
+      }
+
+      if (result.kind === 'redirect') {
+        return {
+          success: true,
+          message: '결제창으로 이동 중입니다...',
+        };
+      }
+
+      return {
+        success: false,
+        message: result.kind === 'error' ? result.message : '결제가 취소되었습니다.',
+      };
+    }
+
+    // 2) 무통장 입금 접수 (입금 확인 전까지 pending 유지)
     try {
       const order = createStoreOrder({
         productId: this.PRODUCT_ID,
-        buyerName: userName || (currentUser.role !== 'guest' ? currentUser.name : '의뢰인'),
-        buyerPhone: currentUser.phone || '010-0000-0000',
-        buyerEmail: currentUser.email || 'customer@mabosal.com',
+        buyerName: userName,
+        buyerPhone,
+        buyerEmail,
         paymentMethod: 'bank_transfer',
         status: 'pending',
       });
 
-      // 최고 관리자 무통장 입금 승인 패널 및 마이페이지 대기열에 신청서 등록
       VoucherStore.createBankTransferRequest(
         order.buyerName,
         order.amount,
@@ -167,16 +284,19 @@ export class FunnelCheckoutHelper {
         order.orderId
       );
 
-      // A/B 테스트 성과 지표 기록
       AbTestService.trackEvent('purchase', this.PRICE);
 
       return {
         success: true,
-        message: `[무통장 입금 신청 완료]\n주문번호: #${order.orderId.slice(-8)}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n입금 확인 즉시 8대 심층 리포트가 정상 제공됩니다.`
+        orderId: order.orderId,
+        message: `[무통장 입금 신청 완료]\n주문번호: #${order.orderId.slice(-8)}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n입금 확인 즉시 운명 설계서가 정상 제공됩니다.`,
       };
     } catch (err: any) {
       console.error('[FunnelCheckout] execution error:', err);
-      return { success: false, message: '주문 접수 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' };
+      return {
+        success: false,
+        message: '주문 접수 중 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+      };
     }
   }
 }

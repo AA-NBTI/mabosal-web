@@ -867,12 +867,7 @@ function renderWebtoonStage(
                 ${
                   isAdmin
                     ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 프리패스 · 통합 운명 설계서(34,900원 완결판) 바로 보기</button>`
-                    : renderStoreProductButton({
-                        productId: 'prod-paid-saju-premium',
-                        label: '마보살 운명 설계서 & 2027 완전 분석판 열기 (34,900원)',
-                        style: 'width:100%; padding:1rem 1.2rem; font-weight:800; font-size:0.98rem; border-radius:12px;',
-                        extraAttrs: 'data-title="마보살 운명 설계서 — 평생 원국 & 2027 정미년 완전 분석판" data-price="34900"',
-                      })
+                    : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-title="마보살 운명 설계서 — 평생 원국 &amp; 2027 정미년 완전 분석판" data-price="34900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:0.98rem; border-radius:12px;">마보살 운명 설계서 &amp; 2027 완전 분석판 열기 (34,900원)</button>`
                 }
               </div>
             </div>

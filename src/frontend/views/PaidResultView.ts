@@ -55,8 +55,8 @@ export function renderPaidResultView(state: AppStateData): string {
           <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 2rem 0;">
             본 리포트는 18막 풀컬러 스토리와 2027 정미년 12절기 전월 월력, 봉인 비책 및 AI 초장문 서사가 통합된 단일 완결판으로, 결제 완료 후 열람하실 수 있습니다.
           </p>
-          <button type="button" class="btn-select-product" data-tier="PAID" style="width: 100%; padding: 1rem; border-radius: 10px; background: var(--primary); color: #1c1500; font-size: 1.05rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
-            구매하기
+          <button type="button" class="btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-tier="PAID" style="width: 100%; padding: 1rem; border-radius: 10px; background: var(--primary); color: #1c1500; font-size: 1.05rem; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(242,202,80,0.35);">
+            원클릭 결제하고 바로 열기 (34,900원)
           </button>
         </div>
       </div>
