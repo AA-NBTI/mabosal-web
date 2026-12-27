@@ -20,7 +20,7 @@ import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
   ensurePaidReportSnapshot,
-  renderPaidAiDeepExpansionHub,
+  injectInlineMabosalDeepDrawers,
   renderPaidFiveAxisKpiBoard,
   renderPaidLifetimeTalismanCard,
   renderPaidSealSecretsSuite,
@@ -71,7 +71,8 @@ export function renderPaidResultView(state: AppStateData): string {
 
  const reportCtx = extractReportContext(state);
  const narrativeMarkdown = getPaidReportMarkdown(reportCtx);
- const narrativeHtml = renderNarrativeReport(narrativeMarkdown);
+ const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
+ const narrativeHtml = injectInlineMabosalDeepDrawers(renderNarrativeReport(narrativeMarkdown), paidSnap);
  const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '심층 사주풀이 목차');
 
  const savedProf = UserSajuStore.getProfile();
@@ -82,7 +83,6 @@ export function renderPaidResultView(state: AppStateData): string {
  const birth = resolveBirthDate(state, '1995-04-12');
  const bTime = formatBirthTime(resolveBirthTime(state));
  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
- const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
 
  return `
  <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
@@ -112,10 +112,6 @@ export function renderPaidResultView(state: AppStateData): string {
  ✦ 마보살 완결 정본 · ${birthSummary}
  </span>
  <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
- <button class="btn-cta-secondary btn-download-txt" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.38); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
- <span class="material-symbols-outlined" style="font-size: 15px;">description</span>
- TXT 저장
- </button>
  <button class="btn-cta-secondary btn-download-pdf" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.38); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
  <span class="material-symbols-outlined" style="font-size: 15px;">picture_as_pdf</span>
  PDF 저장
@@ -137,7 +133,6 @@ export function renderPaidResultView(state: AppStateData): string {
      { target: 'nsec-10', label: '대운·처방' },
      { target: 'pr-sec-almanac-2027', label: '2027 월력' },
      { target: 'pr-sec-seals', label: '봉인 비책' },
-     { target: 'pr-sec-ai-hub', label: 'AI 심층' },
      { target: 'pr-sec-talisman', label: '개운패' },
    ],
  })}
@@ -212,11 +207,6 @@ export function renderPaidResultView(state: AppStateData): string {
    ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
  </div>
 
- <div id="pr-sec-ai-hub">
-   ${renderIntroSectorMabosalCard('aiHub', userName)}
-   ${renderPaidAiDeepExpansionHub(paidSnap, userName)}
- </div>
-
  <div id="pr-sec-talisman">
    ${renderIntroSectorMabosalCard('talisman', userName)}
    ${renderPaidLifetimeTalismanCard({
@@ -228,21 +218,17 @@ export function renderPaidResultView(state: AppStateData): string {
    })}
  </div>
 
- <!-- [천명원 6번 & 4번 규격] 사주 리포트 마이페이지 [주문내역] 단일 확인 시스템 -->
- ${(() => {
- let orderCount = 1;
- try {
-   orderCount = Math.max(1, UserOrderService.getCurrentUserOrderSummarySync().orders.length);
- } catch {
-   orderCount = 1;
- }
- return `
- ${ModuleRegistry.isEnabled('archive_digital_vault') ? `${renderIntroSectorMabosalCard('vault', userName)}${renderCheonmyeongwonArchiveVault({
- userName,
- totalRecordsCount: orderCount,
- })}` : ''}
- `;
- })()}
+ <!-- 피날레 마보살 컷 & 평생 소장 링크 복사 단일 카드 -->
+ ${renderIntroSectorMabosalCard('vault', userName)}
+ <section class="no-print" style="margin: 0 0 2rem; padding: 1.2rem 1.25rem; border-radius: 16px; background: rgba(15, 20, 34, 0.9); border: 1px solid rgba(242, 202, 80, 0.26); text-align: center;">
+   <p style="margin: 0 0 0.85rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+     이 운명 설계서는 고유 링크로 언제든 다시 열어보실 수 있습니다.
+   </p>
+   <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="padding: 0.72rem 1.35rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.55); background: rgba(242, 202, 80, 0.16); color: #f2ca50; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+     <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+     평생 소장 링크 복사하기
+   </button>
+ </section>
  </div>
  `;
 }

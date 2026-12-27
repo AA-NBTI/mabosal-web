@@ -323,6 +323,100 @@ function formatMdLines(md: string): string {
     .join('');
 }
 
+export function renderInlineMabosalDeepDrawer(params: {
+  snapshot: DestinyReportSnapshot;
+  partKey: 'part1' | 'part2' | 'part3' | 'part4';
+  title: string;
+  desc: string;
+}): string {
+  const aiSections = params.snapshot.llmSections || {};
+  const saved = aiSections[params.partKey] || '';
+  return `
+    <div class="paid-ai-deep-hub paid-inline-deep-drawer" style="margin:-0.65rem 0 1.65rem; border-radius:14px; border:1px solid rgba(242,202,80,0.28); background:linear-gradient(155deg, rgba(16,22,38,0.92), rgba(11,15,25,0.96)); padding:0.95rem 1.05rem; box-shadow:0 8px 24px rgba(0,0,0,0.32);">
+      <div class="no-print" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.65rem;">
+        <div style="flex:1; min-width:200px;">
+          <div style="font-size:0.86rem; font-weight:800; color:#f2ca50; display:flex; align-items:center; gap:0.35rem;">
+            <span>✦</span>
+            <span>${escapeHtml(params.title)}</span>
+          </div>
+          <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem; line-height:1.45;">${escapeHtml(params.desc)}</div>
+        </div>
+        <button
+          type="button"
+          class="btn-y27-ai-generate"
+          data-y27-token="${escapeHtml(params.snapshot.token)}"
+          data-y27-part="${params.partKey}"
+          style="padding:0.48rem 0.9rem; border-radius:9px; border:1px solid rgba(242,202,80,0.55); background:rgba(242,202,80,0.14); color:#f2ca50; font-size:0.79rem; font-weight:800; cursor:pointer; white-space:nowrap;"
+        >
+          ${saved ? '심층 풀이 다시 펼치기 ↻' : '마보살 심층 풀이 더 보기 →'}
+        </button>
+      </div>
+      <div id="y27-ai-out-${params.partKey}" style="${
+        saved
+          ? 'margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid rgba(255,255,255,0.08);'
+          : 'display:none;'
+      }">
+        ${saved ? formatMdLines(saved) : ''}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 본문 핵심 4곳(본원·재물·인연·개운) 바로 아래에 '마보살 심층 풀이 더 보기' 인라인 드로어를 자연스럽게 삽입
+ */
+export function injectInlineMabosalDeepDrawers(
+  narrativeHtml: string,
+  snapshot: DestinyReportSnapshot
+): string {
+  let out = narrativeHtml;
+  const inserts: Array<{
+    beforeMarker?: string;
+    partKey: 'part1' | 'part2' | 'part3' | 'part4';
+    title: string;
+    desc: string;
+  }> = [
+    {
+      beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-4"',
+      partKey: 'part1',
+      title: '마보살의 본원·기질 심층 풀이',
+      desc: '타고난 일간과 숨은 그림자, 자존심의 결을 한 층 더 깊이 짚어드립니다.',
+    },
+    {
+      beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-6"',
+      partKey: 'part2',
+      title: '마보살의 직업·재물 심층 풀이',
+      desc: '큰돈이 고이는 시기와 손재 함정, 향후 3년 자산 확장 전략을 더 자세히 풀어드립니다.',
+    },
+    {
+      beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-8"',
+      partKey: 'part3',
+      title: '마보살의 인연·귀인 심층 풀이',
+      desc: '끌리는 인연의 패턴과 운을 열어줄 귀인의 특징을 세밀하게 짚어드립니다.',
+    },
+    {
+      partKey: 'part4',
+      title: '마보살의 전환점·개운 심층 풀이',
+      desc: '원국을 가로막는 흐름을 끊고 승부 시기를 잡는 구체적 개운 지침을 이어서 펼쳐드립니다.',
+    },
+  ];
+
+  for (const item of inserts) {
+    const drawer = renderInlineMabosalDeepDrawer({
+      snapshot,
+      partKey: item.partKey,
+      title: item.title,
+      desc: item.desc,
+    });
+    if (item.beforeMarker && out.includes(item.beforeMarker)) {
+      out = out.replace(item.beforeMarker, `${drawer}\n${item.beforeMarker}`);
+    } else {
+      out += `\n${drawer}`;
+    }
+  }
+  return out;
+}
+
 export function renderPaidAiDeepExpansionHub(
   snapshot: DestinyReportSnapshot,
   userName: string
