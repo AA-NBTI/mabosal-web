@@ -305,4 +305,59 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(htmlWealth).not.toContain('입문 사주 진단서');
     expect(htmlWealth).not.toContain('VIP 통합 마스터');
   });
+
+  it('유료 본문(4~9장·처방)이 주도 십신·일간·오행에 따라 서로 완전히 다른 고밀도 마보살 문체로 분기 생성되며, 구형 HR 컨설팅 문구가 없다', () => {
+    const stateA = buildMockState({
+      userName: '김민수',
+      birthDate: '1988-02-14',
+      gender: 'male',
+      pillars: {
+        year: { stem: '무', branch: '진' },
+        month: { stem: '갑', branch: '인' },
+        day: { stem: '갑', branch: '오' },
+        hour: { stem: '병', branch: '인' },
+      },
+      dominantElement: '화',
+      counts: { 목: 3, 화: 3, 토: 2, 금: 0, 수: 0 },
+      strength: '신강',
+    });
+    const stateB = buildMockState({
+      userName: '박지연',
+      birthDate: '1994-11-22',
+      gender: 'female',
+      pillars: {
+        year: { stem: '갑', branch: '술' },
+        month: { stem: '을', branch: '해' },
+        day: { stem: '경', branch: '신' },
+        hour: { stem: '임', branch: '오' },
+      },
+      dominantElement: '금',
+      counts: { 목: 2, 화: 1, 토: 1, 금: 2, 수: 2 },
+      strength: '신약',
+    });
+
+    const mdA = getPaidReportMarkdown(extractReportContext(stateA));
+    const mdB = getPaidReportMarkdown(extractReportContext(stateB));
+    const premA = getPremiumReportMarkdown(extractReportContext(stateA));
+
+    // 분량 확장 확인 (기존 ~3,000자대 -> 6,000자 이상 고밀도)
+    expect(mdA.length).toBeGreaterThan(5500);
+    expect(mdB.length).toBeGreaterThan(5500);
+
+    // 4장(직업) 및 5장(재물) 구간이 사주마다 실제로 다르게 분기되는지 확인
+    const extractSec = (md: string, heading: string) => {
+      const idx = md.indexOf(heading);
+      return idx >= 0 ? md.slice(idx, idx + 700) : '';
+    };
+    expect(extractSec(mdA, '## 4. 직업과 일')).not.toEqual(extractSec(mdB, '## 4. 직업과 일'));
+    expect(extractSec(mdA, '## 5. 재물')).not.toEqual(extractSec(mdB, '## 5. 재물'));
+    expect(extractSec(mdA, '## 9. 건강과 생활관리')).not.toEqual(extractSec(mdB, '## 9. 건강과 생활관리'));
+
+    // 구형 직장인 한정 HR/컨설팅 문구 완전 제거 검증
+    for (const doc of [mdA, mdB, premA]) {
+      expect(doc).not.toContain('R&R');
+      expect(doc).not.toContain('파이프라인');
+      expect(doc).not.toContain('업무 변경 기록표');
+    }
+  });
 });
