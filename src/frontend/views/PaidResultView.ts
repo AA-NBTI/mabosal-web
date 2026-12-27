@@ -82,6 +82,7 @@ export function renderPaidResultView(state: AppStateData): string {
  const birth = resolveBirthDate(state, '1995-04-12');
  const bTime = formatBirthTime(resolveBirthTime(state));
  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
+ const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
 
  return `
  <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
@@ -119,26 +120,27 @@ export function renderPaidResultView(state: AppStateData): string {
  <span class="material-symbols-outlined" style="font-size: 15px;">picture_as_pdf</span>
  PDF 저장
  </button>
+ <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(96, 165, 250, 0.45); color: #93c5fd; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
+ <span class="material-symbols-outlined" style="font-size: 15px;">link</span>
+ 링크 복사
+ </button>
  </div>
  </div>
  </div>
 
- ${(() => {
-   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
-   return renderPaidStickyActBar({
-     token: snap.token,
-     tabs: [
-       { target: 'pr-overview', label: '운명 지수' },
-       { target: 'nsec-1', label: '본원·성향' },
-       { target: 'nsec-4', label: '재물·인연' },
-       { target: 'nsec-10', label: '대운·처방' },
-       { target: 'pr-almanac-2027', label: '2027 월력' },
-       { target: 'pr-seals', label: '봉인 비책' },
-       { target: 'pr-ai-hub', label: 'AI 심층' },
-       { target: 'pr-talisman', label: '개운패' },
-     ],
-   });
- })()}
+ ${renderPaidStickyActBar({
+   token: paidSnap.token,
+   tabs: [
+     { target: 'pr-overview', label: '운명 지수' },
+     { target: 'nsec-1', label: '본원·성향' },
+     { target: 'nsec-4', label: '재물·인연' },
+     { target: 'nsec-10', label: '대운·처방' },
+     { target: 'pr-sec-almanac-2027', label: '2027 월력' },
+     { target: 'pr-sec-seals', label: '봉인 비책' },
+     { target: 'pr-sec-ai-hub', label: 'AI 심층' },
+     { target: 'pr-sec-talisman', label: '개운패' },
+   ],
+ })}
 
  <div id="pr-overview" style="scroll-margin-top:112px;">
  <!-- 리포트 최상단 숫자 목차 -->
@@ -199,27 +201,32 @@ export function renderPaidResultView(state: AppStateData): string {
  ${narrativeHtml}
  </div>
 
- <!-- 2027 정미년(丁未年) 1월~12월 전월 정밀 월력 캘린더 통합 수록 -->
- ${renderIntroSectorMabosalCard('almanac2027', userName)}
- ${renderYear2027TwelveMonthAlmanacSection(state)}
+ <!-- 2027 정미년(丁未年) 1월~12월 전월 정밀 월력 캘린더 통합 수록 (앵커가 마보살 그림 앞부터 시작) -->
+ <div id="pr-sec-almanac-2027">
+   ${renderIntroSectorMabosalCard('almanac2027', userName)}
+   ${renderYear2027TwelveMonthAlmanacSection(state)}
+ </div>
 
- ${(() => {
-   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
-   return `
-     ${renderIntroSectorMabosalCard('seals', userName)}
-     ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
-     ${renderIntroSectorMabosalCard('aiHub', userName)}
-     ${renderPaidAiDeepExpansionHub(snap, userName)}
-     ${renderIntroSectorMabosalCard('talisman', userName)}
-     ${renderPaidLifetimeTalismanCard({
-       state,
-       ctx: reportCtx,
-       userName,
-       tierBadge: '운명 설계서 & 2027 완결판',
-       token: snap.token,
-     })}
-   `;
- })()}
+ <div id="pr-sec-seals">
+   ${renderIntroSectorMabosalCard('seals', userName)}
+   ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
+ </div>
+
+ <div id="pr-sec-ai-hub">
+   ${renderIntroSectorMabosalCard('aiHub', userName)}
+   ${renderPaidAiDeepExpansionHub(paidSnap, userName)}
+ </div>
+
+ <div id="pr-sec-talisman">
+   ${renderIntroSectorMabosalCard('talisman', userName)}
+   ${renderPaidLifetimeTalismanCard({
+     state,
+     ctx: reportCtx,
+     userName,
+     tierBadge: '운명 설계서 & 2027 완결판',
+     token: paidSnap.token,
+   })}
+ </div>
 
  <!-- [천명원 6번 & 4번 규격] 사주 리포트 마이페이지 [주문내역] 단일 확인 시스템 -->
  ${(() => {

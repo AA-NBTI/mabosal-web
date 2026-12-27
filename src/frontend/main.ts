@@ -1880,10 +1880,16 @@ ${content}
    const scrollId = y27NavBtn.getAttribute('data-y27-scroll');
    if (scrollId) {
      const el = document.getElementById(scrollId);
-     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+     if (el) {
+       const stickyBar = document.querySelector('.paid-sticky-act-bar, .y27-sticky-nav') as HTMLElement | null;
+       const offset = (stickyBar ? stickyBar.offsetHeight : 52) + 12;
+       const targetTop = el.getBoundingClientRect().top + window.scrollY - offset;
+       window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+     }
      document.querySelectorAll('.y27-nav-pill').forEach(p => {
        const pill = p as HTMLElement;
        const active = pill === y27NavBtn;
+       pill.classList.toggle('is-active', active);
        pill.style.borderColor = active ? 'rgba(242,202,80,0.65)' : 'rgba(255,255,255,0.12)';
        pill.style.background = active ? 'rgba(242,202,80,0.2)' : 'rgba(255,255,255,0.04)';
        pill.style.color = active ? '#f2ca50' : '#cbd5e1';

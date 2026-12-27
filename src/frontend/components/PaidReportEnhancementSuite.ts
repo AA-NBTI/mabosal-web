@@ -134,7 +134,7 @@ export function renderPaidStickyActBar(params: {
   tabs: Array<{ target: string; label: string }>;
 }): string {
   return `
-    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동">
+    <nav class="y27-sticky-nav paid-sticky-act-bar no-print" aria-label="리포트 핵심 구간 빠른 이동" data-y27-token="${escapeHtml(params.token)}">
       <div class="paid-sticky-tabs-grid">
         ${params.tabs
           .map(
@@ -149,13 +149,6 @@ export function renderPaidStickyActBar(params: {
         `
           )
           .join('')}
-        <button
-          type="button"
-          class="btn-y27-copy-link paid-copy-link-pill"
-          data-y27-token="${escapeHtml(params.token)}"
-        >
-          링크 복사
-        </button>
       </div>
     </nav>
   `;
