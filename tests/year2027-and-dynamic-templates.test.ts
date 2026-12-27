@@ -238,17 +238,22 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(paidHtml).toContain('data-y27-seal="paid-wealth"');
       expect(premiumHtml).toContain('data-y27-seal="vip-wealth"');
 
-      // 4) 단일 완결판(PAID, 34,900원): 맨 위에 그림이 먼저 오고, 서막 3 + 본문 18 + 하단 4 = 총 25종 고유 웹툰 원화가 중복 0%로 렌더링되며 TXT·ZIP 중복 보관함 없이 본문 인라인 심층 풀이와 2027 월력이 통합되어 있는지 검증
-      expect(paidHtml.indexOf('msb-story-banner')).toBeGreaterThan(-1);
-      expect(paidHtml.indexOf('msb-story-banner')).toBeLessThan(paidHtml.indexOf('paid-hero-meta-bar'));
+      // 4) 단일 완결판(PAID, 34,900원): 고정 탭이 첫 그림 바로 위에 배치되고, 서막 3 + 본문 18 + 하단 4 + 2027 고점·저점 2 = 총 27종 비중복 웹툰 원화가 렌더링되며 TXT·ZIP 중복 버튼 없이 하단 단일 소장 바만 노출되는지 검증
+      expect(paidHtml.indexOf('paid-sticky-act-bar')).toBeGreaterThan(-1);
+      expect(paidHtml.indexOf('paid-sticky-act-bar')).toBeLessThan(paidHtml.indexOf('msb-story-banner'));
+      expect(paidHtml).not.toContain('paid-hero-meta-bar');
+      expect(paidHtml).toContain('paid-footer-save-bar');
       const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
         m => m[1]
       );
-      expect(chapterImgs).toHaveLength(25);
-      expect(new Set(chapterImgs).size).toBe(25);
+      expect(chapterImgs).toHaveLength(27);
+      expect(new Set(chapterImgs).size).toBe(27);
       expect(paidHtml).toContain('paid-inline-deep-drawer');
       expect(paidHtml).not.toContain('암호화 ZIP');
       expect(paidHtml).not.toContain('소장용 TXT');
+      expect(paidHtml).not.toContain('TXT 전문 저장');
+      expect(paidHtml).toContain('2027 최고 승부월');
+      expect(paidHtml).toContain('2027 최대 방비월');
       expect(paidHtml).toContain('id="pr-almanac-2027"');
       expect(paidHtml).toContain('1월 (壬寅월)');
       expect(paidHtml).toContain('12월 (癸丑월)');

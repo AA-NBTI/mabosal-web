@@ -832,37 +832,81 @@ export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): st
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
 
+  const renderMonthWithHighlightCut = (item: Year2027MonthDetail): string => {
+    let highlightCut = '';
+    if (item.isPeak) {
+      highlightCut = `
+        <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-gold no-print" style="margin:0.4rem 0 0.35rem;">
+          <div class="msb-mobile-media-frame">
+            <img src="/assets/webtoon/scene-wealth.jpg" alt="2027 최고 승부월 ${item.month}월 마보살" class="msb-portrait-img" loading="lazy" decoding="async" />
+            <div class="msb-mobile-media-top">
+              <span class="msb-act-pill">2027 최고 승부월 · ${item.month}월(${escapeHtml(item.ganjiHanja)}월)</span>
+            </div>
+          </div>
+          <div class="msb-mobile-dialogue-stack">
+            <div class="gf-speech-bubble">
+              <span class="gf-speaker-tag">마보살</span>
+              <p>"올해 열두 달 가운데 기운이 가장 크게 열리는 정점이 바로 <strong>${item.month}월(${escapeHtml(item.ganjiHanja)}월)</strong>입니다. 미뤄두었던 계약·승부·도약을 이 달에 집중하십시오."</p>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (item.isDip) {
+      highlightCut = `
+        <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-crimson no-print" style="margin:0.4rem 0 0.35rem;">
+          <div class="msb-mobile-media-frame">
+            <img src="/assets/webtoon/cut-04-warning.jpg" alt="2027 최대 방비월 ${item.month}월 마보살" class="msb-portrait-img" loading="lazy" decoding="async" />
+            <div class="msb-mobile-media-top">
+              <span class="msb-act-pill">2027 최대 방비월 · ${item.month}월(${escapeHtml(item.ganjiHanja)}월)</span>
+            </div>
+          </div>
+          <div class="msb-mobile-dialogue-stack">
+            <div class="gf-speech-bubble">
+              <span class="gf-speaker-tag">마보살</span>
+              <p>"반드시 기억해 두십시오. <strong>${item.month}월(${escapeHtml(item.ganjiHanja)}월)</strong>은 성급한 확장보다 내 것을 지키는 방비가 최선인 달입니다. 이 한 달만 차분히 넘기면 흐름이 다시 열립니다."</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return `${highlightCut}${renderMonthCard(item)}`;
+  };
+
+  const quarters = [
+    { label: '1분기 · 1~3월 (봄 · 판을 여는 시기)', slice: monthDetails.slice(0, 3) },
+    { label: '2분기 · 4~6월 (여름 · 흐름을 키우는 시기)', slice: monthDetails.slice(3, 6) },
+    { label: '3분기 · 7~9월 (가을 · 결실을 거두는 시기)', slice: monthDetails.slice(6, 9) },
+    { label: '4분기 · 10~12월 (겨울 · 자산을 굳히는 시기)', slice: monthDetails.slice(9, 12) },
+  ];
+
   return `
     <section id="pr-almanac-2027" class="paid-almanac-2027-section" style="scroll-margin-top:112px; margin:2rem 0;">
       <div style="background:linear-gradient(155deg, rgba(242,202,80,0.12), rgba(13,17,28,0.96)); border:1.5px solid rgba(242,202,80,0.38); border-radius:18px; padding:1.35rem 1.25rem; margin-bottom:1.15rem;">
         <span style="display:inline-block; padding:0.2rem 0.65rem; border-radius:999px; background:rgba(242,202,80,0.18); border:1px solid rgba(242,202,80,0.5); color:#f2ca50; font-size:0.74rem; font-weight:800; margin-bottom:0.4rem;">
-          ✦ 2027 정미년(丁未年) 12절기 전월(全月) 정밀 월력 캘린더
+          ✦ 2027 정미년(丁未年) 12절기 정밀 월력
         </span>
-        <h3 style="margin:0; font-family:var(--font-serif); font-size:1.3rem; font-weight:800; color:#ffffff; line-height:1.35;">
+        <h3 style="margin:0; font-family:var(--font-serif); font-size:1.25rem; font-weight:800; color:#ffffff; line-height:1.35;">
           1월(壬寅월)부터 12월(癸丑월)까지 매달의 재물·일·인연·황금 길일
         </h3>
-        <p style="margin:0.35rem 0 0; font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
-          ${escapeHtml(reportCtx.dayPillar)} 일주와 용신(${escapeHtml(reportCtx.yongshin)})을 기준으로 산출한 2027년 열두 달 실전 행동 달력입니다. 매달 초 이 페이지를 펼쳐 승부일과 주의일을 먼저 확인하십시오.
+        <p style="margin:0.35rem 0 0; font-size:0.85rem; color:#cbd5e1; line-height:1.55;">
+          ${escapeHtml(reportCtx.dayPillar)} 일주와 용신(${escapeHtml(reportCtx.yongshin)}) 기준의 2027년 4분기 행동 달력입니다. 특히 개인별 고점(승부월)과 저점(방비월) 앞의 마보살 지침을 꼭 챙겨보십시오.
         </p>
       </div>
 
-      <div style="margin-bottom:1.35rem;">
-        <div style="font-size:0.85rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding-left:0.2rem;">
-          ✦ 2027 상반기 정밀 월력 (1월~6월 · 씨앗과 도약의 계절)
+      ${quarters
+        .map(
+          q => `
+        <div style="margin-bottom:1.45rem;">
+          <div style="font-size:0.84rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding:0.45rem 0.75rem; border-radius:10px; background:rgba(242,202,80,0.08); border-left:3px solid #f2ca50;">
+            ✦ ${q.label}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            ${q.slice.map(renderMonthWithHighlightCut).join('')}
+          </div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:0.85rem;">
-          ${monthDetails.slice(0, 6).map(renderMonthCard).join('')}
-        </div>
-      </div>
-
-      <div>
-        <div style="font-size:0.85rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding-left:0.2rem;">
-          ✦ 2027 하반기 정밀 월력 (7월~12월 · 수확과 성벽의 계절)
-        </div>
-        <div style="display:flex; flex-direction:column; gap:0.85rem;">
-          ${monthDetails.slice(6, 12).map(renderMonthCard).join('')}
-        </div>
-      </div>
+      `
+        )
+        .join('')}
     </section>
   `;
 }

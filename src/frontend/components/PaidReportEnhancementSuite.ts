@@ -568,18 +568,6 @@ export function renderPaidLifetimeTalismanCard(params: {
             "${escapeHtml(ctx.dayMaster)}(${escapeHtml(ctx.dayMasterHanja)})의 중심을 지키되 과열되기 쉬운 ${escapeHtml(ctx.dominantElement)}의 고집을 덜고, ${escapeHtml(ctx.yongshin)}의 기준과 문서로 선택할 때 재물과 귀인이 스스로 모여듭니다."
           </p>
         </div>
-
-        <div class="no-print" style="display:flex; gap:0.55rem; flex-wrap:wrap; margin-top:1rem;">
-          <button type="button" class="btn-y27-copy-link" data-y27-token="${escapeHtml(token)}" style="flex:1; min-width:135px; padding:0.68rem 0.9rem; font-size:0.82rem; font-weight:800; border-radius:10px; background:var(--primary); color:#1a1300; border:none; cursor:pointer;">
-            고유 링크 복사
-          </button>
-          <button type="button" class="btn-cta-secondary btn-download-txt" style="flex:1; min-width:125px; padding:0.68rem 0.9rem; font-size:0.82rem; font-weight:700; border-radius:10px; cursor:pointer;">
-            TXT 전문 저장
-          </button>
-          <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex:1; min-width:125px; padding:0.68rem 0.9rem; font-size:0.82rem; font-weight:700; border-radius:10px; cursor:pointer;">
-            PDF 인쇄
-          </button>
-        </div>
       </div>
     </section>
   `;

@@ -97,33 +97,7 @@ export function renderPaidResultView(state: AppStateData): string {
    chapterCount: 18,
  })}
 
- <!-- 1. 최상단: 글보다 마보살 풀컬러 그림이 제일 먼저 등장 -->
- ${renderMabosalStoryBanner({
-   image: '/assets/webtoon/scene-classic.jpg',
-   badge: '마보살 운명 설계서',
-   title: `${userName}님의 운명 설계서`,
-   dialogue: `"${userName}님, 타고난 여덟 글자의 흐름부터 2027년 열두 달의 승부처까지 모두 담아두었습니다."`,
- })}
-
- <!-- 2. 타이틀 & 소장용 저장 액션 바 -->
- <div class="no-print paid-hero-meta-bar" style="margin: 0 0 1.25rem; padding: 0.9rem 1.05rem; border-radius: 14px; background: rgba(15, 20, 34, 0.88); border: 1px solid rgba(242, 202, 80, 0.22); text-align: left;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.78rem; padding: 0.22rem 0.62rem; background: rgba(242, 202, 80, 0.14); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.34); border-radius: 999px; font-weight: 700;">
- ✦ 마보살 완결 정본 · ${birthSummary}
- </span>
- <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
- <button class="btn-cta-secondary btn-download-pdf" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.38); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
- <span class="material-symbols-outlined" style="font-size: 15px;">picture_as_pdf</span>
- PDF 저장
- </button>
- <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="padding: 0.36rem 0.75rem; font-size: 0.78rem; background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(96, 165, 250, 0.45); color: #93c5fd; border-radius: 8px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.28rem;">
- <span class="material-symbols-outlined" style="font-size: 15px;">link</span>
- 링크 복사
- </button>
- </div>
- </div>
- </div>
-
+ <!-- 1. 최상단: 첫 그림 바로 위에 고정되는 네비게이션 탭 -->
  ${renderPaidStickyActBar({
    token: paidSnap.token,
    tabs: [
@@ -135,6 +109,14 @@ export function renderPaidResultView(state: AppStateData): string {
      { target: 'pr-sec-seals', label: '봉인 비책' },
      { target: 'pr-sec-talisman', label: '개운패' },
    ],
+ })}
+
+ <!-- 2. 첫 번째 마보살 풀컬러 그림 (상단 저장 버튼 없이 곧바로 그림 전개) -->
+ ${renderMabosalStoryBanner({
+   image: '/assets/webtoon/scene-classic.jpg',
+   badge: `마보살 완결 정본 · ${birthSummary}`,
+   title: `${userName}님의 운명 설계서`,
+   dialogue: `"${userName}님, 타고난 여덟 글자의 흐름부터 2027년 열두 달의 승부처까지 모두 담아두었습니다."`,
  })}
 
  <div id="pr-overview" style="scroll-margin-top:112px;">
@@ -218,16 +200,22 @@ export function renderPaidResultView(state: AppStateData): string {
    })}
  </div>
 
- <!-- 피날레 마보살 컷 & 평생 소장 링크 복사 단일 카드 -->
+ <!-- 피날레 마보살 컷 & 하단 단일 소장 바 (링크 복사 + PDF 저장 1곳으로 통일) -->
  ${renderIntroSectorMabosalCard('vault', userName)}
- <section class="no-print" style="margin: 0 0 2rem; padding: 1.2rem 1.25rem; border-radius: 16px; background: rgba(15, 20, 34, 0.9); border: 1px solid rgba(242, 202, 80, 0.26); text-align: center;">
-   <p style="margin: 0 0 0.85rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
-     이 운명 설계서는 고유 링크로 언제든 다시 열어보실 수 있습니다.
+ <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
+   <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+     이 운명 설계서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
    </p>
-   <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="padding: 0.72rem 1.35rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.55); background: rgba(242, 202, 80, 0.16); color: #f2ca50; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
-     <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
-     평생 소장 링크 복사하기
-   </button>
+   <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
+     <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+       <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+       평생 소장 링크 복사
+     </button>
+     <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+       <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
+       PDF 저장
+     </button>
+   </div>
  </section>
  </div>
  `;
