@@ -162,6 +162,7 @@ export function renderPaidResultView(state: AppStateData): string {
      subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
      data: m2027,
    }) : ''}
+   ${renderIntroSectorMabosalCard('lifeAspects', userName)}
    ${renderCheonmyeongwonLifeAspectsAccordion({
      yongshin: reportCtx.yongshin,
      dominantElement: reportCtx.dominantElement,

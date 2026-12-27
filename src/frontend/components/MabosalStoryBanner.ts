@@ -129,6 +129,7 @@ export type MabosalSectorKey =
   | 'pillars'
   | 'elements'
   | 'daymaster'
+  | 'lifeAspects'
   | 'almanac2027'
   | 'seals'
   | 'aiHub'
@@ -165,6 +166,12 @@ export function renderIntroSectorMabosalCard(
       badge: '일주 본원 간파',
       tone: 'indigo',
       line: `이제 일주(日柱) 본원이 품은 고유한 기질과 숨은 승부처를 차분히 짚어드리겠습니다.`,
+    },
+    lifeAspects: {
+      image: '/assets/chapters/ch-21.jpg',
+      badge: '원국 × 세운 맞춤 진단',
+      tone: 'gold',
+      line: `${who}타고난 원국과 2027년 세운이 맞물리며 재물·직업·애정 세 영역에서 어떤 매듭이 풀리는지 한눈에 짚어드리겠습니다.`,
     },
     almanac2027: {
       image: '/assets/chapters/ch-27.jpg',
