@@ -141,9 +141,12 @@ export const AdminPage: PageModule = {
   render(_ctx: PageContext): string {
     if (!AuthService.isAdmin()) {
       return `
-        <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.95rem; text-align: center; padding: 2rem;">
-          <p style="margin-bottom: 1rem;">최고 관리자 계정으로 로그인 후 이용하실 수 있습니다.</p>
-          <a href="/" data-nav="/" class="btn-cta-primary" style="padding: 0.65rem 1.4rem; border-radius: 8px; text-decoration: none;">홈으로 이동</a>
+        <div style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.95rem; text-align: center; padding: 2rem; gap: 0.85rem;">
+          <p style="margin: 0;">최고 관리자 계정으로 로그인 후 이용하실 수 있습니다.</p>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;">
+            <button type="button" id="btn-header-login" class="btn-cta-primary" style="padding: 0.65rem 1.4rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 800;">관리자 로그인</button>
+            <a href="/" data-nav="/" class="btn-cta-secondary" style="padding: 0.65rem 1.4rem; border-radius: 8px; text-decoration: none;">홈으로 이동</a>
+          </div>
         </div>
       `;
     }

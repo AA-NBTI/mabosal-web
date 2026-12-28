@@ -121,17 +121,14 @@ export const KOREA_REGIONS = [
 // 1. 헤더 컴포넌트 (PC & 모바일 반응형 하이브리드 탑바)
 // ==========================================
 export function renderHeader(state: AppStateData): string {
- const currentView = state.currentView || 'landing';
- const showConsult = ModuleRegistry.isEnabled('feature_dock_consult');
- const showPartner = ModuleRegistry.isEnabled('feature_dock_partner');
- const showWallet = ModuleRegistry.isEnabled('feature_yeop_wallet');
+ const isAdmin = AuthService.isAdmin();
 
  return `
- <header class="mabosal-header" style="width: 100%; border-bottom: 1px solid rgba(242, 202, 80, 0.2); background: rgba(15, 19, 29, 0.92); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 100; padding: 0.65rem 1.15rem; margin: 0 auto; box-sizing: border-box;">
- <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 1.25rem; box-sizing: border-box;">
- <!-- 메인 로고 & 브랜드 -->
- <div class="brand-container" id="btn-nav-brand" style="display: flex; align-items: center; gap: 0.65rem; cursor: pointer; flex-shrink: 0;">
- <div class="brand-emblem" style="width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: transparent; border: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(242, 202, 80, 0.45); flex-shrink: 0;">
+ <header class="mabosal-header" style="width: 100%; border-bottom: 1px solid rgba(242, 202, 80, 0.2); background: rgba(11, 15, 25, 0.94); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 100; padding: 0.65rem 1rem; margin: 0 auto; box-sizing: border-box;">
+ <div style="position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 640px; margin: 0 auto; min-height: 38px; box-sizing: border-box;">
+ <!-- 정중앙 브랜드 로고 단독 배치 (PC & 모바일 동일 단일 스토리 라인 집중) -->
+ <div class="brand-container" id="btn-nav-brand" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; cursor: pointer;">
+ <div class="brand-emblem" style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: transparent; border: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(242, 202, 80, 0.42); flex-shrink: 0;">
    <img src="/images/mabosal-concept-a.jpg" alt="마보살 보름달 로고" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
  </div>
  <div class="brand-text" style="display: flex; flex-direction: column; line-height: 1.15;">
@@ -139,58 +136,25 @@ export function renderHeader(state: AppStateData): string {
  ${(() => {
    const cms = SiteContentStore.getConfig();
    return `
-   <span style="font-family: var(--font-serif); font-size: 1.3rem; font-weight: 800; color: var(--primary); letter-spacing: -0.01em;">${cms.header.brandName}</span>
+   <span style="font-family: var(--font-serif); font-size: 1.28rem; font-weight: 800; color: var(--primary); letter-spacing: -0.01em;">${cms.header.brandName}</span>
    `;
  })()}
  </div>
- <!-- 테스트 호환용 히든 셀렉터 -->
  <span style="display: none !important;" class="brand-tag" aria-hidden="true">AI 명리 상담</span>
  </div>
  </div>
 
- <!-- PC 모드 초슬림 집중 네비게이션 (대시보드·부가 메뉴 비노출, 핵심 퍼널 집중) -->
- <nav class="pc-header-nav" aria-label="메인 카테고리" style="display: none !important;"></nav>
-
- <!-- 우측: 장바구니, 엽전 지갑, 파트너스, 관리자, 로그인/로그아웃 버튼 -->
- <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-        <!-- 장바구니 버튼: 사용한 경우(1개 이상)에만 노출, 아이콘만 표기 -->
-        <button type="button" class="btn-open-cart" id="header-btn-cart" style="background: rgba(38, 42, 53, 0.85); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 0.35rem 0.5rem; color: #ffffff; font-size: 0.76rem; font-weight: 700; cursor: pointer; display: ${(AuthService.getCurrentUser().role !== 'guest' && CartStore.getCount() > 0) ? 'inline-flex' : 'none'}; align-items: center; justify-content: center; position: relative; transition: all 0.2s ease;" title="장바구니 열기">
-          <span class="material-symbols-outlined" style="font-size: 18px; color: #ffffff;">shopping_cart</span>
-          <span class="cart-badge-count" style="position: absolute; top: -5px; right: -5px; background: #e74c3c; color: white; border-radius: 9999px; padding: 1px 5px; font-size: 0.65rem; font-weight: 800; display: ${(AuthService.getCurrentUser().role !== 'guest' && CartStore.getCount() > 0) ? 'inline-block' : 'none'};">${CartStore.getCount()}</span>
-        </button>
-
-        <!-- 모바일 카테고리 햄버거 버튼 (화면폭 768px 미만 노출) -->
-        <button type="button" id="btn-mobile-hamburger" class="mobile-hamburger-btn" aria-label="전체 메뉴 열기" style=" background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.35); color: var(--primary); border-radius: 8px; width: 36px; height: 36px; align-items: center; justify-content: center; cursor: pointer;">
-          <span class="material-symbols-outlined" style="font-size: 22px;">menu</span>
-        </button>
- ${(() => {
- const user = AuthService.getCurrentUser();
- const isGuest = user.role === 'guest';
- return `
- 
-
- ${isGuest ? `
- <button type="button" id="btn-header-login" style="background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 8px; padding: 0.35rem 0.65rem; color: var(--primary); font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
- 로그인
- </button>
- ` : `
- <button type="button" id="btn-header-profile" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 0.35rem 0.6rem; color: #dfe2f1; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;" title="마이페이지 이동">
- <span class="material-symbols-outlined" style="font-size: 14px; color: var(--primary);">account_circle</span>
- ${user.username || 'user'}
+ <!-- 관리자 로그인 상태일 때만 우측 끝에 조용히 표시 (일반 고객에게는 100% 비노출) -->
+ ${isAdmin ? `
+ <div style="position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 0.35rem;">
+ <button type="button" class="btn-goto-admin" id="nav-btn-admin" style="background: rgba(38, 42, 53, 0.9); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary);" title="최고 관리자 대시보드">
+ <span class="material-symbols-outlined" style="font-size: 18px; color: var(--primary);">admin_panel_settings</span>
  </button>
  <button type="button" id="btn-header-logout" style="background: none; border: none; color: var(--text-muted); font-size: 0.72rem; cursor: pointer; padding: 0.2rem;" title="로그아웃">
  <span class="material-symbols-outlined" style="font-size: 16px;">logout</span>
  </button>
- `}
- `;
- })()}
- 
- ${AuthService.isAdmin() ? `
- <button type="button" class="btn-goto-admin" id="nav-btn-admin" style="background: rgba(38, 42, 53, 0.9); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary);" title="최고 관리자 대시보드">
- <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">admin_panel_settings</span>
- </button>
- ` : ''}
  </div>
+ ` : ''}
  </div>
 
  <!-- [테스트 호환성 레이어: 헤더 기존 셀렉터 보존] -->
