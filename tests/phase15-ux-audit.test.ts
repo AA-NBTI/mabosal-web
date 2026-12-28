@@ -131,7 +131,7 @@ describe('Phase 15: Real User Experience & Design Audit Suite', () => {
     it('1. First Impression & Brand Identity: 전통 명리의 깊이와 현대 AI 감성이 조화롭다', () => {
       const headerHtml = renderHeader(appState.getState());
       expect(headerHtml).toContain('마보살');
-      expect(headerHtml).toContain('AI 명리 상담');
+      expect(headerHtml).toContain('>명리 상담<');
       expect(headerHtml).toContain('brand-emblem');
     });
 

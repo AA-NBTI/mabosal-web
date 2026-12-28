@@ -1871,6 +1871,15 @@ export function renderReportTocBox(items: ReportTocItem[], headingLabel: string 
 // ============================================================================
 // 5. 마크다운 리포트를 프리미엄 UI 섹션 카드 HTML로 변환하는 파서
 // ============================================================================
+/** 보고서 마크다운에서 지정한 번호의 장만 순서대로 골라낸다 */
+export function pickReportChapters(md: string, chapterNos: number[]): string {
+  const wanted = new Set(chapterNos);
+  return md
+    .split(/^(?=## )/m)
+    .filter(chapter => wanted.has(Number(chapter.match(/^## (\d+)\./)?.[1])))
+    .join('');
+}
+
 export function renderNarrativeReport(
   md: string,
   options?: { omitFiveElementList?: boolean }
@@ -2466,7 +2475,7 @@ export function generateDownloadableReportText(state: AppStateData): string {
   doc += `운(運)은 정해진 굴레가 아니라 파도와 같은 흐름입니다.\n`;
   doc += `자신의 타고난 기운의 강약을 알고 때를 기다릴 줄 아는 사람에게,\n`;
   doc += `사주는 가장 강력한 인생의 전략 지도이자 지혜의 나침반이 됩니다.\n\n`;
-  doc += `발행: 마보살 AI 정통 명리 연구소 (天命院 동양 미래학 엔진)\n`;
+  doc += `발행: 마보살 정통 명리 연구소 (天命院 동양 미래학 엔진)\n`;
   doc += `${separator}\n`;
 
   return doc;

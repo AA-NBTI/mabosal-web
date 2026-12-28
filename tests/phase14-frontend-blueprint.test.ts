@@ -48,7 +48,7 @@ describe('Phase 14: Complete Frontend Blueprint Audit Suite', () => {
       const html = renderHeader(state);
 
       expect(html).toContain('마보살');
-      expect(html).toContain('AI 명리 상담');
+      expect(html).toContain('>명리 상담<');
       expect(html).toContain('내 사주 보기');
     });
   });

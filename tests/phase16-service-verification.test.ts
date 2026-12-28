@@ -107,7 +107,7 @@ describe('Phase 16 — 실서비스 검증 및 Phase 15 보정 감사 (E2E & Ser
       const header = renderHeader(state);
       expect(header).toContain('brand-title');
       expect(header).toContain('마보살');
-      expect(header).toContain('AI 명리 상담');
+      expect(header).toContain('>명리 상담<');
       expect(header).toContain('nav-btn-start');
     });
 

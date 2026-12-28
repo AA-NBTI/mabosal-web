@@ -5,9 +5,10 @@
  * - 8막 마보살 단독 출연 (바이트 단위 중복 이미지 0%, 정중하고 위엄 있는 도사 경어체 통일)
  * - [① 명리 근거 박스 → ② 현실·심리 심층 풀이 → ③ 실전 행동 처방] 3단 구조 (즉시 렌더링 약 2만 자 이상)
  * - 1월(壬寅월)~12월(癸丑월) 전월(全月) 재물·직장·인연·길일/주의일 완비
- * - 상단 고정 탭 · 5대 신년 능력치 점수 바 · 터치형 봉인 해제 비책 4종 · 호신 개운패 카드 · AI 초장문 확장 연동
+ * - 상단 고정 탭 · 5대 신년 능력치 점수 바 · 터치형 봉인 해제 비책 4종 · 호신 개운패 카드
  */
 
+import { renderSavedDeepReading } from '../components/PaidReportEnhancementSuite.js';
 import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { formatBirthTime } from '../modules/birth-time/index.js';
 import { AppStateData } from '../state/app-state.js';
@@ -801,30 +802,6 @@ function renderMonthCard(m: Year2027MonthDetail): string {
   `;
 }
 
-function formatSimpleMarkdownToHtml(md: string): string {
-  if (!md) return '';
-  return md
-    .split('\n')
-    .map(raw => {
-      const line = raw.trim();
-      if (!line) return '';
-      if (line.startsWith('### ')) {
-        return `<h4 style="margin:1.1rem 0 0.45rem; font-family:var(--font-serif); font-size:1.05rem; font-weight:800; color:#f2ca50;">${escapeHtml(line.slice(4))}</h4>`;
-      }
-      if (line.startsWith('## ')) {
-        return `<h3 style="margin:1.25rem 0 0.55rem; font-family:var(--font-serif); font-size:1.14rem; font-weight:800; color:#fff;">${escapeHtml(line.slice(3))}</h3>`;
-      }
-      if (line.startsWith('- ') || line.startsWith('* ')) {
-        const clean = escapeHtml(line.slice(2)).replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
-        return `<div style="padding-left:0.85rem; position:relative; margin-bottom:0.35rem; font-size:0.92rem; line-height:1.72; color:#e2e8f0;"><span style="position:absolute; left:0; color:#f2ca50;">✦</span>${clean}</div>`;
-      }
-      const clean = escapeHtml(line).replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
-      return `<p style="margin:0 0 0.65rem; font-size:0.93rem; line-height:1.78; color:#e2e8f0; word-break:keep-all;">${clean}</p>`;
-    })
-    .filter(Boolean)
-    .join('\n');
-}
-
 export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): string {
   const session = state.sessionState;
   const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
@@ -927,7 +904,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const bTime = reportCtx.birthTime;
   const birthSummary = `${birth.birthDate} ${formatBirthTime(bTime)} · ${birth.calendarLabel}`;
 
-  // 고유 스냅샷 토큰 자동 보장 (영구 링크 복사 및 AI 심층 초장문 저장용 — /r/:token 진입 시 2027 8막 화면 직결)
+  // 고유 스냅샷 토큰 자동 보장 (영구 링크 복사용 — /r/:token 진입 시 2027 8막 화면 직결)
   const snapshot = createDestinySnapshot({
     userName,
     gender: curGender,
@@ -939,7 +916,6 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     tier: 'YEAR_2027',
   });
   const latestSnap = getDestinySnapshot(snapshot.token) || snapshot;
-  const aiSections = latestSnap.llmSections || {};
 
   const dayStem = pillars.day.stem as HeavenlyStem;
   const dayBranch = pillars.day.branch;
@@ -1011,36 +987,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     { target: 'y27-act-8', label: '8막 호신개운패' },
   ];
 
-  const renderAiDeepBlock = (partKey: 'y27_part1' | 'y27_part2' | 'y27_part3' | 'y27_part4', title: string) => {
-    const savedMd = aiSections[partKey] || '';
-    const modelName = latestSnap.generationMeta?.modelsUsed?.[partKey] || '';
-    return `
-      <div class="y27-ai-slot" data-y27-ai-slot="${partKey}" style="margin-top:1.1rem; border-radius:13px; border:1px solid rgba(96,165,250,0.32); background:rgba(15,23,42,0.78); padding:1rem 1.15rem;">
-        <div class="no-print" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.55rem;">
-          <div style="font-size:0.81rem; color:#dbeafe;">
-            <strong style="color:#93c5fd;">✦ 마보살 AI 초장문 맞춤 첨삭 · ${escapeHtml(title)}</strong>
-            ${
-              savedMd
-                ? `<span style="margin-left:0.4rem; color:#6ee7b7; font-size:0.75rem;">(적용 완료${modelName ? ` · ${escapeHtml(modelName)}` : ''})</span>`
-                : `<div style="color:#94a3b8; font-size:0.77rem; margin-top:0.15rem;">원국 데이터를 바탕으로 마보살이 약 3,000~5,000자 분량의 개인화 심층 해설을 즉석에서 추가 집필합니다.</div>`
-            }
-          </div>
-          <button
-            type="button"
-            class="btn-y27-ai-generate"
-            data-y27-token="${escapeHtml(latestSnap.token)}"
-            data-y27-part="${partKey}"
-            style="padding:0.48rem 0.9rem; border-radius:8px; border:1px solid rgba(242,202,80,0.55); background:rgba(242,202,80,0.16); color:#f2ca50; font-size:0.79rem; font-weight:800; cursor:pointer;"
-          >
-            ${savedMd ? '심층 첨삭 다시 받기 ↻' : '마보살 심층 첨삭 펼치기 →'}
-          </button>
-        </div>
-        <div class="y27-ai-output" id="y27-ai-out-${partKey}" style="${savedMd ? 'margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid rgba(255,255,255,0.08);' : 'display:none;'}">
-          ${savedMd ? formatSimpleMarkdownToHtml(savedMd) : ''}
-        </div>
-      </div>
-    `;
-  };
+  const renderSavedBlock = (partKey: 'y27_part1' | 'y27_part2' | 'y27_part3' | 'y27_part4', title: string) =>
+    renderSavedDeepReading(latestSnap.llmSections?.[partKey], title);
 
   return `
   <div class="result-view-container single-product-view y27-masterpiece-view" data-y27-token="${escapeHtml(latestSnap.token)}" style="max-width: 640px; margin: 0 auto; padding: 1rem 1rem 4.5rem; font-family: var(--font-body);">
@@ -1183,7 +1131,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           </div>
         </div>
 
-        ${renderAiDeepBlock('y27_part1', '제1막 2027 총운 & 대운 교차 정밀 풀이')}
+        ${renderSavedBlock('y27_part1', '제1막 2027 총운 & 대운 교차 정밀 풀이')}
       </div>
     </section>
 
@@ -1229,7 +1177,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           `
         )}
 
-        ${renderAiDeepBlock('y27_part2', '제2·3막 2027 재물·투자 & 커리어 승부처 심층 풀이')}
+        ${renderSavedBlock('y27_part2', '제2·3막 2027 재물·투자 & 커리어 승부처 심층 풀이')}
       </div>
     </section>
 
@@ -1319,7 +1267,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           `
         )}
 
-        ${renderAiDeepBlock('y27_part3', '제4막 2027 연애·결혼·귀인 인연법 심층 풀이')}
+        ${renderSavedBlock('y27_part3', '제4막 2027 연애·결혼·귀인 인연법 심층 풀이')}
       </div>
     </section>
 
@@ -1401,7 +1349,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           `
         )}
 
-        ${renderAiDeepBlock('y27_part4', '제5~8막 하반기 승부수 & 정미년 마(魔) 방비 최종 비책')}
+        ${renderSavedBlock('y27_part4', '제5~8막 하반기 승부수 & 정미년 마(魔) 방비 최종 비책')}
       </div>
     </section>
 

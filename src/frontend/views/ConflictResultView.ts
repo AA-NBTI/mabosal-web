@@ -1,7 +1,7 @@
 /**
  * B안 A/B 테스트 전용: 마보살 파마(破魔) 완전 해법서 (44,900원 · CONFLICT_MALSAL)
  * - 최상단 고정 탭 -> 첫 그림(황금 결계 ch-26) -> 서막 3컷 + 대운/월별 세선 차트 + 원국×세운 맞춤 진단 컷
- * - 상충·마·살 20장 정밀 해독 본문(인라인 심층 풀이 포함) + 2027 12개월 4분기 월력(고점/저점 마보살 컷)
+ * - 상충·마·살 20장 정밀 해독 본문 + 2027 12개월 4분기 월력(고점/저점 마보살 컷)
  * - 봉인 비책 + 천명 호신 개운패 + 맨 아래 단일 소장 바(링크 복사 + PDF 저장)
  */
 
@@ -31,7 +31,7 @@ import {
 import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
   ensurePaidReportSnapshot,
-  injectInlineMabosalDeepDrawers,
+  injectSavedDeepReadings,
   renderPaidFiveAxisKpiBoard,
   renderPaidLifetimeTalismanCard,
   renderPaidSealSecretsSuite,
@@ -81,7 +81,7 @@ export function renderConflictResultView(state: AppStateData): string {
   const reportCtx = extractReportContext(state);
   const conflictSnap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
   const narrativeMarkdown = getConflictMalSalReportMarkdown(reportCtx);
-  const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
+  const fullNarrativeHtml = injectSavedDeepReadings(
     renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true }),
     conflictSnap
   );

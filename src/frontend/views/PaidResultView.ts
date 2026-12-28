@@ -29,7 +29,7 @@ import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
   ensurePaidReportSnapshot,
-  injectInlineMabosalDeepDrawers,
+  injectSavedDeepReadings,
   renderPaidFiveAxisKpiBoard,
   renderPaidLifetimeTalismanCard,
   renderPaidSealSecretsSuite,
@@ -88,7 +88,7 @@ export function renderPaidResultView(state: AppStateData): string {
   const outlook2027 = YEAR_OUTLOOK_TEXT[reportCtx.outlook2027];
   const narrativeMarkdown = getPaidReportMarkdown(reportCtx);
   const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
-  const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
+  const fullNarrativeHtml = injectSavedDeepReadings(
     renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true }),
     paidSnap
   );

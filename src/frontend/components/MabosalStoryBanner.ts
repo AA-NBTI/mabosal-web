@@ -132,12 +132,11 @@ export type MabosalSectorKey =
   | 'lifeAspects'
   | 'almanac2027'
   | 'seals'
-  | 'aiHub'
   | 'talisman'
   | 'vault';
 
 /**
- * 유료 결과지 서막(원국표 · 오행 분포 · 일주 본원) 및 하단 핵심 섹터(2027 월력 · 봉인 비책 · AI 심층 · 개운패 · 보관함)
+ * 유료 결과지 서막(원국표 · 오행 분포 · 일주 본원) 및 하단 핵심 섹터(2027 월력 · 봉인 비책 · 개운패 · 보관함)
  * 전용 풀 웹툰 컷 (본문 1~18장 일러스트와 0% 중복되는 ch-19~29 고유 원화 1:1 배치)
  */
 export function renderIntroSectorMabosalCard(
@@ -184,12 +183,6 @@ export function renderIntroSectorMabosalCard(
       badge: '봉인 비책 3선',
       tone: 'crimson',
       line: `결정적 순간에 꺼내어 쓰실 세 가지 비책을 봉인해 두었습니다. 카드를 눌러 하나씩 열어보십시오.`,
-    },
-    aiHub: {
-      image: '/assets/chapters/ch-21.jpg',
-      badge: '마보살 심층 첨삭',
-      tone: 'indigo',
-      line: `${who}여기서 한 걸음 더 깊이 보고 싶으시다면, 아래에서 맞춤 심층 풀이를 바로 펼쳐보실 수 있습니다.`,
     },
     talisman: {
       image: '/assets/chapters/ch-22.jpg',

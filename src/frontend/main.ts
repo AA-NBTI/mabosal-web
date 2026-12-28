@@ -1883,7 +1883,7 @@ ${content}
    return;
  }
 
- // 0-2b. 2027 정미년 신년운세 완결판 전용 인터랙션 (고정 탭 이동 · 봉인 비책 열기 · 고유 링크 복사 · AI 초장문 첨삭)
+ // 0-2b. 2027 정미년 신년운세 완결판 전용 인터랙션 (고정 탭 이동 · 봉인 비책 열기 · 고유 링크 복사)
  const y27NavBtn = target.closest('.y27-nav-pill[data-y27-scroll]') as HTMLElement | null;
  if (y27NavBtn) {
    const scrollId = y27NavBtn.getAttribute('data-y27-scroll');
@@ -1934,82 +1934,6 @@ ${content}
        y27CopyBtn.textContent = prev || '고유 링크 복사';
      }, 2200);
    });
-   return;
- }
-
- const y27AiBtn = target.closest('.btn-y27-ai-generate[data-y27-part][data-y27-token]') as HTMLButtonElement | null;
- if (y27AiBtn) {
-   const part = y27AiBtn.getAttribute('data-y27-part') as any;
-   const token = y27AiBtn.getAttribute('data-y27-token') || '';
-   const st = appState.getState();
-   const sess = st.sessionState;
-   if (part && token && sess && !y27AiBtn.disabled) {
-     y27AiBtn.disabled = true;
-     const prevLabel = y27AiBtn.textContent;
-     y27AiBtn.textContent = '마보살 집필 중...';
-     void Promise.all([
-       import('./modules/report-snapshot/report-snapshot-store.js'),
-       import('./views/GradeFunnelView.js'),
-     ])
-       .then(async ([storeMod, gradeMod]) => {
-         const prof = gradeMod.computeSajuGradeProfile(sess);
-         const p = sess.fact.four_pillars;
-         const fourPillarsText = `년주:${p.year.stem}${p.year.branch} 월주:${p.month.stem}${p.month.branch} 일주:${p.day.stem}${p.day.branch} 시주:${p.hour ? p.hour.stem + p.hour.branch : '미상'}`;
-         const res = await storeMod.generateAiDestinySection({
-           token,
-           part,
-           fact: {
-             userName: st.userName || '의뢰인',
-             gender: (st.gender || 'female') as 'female' | 'male',
-             birthDate: sess.request?.birthDate || '1990-01-01',
-             birthTime: sess.request?.birthTime || null,
-             dayPillar: prof.dayPillarText,
-             fourPillarsText,
-             dayElementKor: prof.dayElementKor,
-             strongestElementKor: prof.strongestElementKor,
-             weakestElementKor: prof.weakestElementKor,
-             strengthLabel: prof.strengthLabel,
-             gradeCode: prof.gradeCode,
-             gradeTitle: prof.gradeTitle,
-             topPercent: prof.topPercent,
-             dominantMaName: prof.dominantMaName,
-             cautionMaName: prof.cautionMaName,
-             nobleActivated: prof.nobleActivated,
-           },
-         });
-         const outEl = document.getElementById(`y27-ai-out-${part}`);
-         if (res.ok && res.text && outEl) {
-           outEl.style.display = 'block';
-           outEl.style.marginTop = '0.9rem';
-           outEl.style.paddingTop = '0.9rem';
-           outEl.style.borderTop = '1px solid rgba(255,255,255,0.08)';
-           outEl.innerHTML = res.text
-             .split('\n')
-             .map(l => l.trim())
-             .filter(Boolean)
-             .map(l => {
-               const safe = l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-               if (safe.startsWith('### ')) {
-                 return `<h4 style="margin:1.05rem 0 0.45rem;font-family:var(--font-serif);font-size:1.04rem;font-weight:800;color:#f2ca50;">${safe.slice(4)}</h4>`;
-               }
-               if (safe.startsWith('## ')) {
-                 return `<h3 style="margin:1.2rem 0 0.5rem;font-family:var(--font-serif);font-size:1.12rem;font-weight:800;color:#fff;">${safe.slice(3)}</h3>`;
-               }
-               const bolded = safe.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
-               return `<p style="margin:0 0 0.65rem;font-size:0.93rem;line-height:1.78;color:#e2e8f0;word-break:keep-all;">${bolded}</p>`;
-             })
-             .join('');
-           y27AiBtn.textContent = '심층 첨삭 다시 받기 ↻';
-         } else {
-           y27AiBtn.textContent = prevLabel || '마보살 심층 첨삭 펼치기 →';
-         }
-         y27AiBtn.disabled = false;
-       })
-       .catch(() => {
-         y27AiBtn.textContent = prevLabel || '마보살 심층 첨삭 펼치기 →';
-         y27AiBtn.disabled = false;
-       });
-   }
    return;
  }
 

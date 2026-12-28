@@ -103,14 +103,13 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(html).toContain(`${idx + 1}월 (${gj}월)`);
     });
 
-    // 4. 4대 터치형 봉인 해제 비책 + 호신 개운패 + AI 초장문 슬롯 4종 존재 확인
+    // 4. 4대 터치형 봉인 해제 비책 + 호신 개운패 + AI 생성 버튼이 없는지 확인
     expect(html).toContain('data-y27-seal="wealth-vault"');
     expect(html).toContain('data-y27-seal="career-decision"');
     expect(html).toContain('data-y27-seal="noble-person"');
     expect(html).toContain('data-y27-seal="magi-shield"');
     expect(html).toContain('丁未年 護身開運牌');
-    expect(html).toContain('data-y27-part="y27_part1"');
-    expect(html).toContain('data-y27-part="y27_part4"');
+    expect(html).not.toMatch(/ai-generate|AI 초장문|심층 첨삭/);
 
     // 5. 소장용 TXT 다운로드 시 무료 13장이 아닌 2027 정미년 8막 전문이 출력되고 충분한 분량을 갖는다
     const txt = generateDownloadableReportText(stateA);
@@ -235,9 +234,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
         expect(viewHtml).not.toContain('인간관계 충돌(축진파/인사해)');
       }
 
-      expect(paidHtml).toContain('paid-ai-deep-hub');
-      expect(conflictHtml).toContain('paid-ai-deep-hub');
-      expect(premiumHtml).toContain('paid-ai-deep-hub');
+      for (const viewHtml of [paidHtml, conflictHtml, premiumHtml]) {
+        expect(viewHtml).not.toMatch(/ai-generate|AI 초장문|심층 풀이 더 보기/);
+      }
       expect(paidHtml).toContain('data-y27-seal="paid-wealth"');
       expect(premiumHtml).toContain('data-y27-seal="vip-wealth"');
 
@@ -254,7 +253,6 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(new Set(chapterImgs).size).toBe(26);
       expect(paidHtml).toContain('PART 01');
       expect(paidHtml).toContain('PART 05');
-      expect(paidHtml).toContain('paid-inline-deep-drawer');
       expect(paidHtml).not.toContain('암호화 ZIP');
       expect(paidHtml).not.toContain('소장용 TXT');
       expect(paidHtml).not.toContain('TXT 전문 저장');

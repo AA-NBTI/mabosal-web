@@ -140,7 +140,7 @@ export function renderHeader(state: AppStateData): string {
    `;
  })()}
  </div>
- <span style="display: none !important;" class="brand-tag" aria-hidden="true">AI 명리 상담</span>
+ <span style="display: none !important;" class="brand-tag" aria-hidden="true">명리 상담</span>
  </div>
  </div>
 

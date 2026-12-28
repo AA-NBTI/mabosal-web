@@ -49,7 +49,7 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
   'page-grade': {
     title: '내 사주 희소성 등급 테스트 & 1:1 무료 사주풀이 | 마보살',
     description: '하늘이 내린 사주를 찾습니다. 생년월일시 여덟 글자로 원국 등급과 마보살 1:1 무료 사주풀이를 바로 확인해 보세요.',
-    keywords: '사주 등급 테스트, 희소 사주, 무료 사주풀이, 마보살, 사주팔자 등급, AI 사주',
+    keywords: '사주 등급 테스트, 희소 사주, 무료 사주풀이, 마보살, 사주팔자 등급',
     canonicalPath: '/grade',
     ogTitle: '당신의 사주는 상위 몇 %일까? | 마보살 정통 사주',
     ogDescription: '30초 간편 입력으로 확인하는 희소성 등급과 마보살 1:1 정밀 사주풀이.',

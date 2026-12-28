@@ -202,16 +202,16 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     category: 'report',
     price: 34900,
     originalPrice: 59000,
-    tagLine: '18막 풀컬러 웹툰 스토리 + 2027 정미년 12절기 전월 월력 + AI 초장문 완결판',
+    tagLine: '18막 풀컬러 웹툰 스토리 + 2027 정미년 12절기 전월 월력 + 봉인 비책 완결판',
     badge: '단일 완결판',
-    description: '4주 8자 평생 원국·격국·재물·천직·인연·10년 대운부터 2027 정미년(丁未年) 1~12월 전월 정밀 월력, 봉인 비책, AI 초장문 심층 풀이, 호신 개운패까지 한 권에 모두 담은 마보살 대표 완결판입니다.',
+    description: '4주 8자 평생 원국·격국·재물·천직·인연·10년 대운부터 2027 정미년(丁未年) 1~12월 전월 정밀 월력, 봉인 비책, 호신 개운패까지 한 권에 모두 담은 마보살 대표 완결판입니다.',
     detailsHtml: `
       <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
         <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">마보살 운명 설계서 올인원 완결 구성</h4>
         <ul style="margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.88rem;">
           <li>제1~9막: 4주 원국·오행·십신·격국·천직·재물·연애·삶의 터전·건강 풀컬러 스토리</li>
           <li>제10~15막: 10년 대운 전환점 &amp; 2027 정미년 1월~12월 전월 정밀 월력 캘린더</li>
-          <li>제16~18막: 용신 환경·행동 처방, 터치형 봉인 비책, AI 초장문 서사, 천명 호신 개운패</li>
+          <li>제16~18막: 용신 환경·행동 처방, 터치형 봉인 비책, 천명 호신 개운패</li>
         </ul>
       </div>
     `,

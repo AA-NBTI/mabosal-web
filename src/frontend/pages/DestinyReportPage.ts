@@ -1,17 +1,14 @@
 /**
  * 천기문식 고유 결과 URL 페이지 모듈 (/r/:token)
  * - URL 경로에서 토큰을 추출해 로컬/Supabase DB에서 스냅샷 복원
- * - 다중 모델 폴백 루프 Edge Function(generate-destiny-report) 연동 지원
  */
 
 import { toSolarBirthDate } from '../modules/birth-date/index.js';
 import { PageModule, PageContext } from './types.js';
 import {
   fetchDestinySnapshotByToken,
-  generateAiDestinySection,
   getDestinySnapshot,
   listMyDestinySnapshots,
-  type DestinyPartKey,
   type DestinyReportSnapshot,
 } from '../modules/report-snapshot/report-snapshot-store.js';
 import {
@@ -19,7 +16,6 @@ import {
   type DestinyViewerTab,
 } from '../views/DestinyReportViewer.js';
 import { renderYear2027MasterpieceView } from '../views/Year2027StoryEngine.js';
-import { computeSajuGradeProfile } from '../views/GradeFunnelView.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { appState } from '../state/app-state.js';
@@ -33,8 +29,6 @@ let activeSnapshot: DestinyReportSnapshot | null = null;
 let activeSession: MabosalSessionState | null = null;
 let activeSessionKey = '';
 let copiedLink = false;
-let generatingPart: string | null = null;
-let generationNote: string | null = null;
 
 function resolveToken(ctx: PageContext): string {
   if (ctx.params?.token) return ctx.params.token;
@@ -116,7 +110,6 @@ function bindEvents(container: HTMLElement): void {
       const next = btn.getAttribute('data-drv-tab') as DestinyViewerTab;
       if (!next) return;
       activeTab = next;
-      generationNote = null;
       rerender(container);
     });
   });
@@ -130,54 +123,6 @@ function bindEvents(container: HTMLElement): void {
       const isOpen = body.style.display !== 'none';
       body.style.display = isOpen ? 'none' : 'block';
       btn.classList.toggle('opened', !isOpen);
-    });
-  });
-
-  container.querySelectorAll('.btn-generate-ai-part[data-ai-part]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (!activeSnapshot || !activeSession || generatingPart) return;
-      const part = btn.getAttribute('data-ai-part') as DestinyPartKey;
-      if (!part) return;
-
-      const profile = computeSajuGradeProfile(activeSession);
-      const p = activeSession.fact.four_pillars;
-      const fourPillarsText = `년주:${p.year.stem}${p.year.branch} 월주:${p.month.stem}${p.month.branch} 일주:${p.day.stem}${p.day.branch} 시주:${p.hour ? p.hour.stem + p.hour.branch : '미상'}`;
-
-      generatingPart = part;
-      generationNote = null;
-      rerender(container);
-
-      const res = await generateAiDestinySection({
-        token: activeSnapshot.token,
-        part,
-        fact: {
-          userName: activeSnapshot.userName,
-          gender: activeSnapshot.gender,
-          birthDate: toSolarBirthDate(activeSnapshot),
-          birthTime: activeSnapshot.birthTime,
-          dayPillar: profile.dayPillarText,
-          fourPillarsText,
-          dayElementKor: profile.dayElementKor,
-          strongestElementKor: profile.strongestElementKor,
-          weakestElementKor: profile.weakestElementKor,
-          strengthLabel: profile.strengthLabel,
-          gradeCode: profile.gradeCode,
-          gradeTitle: profile.gradeTitle,
-          topPercent: profile.topPercent,
-          dominantMaName: profile.dominantMaName,
-          cautionMaName: profile.cautionMaName,
-          nobleActivated: profile.nobleActivated,
-        },
-      });
-
-      generatingPart = null;
-      if (res.ok) {
-        const refreshed = getDestinySnapshot(activeSnapshot.token);
-        if (refreshed) activeSnapshot = refreshed;
-      } else {
-        generationNote = res.error || 'AI 심층 생성에 일시적 지연이 발생했습니다. 기본 정밀 풀이로 표시합니다.';
-      }
-      rerender(container);
     });
   });
 
@@ -215,8 +160,6 @@ function renderActiveSnapshotHtml(): string {
     session: activeSession,
     activeTab,
     copiedLink,
-    generatingPart,
-    generationNote,
   });
 }
 

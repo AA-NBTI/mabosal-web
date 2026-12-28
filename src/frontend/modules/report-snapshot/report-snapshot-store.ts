@@ -1,7 +1,6 @@
 /**
  * 천기문식 고유 결과 링크(/r/:token) 스냅샷 저장소 (로컬 + Supabase 클라우드 영구 동기화)
  * - 비로그인 사용자도 토큰으로 전용 웹 리포트를 어느 기기에서나 재열람 가능
- * - generate-destiny-report Edge Function(다중 모델 폴백 루프) 연동 지원
  */
 
 import { isBrowserRuntime } from '../../utils/runtime-env.js';
@@ -42,28 +41,9 @@ export interface DestinyReportSnapshot {
   birthTime: string | null; // HH:mm or null
   personaId: DestinyPersonaId;
   tier: 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027';
-  /** AI 초장문 분할 생성 결과 (part1 ~ part4 Markdown) */
+  /** 예전에 생성해 저장한 심층 풀이 (part1~part4, y27_part1~4 Markdown). 새로 만들지 않고 보여 주기만 한다 */
   llmSections?: Record<string, string>;
   generationMeta?: DestinyGenerationMeta;
-}
-
-export interface SajuFactSummaryPayload {
-  userName: string;
-  gender: 'female' | 'male';
-  birthDate: string;
-  birthTime: string | null;
-  dayPillar: string;
-  fourPillarsText: string;
-  dayElementKor: string;
-  strongestElementKor: string;
-  weakestElementKor: string;
-  strengthLabel: string;
-  gradeCode: string;
-  gradeTitle: string;
-  topPercent: number;
-  dominantMaName: string;
-  cautionMaName: string;
-  nobleActivated: boolean;
 }
 
 const STORAGE_KEY = 'mabosal_destiny_snapshots_v1';
@@ -224,73 +204,6 @@ export async function fetchDestinySnapshotByToken(
     return remote;
   } catch {
     return getDestinySnapshot(token);
-  }
-}
-
-/**
- * Supabase Edge Function(generate-destiny-report)의 다중 모델 폴백 루프를 호출해
- * 특정 부(part1~part4)의 AI 심층 초장문 풀이를 생성하고 로컬/DB에 반영합니다.
- */
-export async function generateAiDestinySection(params: {
-  token: string;
-  part: DestinyPartKey;
-  fact: SajuFactSummaryPayload;
-}): Promise<{
-  ok: boolean;
-  text?: string;
-  modelUsed?: string;
-  error?: string;
-}> {
-  try {
-    const { data, error } = await supabase.functions.invoke('generate-destiny-report', {
-      body: {
-        action: 'generate_part',
-        token: params.token,
-        part: params.part,
-        fact: params.fact,
-      },
-    });
-
-    if (error) {
-      return { ok: false, error: error.message };
-    }
-
-    if (!data?.ok || !data?.sections?.[params.part]) {
-      return {
-        ok: false,
-        error: data?.reason || data?.error || 'AI 생성을 완료하지 못했습니다. 기본 정밀 풀이로 표시합니다.',
-      };
-    }
-
-    const text = String(data.sections[params.part]);
-    const modelUsed = String(data.modelsUsed?.[params.part] || '');
-
-    const current = getDestinySnapshot(params.token);
-    if (current) {
-      const updated: DestinyReportSnapshot = {
-        ...current,
-        llmSections: {
-          ...(current.llmSections || {}),
-          [params.part]: text,
-        },
-        generationMeta: {
-          ...(current.generationMeta || {}),
-          modelsUsed: {
-            ...(current.generationMeta?.modelsUsed || {}),
-            ...(modelUsed ? { [params.part]: modelUsed } : {}),
-          },
-          lastGeneratedAt: new Date().toISOString(),
-        },
-      };
-      saveLocalSnapshot(updated);
-    }
-
-    return { ok: true, text, modelUsed };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : '네트워크 오류',
-    };
   }
 }
 

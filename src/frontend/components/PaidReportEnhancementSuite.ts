@@ -4,7 +4,7 @@
  * - 모바일 고정 대단원 점프 탭 네비게이션 + 고유 결과 링크 복사
  * - 천기문 스타일 5대 타고난 천명 능력치 점수 바 대시보드 (원국 100% 동적 산출)
  * - 터치형 봉인 해제 시크릿 비책 카드 3종 ("눌러서 봉인 해제")
- * - 리포트 화면 내 직결 4부작 마보살 AI 초장문 맞춤 심층 첨삭 허브 (6모델 폴백 Edge Function 연동)
+ * - 예전에 만들어 저장해 둔 심층 풀이 보관 표시 (새로 만들지는 않음)
  * - 소장·캡처용 금빛 '마보살 평생 천명 호신 개운패(天命 護身開運牌)' 인장 카드
  */
 
@@ -314,65 +314,41 @@ function formatMdLines(md: string): string {
   if (!md) return '';
   return md
     .split('\n')
-    .map(l => l.trim())
-    .filter(Boolean)
-    .map(l => {
-      const safe = escapeHtml(l);
-      if (safe.startsWith('### ')) {
-        return `<h4 style="margin:1.05rem 0 0.45rem;font-family:var(--font-serif);font-size:1.04rem;font-weight:800;color:#f2ca50;">${safe.slice(4)}</h4>`;
+    .map(raw => {
+      const line = raw.trim();
+      if (!line) return '';
+      if (line.startsWith('### ')) {
+        return `<h4 style="margin:1.1rem 0 0.45rem; font-family:var(--font-serif); font-size:1.05rem; font-weight:800; color:#f2ca50;">${escapeHtml(line.slice(4))}</h4>`;
       }
-      if (safe.startsWith('## ')) {
-        return `<h3 style="margin:1.2rem 0 0.5rem;font-family:var(--font-serif);font-size:1.12rem;font-weight:800;color:#fff;">${safe.slice(3)}</h3>`;
+      if (line.startsWith('## ')) {
+        return `<h3 style="margin:1.25rem 0 0.55rem; font-family:var(--font-serif); font-size:1.14rem; font-weight:800; color:#fff;">${escapeHtml(line.slice(3))}</h3>`;
       }
-      const bolded = safe.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
-      return `<p style="margin:0 0 0.65rem;font-size:0.93rem;line-height:1.78;color:#e2e8f0;word-break:keep-all;">${bolded}</p>`;
+      if (line.startsWith('- ') || line.startsWith('* ')) {
+        const clean = escapeHtml(line.slice(2)).replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
+        return `<div style="padding-left:0.85rem; position:relative; margin-bottom:0.35rem; font-size:0.92rem; line-height:1.72; color:#e2e8f0;"><span style="position:absolute; left:0; color:#f2ca50;">✦</span>${clean}</div>`;
+      }
+      const clean = escapeHtml(line).replace(/\*\*(.*?)\*\*/g, '<strong style="color:#fde68a;">$1</strong>');
+      return `<p style="margin:0 0 0.65rem; font-size:0.93rem; line-height:1.78; color:#e2e8f0; word-break:keep-all;">${clean}</p>`;
     })
-    .join('');
+    .filter(Boolean)
+    .join('\n');
 }
 
-export function renderInlineMabosalDeepDrawer(params: {
-  snapshot: DestinyReportSnapshot;
-  partKey: 'part1' | 'part2' | 'part3' | 'part4';
-  title: string;
-  desc: string;
-}): string {
-  const aiSections = params.snapshot.llmSections || {};
-  const saved = aiSections[params.partKey] || '';
+/** 예전에 만들어 저장해 둔 심층 풀이를 보여 준다. 저장된 글이 없으면 아무것도 그리지 않는다 */
+export function renderSavedDeepReading(saved: string | undefined, title: string): string {
+  if (!saved?.trim()) return '';
   return `
-    <div class="paid-ai-deep-hub paid-inline-deep-drawer" style="margin:-0.65rem 0 1.65rem; border-radius:14px; border:1px solid rgba(242,202,80,0.28); background:linear-gradient(155deg, rgba(16,22,38,0.92), rgba(11,15,25,0.96)); padding:0.95rem 1.05rem; box-shadow:0 8px 24px rgba(0,0,0,0.32);">
-      <div class="no-print" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.65rem;">
-        <div style="flex:1; min-width:200px;">
-          <div style="font-size:0.86rem; font-weight:800; color:#f2ca50; display:flex; align-items:center; gap:0.35rem;">
-            <span>✦</span>
-            <span>${escapeHtml(params.title)}</span>
-          </div>
-          <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem; line-height:1.45;">${escapeHtml(params.desc)}</div>
-        </div>
-        <button
-          type="button"
-          class="btn-y27-ai-generate"
-          data-y27-token="${escapeHtml(params.snapshot.token)}"
-          data-y27-part="${params.partKey}"
-          style="padding:0.48rem 0.9rem; border-radius:9px; border:1px solid rgba(242,202,80,0.55); background:rgba(242,202,80,0.14); color:#f2ca50; font-size:0.79rem; font-weight:800; cursor:pointer; white-space:nowrap;"
-        >
-          ${saved ? '심층 풀이 다시 펼치기 ↻' : '마보살 심층 풀이 더 보기 →'}
-        </button>
-      </div>
-      <div id="y27-ai-out-${params.partKey}" style="${
-        saved
-          ? 'margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid rgba(255,255,255,0.08);'
-          : 'display:none;'
-      }">
-        ${saved ? formatMdLines(saved) : ''}
-      </div>
+    <div class="saved-deep-reading" style="margin:0 0 1.65rem; border-radius:14px; border:1px solid rgba(242,202,80,0.28); background:linear-gradient(155deg, rgba(16,22,38,0.92), rgba(11,15,25,0.96)); padding:1rem 1.1rem;">
+      <div style="font-size:0.86rem; font-weight:800; color:#f2ca50; margin-bottom:0.7rem;">✦ ${escapeHtml(title)} · 전에 받아 둔 심층 풀이</div>
+      ${formatMdLines(saved)}
     </div>
   `;
 }
 
 /**
- * 본문 핵심 4곳(본원·재물·인연·개운) 바로 아래에 '마보살 심층 풀이 더 보기' 인라인 드로어를 자연스럽게 삽입
+ * 전에 받아 둔 심층 풀이가 있으면 본문 핵심 4곳(본원·재물·인연·개운) 바로 아래에 넣는다
  */
-export function injectInlineMabosalDeepDrawers(
+export function injectSavedDeepReadings(
   narrativeHtml: string,
   snapshot: DestinyReportSnapshot
 ): string {
@@ -381,137 +357,38 @@ export function injectInlineMabosalDeepDrawers(
     beforeMarker?: string;
     partKey: 'part1' | 'part2' | 'part3' | 'part4';
     title: string;
-    desc: string;
   }> = [
     {
       beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-4"',
       partKey: 'part1',
       title: '마보살의 본원·기질 심층 풀이',
-      desc: '타고난 일간과 숨은 그림자, 자존심의 결을 한 층 더 깊이 짚어드립니다.',
     },
     {
       beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-6"',
       partKey: 'part2',
       title: '마보살의 직업·재물 심층 풀이',
-      desc: '큰돈이 고이는 시기와 손재 함정, 향후 3년 자산 확장 전략을 더 자세히 풀어드립니다.',
     },
     {
       beforeMarker: '<div class="result-section-box narrative-section-card" id="nsec-8"',
       partKey: 'part3',
       title: '마보살의 인연·귀인 심층 풀이',
-      desc: '끌리는 인연의 패턴과 운을 열어줄 귀인의 특징을 세밀하게 짚어드립니다.',
     },
     {
       partKey: 'part4',
       title: '마보살의 전환점·개운 심층 풀이',
-      desc: '원국을 가로막는 흐름을 끊고 승부 시기를 잡는 구체적 개운 지침을 이어서 펼쳐드립니다.',
     },
   ];
 
   for (const item of inserts) {
-    const drawer = renderInlineMabosalDeepDrawer({
-      snapshot,
-      partKey: item.partKey,
-      title: item.title,
-      desc: item.desc,
-    });
+    const reading = renderSavedDeepReading(snapshot.llmSections?.[item.partKey], item.title);
+    if (!reading) continue;
     if (item.beforeMarker && out.includes(item.beforeMarker)) {
-      out = out.replace(item.beforeMarker, `${drawer}\n${item.beforeMarker}`);
+      out = out.replace(item.beforeMarker, `${reading}\n${item.beforeMarker}`);
     } else {
-      out += `\n${drawer}`;
+      out += `\n${reading}`;
     }
   }
   return out;
-}
-
-export function renderPaidAiDeepExpansionHub(
-  snapshot: DestinyReportSnapshot,
-  userName: string
-): string {
-  const aiSections = snapshot.llmSections || {};
-  const models = snapshot.generationMeta?.modelsUsed || {};
-  const parts: Array<{ key: 'part1' | 'part2' | 'part3' | 'part4'; title: string; desc: string }> = [
-    {
-      key: 'part1',
-      title: '1부 · 나라는 사람 (본원·기질·강점과 그림자 심층 서사)',
-      desc: '4주 8자 원국과 희소성 등급을 바탕으로 내면의 자존심 구조와 그림자 다스리는 법까지 약 4,000~7,000자로 집필합니다.',
-    },
-    {
-      key: 'part2',
-      title: '2부 · 재물과 일, 사업의 그릇 (수익 파이프라인·3년 전략)',
-      desc: '타고난 재물 그릇, 유리한 직업 무대, 손재수 함정과 향후 3년 자산 확장 전략을 초장문으로 심층 집필합니다.',
-    },
-    {
-      key: 'part3',
-      title: '3부 · 인연·연애·귀인의 지도 (끌림 패턴과 귀인 감별)',
-      desc: '반복되는 관계 패턴, 운을 열어주는 귀인의 특징, 에너지를 소모시키는 인연 구별법을 깊이 있게 풀어냅니다.',
-    },
-    {
-      key: 'part4',
-      title: '4부 · 전환점과 마(魔) 방비 처방 (시기별 승부수·개운 루틴)',
-      desc: '원국을 가로막는 마(魔) 신호 정밀 해독과 상·하반기 승부 시기, 30일 개운 지침을 맞춤 집필합니다.',
-    },
-  ];
-
-  return `
-    <section id="pr-ai-hub" class="paid-ai-deep-hub" style="scroll-margin-top:112px; margin:2rem 0; background:linear-gradient(160deg, rgba(15,23,42,0.95), rgba(11,15,25,0.98)); border:1.5px solid rgba(96,165,250,0.35); border-radius:18px; padding:1.35rem 1.25rem; box-shadow:0 12px 32px rgba(0,0,0,0.4);">
-      <div style="margin-bottom:1rem;">
-        <span style="display:inline-block; padding:0.18rem 0.65rem; border-radius:999px; background:rgba(59,130,246,0.16); border:1px solid rgba(96,165,250,0.45); color:#93c5fd; font-size:0.74rem; font-weight:800; margin-bottom:0.4rem;">
-          ✦ 마보살 AI 초장문 맞춤 심층 서사 (최대 3만 자 확장 · 영구 보관)
-        </span>
-        <h3 style="margin:0; font-family:var(--font-serif); font-size:1.25rem; font-weight:800; color:#ffffff; line-height:1.35;">
-          ${escapeHtml(userName)}님의 원국 데이터로 즉석 집필하는 4부작 심층 해설
-        </h3>
-        <p style="margin:0.3rem 0 0; font-size:0.84rem; color:#94a3b8; line-height:1.55;">
-          정통 만세력 엔진이 계산한 원국·오행·신살 Fact를 고정 주입하여 마보살이 1:1 심층 풀이를 추가 집필하고 고유 링크에 영구 저장합니다.
-        </p>
-      </div>
-
-      <div style="display:flex; flex-direction:column; gap:0.85rem;">
-        ${parts
-          .map(p => {
-            const saved = aiSections[p.key] || '';
-            const model = models[p.key] || '';
-            return `
-              <div style="border-radius:13px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.03); padding:1rem 1.1rem;">
-                <div class="no-print" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.6rem;">
-                  <div style="flex:1; min-width:210px;">
-                    <div style="font-size:0.93rem; font-weight:800; color:#f8fafc;">
-                      ${escapeHtml(p.title)}
-                      ${
-                        saved
-                          ? `<span style="margin-left:0.35rem; font-size:0.73rem; color:#6ee7b7; font-weight:700;">(집필 완료${
-                              model ? ` · ${escapeHtml(model)}` : ''
-                            })</span>`
-                          : ''
-                      }
-                    </div>
-                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem; line-height:1.45;">${escapeHtml(p.desc)}</div>
-                  </div>
-                  <button
-                    type="button"
-                    class="btn-y27-ai-generate"
-                    data-y27-token="${escapeHtml(snapshot.token)}"
-                    data-y27-part="${p.key}"
-                    style="padding:0.52rem 0.95rem; border-radius:9px; border:1px solid rgba(242,202,80,0.55); background:rgba(242,202,80,0.16); color:#f2ca50; font-size:0.8rem; font-weight:800; cursor:pointer; white-space:nowrap;"
-                  >
-                    ${saved ? '심층 서사 다시 집필 ↻' : '심층 서사 펼치기 →'}
-                  </button>
-                </div>
-                <div id="y27-ai-out-${p.key}" style="${
-                  saved
-                    ? 'margin-top:0.9rem; padding-top:0.9rem; border-top:1px solid rgba(255,255,255,0.08);'
-                    : 'display:none;'
-                }">
-                  ${saved ? formatMdLines(saved) : ''}
-                </div>
-              </div>
-            `;
-          })
-          .join('')}
-      </div>
-    </section>
-  `;
 }
 
 export function renderPaidLifetimeTalismanCard(params: {

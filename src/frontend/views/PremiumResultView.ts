@@ -34,7 +34,7 @@ import {
 } from '../components/VisualCharts.js';
 import {
   ensurePaidReportSnapshot,
-  injectInlineMabosalDeepDrawers,
+  injectSavedDeepReadings,
   renderPaidFiveAxisKpiBoard,
   renderPaidLifetimeTalismanCard,
   renderPaidSealSecretsSuite,
@@ -84,7 +84,7 @@ export function renderPremiumResultView(state: AppStateData): string {
   const reportCtx = extractReportContext(state);
   const snap = ensurePaidReportSnapshot(state, reportCtx, 'PREMIUM');
   const narrativeMarkdown = getPremiumReportMarkdown(reportCtx);
-  const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
+  const fullNarrativeHtml = injectSavedDeepReadings(
     renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true }),
     snap
   );

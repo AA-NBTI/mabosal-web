@@ -18,9 +18,7 @@
 .y27-sticky-nav,
 .y27-seal-cta-pill,
 .msb-prose-hr,
-.report-toc-box,
-.paid-inline-deep-drawer:has(> [id^="y27-ai-out-"][style*="display:none"]),
-.y27-ai-slot:has(> .y27-ai-output[style*="display:none"]) {
+.report-toc-box {
   display: none !important;
 }
 
