@@ -255,15 +255,24 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     유: { 술: '유술해(酉戌害)' }, 술: { 유: '유술해(酉戌害)' },
   };
 
+  const josaWaGwa = (word: string): string => {
+    const ch = word.charCodeAt(word.length - 1);
+    if (ch >= 0xac00 && ch <= 0xd7a3) {
+      return (ch - 0xac00) % 28 !== 0 ? '과' : '와';
+    }
+    return '와';
+  };
+
   const describeTargetBranch = (target: string): { tags: string[]; desc: string } => {
     const tags: string[] = [];
     for (const slot of pillarSlots) {
+      const wa = josaWaGwa(slot.branch);
       const c = CLASH_LABEL[slot.branch]?.[target];
-      if (c) tags.push(`${slot.label} ${slot.branch}과 ${c}`);
+      if (c) tags.push(`${slot.label} ${slot.branch}${wa} ${c}`);
       const h = HARMONY_LABEL[slot.branch]?.[target];
-      if (h) tags.push(`${slot.label} ${slot.branch}과 ${h}`);
+      if (h) tags.push(`${slot.label} ${slot.branch}${wa} ${h}`);
       const w = WONJIN_LABEL[slot.branch]?.[target];
-      if (w) tags.push(`${slot.label} ${slot.branch}과 ${w}`);
+      if (w) tags.push(`${slot.label} ${slot.branch}${wa} ${w}`);
     }
     if (tags.length === 0) {
       const el = BRANCH_ELEMENT_MAP[target] || '토';
@@ -1025,9 +1034,7 @@ ${ctx.birthText}
 
 반대로 이 주도 기운이 과열되면 **에너지를 한 방향으로만 과투입하거나 ${ctx.deficientTenGodGroup} 영역의 유연한 순환이 늦어지는 패턴**으로 이어질 수 있습니다.
 
-이 명식의 핵심 과제는 이미 강한 기운을 더 밀어붙이는 것이 아니라,
-
-**용신인 ${ctx.yongshin} 기운을 통해 무엇에 집중하고 무엇을 덜어낼지 균형점을 세우는 것**입니다.
+이 명식의 핵심 과제는 이미 강한 기운을 더 밀어붙이는 것이 아니라, **용신인 ${ctx.yongshin} 기운을 통해 무엇에 집중하고 무엇을 덜어낼지 균형점을 세우는 것**입니다.
 
 ---
 
@@ -1039,11 +1046,7 @@ ${ctx.tenGodTableMarkdown}
 
 원국에서 가장 힘이 실린 **${ctx.dominantElement}**은 **${ctx.dominantTenGodGroup}**에 해당하며, 이를 뒷받침하는 **${ctx.secondaryElement}**은 **${ctx.secondaryTenGodGroup}** 역할을 수행합니다.
 
-즉 이 사주는
-
-> **${ctx.dayMaster} 고유의 중심축 + ${ctx.dominantTenGodGroup}의 주도력 + ${ctx.secondaryTenGodGroup}의 보조 동력**
-
-이 함께 맞물려 돌아가는 구조입니다.
+> **${ctx.dayMaster} 고유의 중심축 + ${ctx.dominantTenGodGroup}의 주도력 + ${ctx.secondaryTenGodGroup}의 보조 동력이 함께 맞물려 돌아가는 구조입니다.**
 
 순기능으로 발현되면 자기 기준을 잃지 않고 실질적인 성과를 축적하는 큰 무기가 되지만, 과부하가 걸리면 혼자 모든 결정을 감당하려 하거나 관성적인 방식을 고수하기 쉽습니다.
 
@@ -1063,11 +1066,7 @@ ${ctx.tenGodTableMarkdown}
 - **보조 희신(${ctx.heeshin}):** 장기적 지속성 확보, 심리적 여유와 협력 네트워크 보강
 - **과열 주의(${ctx.dominantElement} 과다 경계):** 무리한 독주, 소모적 버팀, 검증 없는 고집이나 과부하 방지
 
-따라서 앞으로 필요한 변화는 무조건 투입량을 늘리는 것이 아니라,
-
-**기준을 세우고(${ctx.yongshin}) → 선택지를 비교하고 → 유리한 판으로 움직이는 힘**
-
-을 키우는 것입니다.
+따라서 앞으로 필요한 변화는 무조건 투입량을 늘리는 것이 아니라, **기준을 세우고(${ctx.yongshin}) → 선택지를 비교하고 → 유리한 판으로 움직이는 힘**을 키우는 것입니다.
 
 ---
 
@@ -1111,11 +1110,7 @@ ${buildHealthNarrative(ctx)}
 
 ${ctx.currentDaewunSummary}
 
-따라서 현재 대운은 성급하게 모든 판을 뒤엎는 시기라기보다,
-
-**지금까지의 기반 위에서 불필요한 소모를 줄이고 다음 도약의 핵심 무기를 정립하는 시기**
-
-로 활용하실 때 가장 안정적인 결실이 따릅니다.
+따라서 현재 대운은 성급하게 모든 판을 뒤엎는 시기라기보다, **지금까지의 기반 위에서 불필요한 소모를 줄이고 다음 도약의 핵심 무기를 정립하는 시기**로 활용하실 때 가장 안정적인 결실이 따릅니다.
 
 ---
 
@@ -1131,11 +1126,7 @@ ${ctx.nextDaewunSummary}
 
 ${ctx.year2026Summary}
 
-이 시기의 핵심은 무조건적인 변화보다
-
-**현재 무엇이 나를 가장 많이 소모시키고 있는지를 확인하는 것**
-
-입니다.
+이 시기의 핵심은 무조건적인 변화보다 **현재 무엇이 나를 가장 많이 소모시키고 있는지를 확인하는 것**입니다.
 
 ---
 
@@ -1143,11 +1134,7 @@ ${ctx.year2026Summary}
 
 ${ctx.year2027Summary}
 
-따라서 2027년은
-
-**사람 · 관계 · 생활환경 · 일의 방식 중 무엇을 바꿀 것인지 결정하는 시기**
-
-로 활용하는 것이 좋습니다.
+따라서 2027년은 **사람 · 관계 · 생활환경 · 일의 방식 중 무엇을 바꿀 것인지 결정하는 시기**로 활용하는 것이 좋습니다.
 
 ---
 
@@ -1216,11 +1203,7 @@ export function getConflictMalSalReportMarkdown(ctx: ReportMetaContext): string 
 - **${ctx.primarySinsalName}** (${ctx.primarySinsalLocation}) : 대인관계·평판·환경 변동에서의 핵심 체감 신호
 - 원국 전체 신살 배치와 용신(**${ctx.yongshin}**) 균형도에 따른 보조 작동
 
-따라서 중요한 것은 “신살이나 충이 있다”는 단편적 단정이 아니라,
-
-**원국 고유의 역동(${ctx.natalRelationsSummary})이 다가오는 세운에서 어떤 현실적 선택을 요구하는가**
-
-입니다.
+따라서 중요한 것은 “신살이나 충이 있다”는 단편적 단정이 아니라, **원국 고유의 역동(${ctx.natalRelationsSummary})이 다가오는 세운에서 어떤 현실적 선택을 요구하는가**입니다.
 
 ---
 
@@ -1868,6 +1851,7 @@ function stripMarkdownSyntax(raw: string): string {
     .replace(/^\d+\.\s*/, '')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/\*(.*?)\*/g, '$1')
+    .replace(/[*_`#]/g, '')
     .replace(/[“”"]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -1921,10 +1905,17 @@ function extractChapterTwoLineSummary(
   }
 
   const allCandidates = [...paragraphs, ...quotes, ...bullets];
-  if (allCandidates.length === 0) return null;
+  const totalTextLen = allCandidates.join(' ').length;
+  // 본문이 2~3줄로 짧은 장에는 바로 아래 문장과 똑같은 요약 박스를 중복 노출하지 않는다
+  if (allCandidates.length < 3 || totalTextLen < 260) return null;
 
   // 1줄(핵심 진단): 본문 첫 문단 우선, 없으면 인용구/불릿
-  const diagRaw = paragraphs[0] || quotes[0] || bullets[0];
+  const completeSentence = (s: string) => /(?:다\.|요\.|죠\.|까\?|세요\.|시오\.)$/.test(s);
+  const diagRaw =
+    paragraphs.find(completeSentence) ||
+    paragraphs[0] ||
+    quotes[0] ||
+    bullets[0];
   const diagnosis = shortenSummarySentence(diagRaw, 88);
 
   // 2줄(행동 포인트): 인용구 > 조언/행동 키워드가 포함된 문장 > 불릿 > 마지막 문단

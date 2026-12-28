@@ -451,14 +451,16 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(conflictMd).not.toContain('이직할 회사');
     expect(conflictMd).toContain('마보살의 파마(破魔) 결론');
 
-    // 각 장 상단 마보살 2줄 핵심 요약 박스(.msb-chapter-tldr-box) 및 부드러운 톤 검증
+    // 긴 심층 장(4~9장 등) 상단 마보살 2줄 핵심 요약 박스(.msb-chapter-tldr-box) 및 조사·기호 무결성 검증
     const paidHtml = renderNarrativeReport(getPaidReportMarkdown(extractReportContext(conflictState)));
     const tldrMatches = paidHtml.match(/class="msb-chapter-tldr-box"/g) || [];
-    expect(tldrMatches.length).toBeGreaterThanOrEqual(15);
+    expect(tldrMatches.length).toBeGreaterThanOrEqual(8);
     expect(paidHtml).toContain('마보살 2줄 핵심 요약');
     expect(paidHtml).toContain('핵심 진단');
     expect(paidHtml).toContain('행동 포인트');
     expect(paidHtml).toContain('class="msb-five-el-grid"');
     expect(paidHtml).not.toContain('명리학적 근거 —');
+    expect(paidHtml).not.toContain('자과 자오충');
+    expect(paidHtml).not.toContain('확인하는 것*');
   });
 });
