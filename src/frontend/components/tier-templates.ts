@@ -1756,6 +1756,9 @@ export function renderNarrativeReport(md: string): string {
     } else {
       const iconName = getSectionIcon(currentSectionNo);
       const chapterCutHtml = renderChapterMabosalCut(currentSectionNo, currentSectionTitle);
+      const tldrHtml = renderChapterTwoLineSummaryBox(
+        extractChapterTwoLineSummary(currentSectionTitle, currentSectionLines)
+      );
       outputHtml += `
         <div class="result-section-box narrative-section-card" id="nsec-${currentSectionNo}" style="margin-bottom: 1.5rem; background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.22); border-radius: 16px; padding: 1.4rem 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.35); scroll-margin-top: 90px;">
           <div class="section-step-indicator" style="margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.75rem;">
@@ -1769,6 +1772,7 @@ export function renderNarrativeReport(md: string): string {
             </div>
           </div>
           ${chapterCutHtml}
+          ${tldrHtml}
           <div class="section-narrative-body" style="display: flex; flex-direction: column; gap: 0.55rem;">
             ${renderBlockLines(currentSectionLines)}
           </div>
@@ -1811,6 +1815,117 @@ function escapeHtml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function stripMarkdownSyntax(raw: string): string {
+  return raw
+    .replace(/^>\s*/, '')
+    .replace(/^[-•*]\s*/, '')
+    .replace(/^\d+\.\s*/, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/[“”"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function shortenSummarySentence(text: string, maxLen = 88): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  // 첫 문장이 적당한 길이면 거기서 깔끔하게 끊는다
+  const firstEnd = clean.search(/[.!?](?:\s|$)/);
+  if (firstEnd >= 24 && firstEnd <= maxLen) {
+    return clean.slice(0, firstEnd + 1).trim();
+  }
+  const sliced = clean.slice(0, maxLen).replace(/[\s,·:;]+[^\s,·:;]*$/, '').trim();
+  return `${sliced || clean.slice(0, maxLen).trim()}…`;
+}
+
+function extractChapterTwoLineSummary(
+  sectionTitle: string,
+  lines: string[]
+): { diagnosis: string; action: string } | null {
+  const quotes: string[] = [];
+  const paragraphs: string[] = [];
+  const bullets: string[] = [];
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (
+      line.startsWith('#') ||
+      line === '---' ||
+      (line.startsWith('|') && line.endsWith('|')) ||
+      line.startsWith('*(※') ||
+      line.startsWith('(※')
+    ) {
+      continue;
+    }
+
+    const cleaned = stripMarkdownSyntax(line);
+    if (cleaned.length < 14) continue;
+    // 단순 목차/소제목성 짧은 라벨 제외
+    if (/^[①②③④⑤]\s/.test(cleaned) && cleaned.length < 28) continue;
+
+    if (line.startsWith('>')) {
+      quotes.push(cleaned);
+    } else if (/^([-•*]|\d+\.)\s/.test(line)) {
+      bullets.push(cleaned);
+    } else {
+      paragraphs.push(cleaned);
+    }
+  }
+
+  const allCandidates = [...paragraphs, ...quotes, ...bullets];
+  if (allCandidates.length === 0) return null;
+
+  // 1줄(핵심 진단): 본문 첫 문단 우선, 없으면 인용구/불릿
+  const diagRaw = paragraphs[0] || quotes[0] || bullets[0];
+  const diagnosis = shortenSummarySentence(diagRaw, 88);
+
+  // 2줄(행동 포인트): 인용구 > 조언/행동 키워드가 포함된 문장 > 불릿 > 마지막 문단
+  const actionRegex =
+    /(하십시오|보십시오|챙기|피하|줄이|지키|집중|분리|점검|조심|경계|기준|열쇠|방패|우선|전략|선택|정리|움직이|권합니다|좋습니다|중요합니다)/;
+
+  const isDistinct = (cand: string) => {
+    const normA = cand.slice(0, 22);
+    const normB = diagRaw.slice(0, 22);
+    return normA !== normB && cand !== diagRaw;
+  };
+
+  const actionPool = [
+    ...quotes,
+    ...paragraphs.filter(p => actionRegex.test(p)),
+    ...bullets.filter(b => actionRegex.test(b)),
+    ...bullets,
+    ...paragraphs.slice(1).reverse(),
+  ];
+
+  const actRaw = actionPool.find(isDistinct);
+  const action = actRaw
+    ? shortenSummarySentence(actRaw, 88)
+    : `${sectionTitle}의 핵심 흐름을 기준으로 무리한 확장보다 내 편이 되는 선택부터 챙겨 보십시오.`;
+
+  return { diagnosis, action };
+}
+
+function renderChapterTwoLineSummaryBox(
+  summary: { diagnosis: string; action: string } | null
+): string {
+  if (!summary) return '';
+  return `
+    <div class="msb-chapter-tldr-box">
+      <div class="msb-tldr-head">✦ 마보살 2줄 핵심 요약</div>
+      <div class="msb-tldr-row">
+        <span class="msb-tldr-tag is-diag">핵심 진단</span>
+        <p>${escapeHtml(summary.diagnosis)}</p>
+      </div>
+      <div class="msb-tldr-row">
+        <span class="msb-tldr-tag is-act">행동 포인트</span>
+        <p>${escapeHtml(summary.action)}</p>
+      </div>
+    </div>
+  `;
 }
 
 function formatInline(text: string): string {

@@ -266,34 +266,34 @@ export function buildCareerNarrative(ctx: ReportMetaContext): string {
   const c = CAREER_BY_TENGOD[tg];
   const isStrong = ctx.shingangStatus.includes('신강');
 
-  return `### 명리학적 근거 — ${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간 × ${ctx.dominantTenGodGroup} 주도
+  return `### 마보살이 먼저 짚어보는 원국 근거 — ${ctx.dayMaster}(${ctx.dayMasterHanja}) 일간 × ${ctx.dominantTenGodGroup} 주도
 
-의뢰인님의 원국은 **${dm.metaphor}**의 본성을 품은 **${ctx.dayMaster} 일간**이 중심을 잡고 있으며, 일과 사회적 무대에서는 **${ctx.dominantTenGodGroup}**과 **${ctx.geokgukName}**의 기운이 가장 강하게 작동합니다. ${
+이 사주는 **${dm.metaphor}**의 본성을 품은 **${ctx.dayMaster} 일간**이 중심을 잡고 있고, 일과 사회적 무대에서는 **${ctx.dominantTenGodGroup}**과 **${ctx.geokgukName}**의 기운이 가장 강하게 움직입니다. ${
     isStrong
-      ? '일간 세력이 단단한 신강(身强) 구조이므로 남의 그늘 아래 머물기보다 본인이 직접 판을 설계하고 주도할 때 역량이 두 배로 빛납니다.'
-      : '일간의 기운을 효율적으로 써야 하는 구조이므로, 혼자 모든 짐을 짊어지기보다 좋은 팀·제도·전문 도구의 힘을 빌려 레버리지를 만들 때 가장 크게 성장합니다.'
+      ? '일간 세력이 단단한 신강(身强) 구조라 남의 그늘 아래 눈치 보며 머물기보다, 본인이 직접 판을 짜고 주도권을 쥘 때 역량이 두 배로 살아납니다.'
+      : '일간의 기운을 아껴서 영리하게 써야 하는 구조라, 혼자 모든 짐을 떠안기보다 좋은 팀·제도·도구의 힘을 빌려 판을 키울 때 훨씬 편하고 크게 성장합니다.'
   }
 
 ### 타고난 천직과 빛나는 무대
 
-의뢰인님께 가장 잘 맞는 자리는 **${c.stage}**입니다.
+가장 숨통이 트이고 실력이 빛나는 자리는 **${c.stage}**입니다.
 
 ${c.strength}
 
-특히 **${dm.coreDrive}**이(가) 현장에서 발휘되기 시작하면 주변에서 대체하기 어려운 독보적인 입지를 자연스럽게 확보하게 됩니다.
+특히 **${dm.coreDrive}**이(가) 현장에서 제대로 쓰이기 시작하면, 억지로 애쓰지 않아도 주변에서 먼저 찾는 독보적인 자리가 자연스럽게 열립니다.
 
-### 반드시 경계해야 할 직업적 함정
+### 여기서만큼은 꼭 조심해야 할 함정
 
-${c.pitfall} 또한 본원 기질상 **${dm.blindSpot}** 때문에 스스로 기회를 좁히지 않도록 주의하셔야 합니다.
+${c.pitfall} 솔직히 말씀드리면, 본원 기질상 **${dm.blindSpot}** 때문에 스스로 좋은 기회를 좁히기 쉬우니 이 부분만은 꼭 챙겨 두셔야 합니다.
 
 ### 마보살의 현실 진로 전략
 
-> **“지금 이 자리가 나의 ${ctx.dominantTenGodGroup} 무기를 키워주고 있는가, 아니면 기운만 소진시키고 있는가?”**
+> **“지금 이 자리가 나의 ${ctx.dominantTenGodGroup} 무기를 키워주고 있는가, 아니면 기운만 빼먹고 있는가?”**
 
 ${c.strategy}
 
 - **어울리는 핵심 무대:** ${c.fields}
-- **성과를 키우는 용신 열쇠:** **${ctx.yongshin}** 기운을 살리는 방향(명확한 기준 수립과 유리한 환경 선택)으로 움직이실 때 승진·매출·평판이 동시에 따라옵니다.`;
+- **성과를 키우는 용신 열쇠:** **${ctx.yongshin}** 기운을 살리는 방향(명확한 기준과 내게 유리한 환경 선택)으로 움직이실 때 승진·매출·평판이 한꺼번에 따라옵니다.`;
 }
 
 export function buildWealthNarrative(ctx: ReportMetaContext): string {
@@ -301,9 +301,9 @@ export function buildWealthNarrative(ctx: ReportMetaContext): string {
   const w = WEALTH_BY_TENGOD[tg];
   const isStrong = ctx.shingangStatus.includes('신강');
 
-  return `### 명리학적 근거 — ${ctx.dominantElement} 주도 × ${ctx.yongshin} 용신 축재 구조
+  return `### 마보살이 짚어보는 재물 구조 — ${ctx.dominantElement} 주도 × ${ctx.yongshin} 용신
 
-재물은 무작정 아끼거나 쫓는다고 모이는 것이 아니라, 원국이 타고난 물길을 정확히 알 때 고이는 법입니다. 의뢰인님의 사주는 **${ctx.dominantTenGodGroup}**이 재물 활동의 엔진 역할을 하며, **${ctx.yongshin}** 기운이 들어올 때 비로소 돈이 흩어지지 않고 자산으로 굳어지는 구조입니다.
+돈은 무작정 아끼거나 쫓는다고 모이는 게 아니라, 타고난 물길을 정확히 알아야 손에 남습니다. 이 사주는 **${ctx.dominantTenGodGroup}**이 돈을 벌어들이는 엔진 역할을 하고, **${ctx.yongshin}** 기운이 들어올 때 비로소 돈이 새지 않고 내 자산으로 굳어지는 구조입니다.
 
 ### 돈이 들어오고 쌓이는 고유한 물길
 
@@ -311,38 +311,38 @@ ${w.flow}
 
 ${w.accumulation} ${
     isStrong
-      ? '스스로 감당할 수 있는 그릇이 크므로, 검증된 기회가 왔을 때 과감히 결단하면 단기간에도 자산의 체급을 한 단계 끌어올릴 수 있습니다.'
-      : '한 번에 큰 위험을 감수하기보다 안정적인 현금 흐름을 먼저 깔아두고 단계적으로 자산을 늘릴 때 가장 안전하게 부를 축적합니다.'
+      ? '감당할 수 있는 그릇이 큰 편이라, 충분히 검증된 기회가 왔을 때 망설이지 않고 결단하면 단기간에도 자산의 체급을 한 단계 끌어올릴 수 있습니다.'
+      : '한 번에 큰 모험을 걸기보다 안정적인 현금 흐름부터 단단히 깔아두고 차근차근 불려 나갈 때 가장 마음 편하게 부가 쌓입니다.'
   }
 
-### 재물이 새어 나가는 누수 지점
+### 돈이 자꾸 새어 나가는 누수 지점
 
-${w.leakage} 특히 원국에서 **${ctx.deficientElement}** 기운이 상대적으로 부족하므로, 감정에 휩쓸린 즉흥적 지출이나 확인 없는 구두 약속은 반드시 피하셔야 합니다.
+${w.leakage} 특히 원국에서 **${ctx.deficientElement}** 기운이 상대적으로 비어 있어, 기분에 휩쓸린 즉흥 지출이나 확인 없는 구두 약속만큼은 단호히 끊어내셔야 합니다.
 
 ### 마보살의 축재 지침
 
 > **${w.rule}**
 
-현재 한 가지 수익 구조에만 기대기보다, 본인의 강점(**${ctx.dominantTenGodGroup}**)에 **${ctx.yongshin}**의 기준을 더해 장기적으로 가치가 남는 자산 통로를 차분히 넓혀가십시오.`;
+한 가지 통로에만 기대지 마시고, 타고난 강점(**${ctx.dominantTenGodGroup}**)에 **${ctx.yongshin}**의 기준을 더해 시간이 지날수록 내 편이 되어주는 자산부터 차분히 묶어 두십시오.`;
 }
 
 export function buildLoveNarrative(ctx: ReportMetaContext): string {
   const tg = resolveTenGodKey(ctx.dominantTenGodGroup);
   const lv = LOVE_BY_TENGOD[tg];
 
-  return `### 명리학적 근거 — 배우자궁 ${ctx.dayBranchLabel} × ${ctx.dominantTenGodGroup} 인연의 결
+  return `### 마보살이 보는 인연의 자리 — 배우자궁 ${ctx.dayBranchLabel} × ${ctx.dominantTenGodGroup}
 
-인연과 배우자복의 중심은 일지(日支) **${ctx.dayBranchLabel}**에 자리하고 있습니다. 의뢰인님은 **${ctx.dominantTenGodGroup}**의 기질이 관계에도 그대로 스며들어 있어, 인연을 맺고 유지하는 방식에 매우 선명한 특징이 나타납니다.
+인연과 배우자복의 중심은 일지(日支) **${ctx.dayBranchLabel}**에 놓여 있습니다. **${ctx.dominantTenGodGroup}**의 기질이 사랑과 관계에도 그대로 묻어나기 때문에, 마음이 끌리는 상대와 오래가는 인연의 결이 아주 분명하게 드러납니다.
 
-### 사랑의 패턴과 천생연분의 조건
+### 사랑의 패턴과 내 편이 되는 인연
 
 ${lv.pattern}
 
-의뢰인님께 복을 불러오는 귀한 인연은 **${lv.idealPartner}**
+실제로 오래 곁을 지키며 복을 불러오는 인연은 **${lv.idealPartner}**
 
 ### 관계에서 반복되기 쉬운 마찰 지점
 
-${lv.friction} 원국 내 **${ctx.natalRelationsSummary}**의 기운이 움직이는 시기에는 사소한 오해가 크게 번질 수 있으므로, 감정이 격해질수록 한 박자 늦추어 대화하시는 것이 현명합니다.
+${lv.friction} 원국 안의 **${ctx.natalRelationsSummary}** 기운이 건드려지는 시기에는 사소한 오해도 크게 번지기 쉬우니, 감정이 올라올수록 하루만 숨을 고르고 이야기하시는 편이 훨씬 유리합니다.
 
 ### 마보살의 인연 조언
 
@@ -360,22 +360,22 @@ export function buildRelationshipNarrative(ctx: ReportMetaContext): string {
   const defEl = resolveElementKey(ctx.deficientElement, '수');
   const yongEl = resolveElementKey(ctx.yongshin, '금');
 
-  return `### 명리학적 근거 — ${ctx.natalRelationsSummary} & ${ctx.primarySinsalName}
+  return `### 마보살이 짚어보는 관계 신호 — ${ctx.natalRelationsSummary} & ${ctx.primarySinsalName}
 
-사람 사이의 인연과 거리감은 원국의 합·충·형·파·해(**${ctx.natalRelationsSummary}**)와 신살(**${ctx.primarySinsalName}**)의 작용에서 뚜렷하게 드러납니다.
+사람 사이의 인연과 거리감은 원국의 합·충·형·파·해(**${ctx.natalRelationsSummary}**)와 신살(**${ctx.primarySinsalName}**)이 어디서 움직이는지를 보면 한눈에 보입니다.
 
 ### 대인관계의 강점과 피로 패턴
 
-의뢰인님은 **${dm.coreDrive}** 덕분에 처음 만나는 자리에서도 분명한 인상을 남기고 신뢰를 얻는 편입니다. 그러나 **${ctx.primaryNatalRelTitle}**의 역동이 작동할 때는 정면충돌보다 *“내가 조금만 더 맞추면 되겠지”* 하다가 속으로 피로가 누적되는 미묘한 어긋남이 생기기 쉽습니다.
+타고난 **${dm.coreDrive}** 덕분에 처음 만나는 자리에서도 분명한 인상을 남기고 신뢰를 얻는 편입니다. 다만 **${ctx.primaryNatalRelTitle}**의 기운이 작동할 때는 크게 싸우기보다 *“내가 조금만 더 참지 뭐”* 하다가 속으로 피로가 쌓이는 미묘한 어긋남이 생기기 쉽습니다.
 
 ${ctx.primaryNatalRelDesc ? `> **원국 핵심 신호:** ${ctx.primaryNatalRelDesc}` : ''}
 
 ### 귀인을 부르고 악연을 거르는 기준
 
-- **가까이해야 할 귀인:** 의뢰인님께 부족한 **${ctx.yongshin}(${yongEl})**과 **${ctx.deficientElement}(${defEl})**의 기운을 채워주며, 말과 행동의 결이 일치하고 감정의 기복이 적은 사람입니다.
-- **거리를 두어야 할 인연:** 일방적으로 감정과 책임을 떠넘기거나, 급하게 결정을 재촉하며 경계를 침범하는 사람과는 정중하되 분명한 선을 그으십시오.
+- **가까이해야 할 귀인:** 부족한 **${ctx.yongshin}(${yongEl})**과 **${ctx.deficientElement}(${defEl})**의 기운을 채워주며, 말과 행동이 같고 감정 기복이 적은 사람입니다.
+- **거리를 두어야 할 인연:** 일방적으로 감정과 책임을 떠넘기거나, 급하게 결정을 재촉하며 내 선을 넘는 사람과는 정중하되 분명하게 선을 그으십시오.
 
-모든 사람에게 좋은 사람으로 남으려 애쓰기보다, **내 기운을 지켜주는 소수의 귀인에게 마음을 쓰는 것**이 운의 격을 높이는 지름길입니다.`;
+모두에게 좋은 사람으로 남으려 애쓰지 마십시오. **내 기운을 지켜주는 소수의 귀인에게 마음을 쓰는 것**이 결국 운의 격을 지키는 가장 빠른 길입니다.`;
 }
 
 export function buildFamilyLivingNarrative(ctx: ReportMetaContext): string {
@@ -385,7 +385,7 @@ export function buildFamilyLivingNarrative(ctx: ReportMetaContext): string {
 
   return `### 가족과 삶의 터전에 흐르는 기운
 
-의뢰인님께 집과 가족은 단순한 휴식처가 아니라, 바깥세상에서 소모한 기운을 다시 채우는 가장 중요한 뿌리입니다. **${dm.metaphor}**의 기질을 지닌 만큼, 안쪽 울타리가 안정되어 있을 때 바깥의 승부에서도 흔들림 없는 결단력이 나옵니다.
+이 사주에서 집과 가족은 단순한 휴식처가 아니라, 바깥에서 소진한 기운을 다시 채우는 가장 단단한 뿌리입니다. **${dm.metaphor}**의 기질을 타고난 만큼, 안쪽 울타리가 편안해야 바깥의 큰 승부에서도 흔들리지 않는 결단력이 나옵니다.
 
 ### 생활 공간과 관계의 균형점
 
@@ -408,7 +408,7 @@ export function buildHealthNarrative(ctx: ReportMetaContext): string {
 
   return `### 오행 체질 진단 — ${ctx.dominantElement} 과열 경계 · ${ctx.deficientElement} 순환 보강
 
-명리학에서 건강은 넘치는 기운을 식히고 비어 있는 기운을 부드럽게 채워 순환시키는 데서 비롯됩니다. 의뢰인님의 원국은 **${ctx.dominantElement}** 기운이 강하고 **${ctx.deficientElement}** 기운이 약한 편이므로, 피로가 쌓일 때 아래 신호가 먼저 나타나기 쉽습니다.
+명리학에서 건강은 넘치는 기운을 식히고 비어 있는 기운을 부드럽게 채워 순환시키는 데서 시작합니다. 이 원국은 **${ctx.dominantElement}** 기운이 강하고 **${ctx.deficientElement}** 기운이 약한 편이라, 피로가 쌓이면 아래 신호가 가장 먼저 올라오기 쉽습니다.
 
 - **과열 주의 신호 (${ctx.dominantElement}):** ${domGuide.overheated}
 - **보강해야 할 순환 (${ctx.deficientElement}):** ${defGuide.deficientNeed}
@@ -417,7 +417,7 @@ export function buildHealthNarrative(ctx: ReportMetaContext): string {
 
 > **${yongGuide.routine}**
 
-큰 운이 들어오는 해일수록 몸과 마음의 그릇이 튼튼해야 복을 온전히 담아낼 수 있습니다. 무리하게 몰아붙인 뒤 한꺼번에 쉬기보다, 매일 15분이라도 내 기운을 식히고 회복하는 작은 의식을 생활화하십시오.
+큰 운이 들어오는 해일수록 몸과 마음의 그릇이 버텨줘야 복을 온전히 받아낼 수 있습니다. 무리하게 버티다 쓰러지지 마시고, 매일 15분이라도 내 기운을 식히고 회복하는 루틴을 꼭 챙겨 두십시오.
 
 *(※ 명리학적 체질 풀이는 생활 관리 참고용이며, 실제 신체 증상이나 질환에 대한 진단과 치료는 반드시 의료 전문가의 진료를 우선하시기 바랍니다.)*`;
 }
@@ -448,7 +448,7 @@ export function buildActionPrescription(ctx: ReportMetaContext): string {
     인성: '**완벽보다 실행을 먼저 택하십시오:** 70%만 준비되어도 세상에 먼저 꺼내어 움직일 때 비로소 머릿속의 지혜가 현실의 복으로 바뀝니다.',
   };
 
-  return `의뢰인님의 운을 단숨에 끌어올리는 힘은 무작정 더 버티는 데 있지 않습니다. **${ctx.dominantTenGodGroup}** 주도 · **${ctx.shingangStatus}** 구조에 맞춘 네 가지 행동 원칙을 오늘부터 실천해 보십시오.
+  return `운을 단숨에 끌어올리는 힘은 무작정 더 참고 버티는 데 있지 않습니다. **${ctx.dominantTenGodGroup}** 주도 · **${ctx.shingangStatus}** 구조에 딱 맞춘 네 가지 행동 원칙부터 오늘 바로 챙겨 보십시오.
 
 1. ${firstRuleMap[tg]}
 2. **중요한 결정 앞에서는 즉답을 피하십시오:** 마음이 급할수록 실수가 따릅니다. “하루만 살펴보고 말씀드리겠습니다”라는 한 마디가 수많은 손실과 악연을 막아줍니다.
@@ -494,7 +494,7 @@ export function buildClosingPriorityNarrative(ctx: ReportMetaContext): string {
 
   const [p1, p2, p3] = orderMap[tg];
 
-  return `전체 원국(**${ctx.dayMaster} 일간 · ${ctx.geokgukName}**)과 **${ctx.currentDaewunTitle}** 및 2026~2028년 세운의 흐름을 하나로 꿰어 보면, 의뢰인님께서 움직이셔야 할 변화의 순서는 다음과 같습니다.
+  return `전체 원국(**${ctx.dayMaster} 일간 · ${ctx.geokgukName}**)과 **${ctx.currentDaewunTitle}** 및 2026~2028년 세운의 흐름을 하나로 꿰어 보면, 지금 가장 먼저 움직이셔야 할 순서는 분명합니다.
 
 - **${p1}**
 - **${p2}**
@@ -502,5 +502,5 @@ export function buildClosingPriorityNarrative(ctx: ReportMetaContext): string {
 
 ### 마보살의 마지막 당부
 
-> **“의뢰인님은 ${dm.metaphor}의 기운을 품고 태어나셨습니다. 운은 정해진 굴레가 아니라 바람의 방향을 알고 돛을 올리는 분의 편에 섭니다. ${ctx.yongshin}의 기준을 품고 흔들림 없이 걸어가십시오.”**`;
+> **“당신은 ${dm.metaphor}의 기운을 품고 태어났습니다. 운은 정해진 굴레가 아니라 바람의 방향을 알고 돛을 올리는 사람의 편에 섭니다. ${ctx.yongshin}의 기준을 품고, 이제는 스스로를 아끼면서 당당히 걸어가십시오.”**`;
 }

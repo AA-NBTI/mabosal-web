@@ -116,7 +116,7 @@ export function renderPaidResultView(state: AppStateData): string {
    image: '/assets/webtoon/scene-classic.jpg',
    badge: `마보살 완결 정본 · ${birthSummary}`,
    title: `${userName}님의 운명 설계서`,
-   dialogue: `"${userName}님, 타고난 여덟 글자의 흐름부터 2027년 열두 달의 승부처까지 모두 담아두었습니다."`,
+   dialogue: `"${userName}님, 좋은 말만 늘어놓지 않았습니다. 타고난 강점부터 조심해야 할 함정, 2027년 열두 달의 승부처까지 내 편에서 솔직하게 담아두었습니다."`,
  })}
 
  <div id="pr-overview" style="scroll-margin-top:112px;">

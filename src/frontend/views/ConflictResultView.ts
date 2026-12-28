@@ -127,7 +127,7 @@ export function renderConflictResultView(state: AppStateData): string {
       image: '/assets/chapters/ch-26.jpg',
       badge: `마보살 파마(破魔) 정본 · ${birthSummary}`,
       title: `${userName}님의 운을 막는 마기(魔氣)를 걷어내다`,
-      dialogue: `"${userName}님, 이유 없이 부딪히고 꼬이던 매듭의 뿌리를 정확히 짚어두었습니다. 피해야 할 함정과 정면 돌파의 시기를 차분히 확인해 보십시오."`,
+      dialogue: `"${userName}님, 괜히 겁주려는 풀이가 아닙니다. 왜 자꾸 같은 자리에서 꼬였는지 그 뿌리부터 짚고, 피해 갈 함정과 정면 돌파할 달을 정확히 챙겨 두었습니다."`,
     })}
 
     <div id="pr-overview" style="scroll-margin-top:112px;">

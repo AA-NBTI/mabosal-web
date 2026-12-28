@@ -19,6 +19,7 @@ import {
   getFreeReportMarkdown,
   getPaidReportMarkdown,
   getPremiumReportMarkdown,
+  renderNarrativeReport,
 } from '../src/frontend/components/tier-templates.js';
 
 describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플릿 동적 개인화 무결성 검증', () => {
@@ -438,5 +439,14 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(conflictMd).not.toContain('R&R');
     expect(conflictMd).not.toContain('이직할 회사');
     expect(conflictMd).toContain('마보살의 파마(破魔) 결론');
+
+    // 각 장 상단 마보살 2줄 핵심 요약 박스(.msb-chapter-tldr-box) 및 부드러운 톤 검증
+    const paidHtml = renderNarrativeReport(getPaidReportMarkdown(extractReportContext(conflictState)));
+    const tldrMatches = paidHtml.match(/class="msb-chapter-tldr-box"/g) || [];
+    expect(tldrMatches.length).toBeGreaterThanOrEqual(15);
+    expect(paidHtml).toContain('마보살 2줄 핵심 요약');
+    expect(paidHtml).toContain('핵심 진단');
+    expect(paidHtml).toContain('행동 포인트');
+    expect(paidHtml).not.toContain('명리학적 근거 —');
   });
 });
