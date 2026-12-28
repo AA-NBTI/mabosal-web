@@ -14,7 +14,15 @@ import { AuthService } from '../state/auth-service.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import { UserOrderService } from '../modules/order/user-order-service.js';
-import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildDynamicVisualChartProps, extractNarrativeTocItems, extractReportContext, getPaidReportMarkdown, renderNarrativeReport, renderReportTocBox } from '../components/tier-templates.js';
+import {
+  buildDynamicDaewunProps,
+  buildDynamicMonthlyScores,
+  buildDynamicVisualChartProps,
+  extractReportContext,
+  getPaidReportMarkdown,
+  renderNarrativeReport,
+  splitRenderedNarrativeByChapters,
+} from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
@@ -28,15 +36,21 @@ import {
 } from '../components/PaidReportEnhancementSuite.js';
 import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
- renderDaewunLifeCycleChart,
- renderSplineMonthlyChart,
- renderGoldProgressRing,
- renderCheonmyeongwonLifeAspectsAccordion,
- renderCheonmyeongwonFiveElementsMultiBar,
- renderCheonmyeongwonDayMasterArchetype,
- renderCheonmyeongwonDailyDashboard,
- renderCheonmyeongwonArchiveVault,
+  renderDaewunLifeCycleChart,
+  renderSplineMonthlyChart,
+  renderGoldProgressRing,
+  renderCheonmyeongwonFiveElementsMultiBar,
 } from '../components/VisualCharts.js';
+
+function renderActDivider(num: string, title: string, sub: string): string {
+  return `
+    <div class="paid-act-divider">
+      <span class="paid-act-num">PART ${num}</span>
+      <h2 class="paid-act-title">${title}</h2>
+      <p class="paid-act-sub">${sub}</p>
+    </div>
+  `;
+}
 
 export function renderPaidResultView(state: AppStateData): string {
   // [보안 게이트키퍼] 정식 결제 완료 주문(StoreOrder) 검증
@@ -63,161 +77,154 @@ export function renderPaidResultView(state: AppStateData): string {
     `;
   }
 
- const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
- if (!pillars) {
-  return renderEmptySajuGuideView('유료 심층 사주 리포트');
- }
+  const session = state.sessionState;
+  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  if (!pillars) {
+    return renderEmptySajuGuideView('유료 심층 사주 리포트');
+  }
 
- const reportCtx = extractReportContext(state);
- const narrativeMarkdown = getPaidReportMarkdown(reportCtx);
- const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
- const narrativeHtml = injectInlineMabosalDeepDrawers(renderNarrativeReport(narrativeMarkdown), paidSnap);
- const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '심층 사주풀이 목차');
+  const reportCtx = extractReportContext(state);
+  const narrativeMarkdown = getPaidReportMarkdown(reportCtx);
+  const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
+  const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
+    renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true }),
+    paidSnap
+  );
+  // 18장 본문을 4구간(1~3장 / 4~9장 / 10~15장 / 16~18장)으로 나누어 각 차트 바로 아래 1:1 결합
+  const [act1Html, act2Html, act3Html, act5Html] = splitRenderedNarrativeByChapters(
+    fullNarrativeHtml,
+    [4, 10, 16]
+  );
 
- const savedProf = UserSajuStore.getProfile();
- const user = AuthService.getCurrentUser();
+  const savedProf = UserSajuStore.getProfile();
+  const user = AuthService.getCurrentUser();
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
- const curGender = state.gender || savedProf?.gender || 'female';
- const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
- const birth = resolveBirthDate(state, '1995-04-12');
- const bTime = formatBirthTime(resolveBirthTime(state));
- const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
+  const curGender = state.gender || savedProf?.gender || 'female';
+  const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
+  const birth = resolveBirthDate(state, '1995-04-12');
+  const bTime = formatBirthTime(resolveBirthTime(state));
+  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
- return `
- <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
- ${renderPdfReportCover({
-   tierLabel: '단일 올인원 완결판 · 평생 원국 & 2027 12절기',
-   reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',
-   reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
-   userName,
-   genderTag,
-   birthSummary,
-   dayPillar: `${pillars.day.stem}${pillars.day.branch} 일주`,
-   chapterCount: 18,
- })}
+  const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
+  const m2027 = buildDynamicMonthlyScores(state, 2027);
 
- <!-- 1. 최상단: 첫 그림 바로 위에 고정되는 네비게이션 탭 -->
- ${renderPaidStickyActBar({
-   token: paidSnap.token,
-   tabs: [
-     { target: 'pr-overview', label: '운명 지수' },
-     { target: 'nsec-1', label: '본원·성향' },
-     { target: 'nsec-4', label: '재물·인연' },
-     { target: 'nsec-10', label: '대운·처방' },
-     { target: 'pr-sec-almanac-2027', label: '2027 월력' },
-     { target: 'pr-sec-seals', label: '봉인 비책' },
-     { target: 'pr-sec-talisman', label: '개운패' },
-   ],
- })}
+  return `
+  <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
+    ${renderPdfReportCover({
+      tierLabel: '단일 올인원 완결판 · 평생 원국 & 2027 12절기',
+      reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',
+      reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
+      userName,
+      genderTag,
+      birthSummary,
+      dayPillar: `${pillars.day.stem}${pillars.day.branch} 일주`,
+      chapterCount: 18,
+    })}
 
- <!-- 2. 첫 번째 마보살 풀컬러 그림 (상단 저장 버튼 없이 곧바로 그림 전개) -->
- ${renderMabosalStoryBanner({
-   image: '/assets/webtoon/scene-classic.jpg',
-   badge: `마보살 완결 정본 · ${birthSummary}`,
-   title: `${userName}님의 운명 설계서`,
-   dialogue: `"${userName}님, 좋은 말만 늘어놓지 않았습니다. 타고난 강점부터 조심해야 할 함정, 2027년 열두 달의 승부처까지 내 편에서 솔직하게 담아두었습니다."`,
- })}
+    <!-- 최상단 고정 5대단원 탭 (모바일 한 줄 정렬) -->
+    ${renderPaidStickyActBar({
+      token: paidSnap.token,
+      tabs: [
+        { target: 'pr-act-1', label: '원국·오행' },
+        { target: 'pr-act-2', label: '재물·인연' },
+        { target: 'pr-act-3', label: '대운 흐름' },
+        { target: 'pr-act-4', label: '2027 월력' },
+        { target: 'pr-act-5', label: '비책·개운패' },
+      ],
+    })}
 
- <div id="pr-overview" style="scroll-margin-top:112px;">
- <!-- 리포트 최상단 숫자 목차 -->
- ${tocHtml}
+    <!-- 히어로 마보살 컷 -->
+    ${renderMabosalStoryBanner({
+      image: '/assets/webtoon/scene-classic.jpg',
+      badge: `마보살 완결 정본 · ${birthSummary}`,
+      title: `${userName}님의 운명 설계서`,
+      dialogue: `"${userName}님, 좋은 말만 늘어놓지 않았습니다. 타고난 강점부터 조심해야 할 함정, 2027년 열두 달의 승부처까지 내 편에서 솔직하게 담아두었습니다."`,
+    })}
 
- <!-- [천명원 핵심 비주얼 1] 사주 성취 지수 골드 링 + 천기문식 5대 역량 점수 바 -->
- ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
- ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 정통사주 5대 천명 역량')}
- </div>
+    <!-- ══ PART 01: 원국 · 오행 · 격국·용신 (차트 + 1~3장 직결) ══ -->
+    <section id="pr-act-1" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderActDivider('01', '타고난 원국과 오행의 판', '4주 8자 설계도 · 오행 에너지 균형 · 격국과 용신')}
+      ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
+      ${renderIntroSectorMabosalCard('pillars', userName)}
+      ${renderMiniSajuPillarsCard({
+        year: pillars.year,
+        month: pillars.month,
+        day: pillars.day,
+        hour: pillars.hour,
+      })}
+      ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
+      <div class="product-sections-container paid-sections-body">
+        ${act1Html}
+      </div>
+    </section>
 
- ${renderIntroSectorMabosalCard('pillars', userName)}
- <!-- 공통 1: 사주 4주 8자 만세력 미니 원국 카드 -->
- ${renderMiniSajuPillarsCard({
- year: pillars.year,
- month: pillars.month,
- day: pillars.day,
- hour: pillars.hour,
- })}
+    <!-- ══ PART 02: 재물 · 직업 · 인연 (5대 역량 + 4~9장 직결) ══ -->
+    <section id="pr-act-2" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderActDivider('02', '재물 · 직업 · 인연의 승부처', '5대 천명 역량 지수와 삶의 핵심 영역 맞춤 풀이')}
+      ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 정통사주 5대 천명 역량')}
+      <div class="product-sections-container paid-sections-body">
+        ${act2Html}
+      </div>
+    </section>
 
- <!-- 천명원 _5 규격 1: 오행(五行) 에너지 분포도 (Segmented Multi-Bar + 5대 뱃지 + 진단 메시지) -->
- ${(() => {
- const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
- return `
- ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
+    <!-- ══ PART 03: 10년 대운 & 앞으로 3년 (대운 곡선 + 10~15장 직결) ══ -->
+    <section id="pr-act-3" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderActDivider('03', '10년 대운과 앞으로 3년의 파도', '인생 큰 물줄기 곡선과 2026~2028 세운·신살 해독')}
+      ${ModuleRegistry.isEnabled('daewun_lifecycle_curve') ? renderDaewunLifeCycleChart(buildDynamicDaewunProps(state)) : ''}
+      <div class="product-sections-container paid-sections-body">
+        ${act3Html}
+      </div>
+    </section>
 
- <!-- 천명원 _5 규격 2: 일주(日柱) 본원 핵심 성향 카드 & 기운 보완 처방 (풍수 & 라이프) -->
- ${ModuleRegistry.isEnabled('day_master_archetype') ? `${renderIntroSectorMabosalCard('daymaster', userName)}${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}` : ''}
- `;
- })()}
+    <!-- ══ PART 04: 2027 정미년 12개월 완전 월력 (2027 곡선 + 4분기 월력 직결) ══ -->
+    <section id="pr-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderActDivider('04', '2027 정미년(丁未年) 12개월 월력', '1월~12월 에너지 파동과 승부월·방비월 행동 달력')}
+      ${renderIntroSectorMabosalCard('almanac2027', userName)}
+      ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
+        yearTitle: '2027 정미년(丁未年) 세운',
+        subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
+        data: m2027,
+      }) : ''}
+      ${renderYear2027TwelveMonthAlmanacSection(state)}
+    </section>
 
- <!-- [천명원 핵심 비주얼 2] 대운 10년 주기 라이프사이클 곡선 차트 -->
- ${ModuleRegistry.isEnabled('daewun_lifecycle_curve') ? renderDaewunLifeCycleChart(buildDynamicDaewunProps(state)) : ''}
-
- <!-- [천명원 핵심 비주얼 3] 2027 정미년 12개월 월운 스플라인 추이 SVG 차트 & 동적 영역 진단 -->
- ${(() => {
- const m2027 = buildDynamicMonthlyScores(state, 2027);
- const peakM = m2027.find(m => m.isPeak) || m2027[5];
- const dipM = m2027.find(m => m.isDip) || m2027[3];
- return `
-   ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
-     yearTitle: '2027 정미년(丁未年) 세운',
-     subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
-     data: m2027,
-   }) : ''}
-   ${renderIntroSectorMabosalCard('lifeAspects', userName)}
-   ${renderCheonmyeongwonLifeAspectsAccordion({
-     yongshin: reportCtx.yongshin,
-     dominantElement: reportCtx.dominantElement,
-     dayBranchLabel: reportCtx.dayBranchLabel,
-     geokgukName: reportCtx.geokgukName,
-     peakMonthText: `2027년 ${peakM.month}월(${peakM.stemBranch}월)`,
-     dipMonthText: `2027년 ${dipM.month}월(${dipM.stemBranch}월)`,
-   })}
- `;
- })()}
-
- <!-- 18개 심층 서술형 결과지 본문 (1~18막 전 챕터 풀컬러 고유 원화 연출) -->
- <div class="product-sections-container paid-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
- ${narrativeHtml}
- </div>
-
- <!-- 2027 정미년(丁未年) 1월~12월 전월 정밀 월력 캘린더 통합 수록 (앵커가 마보살 그림 앞부터 시작) -->
- <div id="pr-sec-almanac-2027">
-   ${renderIntroSectorMabosalCard('almanac2027', userName)}
-   ${renderYear2027TwelveMonthAlmanacSection(state)}
- </div>
-
- <div id="pr-sec-seals">
-   ${renderIntroSectorMabosalCard('seals', userName)}
-   ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
- </div>
-
- <div id="pr-sec-talisman">
-   ${renderIntroSectorMabosalCard('talisman', userName)}
-   ${renderPaidLifetimeTalismanCard({
-     state,
-     ctx: reportCtx,
-     userName,
-     tierBadge: '운명 설계서 & 2027 완결판',
-     token: paidSnap.token,
-   })}
- </div>
-
- <!-- 피날레 마보살 컷 & 하단 단일 소장 바 (링크 복사 + PDF 저장 1곳으로 통일) -->
- ${renderIntroSectorMabosalCard('vault', userName)}
- <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
-   <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
-     이 운명 설계서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
-   </p>
-   <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
-     <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-       <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
-       평생 소장 링크 복사
-     </button>
-     <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-       <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
-       PDF 저장
-     </button>
-   </div>
- </section>
- </div>
- `;
+    <!-- ══ PART 05: 마보살 처방 · 봉인 비책 · 평생 개운패 (16~18장 + 비책 + 개운패 + 소장 바) ══ -->
+    <section id="pr-act-5" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderActDivider('05', '마보살 개운 처방 & 평생 소장', '용신 환경·행동 처방 · 봉인 비책 3선 · 천명 호신 개운패')}
+      <div class="product-sections-container paid-sections-body">
+        ${act5Html}
+      </div>
+      <div id="pr-sec-seals">
+        ${renderIntroSectorMabosalCard('seals', userName)}
+        ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'paid')}
+      </div>
+      <div id="pr-sec-talisman">
+        ${renderIntroSectorMabosalCard('talisman', userName)}
+        ${renderPaidLifetimeTalismanCard({
+          state,
+          ctx: reportCtx,
+          userName,
+          tierBadge: '운명 설계서 & 2027 완결판',
+          token: paidSnap.token,
+        })}
+      </div>
+      ${renderIntroSectorMabosalCard('vault', userName)}
+      <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
+        <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+          이 운명 설계서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
+        </p>
+        <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn-y27-copy-link" data-y27-token="${paidSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+            <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+            평생 소장 링크 복사
+          </button>
+          <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+            <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
+            PDF 저장
+          </button>
+        </div>
+      </section>
+    </section>
+  </div>
+  `;
 }

@@ -249,8 +249,11 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
         m => m[1]
       );
-      expect(chapterImgs).toHaveLength(28);
-      expect(new Set(chapterImgs).size).toBe(28);
+      // 5대단원 통합 레이아웃(중복 일주/아코디언 제거) 기준 26장 100% 비중복 검증
+      expect(chapterImgs).toHaveLength(26);
+      expect(new Set(chapterImgs).size).toBe(26);
+      expect(paidHtml).toContain('PART 01');
+      expect(paidHtml).toContain('PART 05');
       expect(paidHtml).toContain('paid-inline-deep-drawer');
       expect(paidHtml).not.toContain('암호화 ZIP');
       expect(paidHtml).not.toContain('소장용 TXT');

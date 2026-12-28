@@ -4327,6 +4327,48 @@ html, body {
 }
 
 /* 본문 내 오행 분포 가로 5열 미니 대시보드 카드 */
+/* 5대단원 통합 레이아웃 구분 헤더 */
+.paid-act-section {
+  margin-bottom: 2.2rem;
+}
+
+.paid-act-divider {
+  margin: 2rem 0 1.1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(242, 202, 80, 0.12), rgba(15, 22, 38, 0.85));
+  border: 1px solid rgba(242, 202, 80, 0.28);
+  text-align: center;
+}
+
+.paid-act-num {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #f2ca50;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(242, 202, 80, 0.14);
+  margin-bottom: 0.35rem;
+}
+
+.paid-act-title {
+  margin: 0;
+  font-family: var(--font-serif, serif);
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.paid-act-sub {
+  margin: 0.28rem 0 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+  word-break: keep-all;
+}
+
 .msb-five-el-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -4637,12 +4679,12 @@ html, body {
   }
   .paid-sticky-tabs-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.3rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.26rem;
   }
   .paid-sticky-tabs-grid .y27-nav-pill {
-    padding: 0.38rem 0.18rem;
-    font-size: 0.7rem;
+    padding: 0.4rem 0.12rem;
+    font-size: 0.68rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }

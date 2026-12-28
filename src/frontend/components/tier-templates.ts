@@ -1732,7 +1732,10 @@ export function renderReportTocBox(items: ReportTocItem[], headingLabel: string 
 // ============================================================================
 // 5. 마크다운 리포트를 프리미엄 UI 섹션 카드 HTML로 변환하는 파서
 // ============================================================================
-export function renderNarrativeReport(md: string): string {
+export function renderNarrativeReport(
+  md: string,
+  options?: { omitFiveElementList?: boolean }
+): string {
   if (!md) return '';
 
   const lines = md.split('\n');
@@ -1752,8 +1755,11 @@ export function renderNarrativeReport(md: string): string {
     } else {
       const iconName = getSectionIcon(currentSectionNo);
       const chapterCutHtml = renderChapterMabosalCut(currentSectionNo, currentSectionTitle);
+      const filteredLines = options?.omitFiveElementList
+        ? stripRedundantFiveElementSection(currentSectionLines)
+        : currentSectionLines;
       const tldrHtml = renderChapterTwoLineSummaryBox(
-        extractChapterTwoLineSummary(currentSectionTitle, currentSectionLines)
+        extractChapterTwoLineSummary(currentSectionTitle, filteredLines)
       );
       outputHtml += `
         <div class="result-section-box narrative-section-card" id="nsec-${currentSectionNo}" style="margin-bottom: 1.5rem; background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.22); border-radius: 16px; padding: 1.4rem 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.35); scroll-margin-top: 90px;">
@@ -1770,7 +1776,7 @@ export function renderNarrativeReport(md: string): string {
           ${chapterCutHtml}
           ${tldrHtml}
           <div class="section-narrative-body" style="display: flex; flex-direction: column; gap: 0.55rem;">
-            ${renderBlockLines(currentSectionLines)}
+            ${renderBlockLines(filteredLines)}
           </div>
         </div>
       `;
@@ -1804,6 +1810,48 @@ export function renderNarrativeReport(md: string): string {
   flushSection();
 
   return headerHtml + outputHtml;
+}
+
+function stripRedundantFiveElementSection(lines: string[]): string[] {
+  const out: string[] = [];
+  let skipElList = false;
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (trimmed === '### 오행 분포') {
+      skipElList = true;
+      continue;
+    }
+    if (skipElList) {
+      if (!trimmed) continue;
+      if (/^[-•*]\s*(목|화|토|금|수)(?:\([木火土金水]\))?\s*[:·]?\s*\d+\s*개?$/.test(trimmed)) {
+        continue;
+      }
+      skipElList = false;
+    }
+    out.push(lines[i]);
+  }
+  return out;
+}
+
+/** 렌더링된 18장 본문 HTML을 지정된 챕터 경계(nsec-4, nsec-10, nsec-16)로 4조각 분할 */
+export function splitRenderedNarrativeByChapters(
+  fullHtml: string,
+  splitChapterNos: number[]
+): string[] {
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const chNo of splitChapterNos) {
+    const marker = `<div class="result-section-box narrative-section-card" id="nsec-${chNo}"`;
+    const idx = fullHtml.indexOf(marker, cursor);
+    if (idx === -1) {
+      parts.push('');
+    } else {
+      parts.push(fullHtml.slice(cursor, idx));
+      cursor = idx;
+    }
+  }
+  parts.push(fullHtml.slice(cursor));
+  return parts;
 }
 
 function escapeHtml(text: string): string {
