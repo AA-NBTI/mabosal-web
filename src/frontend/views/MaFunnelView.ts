@@ -470,42 +470,47 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
   const cuts = [
     {
       img: '/assets/webtoon/ma-unni-v2-01.jpg',
-      mood: '본업 모드 · 재물 그릇 개안',
+      mood: '본업 모드 · 속마음 직격',
       lines: [
-        `"${name}님, 그동안 남들보다 결코 덜 일한 게 아닌데 이상하게 결정적인 순간마다 돈과 기회가 빠져나가는 느낌 받으셨죠?"`,
-        `"좋은 말만 늘어놓지 않을게요. 이제 본업 모드로 들어가서 여덟 글자 원국표부터 펼쳐 볼게요. 어디서 돈이 새고 있는지 눈으로 직접 확인해 봐요."`,
+        `"${name}님, 잠깐 앉아봐요."`,
+        `"${escapeHtml(packet.innerMindHook)}"`,
+        `"팔자가 나빠서가 아니에요. 원국부터 펼치고 어디가 뚫려 있는지 같이 봐요."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-02.jpg',
       mood: `${packet.primarySinsalName} 적출`,
       lines: [
-        `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 돈 버는 힘이 살아 있어요."`,
-        `"그런데 바로 그 그릇 밑바닥을 뚫고 있는 정통 명리학의 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이 원국의 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 딱 걸려 있네요."`,
+        `"여기 딱 걸리네요."`,
+        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있어서, 돈 벌 머리는 충분해요."`,
+        `"문제는 원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이에요."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-wealth-03.jpg',
       mood: '돈 새는 구멍 직격',
       lines: [
-        `"<strong>${escapeHtml(packet.primarySinsalName)}</strong>은 원래 <strong>${escapeHtml(packet.traditionalMeaning)}</strong>을 뜻하는 기운이에요."`,
-        `"이 구멍을 모르고 방치하면 현실에서는 ${escapeHtml(packet.realWorldEvent)}로 이어지면서, 결국 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 상황으로 돈과 에너지가 자꾸 빠져나가요."`,
+        `"${escapeHtml(packet.moneyLeakScene)}"`,
+        `"정통 명리학에서 <strong>${escapeHtml(packet.primarySinsalName)}</strong>은 '${escapeHtml(packet.traditionalMeaning)}'을 뜻하거든요."`,
+        `"그대로 두면 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 패턴이 계속 반복돼요."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-04.jpg',
-      mood: `2027년 ${packet.dipMonth2027.month}월 지출·손재 경고`,
+      mood: `2027년 ${packet.dipMonth2027.month}월 STOP 경고`,
       lines: [
-        `"무료 진단이지만 2027년 중 가장 돈과 운이 새기 쉬운 한 달은 미리 짚어드릴게요. 다가오는 <strong>${escapeHtml(dipText)}</strong>만큼은 큰 지출·계약·투자를 꼭 멈추셔야 해요."`,
-        `"${escapeHtml(packet.dipMonth2027.reason)}이라서, 평소 잠잠하던 <strong>${escapeHtml(packet.primarySinsalName)}</strong>이 이 달에 크게 흔들리며 예상치 못한 손실이나 구설로 번지기 쉽거든요."`,
+        `"잠깐, 여기서부턴 진짜 메모하세요."`,
+        `"다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈추세요."`,
+        `"${escapeHtml(packet.dipMonth2027.reason)}이라, 이때 움직이면 번 돈 다 토해내기 딱 좋거든요."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-05.jpg',
       mood: '재물 파마(破魔) 해법 예고',
       lines: [
-        `"다행히 돈 새는 구멍만 알고 막아도 이 기운은 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있어요."`,
-        `"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 <strong>나머지 11개월 중 돈이 모이는 승부월·길일</strong>, 그리고 낀 마(魔)를 끊어내는 20장 완전 파마 해법서를 아래에 다 정리해 두었어요."`,
+        `"근데요, 겁먹을 필요는 없어요."`,
+        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집혀요."`,
+        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월 돈 모이는 달</strong>, 아래에 싹 정리해 뒀어요."`,
       ],
     },
   ];
@@ -590,6 +595,19 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
             </div>
           `
             )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 2단계: 청담 언니의 1:1 실시간 팩트 메모 (AI 실시간 응답 + 개인화 4줄 폴백) -->
+      <div class="ma-live-memo-card" id="ma-live-memo-card">
+        <div class="ma-live-memo-head">
+          <span class="ma-live-memo-badge">✦ 청담 마보살 · 방금 적은 1:1 팩트 메모</span>
+          <span class="ma-live-memo-status" id="ma-live-memo-status">원국 정밀 판독 중</span>
+        </div>
+        <div class="ma-live-memo-body" id="ma-live-memo-body">
+          ${packet.fallbackFactMemoLines
+            .map(line => `<p class="ma-live-memo-line">“${escapeHtml(line)}”</p>`)
             .join('')}
         </div>
       </div>

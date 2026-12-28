@@ -18,7 +18,8 @@ import { generateAllProductOutputs, type CommonCaseInput } from '../../modules/p
 import { appState, type ProductTierTab } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
-import { createDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
+import { createDestinySnapshot, generateFreeFactMemo } from '../modules/report-snapshot/report-snapshot-store.js';
+import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
 
 const sessionEngine = new MabosalSessionEngine();
 
@@ -26,6 +27,8 @@ let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
 let isSyncingAppState = false;
 let loadingTimeouts: number[] = [];
+let lastMemoSessionKey = '';
+let cachedLiveMemoLines: string[] | null = null;
 
 const formState: GradeFunnelFormState = { ...INITIAL_GRADE_FUNNEL_FORM };
 
@@ -43,6 +46,67 @@ function showInlineError(container: HTMLElement, msg: string): void {
   errEl.style.display = 'block';
 }
 
+function escapeMemoHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function hydrateLiveFactMemo(container: HTMLElement): void {
+  if (currentStage !== 'webtoon' || !currentSession) return;
+  const bodyEl = container.querySelector('#ma-live-memo-body') as HTMLElement | null;
+  const statusEl = container.querySelector('#ma-live-memo-status') as HTMLElement | null;
+  if (!bodyEl) return;
+
+  const pillars = currentSession.fact.four_pillars;
+  const fourPillarsText = `${pillars.year.stem}${pillars.year.branch}년 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.day.stem}${pillars.day.branch}일 ${pillars.hour ? `${pillars.hour.stem}${pillars.hour.branch}시` : '시주 미상'}`;
+  const sessionKey = `${formState.userName.trim()}|${formState.gender}|${fourPillarsText}`;
+
+  if (lastMemoSessionKey === sessionKey && cachedLiveMemoLines && cachedLiveMemoLines.length >= 2) {
+    bodyEl.innerHTML = cachedLiveMemoLines
+      .map(line => `<p class="ma-live-memo-line">“${escapeMemoHtml(line)}”</p>`)
+      .join('');
+    if (statusEl) statusEl.textContent = '1:1 맞춤 판독 완료';
+    return;
+  }
+
+  lastMemoSessionKey = sessionKey;
+  cachedLiveMemoLines = null;
+
+  const packet = buildPaMaDiagnosisPacket(currentSession);
+  const dipMonthText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+
+  void generateFreeFactMemo({
+    userName: formState.userName.trim() || '의뢰인',
+    gender: formState.gender,
+    fourPillarsText,
+    dayPillar: packet.dayPillarText,
+    primarySinsalName: packet.primarySinsalName,
+    primarySinsalLocationKor: packet.primarySinsalLocationKor,
+    naturalMaPhrase: packet.naturalMaPhrase,
+    dipMonthText,
+    dipReason: packet.dipMonth2027.reason,
+    strengthHeadline: packet.strengthHeadline,
+  }).then(res => {
+    // 사용자가 다른 단계로 이동했으면 무시
+    if (currentStage !== 'webtoon' || lastMemoSessionKey !== sessionKey) return;
+    const liveBody = document.querySelector('#ma-live-memo-body') as HTMLElement | null;
+    const liveStatus = document.querySelector('#ma-live-memo-status') as HTMLElement | null;
+    if (res.ok && res.lines && res.lines.length >= 2) {
+      cachedLiveMemoLines = res.lines;
+      if (liveBody) {
+        liveBody.innerHTML = res.lines
+          .map(line => `<p class="ma-live-memo-line">“${escapeMemoHtml(line)}”</p>`)
+          .join('');
+      }
+      if (liveStatus) liveStatus.textContent = '실시간 판독 완료';
+    } else if (liveStatus) {
+      liveStatus.textContent = '1:1 맞춤 판독 완료';
+    }
+  });
+}
+
 function rerender(container: HTMLElement): void {
   container.innerHTML = renderMaFunnelView({
     stage: currentStage,
@@ -50,6 +114,7 @@ function rerender(container: HTMLElement): void {
     session: currentSession,
   });
   bindEvents(container);
+  hydrateLiveFactMemo(container);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

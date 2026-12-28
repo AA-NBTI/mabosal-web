@@ -14,6 +14,12 @@ import type { PillarLocation, SinsalCalculationResult } from '../../../modules/s
 export interface PaMaDiagnosisPacket {
   dayPillarText: string;
   strengthHeadline: string;
+  /** 10일간별 남들 앞 vs 속마음 현실 장면 찌르기 (청담 언니 구어체) */
+  innerMindHook: string;
+  /** 실제 검출된 신살별 현실에서 돈·운이 새는 구체적 생활 장면 */
+  moneyLeakScene: string;
+  /** AI 실시간 메모 실패/대기 시 즉시 폴백되는 청담 언니 4줄 팩트 메모 */
+  fallbackFactMemoLines: [string, string, string, string];
   /** 실제 원국에서 검출된 핵심 문제 살(煞) 또는 상충 */
   primarySinsalId: string;
   primarySinsalName: string;
@@ -61,6 +67,43 @@ const DAY_STRENGTH_HEADLINE: Record<string, string> = {
   신: '보석처럼 정교한 안목과 남다른 기준을 세우는 완성도',
   임: '큰 흐름을 한눈에 읽고 넓게 품어내는 스케일과 지혜',
   계: '사람의 속내와 빈틈을 조용히 꿰뚫어 보는 깊은 통찰력',
+};
+
+/** 10일간별 속마음 & 돈 새는 현실 장면 찌르기 (짧고 생생한 청담 언니 구어체) */
+const DAY_INNER_MIND_HOOK: Record<string, string> = {
+  갑: '남한테 아쉬운 소리 죽어도 못 해서, 결국 본인 지갑부터 먼저 열다가 손해 보는 타입이죠?',
+  을: '겉으론 "괜찮아요, 제가 할게요" 웃어넘기면서, 밤에 통장 보며 혼자 속 끓이는 타입이죠?',
+  병: '기분 좋을 땐 통 크게 쏘고 다 퍼주다가, 정작 내 통장 빈칸 보고 뒤늦게 아차 하는 스타일이죠?',
+  정: '남들 일은 끝까지 챙겨주면서, 정작 내 몫 챙길 땐 미안해서 슬쩍 양보해 버리는 편이죠?',
+  무: '한번 믿은 사람이나 자리는 끝까지 버텨주려다가, 돈과 시간 다 묶여본 적 있죠?',
+  기: '작은 돈은 알뜰하게 아끼는데, 꼭 가까운 사람 부탁이나 체면 앞에서는 크게 한 번씩 새죠?',
+  경: '옳다 싶으면 앞뒤 안 재고 밀어붙이다가, 계산기 늦게 두드려서 손해 본 기억 있죠?',
+  신: '눈은 누구보다 높고 완벽하게 따지는데, 정작 결정적 타이밍에 망설이다 좋은 판을 놓치곤 하죠?',
+  임: '머리는 남들보다 훨씬 빨리 돌아가는데, 판이 커질수록 정작 내 몫 묶어두는 걸 자꾸 놓치죠?',
+  계: '속으로는 이미 다 꿰뚫어 보고 있으면서도, 좋게 넘어가려다 결국 내 기운과 돈만 깎이죠?',
+};
+
+/** 주요 신살별 현실에서 돈·기회가 새는 구체적 생활 장면 */
+const SINSAL_MONEY_LEAK_SCENE: Record<string, string> = {
+  mang_sin: '열심히 일해서 모아놓으면, 꼭 엉뚱한 사람 뒤치다꺼리나 체면 치레로 싹 빠져나가거든요.',
+  geob_sal: '괜찮아 보여서 믿고 맡겼다가, 내 돈이랑 공로만 남한테 빼앗기는 일이 반복되거든요.',
+  won_jin: '일 자체보다 사람 때문에 기가 빨려서, 정작 돈 되는 기회 앞에서 제 발로 접어버리기 쉽거든요.',
+  gui_mun: '머릿속 생각이 꼬리를 물다 보니, 확신이 필요한 순간에 흔들려서 엉뚱한 선택을 하기 쉽거든요.',
+  baek_ho: '평소엔 잘 버티다가 한 번 크게 터질 때 목돈이 한꺼번에 빠져나가는 패턴이 숨어 있거든요.',
+  jae_sal: '아무 일 없다가도 예상 못 한 급전이나 계약 변수로 모아둔 돈이 묶이기 쉽거든요.',
+  yuk_hae: '가장 믿었던 가까운 사람 말만 듣고 움직였다가, 뒷수습까지 혼자 떠안기 쉽거든요.',
+  yang_in: '승부욕이 올라올 때 브레이크가 안 걸려서, 안 들어가도 될 판에 무리하게 돈을 태우기 쉽거든요.',
+  wol_sal: '노력은 남들 두 배로 하는데, 결실 직전에서 자꾸 한 박자씩 밀리며 김이 빠지거든요.',
+  cheon_sal: '내 힘으로 어쩌지 못하는 주변 환경 변수 때문에, 공들인 계획이 중간에 틀어지기 쉽거든요.',
+  yeok_ma: '가만히 있으면 답답해서 자꾸 판을 옮기다 보니, 돈이 쌓일 틈 없이 여기저기 흩어지거든요.',
+  gong_mang: '분명 내 손에 잡혔던 돈과 기회가, 막판에 허무하게 비어버리는 느낌이 반복되거든요.',
+  dohwa: '사람은 잘 꼬이는데, 정작 실속 챙겨주는 귀인보다 내 시간과 돈만 빼가는 인연이 섞여 있거든요.',
+  nyeon_sal: '분위기나 감정에 휩쓸려 충동적으로 지출하거나, 확인 없이 약속을 덜컥 잡기 쉽거든요.',
+  goegang: '자존심이 세서 손해 보는 줄 알면서도 끝까지 혼자 떠안고 버티다가 체력과 돈이 같이 빠지거든요.',
+  hong_yeom: '겉보기에 화려하거나 마음이 끌리는 제안에 약해서, 실속 없는 곳에 지갑이 열리기 쉽거든요.',
+  hyeon_chim: '말 한마디나 사소한 계약 문구 때문에, 다 된 거래가 막판에 깨지는 틈이 숨어 있거든요.',
+  hwa_gae: '혼자 파고드는 힘은 대단한데, 돈으로 연결하는 타이밍을 놓쳐 재능만 썩히기 쉽거든요.',
+  ji_sal: '자리나 환경을 자주 흔들다 보니, 안정적인 현금 흐름이 뿌리내리기 전에 끊어지기 쉽거든요.',
 };
 
 /** 20개 내부 영역 키 -> 억지 합성어 없는 100% 자연스러운 일상 한국어 마(魔) 문장 */
@@ -149,11 +192,25 @@ function compute2027PeakAndDip(session: MabosalSessionState): {
   const pillars = session.fact.four_pillars;
   const dayBranch = pillars.day.branch;
   const monthBranch = pillars.month.branch;
-  const entries = (Object.entries(session.fact.five_elements) as Array<[string, number]>)
-    .map(([k, v]) => [toKoreanEl(k), Number(v) || 0] as ['목' | '화' | '토' | '금' | '수', number])
+  const rawFive = session.fact.five_elements as any;
+  const distObj: Record<string, number> =
+    rawFive && typeof rawFive === 'object' && rawFive.distribution && typeof rawFive.distribution === 'object'
+      ? rawFive.distribution
+      : rawFive || {};
+  const FIVE_KEYS: Array<'목' | '화' | '토' | '금' | '수'> = ['목', '화', '토', '금', '수'];
+  const countsMap: Record<'목' | '화' | '토' | '금' | '수', number> = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+  for (const [k, v] of Object.entries(distObj)) {
+    const key = toKoreanEl(k);
+    if (FIVE_KEYS.includes(key) && typeof v === 'number' && Number.isFinite(v)) {
+      countsMap[key] = v;
+    }
+  }
+  const entries = FIVE_KEYS
+    .map(k => [k, countsMap[k]] as ['목' | '화' | '토' | '금' | '수', number])
     .sort((a, b) => b[1] - a[1]);
   const dominantEl = entries[0]?.[0] || '토';
-  const deficientEl = entries[entries.length - 1]?.[0] || '수';
+  const defCand = entries[entries.length - 1]?.[0];
+  const deficientEl = defCand && defCand !== dominantEl ? defCand : (FIVE_KEYS.find(k => k !== dominantEl) || '수');
 
   let bestMonth = MONTHS_2027[8];
   let bestScore = -999;
@@ -257,10 +314,26 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
         : '잠재 마(魔) 예방 권고';
 
   const clamp = (n: number) => Math.max(58, Math.min(96, Math.round(n)));
+  const dayPillarText = `${dayStem}${dayBranch} 일주`;
+  const innerMindHook =
+    DAY_INNER_MIND_HOOK[dayStem] ||
+    '겉으론 괜찮은 척 웃어넘기면서, 밤에 통장 보며 혼자 한숨 쉬는 타입이죠?';
+  const moneyLeakScene =
+    SINSAL_MONEY_LEAK_SCENE[primarySinsalId] ||
+    '열심히 벌어서 모아놓으면, 꼭 예상 못 한 지출이나 남의 부탁으로 싹 빠져나가거든요.';
+  const fallbackFactMemoLines: [string, string, string, string] = [
+    innerMindHook,
+    `${dayPillarText}에 ${primarySinsalLocationKor} ${primarySinsalName}이 걸려서, ${moneyLeakScene}`,
+    `다른 달은 몰라도 2027년 ${dip.month}월(${dip.ganji}월)엔 큰 지출·계약·투자 무조건 멈추세요.`,
+    `돈 못 버는 팔자가 아니라 구멍만 막으면 되는 사주예요. 이번엔 진짜 내 편 하나 생겼다고 생각해요.`,
+  ];
 
   return {
-    dayPillarText: `${dayStem}${dayBranch} 일주`,
+    dayPillarText,
     strengthHeadline: DAY_STRENGTH_HEADLINE[dayStem] || '쉽게 흔들리지 않는 단단한 중심과 저력',
+    innerMindHook,
+    moneyLeakScene,
+    fallbackFactMemoLines,
     primarySinsalId,
     primarySinsalName,
     primarySinsalHanja,

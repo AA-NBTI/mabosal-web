@@ -49,11 +49,25 @@ interface SajuFactSummary {
   nobleActivated: boolean;
 }
 
+interface FreeFactMemoPayload {
+  userName: string;
+  gender: 'female' | 'male';
+  fourPillarsText: string;
+  dayPillar: string;
+  primarySinsalName: string;
+  primarySinsalLocationKor: string;
+  naturalMaPhrase: string;
+  dipMonthText: string;
+  dipReason: string;
+  strengthHeadline: string;
+}
+
 interface GeneratePayload {
-  action: 'health' | 'generate_part' | 'generate_all' | 'generate_all_2027';
+  action: 'health' | 'generate_part' | 'generate_all' | 'generate_all_2027' | 'free_fact_memo';
   token?: string;
   part?: PartKey;
   fact?: SajuFactSummary;
+  memoFact?: FreeFactMemoPayload;
 }
 
 interface ModelAttempt {
@@ -303,6 +317,52 @@ Deno.serve(async req => {
         fallbackRequired: true,
         reason: 'GEMINI_API_KEY_NOT_CONFIGURED',
         modelChain: chain,
+      });
+    }
+
+    if (payload.action === 'free_fact_memo') {
+      const mf = payload.memoFact;
+      if (!mf) {
+        return jsonResponse({ ok: false, error: 'memoFact payload is required' }, 400);
+      }
+      const memoSys = [
+        '당신은 청담동에서 성공한 30대 초중반 여성 사주 마스터 "청담 마보살 언니"입니다.',
+        '말투 규칙: 딱딱한 보고서/설명문 절대 금지. 솔직하고 직설적이지만 결국 내 편인 친근한 해요체("맞죠?", "여기 딱 걸려요.", "무조건 멈추세요.")로 쓰세요.',
+        '출력 형식: 반드시 정확히 4줄만 줄바꿈으로 출력하세요. 번호(1., -)나 마크다운(**), 이모지 금지. 각 줄은 32~60자 내외로 짧고 강렬하게 쓰세요.',
+        '1줄: 겉과 속이 다른 이 사람의 현실 심리·돈 습관을 소름 돋게 짚는 질문형 문장',
+        '2줄: 원국 일주와 검출된 신살이 현실에서 돈·기회를 어떻게 새게 만드는지 한 줄 팩트',
+        '3줄: 2027년 최대 방비월에 절대 하면 안 되는 구체적 행동 경고 한 줄',
+        '4줄: 겁주지 않고 "구멍만 막으면 되는 사주"라며 든든하게 내 편 들어주는 마무리 한 줄',
+      ].join('\n');
+      const memoPrompt = [
+        `이름: ${mf.userName} (${mf.gender === 'female' ? '여성' : '남성'})`,
+        `4주 8자: ${mf.fourPillarsText} (일주: ${mf.dayPillar})`,
+        `타고난 강점: ${mf.strengthHeadline}`,
+        `검출된 핵심 신살: ${mf.primarySinsalName} (위치: ${mf.primarySinsalLocationKor})`,
+        `막힘 상황: ${mf.naturalMaPhrase}`,
+        `2027년 최대 방비월: ${mf.dipMonthText} (${mf.dipReason})`,
+        '위 원국 데이터만 근거로 청담 마보살 언니의 4줄 팩트 메모를 작성해 주세요.',
+      ].join('\n');
+
+      const result = await callModelWithFallbackLoop(apiKey, memoSys, memoPrompt);
+      if (!result.ok) {
+        return jsonResponse({
+          ok: false,
+          fallbackRequired: true,
+          reason: 'ALL_MODELS_EXHAUSTED',
+          attempts: result.attempts,
+        });
+      }
+      const lines = result.text
+        .split('\n')
+        .map(s => s.replace(/^[-•*\d.\s]+/, '').replace(/\*\*/g, '').trim())
+        .filter(Boolean)
+        .slice(0, 4);
+
+      return jsonResponse({
+        ok: lines.length >= 2,
+        lines,
+        modelUsed: result.modelUsed,
       });
     }
 

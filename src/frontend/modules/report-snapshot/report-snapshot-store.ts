@@ -294,6 +294,46 @@ export async function generateAiDestinySection(params: {
   }
 }
 
+export interface FreeFactMemoRequest {
+  userName: string;
+  gender: 'female' | 'male';
+  fourPillarsText: string;
+  dayPillar: string;
+  primarySinsalName: string;
+  primarySinsalLocationKor: string;
+  naturalMaPhrase: string;
+  dipMonthText: string;
+  dipReason: string;
+  strengthHeadline: string;
+}
+
+/**
+ * 무료 퍼널 진단서 전용 '청담 언니 1:1 팩트 메모(4줄)' 실시간 생성 호출
+ * - 실패·타임아웃 시 호출 측에서 즉시 개인화 폴백 4줄을 사용합니다.
+ */
+export async function generateFreeFactMemo(
+  memoFact: FreeFactMemoRequest
+): Promise<{ ok: boolean; lines?: string[]; modelUsed?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('generate-destiny-report', {
+      body: {
+        action: 'free_fact_memo',
+        memoFact,
+      },
+    });
+    if (error || !data || !data.ok || !Array.isArray(data.lines) || data.lines.length < 2) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      lines: data.lines.map((s: unknown) => String(s || '').trim()).filter(Boolean).slice(0, 4),
+      modelUsed: typeof data.modelUsed === 'string' ? data.modelUsed : undefined,
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export function listMyDestinySnapshots(): DestinyReportSnapshot[] {
   return Object.values(readAll()).sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)

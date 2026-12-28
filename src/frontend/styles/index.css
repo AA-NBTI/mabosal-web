@@ -4207,6 +4207,62 @@ html, body {
   }
 }
 
+/* 청담 마보살 1:1 실시간 팩트 메모 카드 */
+.ma-live-memo-card {
+  margin: 0 0 1.65rem;
+  padding: 1.15rem 1.15rem 1.2rem;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(28, 24, 15, 0.94), rgba(11, 15, 25, 0.98));
+  border: 1px solid rgba(242, 202, 80, 0.42);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+.ma-live-memo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(242, 202, 80, 0.18);
+}
+
+.ma-live-memo-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+}
+
+.ma-live-memo-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(242, 202, 80, 0.14);
+  color: #f2ca50;
+}
+
+.ma-live-memo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.ma-live-memo-line {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.66;
+  color: #f8fafc;
+  word-break: keep-all;
+}
+
+.ma-live-memo-line:first-child {
+  color: #fde68a;
+  font-weight: 700;
+}
+
 
 /* 앞단 핵심 섹터(원국표 · 오행 분포 · 일주 본원) 전용 마보살 캐릭터 도입 카드 */
 .msb-intro-sector-card {

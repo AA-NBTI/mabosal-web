@@ -403,6 +403,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     const maDiag = computeMaDiagnosisProfile(sessRes.data!);
     expect(maDiag.dominantEl).not.toBe(maDiag.deficientEl);
     expect(webtoonHtml).toContain('마보살 마(魔) 정밀 진단서');
+    expect(webtoonHtml).toContain('청담 마보살 · 방금 적은 1:1 팩트 메모');
     expect(webtoonHtml).toContain('방금 본 무료 진단');
     expect(webtoonHtml).toContain('20장 파마 해법서 전체 목차 미리보기');
     expect(webtoonHtml).toContain('정가 89,000원');
