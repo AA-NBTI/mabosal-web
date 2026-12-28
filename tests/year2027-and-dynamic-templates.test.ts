@@ -413,9 +413,12 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(webtoonHtml).not.toContain('평판길');
     expect(webtoonHtml).toContain('44,900원');
     expect(webtoonHtml).toContain('data-product-id="prod-saju-conflict"');
-    expect(webtoonHtml).toContain('/assets/webtoon/ma-wealth-01.jpg');
-    expect(webtoonHtml).toContain('/assets/webtoon/ma-wealth-02.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-v2-01.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-v2-02.jpg');
     expect(webtoonHtml).toContain('/assets/webtoon/ma-wealth-03.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-v2-04.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-v2-05.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-v2-03.jpg');
 
     // 44,900원 원클릭 결제 시트 확인
     const checkoutHtml = FunnelCheckoutHelper.renderCheckoutModal('prod-saju-conflict');

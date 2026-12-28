@@ -469,15 +469,15 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
 
   const cuts = [
     {
-      img: '/assets/webtoon/ma-wealth-01.jpg',
-      mood: '재물 그릇 개안',
+      img: '/assets/webtoon/ma-unni-v2-01.jpg',
+      mood: '본업 모드 · 재물 그릇 개안',
       lines: [
         `"${name}님, 그동안 남들보다 결코 덜 일한 게 아닌데 이상하게 결정적인 순간마다 돈과 기회가 빠져나가는 느낌 받으셨죠?"`,
-        `"좋은 말만 늘어놓지 않을게요. 먼저 여덟 글자 원국표부터 펼쳐서, 타고난 재물 그릇과 어디서 돈이 새고 있는지 눈으로 직접 확인해 봐요."`,
+        `"좋은 말만 늘어놓지 않을게요. 이제 본업 모드로 들어가서 여덟 글자 원국표부터 펼쳐 볼게요. 어디서 돈이 새고 있는지 눈으로 직접 확인해 봐요."`,
       ],
     },
     {
-      img: '/assets/webtoon/ma-wealth-02.jpg',
+      img: '/assets/webtoon/ma-unni-v2-02.jpg',
       mood: `${packet.primarySinsalName} 적출`,
       lines: [
         `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 돈 버는 힘이 살아 있어요."`,
@@ -493,7 +493,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-wealth-02.jpg',
+      img: '/assets/webtoon/ma-unni-v2-04.jpg',
       mood: `2027년 ${packet.dipMonth2027.month}월 지출·손재 경고`,
       lines: [
         `"무료 진단이지만 2027년 중 가장 돈과 운이 새기 쉬운 한 달은 미리 짚어드릴게요. 다가오는 <strong>${escapeHtml(dipText)}</strong>만큼은 큰 지출·계약·투자를 꼭 멈추셔야 해요."`,
@@ -501,7 +501,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-wealth-01.jpg',
+      img: '/assets/webtoon/ma-unni-v2-05.jpg',
       mood: '재물 파마(破魔) 해법 예고',
       lines: [
         `"다행히 돈 새는 구멍만 알고 막아도 이 기운은 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있어요."`,
@@ -637,7 +637,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         <div class="gf-showcase-stack">
           <article class="gf-showcase-slide is-featured" style="border-color: rgba(242, 202, 80, 0.45);">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/ma-wealth-03.jpg" alt="청담 마보살 파마 완전 해법서" loading="lazy" />
+              <img src="/assets/webtoon/ma-unni-v2-03.jpg" alt="청담 마보살 파마 완전 해법서" loading="lazy" />
               <div class="gf-showcase-overlay">
                 <h4>마보살 파마(破魔) 완전 해법서</h4>
                 <div class="gf-price-anchor-row">
