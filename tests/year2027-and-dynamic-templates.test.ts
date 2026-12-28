@@ -400,6 +400,11 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
 
     const webtoonHtml = renderMaFunnelView({ stage: 'webtoon', form: baseForm, session: sessRes.data! });
     expect(webtoonHtml).toContain('마보살 마(魔) 정밀 진단서');
+    expect(webtoonHtml).toContain('2027년');
+    expect(webtoonHtml).toContain('나머지 11개월');
+    expect(webtoonHtml).not.toContain('귀인마');
+    expect(webtoonHtml).not.toContain('집마');
+    expect(webtoonHtml).not.toContain('평판길');
     expect(webtoonHtml).toContain('44,900원');
     expect(webtoonHtml).toContain('data-product-id="prod-saju-conflict"');
     expect(webtoonHtml).toContain('/assets/chapters/ch-19.jpg');

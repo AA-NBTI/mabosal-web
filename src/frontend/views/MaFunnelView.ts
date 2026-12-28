@@ -9,6 +9,7 @@ import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
 import { AuthService } from '../state/auth-service.js';
 import type { GradeFunnelFormState, GradeFunnelStage } from './GradeFunnelView.js';
+import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
 
 type ElKey = '목' | '화' | '토' | '금' | '수';
 
@@ -446,52 +447,49 @@ function renderMaLoadingStage(userName: string, session: MabosalSessionState | n
 function renderMaWebtoonStage(userName: string, session: MabosalSessionState): string {
   const name = escapeHtml(userName.trim() || '의뢰인');
   const isAdmin = AuthService.isAdmin();
-  const profile = computeMaDiagnosisProfile(session);
+  const packet = buildPaMaDiagnosisPacket(session);
   const pillars = session.fact.four_pillars;
-  const domKey: ElKey = toElKey(
-    (Object.entries(session.fact.five_elements) as Array<[string, number]>).sort((a, b) => b[1] - a[1])[0]?.[0] || '토'
-  );
-  const maCopy = MA_TYPE_BY_DOMINANT[domKey];
+  const dipText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
 
   const cuts = [
     {
       img: '/assets/chapters/ch-19.jpg',
-      mood: '마기(魔氣) 포착',
+      mood: '원국 개안',
       lines: [
         `"${name}님, 그동안 남들보다 결코 덜 애쓴 것이 아닌데 유독 결정적인 문턱에서 일이 꼬이는 기운이 느껴지셨을 겁니다."`,
-        `"먼저 여덟 글자 원국부터 펼쳐, 어디서 물길이 막혀 있는지 눈으로 직접 확인해 보시지요."`,
+        `"먼저 여덟 글자 원국부터 펼쳐, 타고난 강점과 어디서 물길이 막혀 있는지 눈으로 직접 확인해 보시지요."`,
       ],
     },
     {
       img: '/assets/chapters/ch-20.jpg',
-      mood: '원국 매듭 해독',
+      mood: `${packet.primarySinsalName} 적출`,
       lines: [
-        `"${escapeHtml(profile.dayPillarText)} 원국을 들여다보니, ${escapeHtml(profile.dominantEl)} 기운이 강하게 쏠린 반면 ${escapeHtml(profile.deficientEl)} 순환이 막혀 있습니다."`,
-        `"여기에 <strong>${escapeHtml(profile.conflictSummary)}</strong> 역동이 겹치며, 좋은 운이 들어오려 할 때마다 중간에서 기운을 꺾어버리는 붉은 매듭이 보입니다."`,
+        `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 귀한 강점이 자리하고 있습니다."`,
+        `"그런데 바로 그 힘을 가로막는 정통 명리학의 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이 원국의 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 정확히 걸려 있습니다."`,
       ],
     },
     {
       img: '/assets/chapters/ch-10.jpg',
-      mood: '핵심 마(魔) 적중',
+      mood: '살(煞)과 마(魔)의 연결',
       lines: [
-        `"분명히 짚어드리겠습니다. 지금 ${name}님의 운을 가로막고 있는 정체는 바로 <strong>${escapeHtml(profile.maTypeName)}</strong>입니다."`,
-        `"${escapeHtml(maCopy.warning)}"`,
+        `"<strong>${escapeHtml(packet.primarySinsalName)}</strong>이란 원래 <strong>${escapeHtml(packet.traditionalMeaning)}</strong>을 뜻합니다."`,
+        `"이 기운이 제대로 다스려지지 않으면 현실에서는 ${escapeHtml(packet.realWorldEvent)}로 번지면서, 결국 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 상황으로 펼쳐집니다."`,
       ],
     },
     {
       img: '/assets/chapters/ch-21.jpg',
-      mood: '파마(破魔)의 실마리',
+      mood: `2027년 ${packet.dipMonth2027.month}월 경고`,
       lines: [
-        `"다행인 것은 ${name}님의 타고난 그릇 자체가 약한 것이 아니라는 점입니다. 막고 있는 <strong>${escapeHtml(profile.maTypeName)}</strong>의 매듭 하나만 풀어내면 반등의 폭이 누구보다 큽니다."`,
-        `"${escapeHtml(maCopy.breakPoint)}"`,
+        `"무료 진단이지만 가장 중요한 시기 하나는 미리 알려드리겠습니다. 다가오는 <strong>${escapeHtml(dipText)}</strong>을 각별히 조심하십시오."`,
+        `"${escapeHtml(packet.dipMonth2027.reason)}이라서, 평소 잠잠하던 <strong>${escapeHtml(packet.primarySinsalName)}</strong>이 이 달에 크게 흔들리며 손실이나 오해로 번지기 쉽습니다."`,
       ],
     },
     {
       img: '/assets/chapters/ch-26.jpg',
-      mood: '2027 파마(破魔) 결단',
+      mood: '파마(破魔) 해법 예고',
       lines: [
-        `"하지만 2027년 정미년의 화(火) 기운이 원국을 건드리기 전에 이 마(魔)를 차단해 두지 않으면, 같은 소모와 후회가 한 번 더 반복될 수 있습니다."`,
-        `"어느 달에 마가 발동하고 어떻게 끊어내야 재물과 귀인이 열리는지, 20장 완전 파마 해법서에 모두 담아두었습니다."`,
+        `"다행히 살(煞)은 구조를 알고 미리 막으면 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있습니다."`,
+        `"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 <strong>나머지 11개월의 승부처·길일</strong>, 그리고 낀 마(魔)를 걷어내는 20장 완전 파마 해법서를 아래에 모두 담아두었습니다."`,
       ],
     },
   ];
@@ -499,8 +497,8 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
   const renderCut = (cut: (typeof cuts)[number], idx: number) => `
     <article class="gf-webtoon-cut">
       <div class="gf-cut-media">
-        <img src="${cut.img}" alt="마보살 파마 진단 - ${cut.mood}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
-        <span class="gf-cut-index">제${idx + 1}장 · ${cut.mood}</span>
+        <img src="${cut.img}" alt="마보살 파마 진단 - ${escapeHtml(cut.mood)}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+        <span class="gf-cut-index">제${idx + 1}장 · ${escapeHtml(cut.mood)}</span>
       </div>
       <div class="gf-cut-dialogues">
         ${cut.lines
@@ -538,7 +536,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         })}
       </div>
 
-      <!-- 제2장 · 제3장 -->
+      <!-- 제2장(정통 살 적출) · 제3장(뜻 풀이 & 일상 마 연결) -->
       <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
         ${cuts.slice(1, 3).map((cut, i) => renderCut(cut, i + 1)).join('')}
       </div>
@@ -547,27 +545,27 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       <div class="gf-grade-card" style="border-color: rgba(248, 113, 113, 0.45); background: linear-gradient(155deg, rgba(45, 16, 26, 0.92), rgba(11, 15, 25, 0.97));">
         <div class="gf-grade-top">
           <span class="gf-grade-eyebrow" style="color: #fca5a5;">${name}님의 마보살 마(魔) 정밀 진단서</span>
-          <span class="gf-grade-pill" style="background: rgba(248, 113, 113, 0.2); border-color: rgba(248, 113, 113, 0.55); color: #fecaca;">${escapeHtml(profile.urgencyBadge)}</span>
+          <span class="gf-grade-pill" style="background: rgba(248, 113, 113, 0.2); border-color: rgba(248, 113, 113, 0.55); color: #fecaca;">${escapeHtml(packet.urgencyBadge)}</span>
         </div>
 
         <div class="gf-grade-main">
           <div class="gf-grade-emblem" style="border-color: rgba(248, 113, 113, 0.6); background: rgba(248, 113, 113, 0.14);">
-            <span class="gf-grade-code" style="color: #fca5a5; font-size: 1.45rem;">${profile.interferenceScore}%</span>
-            <small>마 간섭</small>
+            <span class="gf-grade-code" style="color: #fca5a5; font-size: 1.38rem;">${escapeHtml(packet.primarySinsalName)}</span>
+            <small>${escapeHtml(packet.primarySinsalHanja)}</small>
           </div>
           <div class="gf-grade-info">
-            <h2>${escapeHtml(profile.maTypeName)}</h2>
-            <p>${escapeHtml(profile.maSubtitle)}</p>
+            <h2 style="font-size: 1.06rem; line-height: 1.4;">${escapeHtml(packet.naturalMaPhrase)}</h2>
+            <p style="margin-top: 0.35rem;">검출 위치: <strong style="color:#fde68a;">${escapeHtml(packet.primarySinsalLocationKor)}</strong> · 2027 꼭 조심할 달: <strong style="color:#fca5a5;">${escapeHtml(dipText)}</strong></p>
           </div>
         </div>
 
         <div class="gf-ability-grid">
-          ${profile.metrics
+          ${packet.metrics
             .map(
               m => `
             <div class="gf-ability-row">
               <div class="gf-ability-head">
-                <span class="gf-ability-name">${m.label}</span>
+                <span class="gf-ability-name">${escapeHtml(m.label)}</span>
                 <span class="gf-ability-score"><strong>${m.score}점</strong></span>
               </div>
               <div class="gf-ability-track">
@@ -580,7 +578,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         </div>
       </div>
 
-      <!-- 제4장 · 제5장 클리프행어 -->
+      <!-- 제4장(2027 최대 방비월 1달 선공개) · 제5장(파마 해법 예고) -->
       <div class="gf-webtoon-feed">
         ${cuts.slice(3).map((cut, i) => renderCut(cut, i + 3)).join('')}
       </div>
@@ -597,7 +595,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
             : ''
         }
         <h3 class="gf-upgrade-title">
-          ${name}님의 <span class="gf-gold-text">마(魔)를 끊고 운을 여는 해법서</span>를 확인하십시오
+          ${name}님의 <span class="gf-gold-text">${escapeHtml(packet.primarySinsalName)} 파마(破魔) 해법서</span>를 확인하십시오
         </h3>
 
         <div class="gf-showcase-stack">
@@ -612,12 +610,12 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"${escapeHtml(profile.maTypeName)}의 뿌리를 정확히 도려내고, 2027년 열두 달 중 막아야 할 달과 승부 걸 달을 낱낱이 밝혀두었습니다."</p>
+                <p>"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 나머지 11개월의 승부처, 그리고 ${escapeHtml(packet.primarySinsalName)}을 내 무기로 뒤집는 해법을 모두 담아두었습니다."</p>
               </div>
               <ul class="gf-toc-list">
-                <li><strong>원국 상충·마(魔)·신살 해독:</strong> 반복되는 막힘·손재·관계 충돌의 근본 원인 20장 정밀 풀이</li>
-                <li><strong>2027 정미년 방비·승부 월력:</strong> 1~12월 개인별 최대 방비월·최고 승부월 행동 지침</li>
-                <li><strong>파마(破魔) 차단 비책:</strong> 용신 환경·행동 처방 · 봉인 비책 · 평생 천명 호신 개운패</li>
+                <li><strong>${escapeHtml(packet.primarySinsalName)} · 원국 상충 20장 정밀 해독:</strong> 막힘의 뿌리와 낀 마(魔)를 걷어내는 현실 처방</li>
+                <li><strong>2027 정미년 1~12월 전월 월력:</strong> ${escapeHtml(dipText)} 방비법 + 나머지 11개월 승부월·길일 완전 수록</li>
+                <li><strong>파마(破魔) 비책 &amp; 개운패:</strong> 용신 환경·행동 처방 · 봉인 비책 · 평생 천명 호신 개운패</li>
               </ul>
               <div class="gf-plan-cta">
                 ${

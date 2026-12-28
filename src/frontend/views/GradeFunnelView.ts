@@ -9,6 +9,7 @@
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { FiveElement } from '../../core/types.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
+import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
 import { AuthService } from '../state/auth-service.js';
 import {
   RARITY_SAMPLE_NOTE,
@@ -625,6 +626,9 @@ function renderWebtoonStage(
     },
   ];
 
+  const pamaPacket = buildPaMaDiagnosisPacket(session);
+  const dipMonthLabel = `2027년 ${pamaPacket.dipMonth2027.month}월(${pamaPacket.dipMonth2027.ganji}월)`;
+
   const focusMetaMap: Record<
     GradeFocusTopic,
     {
@@ -636,17 +640,17 @@ function renderWebtoonStage(
     }
   > = {
     year2027: {
-      cut4Mood: '마(魔)의 경고 · 신년 기류',
+      cut4Mood: `${pamaPacket.primarySinsalName} 경고 · ${pamaPacket.dipMonth2027.month}월 주의`,
       cut4Lines: [
-        `다만 한 가지 유념하셔야 합니다. <strong>${escapeHtml(profile.dayPillarText)} 일주의 귀한 기운을 지금 절반도 온전히 쓰지 못하고 계십니다.</strong> ${rsiExplain ? escapeHtml(rsiExplain) : ''}`,
-        `${cautionTheme?.actionableCaution ? `원국에서 감지된 <strong>${escapeHtml(profile.cautionHook)}</strong> 때문에 "${escapeHtml(cautionTheme.actionableCaution)}" 이 지점을 놓치시면 2027년 큰 운이 들어와도 손에서 빠져나갈 수 있습니다.` : `원국 안쪽의 <strong>${escapeHtml(profile.cautionHook)}</strong>이 결정적 순간마다 발목을 잡고 있기 때문입니다.`}`,
+        `다만 한 가지 꼭 짚고 넘어가야 합니다. ${name}님의 ${escapeHtml(profile.dayPillarText)}에는 <strong>${escapeHtml(pamaPacket.strengthHeadline)}</strong>이라는 귀한 힘이 있지만, 원국 <strong>${escapeHtml(pamaPacket.primarySinsalLocationKor)}</strong>의 <strong>${escapeHtml(pamaPacket.primarySinsalName)}(${escapeHtml(pamaPacket.primarySinsalHanja)})</strong>이 발목을 잡고 있습니다.`,
+        `이 기운이 움직이면 <strong>${escapeHtml(pamaPacket.naturalMaPhrase)}</strong>가 낀 상황으로 번지기 쉽습니다. 특히 <strong>${escapeHtml(dipMonthLabel)}</strong>은 ${escapeHtml(pamaPacket.dipMonth2027.reason)}이니 큰 결정을 반드시 피하십시오.`,
       ],
-      cut5Mood: '2027 정미년 봉인 해법',
+      cut5Mood: '나머지 11개월 & 파마 해법',
       cut5Lines: [
-        `특히 다가오는 <strong>2027년 정미년(丁未年) 12개월 중 승부를 걸 황금 달과 ${escapeHtml(profile.cautionMaName)} 방비 달</strong>이 이미 원국에 또렷이 찍혀 있습니다… 아쉽지만 무료 감정은 여기까지입니다.`,
-        `평생 사주 원국 18막 풀이와 2027년 1월~12월 매달의 길일·재물·이직·귀인 비책은 아래 <strong>마보살 운명 설계서 완결판</strong> 한 권에 모두 봉인해 두었습니다.`,
+        `무료 감정에서는 가장 조심해야 할 한 달(<strong>${escapeHtml(dipMonthLabel)}</strong>)만 먼저 알려드렸습니다. <strong>나머지 11개월 중 승부를 걸 황금 달과 날짜별 행동법</strong>은… 아쉽지만 여기까지입니다.`,
+        `평생 사주 원국 풀이와 2027년 1~12월 전월 월력, <strong>${escapeHtml(pamaPacket.primarySinsalName)}</strong>을 내 무기로 뒤집는 비책은 아래 <strong>마보살 운명 설계서</strong> 한 권에 모두 담아두었습니다.`,
       ],
-      offerHook: `${name}님, 타고난 여덟 글자의 평생 그릇부터 2027년 정미년 1~12월 매달 어디서 치고 나가고 어디서 지갑을 잠가야 할지 이 한 권에 단 한 글자도 빠짐없이 담아두었습니다.`,
+      offerHook: `${name}님, ${escapeHtml(dipMonthLabel)}을 안전하게 넘기는 방법과 나머지 11개월의 길일·승부처, 그리고 평생 원국 풀이까지 이 한 권에 모두 담아두었습니다.`,
     },
     wealth: {
       cut4Mood: '마(魔)의 경고 · 재물 누수',
