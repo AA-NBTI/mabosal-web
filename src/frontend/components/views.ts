@@ -148,13 +148,8 @@ export function renderHeader(state: AppStateData): string {
  </div>
  </div>
 
- <!-- PC 모드 초슬림 집중 네비게이션 (천기문식 단일 전환 흐름 + 구매자 재열람 '내 운명서' 단독 배치) -->
- <nav class="pc-header-nav" aria-label="메인 카테고리">
-        <a href="/member-dashboard" class="pc-nav-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" id="pc-nav-myreport" style="text-decoration: none; color: var(--primary); display: inline-flex; align-items: center; gap: 0.32rem;">
-           <span class="material-symbols-outlined" style="font-size: 16px;">auto_stories</span>
-           내 운명서
-        </a>
- </nav>
+ <!-- PC 모드 초슬림 집중 네비게이션 (대시보드·부가 메뉴 비노출, 핵심 퍼널 집중) -->
+ <nav class="pc-header-nav" aria-label="메인 카테고리" style="display: none !important;"></nav>
 
  <!-- 우측: 장바구니, 엽전 지갑, 파트너스, 관리자, 로그인/로그아웃 버튼 -->
  <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
@@ -2195,14 +2190,7 @@ export function renderFooter(): string {
         <button type="button" id="btn-footer-support" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">고객센터 (051-208-8746)</button>
       </div>
 
-      <!-- 기존 부가 서비스 조용한 아카이브 링크 (메인 전환 이탈 방지 + 자산 보존) -->
-      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: center; width: 100%; font-size: 0.74rem; opacity: 0.8;">
-        <a href="/store" data-nav="/store" style="color: #64748b; text-decoration: none;">마보살 스토어</a>
-        <span style="color: rgba(255,255,255,0.1);">·</span>
-        <a href="/study" data-nav="/study" style="color: #64748b; text-decoration: none;">명리 스터디</a>
-        <span style="color: rgba(255,255,255,0.1);">·</span>
-        <a href="/calendar" data-nav="/calendar" style="color: #64748b; text-decoration: none;">길일·마기 달력</a>
-      </div>
+      <!-- 부가 아카이브 링크(스토어·스터디·달력)는 핵심 전환 집중을 위해 우선 비노출 -->
 
       <!-- 정식 사업자 법정 정보 (모노톤 플랫 규격) -->
       <div style="display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.74rem; color: #64748b; align-items: center; text-align: center; max-width: 900px; line-height: 1.6; font-weight: 400;">
@@ -2265,10 +2253,6 @@ export function renderMobileNavDrawer(state: AppStateData): string {
       <a href="/" class="mobile-drawer-item ${currentView === 'landing' || currentView === 'page-grade' ? 'active' : ''}" data-nav="/" style="padding: 0.95rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'landing' || currentView === 'page-grade' ? 'var(--primary)' : '#ffffff'}; font-weight: 800; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
            <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">auto_awesome</span>
            내 사주 등급 확인
-      </a>
-      <a href="/member-dashboard" class="mobile-drawer-item ${currentView === 'member-dashboard' ? 'active' : ''}" data-nav="/member-dashboard" style="padding: 0.95rem 1.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: ${currentView === 'member-dashboard' ? 'var(--primary)' : '#ffffff'}; font-weight: 800; font-size: 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.65rem;">
-           <span class="material-symbols-outlined" style="font-size: 19px; color: var(--primary);">auto_stories</span>
-           내 운명서 (구매 보관함)
       </a>
       ${AuthService.isAdmin() ? `
       <a href="/admin" class="mobile-drawer-item ${currentView === 'admin' ? 'active' : ''}" data-nav="/admin" style="padding: 0.85rem 1.75rem; color: #94a3b8; font-weight: 700; font-size: 0.9rem; text-decoration: none; display: flex; align-items: center; gap: 0.5rem;">

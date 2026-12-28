@@ -73,30 +73,9 @@ function clearTimers(): void {
 }
 
 function hydrateFromExistingUserProfile(): void {
+  // 신규 사주 입력 시 생년월일·출생시간·이름은 항상 빈칸에서 시작한다.
   if (hydratedOnce) return;
   hydratedOnce = true;
-  const saved = UserSajuStore.getProfile();
-  if (!saved) return;
-  if (saved.userName && !formState.userName) {
-    formState.userName = saved.userName;
-  }
-  if (saved.solarBirthDate && /^\d{4}-\d{2}-\d{2}$/.test(saved.solarBirthDate)) {
-    const [y, m, d] = saved.solarBirthDate.split('-');
-    formState.birthYear = y;
-    formState.birthMonth = String(Number(m));
-    formState.birthDay = String(Number(d));
-    formState.calendarType = saved.calendarType === 'lunar' ? 'lunar' : 'solar';
-    formState.isLeapMonth = formState.calendarType === 'lunar' && Boolean(saved.isLeapMonth);
-  }
-  if (saved.birthTime) {
-    formState.birthTime = saved.birthTime;
-    formState.isUnknownTime = false;
-  } else if (saved.isUnknownTime) {
-    formState.isUnknownTime = true;
-  }
-  if (saved.gender === 'male' || saved.gender === 'female') {
-    formState.gender = saved.gender;
-  }
 }
 
 /** enteredDate는 고객이 적은 날짜, solarDate는 계산에 쓰는 양력 날짜 */
