@@ -27,6 +27,8 @@ export type DestinyPartKey =
 export interface DestinyGenerationMeta {
   modelsUsed?: Record<string, string>;
   lastGeneratedAt?: string;
+  /** /story에서 고른 고민. 다른 기기에서 링크를 열어도 같은 이야기가 나오게 한다 */
+  storyConcern?: string;
 }
 
 export interface DestinyReportSnapshot {
@@ -143,7 +145,7 @@ export function createDestinySnapshot(
       ...existing,
       ...input,
       llmSections: existing.llmSections || input.llmSections,
-      generationMeta: existing.generationMeta || input.generationMeta,
+      generationMeta: { ...existing.generationMeta, ...input.generationMeta },
       createdAt: new Date().toISOString(),
     };
     saveLocalSnapshot(updated);

@@ -24,6 +24,7 @@ import {
   YEAR_OUTLOOK_TEXT,
   type ReportMetaContext,
 } from '../components/tier-templates.js';
+import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner } from '../components/common-components.js';
@@ -324,6 +325,8 @@ export interface Year2027MonthDetail {
   roleBadge: string;
   roleTone: 'gold' | 'green' | 'blue' | 'amber';
   natalNote: string;
+  /** 원국을 건드리는 방식 (self-* 는 일지를 직접 건드림) */
+  natalTouch: MonthTouch;
   wealthNote: string;
   careerNote: string;
   loveNote: string;
@@ -413,14 +416,19 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     const clashTarget = CLASH_MAP[branchKor];
     const harmoTarget = HARMONY_MAP[branchKor];
     let natalNote = `월운 ${stemKor}${branchKor}(${pt.stemBranch})의 ${STEM_EL[stemKor]}·${BRANCH_EL[branchKor]} 기운이 원국에 안정적으로 유입`;
+    let natalTouch: MonthTouch = 'none';
     if (dayBranch === clashTarget) {
       natalNote = `일지 ${dayBranch}(${BRANCH_HANJA[dayBranch] || ''})과 ${branchKor}${dayBranch}충 작용 — 환경·일정 급변 대비 및 속도 조절 필수`;
+      natalTouch = 'self-shake';
     } else if (dayBranch === harmoTarget) {
       natalNote = `일지 ${dayBranch}(${BRANCH_HANJA[dayBranch] || ''})과 ${branchKor}${dayBranch} 육합 결속 — 계약·협력·인연 성사력 급상승`;
+      natalTouch = 'self-bond';
     } else if (natalBranches.includes(clashTarget)) {
       natalNote = `원국 ${clashTarget}(${BRANCH_HANJA[clashTarget] || ''}) 지지와 충(沖) 자극 — 묵은 과제 정리 및 선제적 리스크 점검`;
+      natalTouch = 'shake';
     } else if (natalBranches.includes(harmoTarget)) {
       natalNote = `원국 ${harmoTarget}(${BRANCH_HANJA[harmoTarget] || ''}) 지지와 합(合) 조화 — 주변 조력과 순조로운 합의 도출`;
+      natalTouch = 'bond';
     }
 
     let roleBadge = '내실·균형 유지월';
@@ -462,6 +470,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       roleBadge,
       roleTone,
       natalNote,
+      natalTouch,
       wealthNote: TENGOD_MONTH_WEALTH[branchTenGod],
       careerNote: TENGOD_MONTH_CAREER[stemTenGod],
       loveNote: TENGOD_MONTH_LOVE[branchTenGod],

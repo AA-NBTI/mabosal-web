@@ -3,6 +3,7 @@
  * - URL 경로에서 토큰을 추출해 로컬/Supabase DB에서 스냅샷 복원
  */
 
+import { rememberStoryConcern } from '../modules/story-packs/story-choice.js';
 import { toSolarBirthDate } from '../modules/birth-date/index.js';
 import { PageModule, PageContext } from './types.js';
 import {
@@ -67,6 +68,7 @@ function hydrateSessionForSnapshot(snap: DestinyReportSnapshot | null): void {
 }
 
 function syncAppState(snap: DestinyReportSnapshot, session: MabosalSessionState): void {
+  rememberStoryConcern(session, snap.generationMeta?.storyConcern);
   if (appState.getState().userName !== snap.userName) appState.setUserName(snap.userName);
   if (appState.getState().gender !== snap.gender) appState.setGender(snap.gender);
   if (appState.getState().calendarType !== snap.calendarType) appState.setCalendarType(snap.calendarType);

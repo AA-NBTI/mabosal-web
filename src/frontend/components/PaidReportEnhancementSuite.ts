@@ -8,6 +8,7 @@
  * - 소장·캡처용 금빛 '마보살 평생 천명 호신 개운패(天命 護身開運牌)' 인장 카드
  */
 
+import { recallStoryConcern } from '../modules/story-packs/story-choice.js';
 import { resolveBirthDate } from '../modules/birth-date/index.js';
 import type { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
@@ -108,6 +109,7 @@ export function ensurePaidReportSnapshot(
   const curGender = (state.gender || savedProf?.gender || 'female') as 'female' | 'male';
   const birth = resolveBirthDate(state, ctx.solarDate);
   const bTime = ctx.birthTime;
+  const storyConcern = recallStoryConcern(state.sessionState);
 
   const personaMap: Record<typeof tier, DestinyPersonaId> = {
     ENTRY: 'mabosal_entry',
@@ -125,6 +127,7 @@ export function ensurePaidReportSnapshot(
     birthTime: bTime,
     personaId: personaMap[tier],
     tier,
+    ...(storyConcern ? { generationMeta: { storyConcern } } : {}),
   });
   return getDestinySnapshot(created.token) || created;
 }

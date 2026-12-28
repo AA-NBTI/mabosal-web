@@ -1,26 +1,20 @@
 /**
- * 《당기시오》(/story) 판정과 문장
- * - 사주에서 가장 약한 기운이 '막힌 문'을, 가장 강한 기운이 '손님의 힘'을 정한다.
- * - 문장은 모두 미리 써 두고 사주 값과 고른 고민으로 고른다 (AI 미사용).
- * - 결과를 약속하지 않고, 날짜는 양력 기간으로만 말한다.
+ * 이야기 팩 1: 《당기시오》(/story)
+ * - 가장 약한 기운이 '막힌 문'과 그 앞의 마를, 가장 강한 기운이 '손님의 힘'을 정한다.
+ * - 문장은 모두 미리 써 두고 고른다 (AI 미사용). 결과를 약속하지 않고, 날짜는 양력 기간으로만 말한다.
  */
 
 import type { MabosalSessionState } from '../../../modules/phase13/phase13-types.js';
-import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
-import { buildDynamicMonthlyScores, extractReportContext } from '../../components/tier-templates.js';
+import {
+  countWord,
+  spokenPeriod,
+  tellStory,
+  type EnergyGroup,
+  type StoryPack,
+} from '../../../modules/story-engine/index.js';
 import { appState } from '../../state/app-state.js';
-import { buildYear2027MonthDetails } from '../../views/Year2027StoryEngine.js';
-
-export type StoryConcern = 'work' | 'money' | 'people' | 'all';
-/** 십신 묶음: 비겁(나·내 편) 식상(표현) 재성(대가) 관성(인정·자리) 인성(생각·쉼) */
-export type EnergyGroup = 'self' | 'express' | 'reward' | 'position' | 'rest';
-
-export const STORY_CONCERNS: ReadonlyArray<{ id: StoryConcern; label: string; hint: string }> = [
-  { id: 'work', label: '일', hint: '해도 해도 제자리' },
-  { id: 'money', label: '돈', hint: '버는데 안 남아' },
-  { id: 'people', label: '사람', hint: '나만 애쓰는 기분' },
-  { id: 'all', label: '그냥 다', hint: '뭐가 문제인지도 모르겠어' },
-];
+import { CONCERN_WEAK_ORDER, MA, type StoryConcern } from './ma-world.js';
+import { readSajuMeaning } from './saju-meaning.js';
 
 type ConcernText = Record<StoryConcern, readonly [string, string]>;
 
@@ -37,7 +31,10 @@ export interface DoorText {
   dayPhrase: string;
   farewell: string;
   scene: ConcernText;
+  /** 그때까지 할 일 */
   action: ConcernText;
+  /** 좋은 때가 오면 할 일 */
+  bigStep: string;
 }
 
 export const DOORS: Record<EnergyGroup, DoorText> = {
@@ -46,7 +43,7 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
     lack: '이름이 불리는 자리, 인정받는 자리의 기운이',
     narration: '닫힌 문 하나. 그 옆에 작은 초인종이 있다.',
     lines: ['안에 사람이 있어요. 온 걸 모를 뿐이에요.', '문 앞에서 옷매무새만 다시 고쳤잖아요. 준비가 덜 된 것 같아서.'],
-    punch: '못해서 안 열린 게 아니에요. 왔다고 말을 안 한 거예요.',
+    punch: '못해서 안 열린 게 아니에요. 초인종 앞에서 누가 손을 붙잡은 거예요.',
     whenVerb: '초인종을 누를',
     dayPhrase: '초인종 누르기',
     farewell: '이번엔 준비하는 데 말고, 문 여는 데 써요.',
@@ -62,13 +59,14 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
       people: ['지웠던 메시지 하나만 다시 보내기.', '길게 말고, "잘 지내?"면 돼요.'],
       all: ['미뤄 둔 것 하나를 골라 시작하는 날을 정하기.', '준비 끝나는 날 말고, 시작하는 날로요.'],
     },
+    bigStep: '미뤄 둔 그 한 곳에 먼저 연락하기. 초인종은 짧게 한 번이면 돼요.',
   },
   express: {
     name: '안에서 잠긴 문',
     lack: '속을 꺼내 놓는 기운이',
     narration: '문틈으로 불빛이 새어 나온다. 자물쇠는 안쪽에 있다.',
     lines: ['밖에서 아무리 두드려도 소용없어요.', '다들 못 들어온 거지, 안 들어온 게 아니에요.'],
-    punch: '아무도 몰라준 게 아니에요. 열쇠가 내 주머니에 있었던 거예요.',
+    punch: '말주변이 없는 게 아니에요. 누가 안에서 문을 잠가 둔 거예요.',
     whenVerb: '속에 있는 말을 꺼낼',
     dayPhrase: '말 꺼내기',
     farewell: '이번엔 속에 담아 두지 말고, 꺼내는 데 써요.',
@@ -84,13 +82,14 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
       people: ['"괜찮아" 대신 "나 그거 조금 서운했어"를 한 번만 말해 보기.', '제일 편한 사람한테요.'],
       all: ['하고 싶은 말을 휴대폰에 세 줄만 적기.', '안 보내도 돼요. 꺼내는 게 먼저예요.'],
     },
+    bigStep: '제일 하고 싶던 말을, 들어야 할 그 사람에게 하기.',
   },
   reward: {
     name: '남만 들여보낸 문',
     lack: '일한 값, 내 몫을 챙기는 기운이',
     narration: '활짝 열린 문. 안으로 들어간 발자국만 가득하다.',
     lines: ['뒤에 오는 사람 문 잡아 주느라, 정작 본인은 비 맞고 서 있었네요.', '다들 고맙다고는 했을 거예요. 들어가면서.'],
-    punch: '착해서 손해 본 게 아니에요. 들어갈 차례라고 말을 안 한 거예요.',
+    punch: '착해서 손해 본 게 아니에요. 누가 자꾸 뒤로 밀어낸 거예요.',
     whenVerb: '내 몫을 말할',
     dayPhrase: '내 몫 말하기',
     farewell: '이번엔 나를 들여보내는 데 써요.',
@@ -106,13 +105,14 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
       people: ['부탁 하나만 정중하게 거절해 보기.', '그걸로 멀어질 사이인지도 알게 돼요.'],
       all: ['하루 30분, 내 일부터 먼저 하기.', '남의 일은 그다음에요.'],
     },
+    bigStep: '이번에는 내가 필요한 것을 먼저 말하기. 숫자든, 시간이든요.',
   },
   rest: {
     name: '회전문',
     lack: '멈춰서 생각하고 쉬는 기운이',
     narration: '쉬지 않고 도는 회전문. 바닥에 둥근 발자국이 겹겹이 찍혀 있다.',
     lines: ['진짜 열심히 걸었는데, 돌아보면 같은 자리였죠?', '회전문은 계속 걷는다고 나가지는 문이 아니에요.'],
-    punch: '느려서 그런 게 아니에요. 한 번도 안 멈춰서, 나갈 틈을 못 본 거예요.',
+    punch: '느려서 못 나간 게 아니에요. 누가 계속 문을 돌린 거예요.',
     whenVerb: '밖으로 나설',
     dayPhrase: '밖으로 나서기',
     farewell: '이번엔 잠깐 멈췄다가, 나갈 곳을 보고 써요.',
@@ -128,13 +128,14 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
       people: ['한 달에 한 번, 약속 없는 주말 만들기.', '심심해야 진짜 보고 싶은 사람이 떠올라요.'],
       all: ['하던 일 세 가지를 적고, 하나는 잠깐 내려놓기.', '그만두는 게 아니라 멈추는 거예요.'],
     },
+    bigStep: '쉬면서 고른 것 하나만 들고, 새로 시작해 보기.',
   },
   self: {
     name: '둘이 미는 문',
     lack: '내 편이 되어 주는 기운이',
     narration: '크고 무거운 두 짝 문. 손잡이가 양쪽에 하나씩 달려 있다.',
     lines: ['이 문을 혼자 밀었어요? 원래 둘이 여는 문인데.', '그러니 온몸으로 밀어도 한쪽만 들썩였죠.'],
-    punch: '약해서 못 연 게 아니에요. 부탁을 안 해 본 거예요.',
+    punch: '약해서 못 연 게 아니에요. 누가 혼자 밀라고 시킨 거예요.',
     whenVerb: '같이 하자고 말할',
     dayPhrase: '같이 하자고 말하기',
     farewell: '이번엔 혼자 말고, 옆 사람이랑 같이 밀어요.',
@@ -150,6 +151,7 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
       people: ['힘들다는 말을 한 사람에게만 해 보기.', '해결해 달라는 게 아니라, 알아 달라고요.'],
       all: ['혼자 하던 것 하나를 골라, 같이 할 사람 찾기.', '잘하는 사람 말고, 편한 사람으로요.'],
     },
+    bigStep: '제일 무거운 일 하나를, 그 사람과 같이 시작하기.',
   },
 };
 
@@ -196,45 +198,8 @@ const CAREFUL_MONTH: Record<EnergyGroup, string> = {
   express: '말이 앞서고, 일을 크게 벌이기 쉬워요.',
   reward: '챙길 일과 나갈 돈이 한꺼번에 몰리기 쉬워요.',
   position: '해야 할 일과 눈치 볼 일이 늘어나기 쉬워요.',
-  rest: '생각이 많아져서 "역시 아직 아니야" 하고 돌아서기 쉬워요.',
+  rest: '생각이 많아져서 시작도 전에 돌아서기 쉬워요.',
 };
-
-const ELEMENTS = ['목', '화', '토', '금', '수'] as const;
-type ElementKor = (typeof ELEMENTS)[number];
-/** 일간 오행에서 상생 순서로 몇 칸 떨어졌는지에 따른 십신 묶음 */
-const GROUP_BY_DISTANCE: readonly EnergyGroup[] = ['self', 'express', 'reward', 'position', 'rest'];
-
-const STEM_ELEMENT: Record<string, ElementKor> = {
-  갑: '목', 을: '목', 병: '화', 정: '화', 무: '토', 기: '토', 경: '금', 신: '금', 임: '수', 계: '수',
-};
-
-const TEN_GOD_GROUP: Record<string, EnergyGroup> = {
-  비견: 'self', 겁재: 'self', 식신: 'express', 상관: 'express', 편재: 'reward', 정재: 'reward',
-  편관: 'position', 정관: 'position', 편인: 'rest', 정인: 'rest',
-};
-
-/** 약한 기운이 여럿일 때, 고른 고민과 가까운 문을 먼저 고른다 */
-const CONCERN_PRIORITY: Record<StoryConcern, readonly EnergyGroup[]> = {
-  work: ['position', 'express', 'reward', 'rest', 'self'],
-  money: ['reward', 'express', 'position', 'self', 'rest'],
-  people: ['express', 'self', 'reward', 'rest', 'position'],
-  all: ['rest', 'express', 'position', 'reward', 'self'],
-};
-
-const COUNT_KOR = ['영', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟'];
-
-export type EnergyCounts = Record<EnergyGroup, number>;
-
-export function pickDoor(counts: EnergyCounts, concern: StoryConcern): EnergyGroup {
-  const min = Math.min(...Object.values(counts));
-  return CONCERN_PRIORITY[concern].find(group => counts[group] === min) ?? 'position';
-}
-
-/** '양력 6월 6일~7월 6일' → '2027년 6월 6일부터 7월 6일까지' */
-export function toSpokenPeriod(year: number, month: number): string {
-  const [from, to] = getSolarPeriodLabel(year, month).replace(/^양력\s*/, '').split('~').map(part => part.trim());
-  return `${/^\d{4}년/.test(from) ? from : `${year}년 ${from}`}부터 ${to}까지`;
-}
 
 export interface DoorStory {
   door: EnergyGroup;
@@ -242,86 +207,103 @@ export interface DoorStory {
   doorName: string;
   punch: string;
   doorNarration: string;
+  whisper: string;
   dayPhrase: string;
   goodDays: number;
   avoidDays: number;
   goodPeriod: string;
   carefulPeriod: string;
   timeUnknown: boolean;
-  chapters: { door: string[]; hands: string[]; lock: string[]; when: string[]; action: [string, string]; careful: string; exit: string[] };
+  chapters: {
+    door: string[];
+    hands: string[];
+    lock: string[];
+    ma: string[];
+    maReason: string[];
+    when: string[];
+    whenCareful: string;
+    exit: string[];
+  };
+  /** 따라 걸을 세 걸음 */
+  steps: Array<{ when: string; title: string; note: string }>;
 }
+
+export const DOOR_PACK: StoryPack<StoryConcern, DoorStory> = {
+  id: 'pull-the-door',
+  weakOrder: CONCERN_WEAK_ORDER,
+  tell(reading, concern) {
+    const { weak, strong, best, careful } = reading;
+    const door = DOORS[weak.group];
+    const strength = STRENGTHS[strong.group];
+    const ma = MA[weak.group];
+    const timeUnknown = reading.letterCount < 8;
+    // '나'도 한 글자로 세므로, 내 편의 기운이 하나뿐이면 나 말고는 없다는 뜻이다
+    const isOnlyMe = weak.group === 'self' && weak.count === 1;
+    const isEmpty = weak.count === 0 || isOnlyMe;
+    const lackLine =
+      weak.count === 0
+        ? `${door.lack} 겉으로는 <strong>하나도 없어요.</strong>`
+        : isOnlyMe
+          ? `${door.lack} 겉으로는 <strong>나 하나뿐이에요.</strong>`
+          : `${door.lack} 겉으로는 <strong>${countWord(weak.count)} 개</strong>. 제일 적은 쪽이에요.`;
+    const goodPeriod = spokenPeriod(best.period);
+    const filled = isEmpty ? '비어 있던 그 자리가 마침 채워져요. ' : '약하던 그 자리에 마침 힘이 들어와요. ';
+
+    return {
+      door: weak.group,
+      strength: strong.group,
+      doorName: door.name,
+      punch: door.punch,
+      doorNarration: door.narration,
+      whisper: ma.whisper,
+      dayPhrase: door.dayPhrase,
+      goodDays: best.goodDays.length,
+      avoidDays: best.avoidDays.length,
+      goodPeriod,
+      carefulPeriod: spokenPeriod(careful.period),
+      timeUnknown,
+      chapters: {
+        door: [...door.scene[concern]],
+        hands: [
+          '손부터 봅시다. 힘이 없어서 못 연 건지, 아닌지.',
+          `여기, ${strength.label}이 <strong>${countWord(strong.count)} 개</strong>. ${timeUnknown ? '여섯' : '여덟'} 글자 중에 제일 많${strong.isTied ? '은 쪽이에요' : '아요'}.`,
+          ...strength.lines,
+          '힘은 넘쳐요. 그러니까 이렇게 오래 밀었지.',
+        ],
+        lock: ['이제 문을 볼까요.', lackLine, ...door.lines],
+        ma: [
+          '찾았다. 얘가 <strong>마</strong>예요.',
+          `<strong>“${ma.whisper}”</strong> 이 말, 내 생각인 줄 알았죠? 얘가 귀에 대고 한 말이에요.`,
+          ...ma.crimes,
+          '제일 괘씸한 건요. <strong>그래 놓고 전부 손님 탓으로 돌려놨다는 거예요.</strong>',
+        ],
+        maReason: [
+          `손님이 못나서 붙은 게 아니에요. 마는 ${isEmpty ? '빈자리' : '힘이 약한 자리'}를 찾아 앉거든요. 하필 그 자리가 ${isEmpty ? '비어' : '약해'} 있었던 거고요.`,
+          '이제 얼굴을 봤으니, 전처럼은 못 속여요.',
+        ],
+        when: [
+          `목소리가 작아지기 쉬운 때가 있어요. <strong>${goodPeriod}.</strong>`,
+          `${reading.isWeakFilledAtBest ? filled : ''}${GOOD_MONTH[reading.bestEnergy]}`,
+          `다 풀린다는 말은 안 해요. 대신 ${door.whenVerb} 거면, 이때예요.`,
+        ],
+        whenCareful: `${CAREFUL_MONTH[careful.base.group]} 큰 결정은 이 한 달만 미뤄요.`,
+        exit: [
+          '제일 잘하는 거잖아요. 미는 거.',
+          `${strength.praise} <strong>쓸 데가 여기였던 거지.</strong>`,
+          door.farewell,
+          '마는 여기 앉혀 둘게요. 차나 한잔 주죠, 뭐.',
+        ],
+      },
+      steps: [
+        { when: '오늘', title: `“${ma.whisper}” 이 말이 들리면 “또 너구나” 하기.`, note: `그리고 이렇게 받아쳐요. “${ma.answer}”` },
+        { when: '그때까지', title: door.action[concern][0], note: door.action[concern][1] },
+        { when: goodPeriod, title: door.bigStep, note: '첫 두 걸음을 걸었으면, 준비는 된 거예요.' },
+      ],
+    };
+  },
+};
 
 export function buildDoorStory(session: MabosalSessionState, concern: StoryConcern): DoorStory {
   const state = { ...appState.getState(), sessionState: session, productOutputSet: null };
-  const ctx = extractReportContext(state);
-  const byElement: Record<ElementKor, number> = {
-    목: ctx.woodCount, 화: ctx.fireCount, 토: ctx.earthCount, 금: ctx.metalCount, 수: ctx.waterCount,
-  };
-  const pillars = session.fact.four_pillars;
-  const dayIdx = ELEMENTS.indexOf(STEM_ELEMENT[pillars.day.stem] ?? '토');
-  const counts = Object.fromEntries(
-    GROUP_BY_DISTANCE.map((group, i) => [group, byElement[ELEMENTS[(dayIdx + i) % 5]]])
-  ) as EnergyCounts;
-
-  const max = Math.max(...Object.values(counts));
-  const engineTop = GROUP_BY_DISTANCE[(ELEMENTS.indexOf(ctx.dominantElement.charAt(0) as ElementKor) - dayIdx + 5) % 5];
-  const strength = engineTop && counts[engineTop] === max ? engineTop : GROUP_BY_DISTANCE.find(g => counts[g] === max) ?? 'self';
-  const strengthTied = GROUP_BY_DISTANCE.filter(g => counts[g] === max).length > 1;
-  const door = pickDoor(counts, concern);
-
-  const months = buildYear2027MonthDetails(state, ctx, buildDynamicMonthlyScores(state, 2027));
-  const good = months.find(m => m.isPeak) ?? months[0];
-  const careful = months.find(m => m.isDip) ?? months[months.length - 1];
-  const goodStem = TEN_GOD_GROUP[good.stemTenGod] ?? 'self';
-  const goodBranch = TEN_GOD_GROUP[good.branchTenGod] ?? goodStem;
-  // 막힌 문의 기운이 마침 들어오는 달이면 그 이야기를 먼저 한다
-  const doorOpens = goodStem === door || goodBranch === door;
-  const goodGroup = doorOpens ? door : goodStem;
-
-  const doorText = DOORS[door];
-  const strengthText = STRENGTHS[strength];
-  const timeUnknown = !pillars.hour;
-  const letters = timeUnknown ? '여섯 글자' : '여덟 글자';
-  const lackCount = counts[door];
-  // 비겁은 '나' 자신(일간)도 한 글자로 세므로, 하나뿐이면 나 말고는 없다는 뜻이다
-  const lackLine =
-    lackCount === 0
-      ? `${doorText.lack} 겉으로는 <strong>하나도 없어요.</strong>`
-      : door === 'self' && lackCount === 1
-        ? `${doorText.lack} 겉으로는 <strong>나 하나뿐이에요.</strong>`
-        : `${doorText.lack} 겉으로는 <strong>${COUNT_KOR[lackCount]} 개</strong>. 제일 적은 쪽이에요.`;
-  const goodPeriod = toSpokenPeriod(2027, good.month);
-  const carefulPeriod = toSpokenPeriod(2027, careful.month);
-
-  return {
-    door,
-    strength,
-    doorName: doorText.name,
-    punch: doorText.punch,
-    doorNarration: doorText.narration,
-    dayPhrase: doorText.dayPhrase,
-    goodDays: good.luckyDays.length,
-    avoidDays: good.cautionDays.length,
-    goodPeriod,
-    carefulPeriod,
-    timeUnknown,
-    chapters: {
-      door: [...doorText.scene[concern]],
-      hands: [
-        '손부터 봅시다. 힘이 없어서 못 연 건지, 아닌지.',
-        `여기, ${strengthText.label}이 <strong>${COUNT_KOR[max]} 개</strong>. ${letters} 중에 제일 많${strengthTied ? '은 쪽이에요' : '아요'}.`,
-        ...strengthText.lines,
-        '힘은 넘쳐요. 그러니까 이렇게 오래 밀었지.',
-      ],
-      lock: ['이제 문을 볼까요.', lackLine, ...doorText.lines],
-      when: [
-        `누르고 당기는 데도 때가 있어요. <strong>${goodPeriod}.</strong>`,
-        `${doorOpens ? `${lackCount === 0 ? '비어 있던' : '모자라던'} 그 기운이 마침 들어와요. ` : ''}${GOOD_MONTH[goodGroup]}`,
-        `다 풀린다는 말은 안 해요. 대신 ${doorText.whenVerb} 거면, 이때예요.`,
-      ],
-      action: [...doorText.action[concern]] as [string, string],
-      careful: `${CAREFUL_MONTH[TEN_GOD_GROUP[careful.branchTenGod] ?? 'self']} 큰 결정은 이 한 달만 미뤄요.`,
-      exit: ['제일 잘하는 거잖아요. 미는 거.', `${strengthText.praise} <strong>쓸 데가 여기였던 거지.</strong>`, doorText.farewell],
-    },
-  };
+  return tellStory(DOOR_PACK, readSajuMeaning(state), concern);
 }

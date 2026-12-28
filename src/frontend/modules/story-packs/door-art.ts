@@ -1,6 +1,6 @@
 /** 《당기시오》에 쓰는 문 그림. 외부 이미지 없이 SVG로 그린다. */
 
-import type { EnergyGroup } from './door-story.js';
+import type { EnergyGroup } from '../../../modules/story-engine/index.js';
 
 const GOLD = '#f2ca50';
 const WOOD = '#4a2f22';
@@ -77,5 +77,20 @@ export function renderTeaHouseDoor(isSignOn: boolean): string {
         <text x="147" y="116.5" text-anchor="middle" font-size="12" font-weight="800" fill="${isSignOn ? '#1b1410' : '#5a4638'}">당기시오</text>
         ${handle(184, 98)}
       </g>
+    </svg>`;
+}
+
+/** 악역 '마'. 귓속말을 말풍선에 담는다. */
+export function renderMaArt(whisper: string): string {
+  return `
+    <svg class="ds-door-art" viewBox="0 0 300 190" role="img" aria-label="어둠 속에 앉아 “${whisper}”라고 속삭이는 마">
+      <line x1="20" y1="178" x2="280" y2="178" stroke="#2c3550" stroke-width="2"/>
+      <path d="M52 178c-6-46 8-92 48-96 6-14 14-20 20-22-2 10 0 16 4 24 34 10 44 50 38 94-12-8-18-8-28 0-10-8-18-8-28 0-10-8-18-8-28 0-8-6-16-6-26 0z" fill="#2b2140" stroke="#6b4f9a" stroke-width="2"/>
+      <path d="M78 116l20 7-19 7zM138 116l-20 7 19 7z" fill="#ff7a6b"/>
+      <path d="M90 144c10 9 26 9 36 0" fill="none" stroke="#ff7a6b" stroke-width="3" stroke-linecap="round"/>
+      <rect x="150" y="18" width="136" height="46" rx="14" fill="#1a2238" stroke="#6b4f9a" stroke-width="2"/>
+      <path d="M170 63l-14 16 28-16z" fill="#1a2238" stroke="#6b4f9a" stroke-width="2"/>
+      <rect x="168" y="58" width="18" height="5" fill="#1a2238"/>
+      <text x="218" y="46" text-anchor="middle" font-size="14" font-weight="800" fill="#f1ecff">${whisper}</text>
     </svg>`;
 }

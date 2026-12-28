@@ -1,15 +1,16 @@
 /**
- * 독립 실험 트랙 (/story): 《당기시오》 5장 완결 서사 뷰
- * - 첫 화면(찻집 문) -> 고민 선택 -> 사주 입력(빈칸 시작) -> 5장 서사
- * - 문 판정과 문장은 modules/door-story 에서 고른다 (AI 미사용)
+ * 독립 실험 트랙 (/story): 《당기시오》 6장 완결 서사 뷰
+ * - 첫 화면(찻집 문) -> 고민 선택 -> 사주 입력(빈칸 시작) -> 6장 서사
+ * - 판정은 modules/story-engine, 문장은 story-packs/door-pack 에서 고른다 (AI 미사용)
  */
 
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { GradeFunnelFormState, GradeFunnelStage } from './GradeFunnelView.js';
 import { AuthService } from '../state/auth-service.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
-import { buildDoorStory, STORY_CONCERNS, type StoryConcern } from '../modules/door-story/door-story.js';
-import { renderDoorArt, renderTeaHouseDoor } from '../modules/door-story/door-art.js';
+import { buildDoorStory } from '../modules/story-packs/door-pack.js';
+import { renderDoorArt, renderMaArt, renderTeaHouseDoor } from '../modules/story-packs/door-art.js';
+import { STORY_CONCERNS, type StoryConcern } from '../modules/story-packs/ma-world.js';
 
 /** /story 는 생년월일보다 고민을 먼저 묻는다 */
 export type StoryFunnelStage = GradeFunnelStage | 'concern';
@@ -273,6 +274,12 @@ const speech = (lines: readonly string[]): string =>
     )
     .join('');
 
+const guestSpeech = (name: string, line: string): string => `
+        <div class="gf-speech-bubble is-guest">
+          <span class="gf-speaker-tag">${name}</span>
+          <p>${line}</p>
+        </div>`;
+
 const narration = (text: string): string => `<p class="ds-narration">${text}</p>`;
 
 function renderChapter(title: string, media: string, body: string): string {
@@ -341,35 +348,57 @@ function renderStoryWebtoonStage(
         )}
 
         ${renderChapter(
-          '4장. 때',
+          '4장. 범인',
           '',
-          `<div class="gf-speech-bubble is-guest">
-            <span class="gf-speaker-tag">${name}</span>
-            <p>…그럼 언제 열려요?</p>
-          </div>` +
+          narration('문 옆 어둠이 꿈틀한다. 누가 앉아 있다.') +
+            speech(chapters.ma.slice(0, 1)) +
+            `<div class="ds-result-card ds-ma-card">${renderMaArt(story.whisper)}</div>` +
+            speech(chapters.ma.slice(1)) +
+            guestSpeech(name, '…그럼, 제가 모자란 게 아니었네요.') +
+            speech(chapters.maReason)
+        )}
+
+        ${renderChapter(
+          '5장. 때',
+          '',
+          guestSpeech(name, '그럼 얘는 언제 조용해져요?') +
             speech(chapters.when) +
             `<dl class="ds-when-card">
               <div>
-                <dt>열리기 쉬운 때</dt>
+                <dt>마 목소리가 작아지기 쉬운 때</dt>
                 <dd><strong>${story.goodPeriod}</strong></dd>
               </div>
               <div>
-                <dt>그때까지 할 일 하나</dt>
-                <dd><strong>${chapters.action[0]}</strong><span>${chapters.action[1]}</span></dd>
-              </div>
-              <div>
-                <dt>조심할 때</dt>
-                <dd><strong>${story.carefulPeriod}</strong><span>${chapters.careful}</span></dd>
+                <dt>마 목소리가 커지기 쉬운 때</dt>
+                <dd><strong>${story.carefulPeriod}</strong><span>${chapters.whenCareful}</span></dd>
               </div>
             </dl>`
         )}
 
         ${renderChapter(
-          '5장. 나가는 길',
+          '6장. 나가는 길',
           photo('/assets/webtoon/ma-unni-v2-05.jpg', '환하게 웃으며 배웅하는 마보살'),
           narration(`비가 그쳤다. ${name}님이 문고리를 잡고 당긴다. 덜컹. 안 열린다.`) +
             speech(['나갈 땐 <strong>미는</strong> 문이에요.', ...chapters.exit]) +
-            narration(`${name}님이 문을 민다. 활짝 열린다. 골목 끝이 환하다.`)
+            narration(`${name}님이 문을 민다. 활짝 열린다. 어두운 골목에 꺼진 등불이 세 개 걸려 있다.`) +
+            speech(['길은 제가 짚어 줄게요. 불은 직접 켜면서 가요.']) +
+            `<ol class="ds-steps">
+              ${story.steps
+                .map(
+                  (step, i) => `
+                <li class="ds-step">
+                  <span class="ds-lantern" aria-hidden="true"></span>
+                  <div class="ds-step-body">
+                    <span class="ds-step-when">${step.when}</span>
+                    <strong>${step.title}</strong>
+                    <span>${step.note}</span>
+                    <button type="button" class="ds-step-btn" data-story-step="${i + 1}" aria-pressed="false" aria-label="${i + 1}번째 걸음 해 볼게요">해 볼게요</button>
+                  </div>
+                </li>`
+                )
+                .join('')}
+            </ol>
+            <p class="ds-narration" id="story-steps-note" aria-live="polite">할 수 있는 것부터 눌러 보세요. 등불이 하나씩 켜져요.</p>`
         )}
       </div>
 
@@ -386,7 +415,7 @@ function renderStoryWebtoonStage(
           ${story.dayPhrase} 좋은 날,<br/>
           <span class="gf-gold-text">그 한 달 안에 ${story.goodDays}번 있어요.</span>
         </h3>
-        <p class="ds-note-line">피할 날도 ${story.avoidDays}번 있고요. 나머지 달에는 뭘 하면 되는지까지 적어 뒀어요.</p>
+        <p class="ds-note-line">피할 날도 ${story.avoidDays}번 있고요. 마가 다시 속삭이기 쉬운 달에는 뭘 하면 되는지까지 적어 뒀어요.</p>
 
         <ul class="ds-note-list">
           <li>2027년 달마다 좋은 날과 피할 날</li>

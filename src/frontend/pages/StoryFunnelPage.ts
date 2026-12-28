@@ -4,7 +4,8 @@
 
 import { PageModule, PageContext } from './types.js';
 import { renderStoryFunnelView, type StoryFunnelStage } from '../views/StoryFunnelView.js';
-import { STORY_CONCERNS, type StoryConcern } from '../modules/door-story/door-story.js';
+import { STORY_CONCERNS, type StoryConcern } from '../modules/story-packs/ma-world.js';
+import { rememberStoryConcern } from '../modules/story-packs/story-choice.js';
 import type { GradeFunnelFormState } from '../views/GradeFunnelView.js';
 import {
   INITIAL_GRADE_FUNNEL_FORM,
@@ -79,6 +80,7 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
   }
 
   currentSession = res.data;
+  rememberStoryConcern(res.data, currentConcern);
   currentStage = 'loading';
   const displayName = formState.userName.trim() || '손님';
   const concernLabel = STORY_CONCERNS.find(c => c.id === currentConcern)?.label ?? '그냥 다';
@@ -143,6 +145,7 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
       birthTime: birthTimeVal,
       personaId: 'mabosal_classic',
       tier: 'FREE',
+      generationMeta: { storyConcern: currentConcern },
     });
   } catch {
     // ignore storage errors
@@ -310,6 +313,26 @@ function bindEvents(container: HTMLElement): void {
       return;
     }
     runStoryAnalysisAndLoading(container);
+  });
+
+  const stepButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-story-step]'));
+  stepButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const isOn = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(isOn));
+      btn.textContent = isOn ? '등불 켰어요' : '해 볼게요';
+      btn.closest('.ds-step')?.classList.toggle('is-lit', isOn);
+      const lit = stepButtons.filter(b => b.getAttribute('aria-pressed') === 'true').length;
+      const note = container.querySelector('#story-steps-note');
+      if (note) {
+        note.textContent =
+          lit === stepButtons.length
+            ? '골목 끝까지 불이 켜졌어요. 이제 이 길로 걸으면 돼요.'
+            : lit > 0
+              ? `등불 ${lit}개가 켜졌어요. 한 걸음씩이면 돼요.`
+              : '할 수 있는 것부터 눌러 보세요. 등불이 하나씩 켜져요.';
+      }
+    });
   });
 
   container.querySelectorAll('.story-admin-preview-btn[data-admin-tier]').forEach(btn => {

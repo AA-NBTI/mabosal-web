@@ -4525,3 +4525,54 @@ html, body {
   color: #edf2fb;
   word-break: keep-all;
 }
+
+/* 《당기시오》 마와 세 걸음 */
+.ds-ma-card { border-color: rgba(139, 107, 196, 0.5); padding: 0.9rem 0.8rem; }
+.ds-result-card.ds-ma-card .ds-door-art { margin: 0 auto; max-width: 300px; }
+.ds-steps { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.ds-step {
+  position: relative;
+  display: flex;
+  gap: 0.9rem;
+  padding: 0 0 1.4rem;
+}
+.ds-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  width: 2px;
+  background: rgba(148, 163, 184, 0.28);
+}
+.ds-step:not(:last-child)::after { top: 38px; bottom: 2px; }
+.ds-step.is-lit:not(:last-child)::after { background: rgba(242, 202, 80, 0.7); }
+.ds-lantern {
+  flex: 0 0 28px;
+  height: 34px;
+  border-radius: 9px;
+  border: 2px solid #56627d;
+  background: #151c2d;
+  transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.ds-step.is-lit .ds-lantern {
+  border-color: #f2ca50;
+  background: #ffdf7e;
+  box-shadow: 0 0 22px rgba(242, 202, 80, 0.75);
+}
+.ds-step-body { flex: 1; min-width: 0; line-height: 1.6; color: #cbd5e1; word-break: keep-all; }
+.ds-step-body > strong { display: block; color: #ffffff; }
+.ds-step-body > span { display: block; font-size: 0.92rem; }
+.ds-step-body > .ds-step-when { font-size: 0.82rem; font-weight: 700; color: var(--primary, #f2ca50); }
+.ds-step-btn {
+  margin-top: 0.6rem;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 202, 80, 0.55);
+  background: transparent;
+  color: var(--primary, #f2ca50);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ds-step-btn[aria-pressed='true'] { background: rgba(242, 202, 80, 0.18); color: #ffffff; }
