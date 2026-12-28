@@ -178,36 +178,25 @@ export function computeMaDiagnosisProfile(session: MabosalSessionState): MaDiagn
 
 function renderMaIntroStage(): string {
   return `
-    <section class="gf-stage gf-intro-stage">
-      <div class="gf-intro-glow"></div>
-
-      <div class="gf-hero-teaser-card" style="margin-top: 0; margin-bottom: 1.5rem; border-color: rgba(242, 202, 80, 0.45);">
-        <img src="/assets/webtoon/ma-wealth-01.jpg" alt="청담 마보살 언니 재물 누수 진단" class="gf-teaser-img" loading="eager" />
-        <div class="gf-teaser-caption">
-          <span class="gf-speaker-tag" style="background: rgba(242, 202, 80, 0.22); color: #fde68a;">청담 마보살 · 재물 파마(破魔) 진단</span>
-          <p>"솔직히 물어볼게. 남들만큼 열심히 일하는데, 왜 통장은 늘 제자리일까? 팔자가 나쁜 게 아니라 돈 새는 구멍(마)이 뚫려 있는 거야."</p>
+    <section class="gf-stage gf-intro-stage ma-clean-intro">
+      <div class="ma-clean-hero-card">
+        <img src="/assets/webtoon/ma-wealth-01.jpg" alt="청담 마보살" class="ma-clean-hero-img" loading="eager" />
+        <div class="ma-clean-hero-grad">
+          <h1 class="ma-clean-hero-title">
+            돈은 버는데,<br/>
+            <span class="gf-gold-text">왜 안 모일까?</span>
+          </h1>
+          <p class="ma-clean-hero-line">
+            "좋은 말만 하진 않을게. 네 통장 구멍, 내가 딱 짚어줄게."
+          </p>
         </div>
       </div>
 
-      <div class="gf-badge-pill" style="border-color: rgba(242, 202, 80, 0.45); color: #fde68a; background: rgba(242, 202, 80, 0.12);">
-        <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
-        청담 마보살 · 돈 새는 구멍(마) 무료 진단
-      </div>
-      <h1 class="gf-intro-title">
-        돈은 열심히 버는데,<br/>
-        <span class="gf-gold-text">왜 통장에 안 모일까?</span>
-      </h1>
-      <p class="gf-intro-sub">
-        네 사주 원국에서 재물·일·인연의 물길을 틀어막고 있는<br/>
-        <strong>돈 새는 구멍(정통 신살·마)과 2027년 꼭 피해야 할 달</strong>을 내가 무료로 짚어줄게.
-      </p>
-
-      <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn">
-        <span>✦</span>
-        내 사주의 돈 새는 구멍 진단하기
+      <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn ma-clean-cta">
+        지금 바로 확인하기
       </button>
 
-      <p class="gf-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 재물 누수 진단서 즉시 확인</p>
+      <p class="gf-footnote">로그인 없이 30초 무료 확인</p>
     </section>
   `;
 }

@@ -396,7 +396,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     };
 
     const introHtml = renderMaFunnelView({ stage: 'intro', form: baseForm, session: null });
-    expect(introHtml).toContain('내 사주의 돈 새는 구멍 진단하기');
+    expect(introHtml).toContain('지금 바로 확인하기');
     expect(introHtml).toContain('/assets/webtoon/ma-wealth-01.jpg');
 
     const webtoonHtml = renderMaFunnelView({ stage: 'webtoon', form: baseForm, session: sessRes.data! });
