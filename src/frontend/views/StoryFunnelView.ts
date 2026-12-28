@@ -3,15 +3,14 @@
  * - 기존 /(정통 마보살) 및 /ma(청담 언니 재물 누수)와 완전히 분리된 독립 서사 트랙
  * - 프롤로그(3초 훅) -> 사주 입력(빈칸 시작) -> 제1~5장 완결 희망 서사
  * - 제4장 '세 가지 길(기다림의 길 / 도전의 길 / 전환의 길)' 원국 기반 동적 추천
- * - 로딩 2.3초 동안 실시간 AI 5장 서사 + 1:1 팩트 메모 동시 생성
+ * - 5장 서사와 팩트 메모는 미리 쓴 문장을 사주 값으로 골라 보여 준다 (AI 미사용)
  */
 
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import type { GradeFunnelFormState, GradeFunnelStage } from './GradeFunnelView.js';
-import type { MaLiveAiScript } from './MaFunnelView.js';
 import { AuthService } from '../state/auth-service.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
-import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
+import { buildPaMaDiagnosisPacket, pickJosa } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
 
 function escapeHtml(val: string): string {
   return String(val || '')
@@ -189,7 +188,7 @@ function renderStoryStep4(form: GradeFunnelFormState): string {
         <span>✦</span>
         내 5장 이야기 펼쳐보기
       </button>
-      <p class="gf-footnote">입력하신 정보는 사주 풀이와 결과 다시 보기를 위해 저장됩니다. 이름과 사주는 이야기 문장을 만드는 AI 서비스에도 전달됩니다.</p>
+      <p class="gf-footnote">입력하신 정보는 사주 풀이와 결과 다시 보기를 위해 저장됩니다.</p>
     </section>
   `;
 }
@@ -240,17 +239,15 @@ function renderStoryLoadingStage(userName: string, session: MabosalSessionState 
 
 function renderStoryWebtoonStage(
   userName: string,
-  session: MabosalSessionState,
-  aiScript?: MaLiveAiScript | null
+  session: MabosalSessionState
 ): string {
   const name = escapeHtml(userName.trim() || '당신');
   const isAdmin = AuthService.isAdmin();
   const packet = buildPaMaDiagnosisPacket(session);
   const pillars = session.fact.four_pillars;
   const dipText = packet.dipMonth2027.label;
-  const hasAiCuts = Boolean(aiScript?.cuts && aiScript.cuts.length === 5);
 
-  const fallbackCuts = [
+  const cuts = [
     {
       img: '/assets/webtoon/ma-unni-v2-01.jpg',
       mood: '제1장 · 만남 — 네 탓이 아니야',
@@ -265,7 +262,7 @@ function renderStoryWebtoonStage(
       mood: '제2장 · 나는 어떤 사람인가',
       lines: [
         `"봐, 넌 원래 이렇게 단단한 그릇이야."`,
-        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있거든."`,
+        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>${pickJosa(packet.strengthHeadline, '이', '가')} 살아 있거든."`,
         `"다만 네 성질과 안 맞는 판에서 싸우느라 에너지를 너무 많이 쓴 것뿐이야."`,
       ],
     },
@@ -292,24 +289,11 @@ function renderStoryWebtoonStage(
       mood: '제5장 · 네 인생은 아직 끝나지 않았어',
       lines: [
         `"기억해. 넌 네가 생각한 것보다 훨씬 괜찮은 사람이야."`,
-        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집히거든."`,
+        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>${pickJosa(packet.reversalBenefit, '으로', '로')} 확 뒤집히거든."`,
         `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월의 타이밍</strong>, 아래에 다 챙겨놨어."`,
       ],
     },
   ];
-
-  const cuts = fallbackCuts.map((fc, idx) => {
-    const aiLines = hasAiCuts ? aiScript!.cuts[idx] : null;
-    if (aiLines && aiLines.length >= 2) {
-      return { ...fc, lines: aiLines.map(l => `"${escapeHtml(l)}"`) };
-    }
-    return fc;
-  });
-
-  const memoLinesToRender =
-    aiScript?.memoLines && aiScript.memoLines.length >= 2
-      ? aiScript.memoLines
-      : packet.fallbackFactMemoLines;
 
   const renderCut = (cut: (typeof cuts)[number], idx: number) => `
     <article class="gf-webtoon-cut">
@@ -356,14 +340,14 @@ function renderStoryWebtoonStage(
         ${cuts.slice(1, 3).map((cut, i) => renderCut(cut, i + 1)).join('')}
       </div>
 
-      <!-- 1:1 실시간 팩트 메모 -->
+      <!-- 팩트 메모 -->
       <div class="ma-live-memo-card" id="story-live-memo-card">
         <div class="ma-live-memo-head">
-          <span class="ma-live-memo-badge">✦ 마보살 · 방금 적은 1:1 팩트 메모</span>
-          <span class="ma-live-memo-status" id="story-live-memo-status">${hasAiCuts ? '실시간 판독 완료' : '원국 정밀 판독 중'}</span>
+          <span class="ma-live-memo-badge">✦ 마보살 · 사주에서 짚은 팩트 메모</span>
+          <span class="ma-live-memo-status" id="story-live-memo-status">원국 판독 완료</span>
         </div>
         <div class="ma-live-memo-body" id="story-live-memo-body">
-          ${memoLinesToRender
+          ${packet.factMemoLines
             .map(line => `<p class="ma-live-memo-line">“${escapeHtml(line)}”</p>`)
             .join('')}
         </div>
@@ -474,9 +458,8 @@ export function renderStoryFunnelView(params: {
   stage: GradeFunnelStage;
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
-  aiScript?: MaLiveAiScript | null;
 }): string {
-  const { stage, form, session, aiScript } = params;
+  const { stage, form, session } = params;
   let bodyHtml = '';
   if (stage === 'intro') bodyHtml = renderStoryIntroStage();
   else if (stage === 'step1') bodyHtml = renderStoryStep1(form);
@@ -484,7 +467,7 @@ export function renderStoryFunnelView(params: {
   else if (stage === 'step3') bodyHtml = renderStoryStep3(form);
   else if (stage === 'step4') bodyHtml = renderStoryStep4(form);
   else if (stage === 'loading') bodyHtml = renderStoryLoadingStage(form.userName, session);
-  else if (stage === 'webtoon' && session) bodyHtml = renderStoryWebtoonStage(form.userName, session, aiScript);
+  else if (stage === 'webtoon' && session) bodyHtml = renderStoryWebtoonStage(form.userName, session);
   else bodyHtml = renderStoryIntroStage();
 
   return `

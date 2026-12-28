@@ -3,7 +3,7 @@
  */
 
 import { PageModule, PageContext } from './types.js';
-import { renderMaFunnelView, type MaLiveAiScript } from '../views/MaFunnelView.js';
+import { renderMaFunnelView } from '../views/MaFunnelView.js';
 import type { GradeFunnelFormState, GradeFunnelStage } from '../views/GradeFunnelView.js';
 import {
   INITIAL_GRADE_FUNNEL_FORM,
@@ -18,8 +18,7 @@ import { generateAllProductOutputs, type CommonCaseInput } from '../../modules/p
 import { appState, type ProductTierTab } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
-import { createDestinySnapshot, generateFreeWebtoonScript } from '../modules/report-snapshot/report-snapshot-store.js';
-import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
+import { createDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 
 const sessionEngine = new MabosalSessionEngine();
 
@@ -27,8 +26,6 @@ let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
 let isSyncingAppState = false;
 let loadingTimeouts: number[] = [];
-let lastMemoSessionKey = '';
-let cachedAiScript: MaLiveAiScript | null = null;
 
 const formState: GradeFunnelFormState = { ...INITIAL_GRADE_FUNNEL_FORM };
 
@@ -46,91 +43,13 @@ function showInlineError(container: HTMLElement, msg: string): void {
   errEl.style.display = 'block';
 }
 
-function escapeMemoHtml(val: string): string {
-  return String(val || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-function applyAiScriptToLiveDom(script: MaLiveAiScript): void {
-  script.cuts.forEach((lines, idx) => {
-    const cutBox = document.querySelector(`#ma-cut-dialogues-${idx}`) as HTMLElement | null;
-    if (!cutBox || !Array.isArray(lines) || lines.length < 2) return;
-    cutBox.innerHTML = lines
-      .map(
-        line => `
-      <div class="gf-speech-bubble">
-        <span class="gf-speaker-tag">마보살</span>
-        <p>"${escapeMemoHtml(line)}"</p>
-      </div>
-    `
-      )
-      .join('');
-  });
-  const liveBody = document.querySelector('#ma-live-memo-body') as HTMLElement | null;
-  const liveStatus = document.querySelector('#ma-live-memo-status') as HTMLElement | null;
-  if (liveBody && script.memoLines.length >= 2) {
-    liveBody.innerHTML = script.memoLines
-      .map(line => `<p class="ma-live-memo-line">“${escapeMemoHtml(line)}”</p>`)
-      .join('');
-  }
-  if (liveStatus) liveStatus.textContent = '실시간 판독 완료';
-}
-
-function requestLiveWebtoonScript(): void {
-  if (!currentSession) return;
-  const pillars = currentSession.fact.four_pillars;
-  const fourPillarsText = `${pillars.year.stem}${pillars.year.branch}년 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.day.stem}${pillars.day.branch}일 ${pillars.hour ? `${pillars.hour.stem}${pillars.hour.branch}시` : '시주 미상'}`;
-  const sessionKey = `${formState.userName.trim()}|${formState.gender}|${fourPillarsText}`;
-
-  if (lastMemoSessionKey === sessionKey && cachedAiScript) {
-    if (currentStage === 'webtoon') applyAiScriptToLiveDom(cachedAiScript);
-    return;
-  }
-
-  lastMemoSessionKey = sessionKey;
-  cachedAiScript = null;
-
-  const packet = buildPaMaDiagnosisPacket(currentSession);
-  const dipMonthText = packet.dipMonth2027.label;
-
-  void generateFreeWebtoonScript({
-    userName: formState.userName.trim() || '의뢰인',
-    gender: formState.gender,
-    fourPillarsText,
-    dayPillar: packet.dayPillarText,
-    primarySinsalName: packet.primarySinsalName,
-    primarySinsalLocationKor: packet.primarySinsalLocationKor,
-    naturalMaPhrase: packet.naturalMaPhrase,
-    dipMonthText,
-    dipReason: packet.dipMonth2027.reason,
-    strengthHeadline: packet.strengthHeadline,
-  }).then(res => {
-    if (lastMemoSessionKey !== sessionKey) return;
-    if (res.ok && res.cuts && res.memoLines) {
-      cachedAiScript = { cuts: res.cuts, memoLines: res.memoLines };
-      if (currentStage === 'webtoon') {
-        applyAiScriptToLiveDom(cachedAiScript);
-      }
-    } else if (currentStage === 'webtoon') {
-      const liveStatus = document.querySelector('#ma-live-memo-status') as HTMLElement | null;
-      if (liveStatus) liveStatus.textContent = '1:1 맞춤 판독 완료';
-    }
-  });
-}
-
 function rerender(container: HTMLElement): void {
   container.innerHTML = renderMaFunnelView({
     stage: currentStage,
     form: formState,
     session: currentSession,
-    aiScript: cachedAiScript,
   });
   bindEvents(container);
-  if (currentStage === 'webtoon' && !cachedAiScript) {
-    requestLiveWebtoonScript();
-  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -233,8 +152,6 @@ function runMaAnalysisAndLoading(container: HTMLElement): void {
     (document.getElementById('page-outlet') as HTMLElement | null) || container;
 
   rerender(getLiveContainer());
-  // 로딩 2.3초 동안 백그라운드에서 무료 5컷 전체 + 팩트 메모 AI 생성 선실행
-  requestLiveWebtoonScript();
   clearTimers();
 
   loadingTimeouts.push(

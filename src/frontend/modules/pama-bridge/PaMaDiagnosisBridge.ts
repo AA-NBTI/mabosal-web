@@ -24,7 +24,7 @@ export interface PaMaDiagnosisPacket {
   /** 실제 검출된 신살별 현실에서 돈·운이 새는 구체적 생활 장면 */
   moneyLeakScene: string;
   /** AI 실시간 메모 실패/대기 시 즉시 폴백되는 청담 언니 4줄 팩트 메모 */
-  fallbackFactMemoLines: [string, string, string, string];
+  factMemoLines: [string, string, string, string];
   /** 실제 원국에서 검출된 핵심 문제 살(煞) 또는 상충 */
   primarySinsalId: string;
   primarySinsalName: string;
@@ -241,6 +241,16 @@ function resolve2027PeakAndDip(session: MabosalSessionState): { dip: FreeMonth; 
   return { dip: toFreeMonth(dip), peak: toFreeMonth(peak) };
 }
 
+/** 앞말의 받침에 맞는 조사를 고른다. 끝의 괄호 설명은 읽지 않는다. 예: pickJosa('백호', '은', '는') → '는' */
+export function pickJosa(word: string, withFinal: string, withoutFinal: string): string {
+  const core = word.replace(/\s*\([^)]*\)\s*$/, '').replace(/[^가-힣]+$/, '');
+  if (!core) return withoutFinal;
+  const final = (core.charCodeAt(core.length - 1) - 0xac00) % 28;
+  // '으로/로'는 ㄹ 받침 뒤에서도 '로'를 쓴다
+  if (withFinal === '으로' && final === 8) return withoutFinal;
+  return final > 0 ? withFinal : withoutFinal;
+}
+
 export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiagnosisPacket {
   const pillars = session.fact.four_pillars;
   const dayStem = pillars.day.stem;
@@ -320,9 +330,9 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
   const moneyLeakScene =
     SINSAL_MONEY_LEAK_SCENE[primarySinsalId] ||
     '열심히 벌어서 모아놓으면, 꼭 예상 못 한 지출이나 남의 부탁으로 싹 빠져나가거든.';
-  const fallbackFactMemoLines: [string, string, string, string] = [
+  const factMemoLines: [string, string, string, string] = [
     innerMindHook,
-    `${dayPillarText}에 ${primarySinsalLocationKor} ${primarySinsalName}이 걸려서, ${moneyLeakScene}`,
+    `${dayPillarText}에 ${primarySinsalLocationKor} ${primarySinsalName}${pickJosa(primarySinsalName, '이', '가')} 걸려서, ${moneyLeakScene}`,
     `다른 달은 몰라도 ${dip.label}엔 큰 지출·계약·투자 무조건 멈춰.`,
     `네 탓이 아니야. 구멍만 막으면 확 뒤집히는 사주니까, 이제 네 방식대로 가보자.`,
   ];
@@ -369,7 +379,7 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
     strengthHeadline: DAY_STRENGTH_HEADLINE[dayStem] || '쉽게 흔들리지 않는 단단한 중심과 저력',
     innerMindHook,
     moneyLeakScene,
-    fallbackFactMemoLines,
+    factMemoLines,
     primarySinsalId,
     primarySinsalName,
     primarySinsalHanja,

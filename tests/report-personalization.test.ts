@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /**
  * 사주가 다른데 같은 판정이 나가는 문제를 막는 회귀 시험
  * (2026-12-28 점검: 모두에게 '태산', '기축 일주', '긴급 권고'가 나가던 문제)
@@ -7,7 +8,6 @@ import { appState } from '../src/frontend/state/app-state.js';
 import { createMemoryStorage, setStorageBackend } from '../src/frontend/modules/persistence/index.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { getSolarPeriodLabel } from '../src/modules/daily-fortune/auspicious-day-engine.js';
-import { attachSolarPeriod, finalizeScriptMonths } from '../src/frontend/modules/report-snapshot/report-snapshot-store.js';
 import {
   buildDynamicMonthlyScores,
   extractReportContext,
@@ -18,7 +18,7 @@ import {
 } from '../src/frontend/components/tier-templates.js';
 import { resolveDayMasterEssence } from '../src/frontend/components/DynamicMabosalNarrativeEngine.js';
 import { renderPaidFiveAxisKpiBoard } from '../src/frontend/components/PaidReportEnhancementSuite.js';
-import { buildPaMaDiagnosisPacket } from '../src/frontend/modules/pama-bridge/PaMaDiagnosisBridge.js';
+import { buildPaMaDiagnosisPacket, pickJosa } from '../src/frontend/modules/pama-bridge/PaMaDiagnosisBridge.js';
 import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
 
@@ -101,21 +101,28 @@ describe('보고서 개인화', () => {
     }
   });
 
-  it('명리 월에 실제 양력 기간을 붙이고 AI 문장도 보완한다', () => {
+  it('명리 월에 실제 양력 기간을 붙인다', () => {
     expect(getSolarPeriodLabel(2027, 1)).toContain('양력 2월 4일~');
     expect(getSolarPeriodLabel(2027, 12)).toContain('2028년 1월');
-    const label = `2027년 2월(${getSolarPeriodLabel(2027, 2)})`;
-    expect(attachSolarPeriod(['2월엔 멈춰.', '2027년 2월에 쉬어.', '12월은 괜찮아.', '2월 7일에 봐.'], label)).toEqual([
-      `${label}엔 멈춰.`, `${label}에 쉬어.`, '12월은 괜찮아.', '2월 7일에 봐.',
-    ]);
   });
 
-  it('AI 대사가 조심할 달과 다른 달을 말하면 쓰지 않는다', () => {
-    const label = '2027년 3월(양력 4월 5일~5월 5일)';
-    const cuts = (line: string) => [['가'], ['나'], ['다'], [line], ['마']];
-    expect(finalizeScriptMonths(cuts('2027년 4월엔 멈춰.'), ['메모'], label)).toBeNull();
-    expect(finalizeScriptMonths(cuts('3월엔 멈춰.'), ['메모'], label)?.cuts[3]).toEqual([`${label}엔 멈춰.`]);
-    expect(finalizeScriptMonths(cuts('이때는 멈춰.'), ['메모'], label)?.cuts[3][1]).toContain(label);
+  it('무료 화면은 AI를 부르지 않고 미리 쓴 문장만 보여 준다', () => {
+    for (const kind of ['Ma', 'Story']) {
+      const page = readFileSync(`src/frontend/pages/${kind}FunnelPage.ts`, 'utf8');
+      const view = readFileSync(`src/frontend/views/${kind}FunnelView.ts`, 'utf8');
+      expect(page + view).not.toMatch(/functions\.invoke|generateFree|aiScript/);
+    }
+    for (const state of states) {
+      const packet = buildPaMaDiagnosisPacket(state.sessionState);
+      expect(packet.factMemoLines[2]).toContain(packet.dipMonth2027.label);
+    }
+  });
+
+  it('받침에 맞는 조사를 고른다', () => {
+    expect(pickJosa('백호', '은', '는')).toBe('는');
+    expect(pickJosa('겁살', '이', '가')).toBe('이');
+    expect(pickJosa('겁살', '으로', '로')).toBe('로');
+    expect(pickJosa('돌파력(突破力)', '으로', '로')).toBe('으로');
   });
 
   it('연도 판정과 대운 결론이 사주에 따라 갈린다', () => {
