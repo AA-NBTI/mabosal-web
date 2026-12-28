@@ -1831,12 +1831,212 @@ html, body {
     page-break-inside: avoid;
   }
 
-  /* 접혀 있는 아코디언 인쇄 시 자동 펼침 */
+  /* 접혀 있는 아코디언 및 봉인 비책 인쇄 시 자동 펼침 */
   .aspect-accordion-body,
-  [data-accordion-body] {
+  [data-accordion-body],
+  .y27-seal-body {
     display: block !important;
     max-height: none !important;
     opacity: 1 !important;
+    background: #fcfaf4 !important;
+    color: #1f2937 !important;
+  }
+
+  /* 표지 캐릭터 원화 프레임 */
+  .pdf-cover-portrait-wrap {
+    width: 56mm;
+    height: 74mm;
+    margin: 0 auto 7mm;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #b58d24;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  }
+
+  .pdf-cover-portrait-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+  }
+
+  /* 한 섹터(챕터 · 대단원)씩 새 A4 페이지에서 캐릭터와 함께 깔끔하게 시작 */
+  .paid-act-divider {
+    break-before: page;
+    page-break-before: always;
+    break-after: avoid;
+    page-break-after: avoid;
+    background: #fbf6e8 !important;
+    border: 1.5px solid #c5a244 !important;
+    margin: 0 0 6mm !important;
+    padding: 4.5mm 6mm !important;
+  }
+
+  .paid-act-num {
+    background: #8a6608 !important;
+    color: #ffffff !important;
+  }
+
+  .paid-act-title {
+    color: #111827 !important;
+  }
+
+  .paid-act-sub {
+    color: #4b5563 !important;
+  }
+
+  .narrative-section-card {
+    break-before: page;
+    page-break-before: always;
+    margin-top: 0 !important;
+  }
+
+  /* A4 인쇄 전용 2단 캐릭터 매거진 헤더 (왼쪽 3:4 원화 + 오른쪽 말풍선) */
+  .msb-story-banner,
+  .msb-mobile-chapter-stage {
+    display: grid !important;
+    grid-template-columns: 42mm 1fr !important;
+    gap: 5.5mm !important;
+    align-items: stretch !important;
+    margin: 0 0 5.5mm !important;
+    padding: 4mm !important;
+    border-radius: 10px !important;
+    background: #faf7ee !important;
+    border: 1px solid #d6c594 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .msb-story-media,
+  .msb-mobile-media-frame {
+    width: 42mm !important;
+    height: 56mm !important;
+    aspect-ratio: 3 / 4 !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    border: 1px solid #c5a244 !important;
+    position: relative !important;
+  }
+
+  .msb-story-media img,
+  .msb-mobile-media-frame img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+  }
+
+  .msb-story-grad {
+    padding: 2.5mm !important;
+    background: linear-gradient(to top, rgba(11, 15, 25, 0.88), transparent 65%) !important;
+  }
+
+  .msb-story-title {
+    font-size: 9pt !important;
+    color: #ffffff !important;
+  }
+
+  .msb-story-badge,
+  .msb-act-pill {
+    font-size: 7pt !important;
+    background: rgba(11, 15, 25, 0.82) !important;
+    color: #f2ca50 !important;
+  }
+
+  .msb-story-dialogue,
+  .msb-mobile-dialogue-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 3mm !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .msb-mobile-dialogue-stack .gf-speech-bubble,
+  .msb-story-dialogue {
+    background: #ffffff !important;
+    border: 1px solid #e2d8ba !important;
+    border-left: 3px solid #9a7410 !important;
+    border-radius: 8px !important;
+    padding: 3mm 4mm !important;
+  }
+
+  .msb-mobile-dialogue-stack .gf-speech-bubble p,
+  .msb-story-dialogue p {
+    color: #1f2937 !important;
+    font-size: 9.2pt !important;
+    line-height: 1.55 !important;
+    margin: 1mm 0 0 !important;
+  }
+
+  .gf-speaker-tag {
+    background: #8a6608 !important;
+    color: #ffffff !important;
+    font-size: 7.2pt !important;
+  }
+
+  /* 2줄 핵심 요약 박스 & 5열 오행 카드 A4 고대비 인쇄 */
+  .msb-chapter-tldr-box {
+    background: #fcf8ec !important;
+    border: 1px solid #d6c594 !important;
+    border-left: 3.5px solid #8a6608 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .msb-tldr-head {
+    color: #8a6608 !important;
+  }
+
+  .msb-tldr-tag.is-diag {
+    background: #efe3be !important;
+    color: #6b4e04 !important;
+    border-color: #c5a244 !important;
+  }
+
+  .msb-tldr-tag.is-act {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #86efac !important;
+  }
+
+  .msb-tldr-row p {
+    color: #111827 !important;
+  }
+
+  .msb-five-el-grid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .msb-five-el-cell {
+    background: #f9fafb !important;
+    border: 1px solid #d1d5db !important;
+  }
+
+  .msb-five-el-num,
+  .msb-five-el-name {
+    color: #111827 !important;
+  }
+
+  .y27-seal-card,
+  .paid-talisman-card,
+  .paid-kpi-board {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background: #ffffff !important;
+    border: 1px solid #d6c594 !important;
+  }
+
+  .y27-seal-trigger strong,
+  .y27-seal-trigger span {
+    color: #111827 !important;
+  }
+
+  .y27-seal-cta-pill {
+    display: none !important;
   }
 }
 

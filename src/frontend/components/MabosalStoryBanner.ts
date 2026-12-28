@@ -54,7 +54,7 @@ function renderMediaElement(
 export function renderMabosalStoryBanner(props: MabosalStoryBannerProps): string {
   const speaker = props.speaker || '마보살';
   return `
-    <section class="msb-story-banner no-print">
+    <section class="msb-story-banner">
       <div class="msb-story-media">
         ${renderMediaElement(props.image, props.videoUrl, props.title, 'drv-kenburns-img', true)}
         <div class="msb-story-grad">
@@ -89,7 +89,7 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
 
   if (!hasVisual) {
     return `
-      <div class="msb-chapter-text-cue tone-${cfg.tone} no-print">
+      <div class="msb-chapter-text-cue tone-${cfg.tone}">
         <div class="msb-cue-top">
           <span class="msb-act-pill">${escapeHtml(cleanLabel)}</span>
           <span class="msb-speaker-name">${escapeHtml(cfg.speaker)}</span>
@@ -100,7 +100,7 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
   }
 
   return `
-    <div class="msb-mobile-chapter-stage tone-${cfg.tone} no-print">
+    <div class="msb-mobile-chapter-stage tone-${cfg.tone}">
       <div class="msb-mobile-media-frame">
         ${renderMediaElement(cfg.imageUrl, cfg.videoUrl, cleanLabel)}
         <div class="msb-mobile-media-top">
@@ -207,7 +207,7 @@ export function renderIntroSectorMabosalCard(
 
   const item = map[sector];
   return `
-    <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-${item.tone} no-print">
+    <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-${item.tone}">
       <div class="msb-mobile-media-frame">
         ${renderMediaElement(item.image, undefined, item.badge)}
         <div class="msb-mobile-media-top">

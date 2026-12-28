@@ -14,6 +14,7 @@ export interface PdfCoverOptions {
   dayPillar: string;
   chapterCount: number;
   documentCode?: string;
+  coverImage?: string;
 }
 
 function escapePdfHtml(value: string): string {
@@ -42,6 +43,9 @@ export function renderPdfReportCover(options: PdfCoverOptions): string {
         </div>
 
         <div class="pdf-cover-center">
+          <div class="pdf-cover-portrait-wrap">
+            <img src="${escapePdfHtml(options.coverImage || '/assets/webtoon/scene-classic.jpg')}" alt="마보살 정본 표지" class="pdf-cover-portrait-img" />
+          </div>
           <div class="pdf-cover-tier-pill">${escapePdfHtml(options.tierLabel)}</div>
           <h1 class="pdf-cover-title">${escapePdfHtml(options.reportTitle)}</h1>
           <div class="pdf-cover-divider"></div>
