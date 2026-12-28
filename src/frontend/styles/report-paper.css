@@ -809,3 +809,41 @@
   line-height: 1.5;
   color: #94a3b8 !important;
 }
+
+/* ── 첫 장: 쪽지와 답 한 장을 한 쪽에 담는다 ── */
+.result-view-container.result-view-container .pn-note {
+  margin: 0 0 6mm !important;
+  break-inside: avoid !important;
+  break-after: page !important;
+}
+
+.result-view-container.result-view-container .pn-letter,
+.result-view-container.result-view-container .pn-answer {
+  padding: 5mm 6mm !important;
+  border: 0.3mm solid #d6c594 !important;
+  border-radius: 1.5mm !important;
+}
+
+.result-view-container.result-view-container .pn-letter {
+  margin: 3mm 0 5mm !important;
+  background: #fdf8ea !important;
+}
+
+.result-view-container.result-view-container .pn-answer {
+  background: #ffffff !important;
+  border-top: 1mm solid #c5a244 !important;
+}
+
+.result-view-container.result-view-container .pn-answer .pn-period {
+  font-size: 16pt !important;
+}
+
+.result-view-container.result-view-container .pn-answer dl > div {
+  padding: 2mm 0 !important;
+  border-color: #e6dcbd !important;
+}
+
+.result-view-container.result-view-container .pn-answer dt,
+.result-view-container.result-view-container .pn-question {
+  color: #8a6508 !important;
+}

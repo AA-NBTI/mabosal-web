@@ -1884,7 +1884,7 @@ ${content}
  }
 
  // 0-2b. 2027 정미년 신년운세 완결판 전용 인터랙션 (고정 탭 이동 · 봉인 비책 열기 · 고유 링크 복사)
- const y27NavBtn = target.closest('.y27-nav-pill[data-y27-scroll]') as HTMLElement | null;
+ const y27NavBtn = target.closest('[data-y27-scroll]') as HTMLElement | null;
  if (y27NavBtn) {
    const scrollId = y27NavBtn.getAttribute('data-y27-scroll');
    if (scrollId) {
@@ -1895,7 +1895,7 @@ ${content}
        const targetTop = el.getBoundingClientRect().top + window.scrollY - offset;
        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
      }
-     document.querySelectorAll('.y27-nav-pill').forEach(p => {
+     if (y27NavBtn.classList.contains('y27-nav-pill')) document.querySelectorAll('.y27-nav-pill').forEach(p => {
        const pill = p as HTMLElement;
        const active = pill === y27NavBtn;
        pill.classList.toggle('is-active', active);

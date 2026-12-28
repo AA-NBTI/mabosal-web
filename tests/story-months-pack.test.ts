@@ -5,6 +5,9 @@ import { STORY_CONCERNS } from '../src/frontend/modules/story-packs/ma-world.js'
 import { buildDoorStory } from '../src/frontend/modules/story-packs/door-pack.js';
 import { MONTHS_PACK } from '../src/frontend/modules/story-packs/months-pack.js';
 import { renderTwelveMonthsSection } from '../src/frontend/modules/story-packs/months-view.js';
+import { NOTE_PACK } from '../src/frontend/modules/story-packs/note-pack.js';
+import { renderPaidNote } from '../src/frontend/modules/story-packs/note-view.js';
+import { extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { readSajuMeaning } from '../src/frontend/modules/story-packs/saju-meaning.js';
 import { appState } from '../src/frontend/state/app-state.js';
 
@@ -55,5 +58,29 @@ describe('유료 열두 달 팩', () => {
     const visible = html.replace(/<details[\s\S]*?<\/details>/g, '').replace(/<[^>]+>/g, ' ');
     expect(findStoryProblems(visible)).toEqual([]);
     expect(html).toContain('천간');
+  });
+});
+
+describe('유료 첫 화면: 접힌 쪽지', () => {
+  it('무료 이야기와 같은 때, 같은 날 수, 같은 할 일을 답으로 준다', () => {
+    for (let i = 0; i < 60; i++) {
+      const date = new Date(Date.UTC(1962, 7, 9) + i * 86400000 * 233.1).toISOString().slice(0, 10);
+      const session = sessionOf(date, i % 5 ? `${String((i * 5) % 23).padStart(2, '0')}:20` : null);
+      const { id } = STORY_CONCERNS[i % 4];
+      const free = buildDoorStory(session, id);
+      const note = tellStory(NOTE_PACK, meaningOf(session), id);
+      expect([note.goodPeriod, note.carefulPeriod, note.action[0]]).toEqual([free.goodPeriod, free.carefulPeriod, free.steps[1].title]);
+      expect([note.goodDays.length, note.avoidDays.length]).toEqual([free.goodDays, free.avoidDays]);
+      expect(findStoryProblems(note)).toEqual([]);
+    }
+  });
+
+  it('무료 이야기를 거치지 않은 손님에게는 마를 처음 소개한다', () => {
+    const state = { ...appState.getState(), sessionState: sessionOf('1993-10-17', '14:20'), productOutputSet: null };
+    const html = renderPaidNote({ state, ctx: extractReportContext(state), userName: '<b>지은', birthSummary: '1993-10-17', hasJumps: true });
+    expect(html).toContain('마라고 불러요');
+    expect(html).toContain('&lt;b&gt;지은님께');
+    expect(html).not.toContain('이제 누가 한 말인지');
+    expect(html).toContain('data-y27-scroll="pr-almanac-2027"');
   });
 });

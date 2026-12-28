@@ -26,7 +26,8 @@ import {
 } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
-import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
+import { renderPaidNote } from '../modules/story-packs/note-view.js';
+import { renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
   ensurePaidReportSnapshot,
   injectSavedDeepReadings,
@@ -130,17 +131,18 @@ export function renderPaidResultView(state: AppStateData): string {
         { target: 'pr-act-1', label: '원국·오행' },
         { target: 'pr-act-2', label: '재물·인연' },
         { target: 'pr-act-3', label: '대운 흐름' },
-        { target: 'pr-act-4', label: '2027 월력' },
+        { target: 'pr-act-4', label: '열두 달' },
         { target: 'pr-act-5', label: '비책·개운패' },
       ],
     })}
 
-    <!-- 히어로 마보살 컷 -->
-    ${renderMabosalStoryBanner({
-      image: '/assets/webtoon/scene-classic.jpg',
-      badge: `마보살 완결 정본 · ${birthSummary}`,
-      title: `${userName}님의 운명 설계서`,
-      dialogue: `"${userName}님, 좋은 말만 늘어놓지 않았습니다. 타고난 강점부터 조심해야 할 함정, 2027년 열두 달의 승부처까지 내 편에서 솔직하게 담아두었습니다."`,
+    <!-- 쪽지를 펼치는 장면 + 답 한 장 -->
+    ${renderPaidNote({
+      state,
+      ctx: reportCtx,
+      userName,
+      birthSummary,
+      hasJumps: true,
     })}
 
     <!-- ══ PART 01: 원국 · 오행 · 격국·용신 (차트 + 1~3장 직결) ══ -->

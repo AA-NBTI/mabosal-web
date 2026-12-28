@@ -27,6 +27,7 @@ import { renderCheonmyeongwonFiveElementsMultiBar } from '../components/VisualCh
 import { renderSavedDeepReading } from '../components/PaidReportEnhancementSuite.js';
 import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
 import { appState } from '../state/app-state.js';
+import { renderPaidNote } from '../modules/story-packs/note-view.js';
 
 export type DestinyViewerTab = 'profile' | 'year2027' | 'part1' | 'part2' | 'part3' | 'part4' | 'toc';
 
@@ -148,6 +149,17 @@ export function renderDestinyReportViewer(params: {
   if (activeTab === 'profile') {
     tabBodyHtml = `
       <div class="drv-panel">
+        ${
+          hasFullReport
+            ? renderPaidNote({
+                state: appState.getState(),
+                ctx: sharedReportCtx,
+                userName: snapshot.userName || '의뢰인',
+                birthSummary: `${snapshot.birthDate} (${calLabel} · ${timeLabel})`,
+                hasJumps: false,
+              })
+            : ''
+        }
         <div class="drv-motion-banner">
           <img src="/assets/webtoon/scene-classic.jpg" alt="운명 프로필 비주얼" class="drv-kenburns-img" />
           <div class="drv-motion-caption">

@@ -158,7 +158,7 @@ export interface TwelveMonthsStory {
 }
 
 /** 좋은 날마다 이유를 붙인다. 같은 달에는 되도록 서로 다른 이유를 고른다 */
-function explainGoodDays(days: MeaningDay[]): Array<{ label: string; why: string }> {
+export function explainGoodDays(days: MeaningDay[]): Array<{ label: string; why: string }> {
   const used = new Set<DayReason>();
   return days.map(day => {
     const reasons = day.reasons.filter((r): r is Exclude<DayReason, 'shake'> => r !== 'shake');

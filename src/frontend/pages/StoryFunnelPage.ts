@@ -335,6 +335,13 @@ function bindEvents(container: HTMLElement): void {
     });
   });
 
+  container.querySelector<HTMLInputElement>('#story-user-name')?.addEventListener('keydown', e => {
+    // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라서 넘기지 않는다
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    container.querySelector<HTMLButtonElement>('#story-btn-submit')?.click();
+  });
+
   container.querySelectorAll('.story-admin-preview-btn[data-admin-tier]').forEach(btn => {
     btn.addEventListener('click', () => {
       const tier = (btn.getAttribute('data-admin-tier') || 'PAID') as ProductTierTab;

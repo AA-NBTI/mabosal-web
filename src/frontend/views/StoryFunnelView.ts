@@ -206,8 +206,10 @@ function renderStoryStep4(form: GradeFunnelFormState): string {
   return `
     <section class="gf-stage gf-step-card">
       ${renderStoryStepHeader(5, '어떻게 불러드리면 좋을까요?', '이야기 속에서 이 이름으로 불러 드려요.')}
-      <div class="gf-name-wrap">
-        <input id="story-user-name" type="text" maxlength="12" class="gf-name-input" placeholder="이름 또는 별명 입력 (예: 지현)" value="${escapeHtml(form.userName)}" />
+      <div class="gf-onebox-wrap">
+        <label for="story-user-name" class="gf-field-label">이름 또는 별명</label>
+        <input id="story-user-name" type="text" maxlength="12" autocomplete="nickname" enterkeyhint="done" class="gf-big-digit-input ds-name-input" placeholder="예: 지현" value="${escapeHtml(form.userName)}" />
+        <span class="gf-input-hint">별명도 괜찮아요. 12자까지 쓸 수 있어요.</span>
       </div>
       <div id="story-step-error" class="gf-error-msg" style="display:none;"></div>
       <button type="button" id="story-btn-submit" class="gf-primary-btn gf-pulse-btn">
@@ -237,13 +239,9 @@ function renderStoryLoadingStage(userName: string, session: MabosalSessionState 
 
   return `
     <section class="gf-stage gf-loading-stage">
-      <div class="gf-loading-orb">
-        <div class="gf-orb-ring"></div>
-        <div class="gf-orb-ring is-inner"></div>
-        <span class="gf-orb-char">命</span>
-      </div>
+      <div class="ds-loading-door">${renderTeaHouseDoor(false)}</div>
       <h2 id="story-loading-text" class="gf-loading-title">
-        ${escapeHtml(userName.trim() || '당신')}님의 문을 찾고 있습니다...
+        ${escapeHtml(userName.trim() || '손님')}님의 문을 찾고 있습니다...
       </h2>
       <p class="gf-loading-sub">나의 힘 · 막힌 이유 · 2027년 열리기 쉬운 때를 보고 있어요</p>
       <div class="gf-floating-pillars">

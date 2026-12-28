@@ -4628,3 +4628,65 @@ html, body {
 .sm-evidence { font-size: 0.86rem; color: #a9b6cc; }
 .sm-evidence summary { min-height: 32px; cursor: pointer; }
 .sm-evidence ul { padding-left: 1.1rem; }
+
+/* /story 이름 입력과 로딩 */
+.ds-name-input { font-size: 1.25rem; letter-spacing: 0; }
+.ds-name-input::placeholder { font-weight: 500; color: #7c89a1; }
+.story-funnel-root .gf-step-card .gf-footnote { margin-top: 0.9rem; text-align: center; line-height: 1.55; word-break: keep-all; }
+.ds-loading-door { width: 210px; max-width: 70%; margin: 0 auto 1rem; animation: dsGlow 1.2s ease-in-out infinite alternate; }
+@keyframes dsGlow { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ds-loading-door { animation: none; } }
+
+/* ───── 유료 보고서 첫 화면: 쪽지와 답 한 장 ───── */
+.pn-note { margin: 1.2rem 0 2.2rem; word-break: keep-all; }
+.pn-letter {
+  margin: 0.8rem 0 1.2rem;
+  padding: 1.5rem 1.35rem;
+  border-radius: 6px;
+  background: #f6ecd2;
+  color: #33261a;
+  font-family: var(--font-serif, serif);
+  font-size: 1.04rem;
+  line-height: 1.85;
+}
+.pn-letter h2 { margin: 0 0 0.7rem; font-size: 1.25rem; color: #33261a; }
+.pn-letter p { margin: 0 0 0.6rem; color: #33261a; }
+.pn-letter .pn-sign { margin: 0.9rem 0 0; text-align: right; font-weight: 700; }
+.pn-answer {
+  padding: 1.4rem 1.2rem 0.6rem;
+  border: 1.5px solid rgba(242, 202, 80, 0.6);
+  border-radius: 18px;
+  background: #111a2e;
+  color: #d7deea;
+  line-height: 1.65;
+}
+.pn-answer p, .pn-answer dl, .pn-answer dd { margin: 0; }
+.pn-question { font-size: 1rem; color: var(--primary, #f2ca50); font-weight: 700; }
+.pn-answer .pn-period {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.22rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #ffffff;
+}
+.pn-answer dl { margin-top: 1.1rem; }
+.pn-answer dl > div { padding: 0.8rem 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.pn-answer dt { font-size: 0.86rem; font-weight: 700; color: var(--primary, #f2ca50); }
+.pn-answer b { color: #ffffff; }
+.pn-answer ul { margin: 0; padding: 0; list-style: none; }
+.pn-answer .pn-action b { display: block; }
+.pn-jumps { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.pn-jump {
+  flex: 1 1 140px;
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(242, 202, 80, 0.55);
+  border-radius: 12px;
+  background: rgba(242, 202, 80, 0.12);
+  color: var(--primary, #f2ca50);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pn-bridge { margin: 1.1rem 0 0; line-height: 1.65; color: #a9b6cc; }
+.pn-birth { margin: 0.5rem 0 0; font-size: 0.86rem; color: #a9b6cc; }

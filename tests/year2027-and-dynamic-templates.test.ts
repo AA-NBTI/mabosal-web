@@ -241,9 +241,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(paidHtml).toContain('data-y27-seal="paid-wealth"');
       expect(premiumHtml).toContain('data-y27-seal="vip-wealth"');
 
-      // 4) 단일 완결판(PAID, 34,900원): 고정 탭이 첫 그림 바로 위에 배치되고, 서막 3 + 본문 18 + 하단 4 + 2027 고점·저점 2 = 총 27종 비중복 웹툰 원화가 렌더링되며 TXT·ZIP 중복 버튼 없이 하단 단일 소장 바만 노출되는지 검증
+      // 4) 단일 완결판(PAID, 34,900원): 고정 탭이 첫 화면(쪽지) 바로 위에 배치되고, 서막 3 + 본문 18 + 하단 4 + 2027 고점·저점 2 = 총 27종 비중복 웹툰 원화가 렌더링되며 TXT·ZIP 중복 버튼 없이 하단 단일 소장 바만 노출되는지 검증
       expect(paidHtml.indexOf('paid-sticky-act-bar')).toBeGreaterThan(-1);
-      expect(paidHtml.indexOf('paid-sticky-act-bar')).toBeLessThan(paidHtml.indexOf('msb-story-banner'));
+      expect(paidHtml.indexOf('paid-sticky-act-bar')).toBeLessThan(paidHtml.indexOf('id="paid-note"'));
       expect(paidHtml).not.toContain('paid-hero-meta-bar');
       expect(paidHtml).toContain('paid-footer-save-bar');
       const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
@@ -263,7 +263,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(paidHtml.match(/<article class="sm-card/g)).toHaveLength(12);
       expect(paidHtml).toContain('임인월(壬寅)');
       expect(paidHtml).toContain('계축월(癸丑)');
-      expect(paidHtml).toContain('마보살 완결 정본');
+      expect(paidHtml).toContain('지금 할 일 하나');
     } finally {
       adminSpy.mockRestore();
     }

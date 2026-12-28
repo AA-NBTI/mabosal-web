@@ -155,7 +155,7 @@ export const DOORS: Record<EnergyGroup, DoorText> = {
   },
 };
 
-const STRENGTHS: Record<EnergyGroup, { label: string; lines: readonly [string, string]; praise: string }> = {
+export const STRENGTHS: Record<EnergyGroup, { label: string; lines: readonly [string, string]; praise: string }> = {
   self: {
     label: '버티고 지키는 기운',
     lines: ['다들 그만둘 때도 마지막까지 남아 있던 사람이에요.', '한번 정하면 잘 안 흔들려요. 그거 아무나 못 해요.'],
