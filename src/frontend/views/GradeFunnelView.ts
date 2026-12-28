@@ -281,7 +281,7 @@ function renderIntroStage(): string {
         <img src="/assets/webtoon/cut-01-greet.jpg" alt="마보살 도사" class="gf-teaser-img" loading="eager" />
         <div class="gf-teaser-overlay">
           <div class="gf-speech-bubble gf-bubble-preview">
-            "2027년 정미년, 당신의 판이 뒤집히는 달과 조심해야 할 달이 이미 여덟 글자에 적혀 있습니다."
+            "좋은 말만 늘어놓지 않을게요. 2027년 정미년, 당신의 판이 뒤집히는 달과 꼭 버텨야 할 달을 솔직하게 짚어드릴게요."
           </div>
         </div>
       </div>
@@ -600,8 +600,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '첫인사',
       lines: [
-        `${name}님, 팔자를 확인하고자 직접 찾아오셨군요. 년주 <strong>${escapeHtml(pillars.year.stem + pillars.year.branch)}</strong>·월주 <strong>${escapeHtml(pillars.month.stem + pillars.month.branch)}</strong>·일주 <strong>${escapeHtml(profile.dayPillarText)}</strong>의 배열이 선명히 펼쳐졌습니다.`,
-        `${keyTendency ? escapeHtml(keyTendency) : `원국을 살펴보니 ${escapeHtml(profile.strengthLabel)} 기운에 주도 오행 ${escapeHtml(profile.strongestElementKor)}이 중심을 잡고 있군요.`}`,
+        `${name}님, 잘 오셨어요. 년주 <strong>${escapeHtml(pillars.year.stem + pillars.year.branch)}</strong>·월주 <strong>${escapeHtml(pillars.month.stem + pillars.month.branch)}</strong>·일주 <strong>${escapeHtml(profile.dayPillarText)}</strong>의 여덟 글자가 또렷하게 펼쳐졌네요.`,
+        `${keyTendency ? escapeHtml(keyTendency) : `원국을 보니 ${escapeHtml(profile.strengthLabel)} 기운에 주도 오행 ${escapeHtml(profile.strongestElementKor)}이 중심을 잡고 있어요.`}`,
       ],
     },
     {
@@ -609,8 +609,8 @@ function renderWebtoonStage(
       speaker: '마보살',
       mood: '본성 간파',
       lines: [
-        `타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong> — <em>${escapeHtml(profile.coreTraitHook)}</em>의 기질입니다. 오행은 <strong>${escapeHtml(profile.strongestElementKor)}</strong>이 중심을 이끌고 있고, 반대로 <strong>${escapeHtml(profile.weakestElementKor)}</strong>이 부족한 구조로군요.`,
-        `${topTheme?.summary ? `특히 <strong>${escapeHtml(topTheme.title)}</strong> 영역에서 "${escapeHtml(topTheme.summary)}" 흐름이 뚜렷하게 읽힙니다.` : `그래서 타인이 자신의 기준을 함부로 재단할 때 가장 큰 답답함을 느끼시는 성향입니다.`}`,
+        `타고난 본원은 <strong>${escapeHtml(profile.dayElementKor)}</strong> — <em>${escapeHtml(profile.coreTraitHook)}</em>의 기질이에요. 오행은 <strong>${escapeHtml(profile.strongestElementKor)}</strong>이 앞장서고, 반대로 <strong>${escapeHtml(profile.weakestElementKor)}</strong>이 비어 있는 구조네요.`,
+        `${topTheme?.summary ? `특히 <strong>${escapeHtml(topTheme.title)}</strong> 영역에서 "${escapeHtml(topTheme.summary)}" 흐름이 아주 뚜렷하게 보여요.` : `그래서 남이 내 기준을 함부로 재단할 때 가장 답답함을 느끼는 편이세요.`}`,
       ],
     },
     {
@@ -619,9 +619,9 @@ function renderWebtoonStage(
       mood: '희소성 판독',
       lines: [
         profile.topPercent <= 30
-          ? `잠시만요… 원국 안쪽 구조를 다시 보니 흔한 배치가 아닙니다. 마보살 종합 점수로 <strong>상위 약 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 드는 원국입니다.`
-          : `잠시만요… 원국 안쪽 구조를 다시 보았습니다. <strong>${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)}</strong>이로군요. 드문 사주라고 부풀려 말씀드리지는 않겠습니다. 이 원국은 희소함보다 때를 어떻게 쓰느냐에서 갈립니다.`,
-        `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 자리하고 있으며, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 서서히 깨어나고 있습니다.`}`,
+          ? `잠깐만요… 원국 안쪽을 다시 보니 흔한 배치가 아니에요. 마보살 종합 점수로 <strong>상위 약 ${profile.topPercent}% (${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)})</strong>에 드는 원국이네요.`
+          : `잠깐만요… 원국 안쪽을 다시 봤어요. <strong>${profile.gradeCode} · ${escapeHtml(profile.gradeTitle)}</strong>이네요. 억지로 드문 사주라고 띄워드리진 않을게요. 이 원국은 희소함보다 때를 어떻게 쓰느냐에서 승부가 갈려요.`,
+        `${coreVerdict ? escapeHtml(coreVerdict) : `${escapeHtml(profile.rareTalentHook)}이 원국 깊숙이 자리 잡고 있고, 지금 <strong>${escapeHtml(profile.dominantMaName)}</strong> 기운이 서서히 깨어나고 있어요.`}`,
       ],
     },
   ];
@@ -642,15 +642,15 @@ function renderWebtoonStage(
     year2027: {
       cut4Mood: `${pamaPacket.primarySinsalName} 경고 · ${pamaPacket.dipMonth2027.month}월 주의`,
       cut4Lines: [
-        `다만 한 가지 꼭 짚고 넘어가야 합니다. ${name}님의 ${escapeHtml(profile.dayPillarText)}에는 <strong>${escapeHtml(pamaPacket.strengthHeadline)}</strong>이라는 귀한 힘이 있지만, 원국 <strong>${escapeHtml(pamaPacket.primarySinsalLocationKor)}</strong>의 <strong>${escapeHtml(pamaPacket.primarySinsalName)}(${escapeHtml(pamaPacket.primarySinsalHanja)})</strong>이 발목을 잡고 있습니다.`,
-        `이 기운이 움직이면 <strong>${escapeHtml(pamaPacket.naturalMaPhrase)}</strong>가 낀 상황으로 번지기 쉽습니다. 특히 <strong>${escapeHtml(dipMonthLabel)}</strong>은 ${escapeHtml(pamaPacket.dipMonth2027.reason)}이니 큰 결정을 반드시 피하십시오.`,
+        `그런데 솔직히 하나만 꼭 짚고 넘어갈게요. ${name}님의 ${escapeHtml(profile.dayPillarText)}에는 <strong>${escapeHtml(pamaPacket.strengthHeadline)}</strong>이라는 좋은 힘이 있는데, 원국 <strong>${escapeHtml(pamaPacket.primarySinsalLocationKor)}</strong>의 <strong>${escapeHtml(pamaPacket.primarySinsalName)}(${escapeHtml(pamaPacket.primarySinsalHanja)})</strong>이 발목을 잡고 있어요.`,
+        `이 기운이 건드려지면 <strong>${escapeHtml(pamaPacket.naturalMaPhrase)}</strong>가 낀 상황으로 번지기 쉬워요. 특히 <strong>${escapeHtml(dipMonthLabel)}</strong>은 ${escapeHtml(pamaPacket.dipMonth2027.reason)}이니 큰 결정만큼은 꼭 피하셔야 해요.`,
       ],
       cut5Mood: '나머지 11개월 & 파마 해법',
       cut5Lines: [
-        `무료 감정에서는 가장 조심해야 할 한 달(<strong>${escapeHtml(dipMonthLabel)}</strong>)만 먼저 알려드렸습니다. <strong>나머지 11개월 중 승부를 걸 황금 달과 날짜별 행동법</strong>은… 아쉽지만 여기까지입니다.`,
-        `평생 사주 원국 풀이와 2027년 1~12월 전월 월력, <strong>${escapeHtml(pamaPacket.primarySinsalName)}</strong>을 내 무기로 뒤집는 비책은 아래 <strong>마보살 운명 설계서</strong> 한 권에 모두 담아두었습니다.`,
+        `무료 진단에서는 가장 조심해야 할 한 달(<strong>${escapeHtml(dipMonthLabel)}</strong>)만 먼저 알려드렸어요. <strong>나머지 11개월 중 승부를 걸 황금 달과 날짜별 행동법</strong>은… 아쉽지만 여기서부터는 본편이에요.`,
+        `평생 사주 원국 풀이와 2027년 1~12월 전월 월력, <strong>${escapeHtml(pamaPacket.primarySinsalName)}</strong>을 내 무기로 뒤집는 비책까지 아래 <strong>마보살 운명 설계서</strong> 한 권에 다 챙겨 두었어요.`,
       ],
-      offerHook: `${name}님, ${escapeHtml(dipMonthLabel)}을 안전하게 넘기는 방법과 나머지 11개월의 길일·승부처, 그리고 평생 원국 풀이까지 이 한 권에 모두 담아두었습니다.`,
+      offerHook: `${name}님, ${escapeHtml(dipMonthLabel)}을 안전하게 넘기는 방법부터 나머지 11개월의 길일·승부처, 평생 원국 풀이까지 한 권에 솔직하게 다 담아두었어요.`,
     },
     wealth: {
       cut4Mood: '마(魔)의 경고 · 재물 누수',
@@ -817,8 +817,28 @@ function renderWebtoonStage(
             : ''
         }
         <h3 class="gf-upgrade-title">
-          ${name}님의 <span class="gf-gold-text">전체 운명 설계서</span>를 열어보십시오
+          ${name}님의 <span class="gf-gold-text">전체 운명 설계서</span>를 열어보세요
         </h3>
+
+        <!-- 무료 vs 유료 한눈 비교표 -->
+        <div class="gf-compare-card">
+          <div class="gf-compare-col is-free">
+            <span class="gf-compare-badge">방금 본 무료 진단</span>
+            <ul>
+              <li>4주 8자 원국표 &amp; 등급</li>
+              <li>핵심 신살 1종 요약</li>
+              <li>2027 가장 조심할 달 <strong>1개월</strong></li>
+            </ul>
+          </div>
+          <div class="gf-compare-col is-paid">
+            <span class="gf-compare-badge is-gold">운명 설계서 (전체 공개)</span>
+            <ul>
+              <li>평생 원국·재물·직업·인연 <strong>18장 전편</strong></li>
+              <li>2027년 <strong>나머지 11개월 + 길일·주의일</strong></li>
+              <li>봉인 비책 3선 + <strong>평생 호신 개운패</strong></li>
+            </ul>
+          </div>
+        </div>
 
         <div class="gf-showcase-stack">
           <article class="gf-showcase-slide is-featured">
@@ -826,7 +846,11 @@ function renderWebtoonStage(
               <img src="/assets/webtoon/scene-classic.jpg" alt="마보살 운명 설계서" loading="lazy" />
               <div class="gf-showcase-overlay">
                 <h4>마보살 운명 설계서</h4>
-                <div class="gf-showcase-price">34,900원</div>
+                <div class="gf-price-anchor-row">
+                  <span class="gf-price-origin">정가 69,000원</span>
+                  <span class="gf-price-discount">49%↓</span>
+                  <span class="gf-showcase-price">34,900원</span>
+                </div>
               </div>
             </div>
             <div class="gf-showcase-body">
@@ -839,12 +863,26 @@ function renderWebtoonStage(
                 <li><strong>2027 정미년 월력:</strong> 1~12월 월별 흐름 · 길일 · 주의일</li>
                 <li><strong>맞춤 개운 비책:</strong> 용신 처방 · 봉인 비책 · 평생 호신 개운패</li>
               </ul>
+              <details class="gf-toc-preview-accordion">
+                <summary>✦ 18장 운명 설계서 전체 목차 미리보기</summary>
+                <ol>
+                  <li>01~04장: 사주 전체 구조 · 오행·십신 본성 · 격국·용신 핵심</li>
+                  <li>05~09장: 천직·재물 물길·연애·대인관계·가족·건강 맞춤 풀이</li>
+                  <li>10~15장: 10년 대운 흐름 · 2026~2028년 세운 · 신살 정밀 해독</li>
+                  <li>16~18장: 용신 환경·행동 처방 · 2027 12개월 월력 · 봉인 비책 &amp; 개운패</li>
+                </ol>
+              </details>
               <div class="gf-plan-cta">
                 ${
                   isAdmin
                     ? `<button type="button" class="gf-primary-btn gf-admin-preview-btn" data-admin-tier="PAID">관리자 바로 보기</button>`
                     : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-title="마보살 운명 설계서" data-price="34900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:1rem; border-radius:12px;">전체 풀이 열기 · 34,900원</button>`
                 }
+              </div>
+              <div class="gf-trust-pills">
+                <span>✓ 로그인 없이 즉시 열람</span>
+                <span>✓ 평생 소장 링크 + PDF</span>
+                <span>✓ 각 장 2줄 핵심 요약</span>
               </div>
             </div>
           </article>
