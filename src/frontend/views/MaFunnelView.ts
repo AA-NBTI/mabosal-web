@@ -181,33 +181,33 @@ function renderMaIntroStage(): string {
     <section class="gf-stage gf-intro-stage">
       <div class="gf-intro-glow"></div>
 
-      <div class="gf-hero-teaser-card" style="margin-top: 0; margin-bottom: 1.5rem; border-color: rgba(248, 113, 113, 0.42);">
-        <img src="/assets/webtoon/ma-unni-v2-01.jpg" alt="마보살 언니 파마 진단" class="gf-teaser-img" loading="eager" />
+      <div class="gf-hero-teaser-card" style="margin-top: 0; margin-bottom: 1.5rem; border-color: rgba(242, 202, 80, 0.45);">
+        <img src="/assets/webtoon/ma-wealth-01.jpg" alt="청담 마보살 언니 재물 누수 진단" class="gf-teaser-img" loading="eager" />
         <div class="gf-teaser-caption">
-          <span class="gf-speaker-tag" style="background: rgba(248, 113, 113, 0.22); color: #fca5a5;">마보살 · 파마(破魔) 진단</span>
-          <p>"애쓴 만큼 안 풀리고 자꾸 같은 자리에서 꼬인다면, 팔자가 나쁜 게 아니에요. 운을 틀어막고 있는 ‘마(魔)’부터 걷어내야 해요."</p>
+          <span class="gf-speaker-tag" style="background: rgba(242, 202, 80, 0.22); color: #fde68a;">청담 마보살 · 재물 파마(破魔) 진단</span>
+          <p>"솔직히 물어볼게요. 남들만큼 열심히 일하는데, 왜 통장은 늘 제자리일까요? 팔자가 나쁜 게 아니라 돈 새는 구멍(마)이 뚫려 있는 거예요."</p>
         </div>
       </div>
 
-      <div class="gf-badge-pill" style="border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; background: rgba(248, 113, 113, 0.12);">
+      <div class="gf-badge-pill" style="border-color: rgba(242, 202, 80, 0.45); color: #fde68a; background: rgba(242, 202, 80, 0.12);">
         <span class="material-symbols-outlined" style="font-size:15px;">bolt</span>
-        마보살 정통 파마(破魔) 진단 · 무료 체험
+        청담 마보살 · 돈 새는 구멍(마) 무료 진단
       </div>
       <h1 class="gf-intro-title">
-        왜 나만 유독 같은 자리에서<br/>
-        <span class="gf-gold-text">일이 꼬이고 막힐까요?</span>
+        돈은 열심히 버는데,<br/>
+        <span class="gf-gold-text">왜 통장에 안 모일까요?</span>
       </h1>
       <p class="gf-intro-sub">
-        당신의 사주 원국에 숨어 재물·일·인연의 물길을 막고 있는<br/>
-        <strong>‘마(魔)’의 정체와 간섭 강도</strong>를 무료로 진단해 드립니다.
+        당신의 사주 원국에서 재물·일·인연의 물길을 틀어막고 있는<br/>
+        <strong>돈 새는 구멍(정통 신살·마)과 2027년 꼭 피해야 할 달</strong>을 무료로 짚어드려요.
       </p>
 
       <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn">
         <span>✦</span>
-        내 사주의 마(魔) 진단하기
+        내 사주의 돈 새는 구멍 진단하기
       </button>
 
-      <p class="gf-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 마(魔) 진단서 즉시 확인</p>
+      <p class="gf-footnote">로그인 없이 30초 완료 · 4주 8자 원국표 + 재물 누수 진단서 즉시 확인</p>
     </section>
   `;
 }
@@ -469,43 +469,43 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
 
   const cuts = [
     {
-      img: '/assets/webtoon/ma-unni-v2-01.jpg',
-      mood: '원국 개안',
+      img: '/assets/webtoon/ma-wealth-01.jpg',
+      mood: '재물 그릇 개안',
       lines: [
-        `"${name}님, 그동안 남들보다 결코 덜 애쓴 게 아닌데 유독 결정적인 순간마다 일이 꼬이는 느낌 받으셨죠?"`,
-        `"좋은 말만 늘어놓지 않을게요. 먼저 여덟 글자 원국부터 펼쳐서 어디서 물길이 막혀 있는지 눈으로 직접 확인해 봐요."`,
+        `"${name}님, 그동안 남들보다 결코 덜 일한 게 아닌데 이상하게 결정적인 순간마다 돈과 기회가 빠져나가는 느낌 받으셨죠?"`,
+        `"좋은 말만 늘어놓지 않을게요. 먼저 여덟 글자 원국표부터 펼쳐서, 타고난 재물 그릇과 어디서 돈이 새고 있는지 눈으로 직접 확인해 봐요."`,
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-v2-02.jpg',
+      img: '/assets/webtoon/ma-wealth-02.jpg',
       mood: `${packet.primarySinsalName} 적출`,
       lines: [
-        `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 귀한 강점이 살아 있어요."`,
-        `"그런데 바로 그 힘을 가로막는 정통 명리학의 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이 원국의 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 딱 걸려 있네요."`,
+        `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 돈 버는 힘이 살아 있어요."`,
+        `"그런데 바로 그 그릇 밑바닥을 뚫고 있는 정통 명리학의 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이 원국의 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 딱 걸려 있네요."`,
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-v2-03.jpg',
-      mood: '살(煞)과 마(魔)의 연결',
+      img: '/assets/webtoon/ma-wealth-03.jpg',
+      mood: '돈 새는 구멍 직격',
       lines: [
         `"<strong>${escapeHtml(packet.primarySinsalName)}</strong>은 원래 <strong>${escapeHtml(packet.traditionalMeaning)}</strong>을 뜻하는 기운이에요."`,
-        `"이걸 모르고 그대로 두면 현실에서는 ${escapeHtml(packet.realWorldEvent)}로 번지면서, 결국 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 상황으로 반복되기 쉬워요."`,
+        `"이 구멍을 모르고 방치하면 현실에서는 ${escapeHtml(packet.realWorldEvent)}로 이어지면서, 결국 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 상황으로 돈과 에너지가 자꾸 빠져나가요."`,
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-v2-04.jpg',
-      mood: `2027년 ${packet.dipMonth2027.month}월 경고`,
+      img: '/assets/webtoon/ma-wealth-02.jpg',
+      mood: `2027년 ${packet.dipMonth2027.month}월 지출·손재 경고`,
       lines: [
-        `"무료 진단이지만 가장 중요한 시기 하나는 미리 짚어드릴게요. 다가오는 <strong>${escapeHtml(dipText)}</strong>만큼은 정말 조심하셔야 해요."`,
-        `"${escapeHtml(packet.dipMonth2027.reason)}이라서, 평소 잠잠하던 <strong>${escapeHtml(packet.primarySinsalName)}</strong>이 이 달에 크게 흔들리며 손실이나 오해로 번지기 쉽거든요."`,
+        `"무료 진단이지만 2027년 중 가장 돈과 운이 새기 쉬운 한 달은 미리 짚어드릴게요. 다가오는 <strong>${escapeHtml(dipText)}</strong>만큼은 큰 지출·계약·투자를 꼭 멈추셔야 해요."`,
+        `"${escapeHtml(packet.dipMonth2027.reason)}이라서, 평소 잠잠하던 <strong>${escapeHtml(packet.primarySinsalName)}</strong>이 이 달에 크게 흔들리며 예상치 못한 손실이나 구설로 번지기 쉽거든요."`,
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-v2-05.jpg',
-      mood: '파마(破魔) 해법 예고',
+      img: '/assets/webtoon/ma-wealth-01.jpg',
+      mood: '재물 파마(破魔) 해법 예고',
       lines: [
-        `"다행히 살(煞)은 구조를 알고 미리 막기만 해도 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있어요."`,
-        `"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 <strong>나머지 11개월의 승부처·길일</strong>, 그리고 낀 마(魔)를 끊어내는 20장 완전 파마 해법서를 아래에 다 챙겨 두었어요."`,
+        `"다행히 돈 새는 구멍만 알고 막아도 이 기운은 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있어요."`,
+        `"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 <strong>나머지 11개월 중 돈이 모이는 승부월·길일</strong>, 그리고 낀 마(魔)를 끊어내는 20장 완전 파마 해법서를 아래에 다 정리해 두었어요."`,
       ],
     },
   ];
@@ -635,9 +635,9 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         </div>
 
         <div class="gf-showcase-stack">
-          <article class="gf-showcase-slide is-featured" style="border-color: rgba(248, 113, 113, 0.45);">
+          <article class="gf-showcase-slide is-featured" style="border-color: rgba(242, 202, 80, 0.45);">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/ma-unni-v2-05.jpg" alt="마보살 파마 완전 해법서" loading="lazy" />
+              <img src="/assets/webtoon/ma-wealth-03.jpg" alt="청담 마보살 파마 완전 해법서" loading="lazy" />
               <div class="gf-showcase-overlay">
                 <h4>마보살 파마(破魔) 완전 해법서</h4>
                 <div class="gf-price-anchor-row">
