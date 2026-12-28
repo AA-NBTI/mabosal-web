@@ -23,6 +23,17 @@ import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 import { supabase } from '../../modules/supabase/supabase-client.js';
 import { cancelPortOnePayment, fetchPortOnePaymentHistory } from '../../modules/payment/portone-server-api.js';
 
+/** 대표 상품 '마보살 운명 설계서' 판매가 */
+export const SIGNATURE_REPORT_PRICE = 34900;
+const LEGACY_SIGNATURE_REPORT_PRICE = 39900;
+
+/** DB에 옛 가격(39,900원)이 남아 있으면 현재 판매가로 읽는다. 관리자가 다른 값으로 바꾸면 그 값을 따른다 */
+export function resolveRemotePrice(productId: string, remotePrice: number): number {
+  return productId === 'prod-paid-saju-premium' && remotePrice === LEGACY_SIGNATURE_REPORT_PRICE
+    ? SIGNATURE_REPORT_PRICE
+    : remotePrice;
+}
+
 const STORAGE_PRODUCTS_KEY = 'mabosal_store_products_v7';
 const STORAGE_ORDERS_KEY = 'mabosal_store_orders';
 const STORAGE_CATEGORIES_KEY = 'mabosal_store_categories_v1';
@@ -698,7 +709,7 @@ export async function syncStoreProductsFromSupabase(): Promise<StoreProduct[]> {
         id: p.id,
         title: p.title || local?.title || '',
         category: p.category || local?.category || 'report',
-        price: p.price !== undefined && p.price !== null ? Number(p.price) : (local?.price || 0),
+        price: p.price !== undefined && p.price !== null ? resolveRemotePrice(String(p.id), Number(p.price)) : (local?.price || 0),
         originalPrice: p.original_price ? Number(p.original_price) : local?.originalPrice,
         tagLine: p.tag_line || local?.tagLine || '',
         description: p.description || local?.description || '',
@@ -1470,6 +1481,8 @@ export function createStoreOrder(orderData: {
   userId?: string;
   status?: 'pending' | 'completed';
   paymentKey?: string;
+  /** 고객에게 보여 주고 청구한 금액. 없으면 상품 가격을 쓴다 */
+  amount?: number;
 }): StoreOrder {
   const prod = getStoreProductById(orderData.productId);
   const orders = getAllStoreOrders();
@@ -1477,7 +1490,7 @@ export function createStoreOrder(orderData: {
     productId: orderData.productId,
     productTitle: prod ? prod.title : '마보살 정통 유료 사주풀이 (평생 대운 & 정밀 심층 리포트)',
     category: (prod?.category || 'report') as any,
-    amount: prod ? prod.price : 39900,
+    amount: orderData.amount ?? (prod ? prod.price : SIGNATURE_REPORT_PRICE),
     deliveryType: (prod?.deliveryType || 'saju_report') as any,
     accessUrl: (prod?.deliveryType === 'digital_url' || prod?.deliveryType === 'digital_download') ? (prod.contentPayload || '/?view=result') : '/?view=result',
     buyerName: orderData.buyerName,

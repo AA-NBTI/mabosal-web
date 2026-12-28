@@ -2,7 +2,7 @@
  * AbTestService (A/B 테스트 및 전환 퍼널 관제 엔진)
  * 
  * - A안: 기존 v1.4.0 종합 대시보드형 (전통 종합 운세, 다양한 탭, 상품군 탐색)
- * - B안: 구매 전환 전용 킬러 단일 퍼널 (고객 고민 직격 ➔ 10초 무료 6대 진단 ➔ ₩39,900 유료 결제 ➔ 8대 심층 처방)
+ * - B안: 구매 전환 전용 킬러 단일 퍼널 (고객 고민 직격 ➔ 10초 무료 6대 진단 ➔ ₩34,900 유료 결제 ➔ 8대 심층 처방)
  * 
  * 제어 우선순위:
  * 1. URL 파라미터 (?ab=b, ?funnel=killer, ?funnel=b -> B안 강제 / ?ab=a, ?funnel=a -> A안 강제)
@@ -63,7 +63,7 @@ export class AbTestService {
   /**
    * 퍼널 단계별 이벤트 기록
    */
-  public static trackEvent(event: 'visit' | 'free_submit' | 'paid_click' | 'purchase', amount = 39900): void {
+  public static trackEvent(event: 'visit' | 'free_submit' | 'paid_click' | 'purchase', amount = 34900): void {
     if (typeof window === 'undefined') return;
 
     try {

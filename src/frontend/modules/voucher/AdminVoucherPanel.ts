@@ -1,6 +1,7 @@
 /**
  * [최고 관리자 전용] 무통장 입금 승인 및 쿠폰 관리 통제탑 컴포넌트
  */
+import { SIGNATURE_REPORT_PRICE } from '../../extensions/commerce-store/store-service.js';
 import { VoucherStore, VoucherCoupon, BankTransferRequest } from './voucher-store.js';
 import { paginateAdminList, renderAdminPagination } from '../../utils/admin-pagination.js';
 
@@ -83,7 +84,7 @@ export function renderAdminBankTransferPanel(): string {
                   </td>
                   <td style="padding: 0.85rem 0.75rem; font-weight: 800; color: #ffffff; font-size: 0.95rem;">
                     ${t.requestedAmount.toLocaleString()}원
-                    ${t.requestedAmount > 39900 ? `<span style="font-size: 0.7rem; color: #4ade80; display: block; font-weight: normal;">(잔액 ${(t.requestedAmount - 39900).toLocaleString()}원 적립)</span>` : ''}
+                    ${t.requestedAmount > SIGNATURE_REPORT_PRICE ? `<span style="font-size: 0.7rem; color: #4ade80; display: block; font-weight: normal;">(잔액 ${(t.requestedAmount - SIGNATURE_REPORT_PRICE).toLocaleString()}원 적립)</span>` : ''}
                   </td>
                   <td style="padding: 0.85rem 0.75rem; color: #e2e8f0;">${t.targetProduct}</td>
                   <td style="padding: 0.85rem 0.75rem;">

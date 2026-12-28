@@ -1,6 +1,6 @@
 {
   "name": "mm-mabosal",
-  "version": "3.2.58",
+  "version": "3.2.59",
   "description": "",
   "main": "dist/index.js",
   "type": "module",

@@ -259,8 +259,8 @@ export class FunnelCheckoutHelper {
 
     // 중복 결제 방지 (이미 완료된 동일 상품 주문이 있는 경우 즉시 열람)
     const already =
-      isProductAlreadyPurchased(prod.id, userName) ||
-      isProductAlreadyPurchased(prod.id);
+      isProductAlreadyPurchased(prod.id, userName).purchased ||
+      isProductAlreadyPurchased(prod.id).purchased;
     if (already) {
       await frontendAdapter.upgradeTier(prod.upgradeCode as any);
       UserSajuStore.ensureAnalysisReady(prod.tier);
@@ -282,6 +282,7 @@ export class FunnelCheckoutHelper {
         buyerPhone,
         buyerEmail,
         method,
+        quotedAmount: prod.price,
       });
 
       if (result.kind === 'order') {
@@ -321,6 +322,7 @@ export class FunnelCheckoutHelper {
         buyerEmail,
         paymentMethod: 'bank_transfer',
         status: 'pending',
+        amount: prod.price,
       });
 
       VoucherStore.createBankTransferRequest(

@@ -24,6 +24,8 @@ export interface CheckoutInput {
   buyerPhone: string;
   buyerEmail: string;
   method: string;
+  /** 결제 화면에 보여 준 금액. 있으면 상품 DB 가격 대신 이 금액을 청구한다 */
+  quotedAmount?: number;
 }
 
 export type CheckoutResult =
@@ -125,6 +127,7 @@ export class PaymentService {
     const prod = getStoreProductById(input.productId);
     if (!prod) return { kind: 'error', message: '상품 정보를 찾을 수 없습니다.' };
     const orderId = generateOrderId();
+    const amount = input.quotedAmount ?? prod.price;
 
     // 1) 무통장 입금: 입금 확인 전까지는 'pending'
     if (input.method === 'bank_transfer') {
@@ -137,6 +140,7 @@ export class PaymentService {
         orderId,
         userId: input.userId,
         status: 'pending',
+        amount,
       });
       // [Supabase DB 실시간 동기화]
       SupabaseStoreService.createOrder({
@@ -146,6 +150,7 @@ export class PaymentService {
         buyerEmail: input.buyerEmail,
         paymentMethod: 'bank_transfer',
         orderId,
+        amount,
       }).catch(err => console.warn('[PaymentService] Supabase sync deferred:', err));
       VoucherStore.createBankTransferRequest(input.buyerName, order.amount, prod.title, input.buyerEmail, order.orderId);
       return { kind: 'order', order };
@@ -168,7 +173,7 @@ export class PaymentService {
       const draft: PaymentDraft = {
         orderId,
         productId: prod.id,
-        amount: prod.price,
+        amount,
         orderName: prod.title,
         buyerName: input.buyerName,
         buyerPhone: input.buyerPhone,
@@ -206,6 +211,7 @@ export class PaymentService {
           orderId,
           status: 'completed',
           paymentKey,
+          amount: draft.amount,
         });
 
         PaymentService.syncVerifiedPortOneOrder(paymentKey, orderId, draft, order);
@@ -249,6 +255,7 @@ export class PaymentService {
       orderId,
       status: 'completed',
       paymentKey: orderId,
+      amount: draft.amount,
     });
 
     PaymentService.syncVerifiedPortOneOrder(orderId, orderId, draft, order);

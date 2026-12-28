@@ -102,7 +102,7 @@ const CORE_SAJU_CARDS: SajuShowcaseCardConfig[] = [
     badgeBg: 'rgba(242, 202, 80, 0.15)',
     badgeWeight: '700',
     title: '유료 사주풀이',
-    priceLabel: '39,900원',
+    priceLabel: '34,900원',
     ctaLabel: '구매하기',
     ctaClass: 'btn-cta-primary',
     ctaStyle: 'background: var(--primary); color: #241a00; border: none; cursor: pointer;',

@@ -54,6 +54,8 @@ export class SupabaseStoreService {
     buyerEmail: string;
     paymentMethod: string;
     orderId?: string;
+    /** 고객에게 보여 준 금액 */
+    amount: number;
   }): Promise<{ success: boolean; order?: any; error?: string }> {
     try {
       const dbMethod = ['card', 'toss_card', 'portone_card', 'kakaopay', 'tosspay'].includes(orderInput.paymentMethod)
@@ -80,7 +82,7 @@ export class SupabaseStoreService {
             product_id: orderInput.productId,
             product_title: '마보살 사주풀이 상품',
             category: 'report',
-            amount: 39900,
+            amount: orderInput.amount,
             buyer_name: orderInput.buyerName,
             buyer_email: orderInput.buyerEmail,
             buyer_phone: orderInput.buyerPhone,

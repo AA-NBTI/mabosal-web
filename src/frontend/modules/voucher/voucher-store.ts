@@ -1,4 +1,4 @@
-import { updateStoreOrder } from '../../extensions/commerce-store/store-service.js';
+import { SIGNATURE_REPORT_PRICE, updateStoreOrder } from '../../extensions/commerce-store/store-service.js';
 import { supabase } from '../supabase/supabase-client.js';
 import { isBrowserRuntime } from '../../utils/runtime-env.js';
 import { getIdentity } from '../identity/index.js';
@@ -366,7 +366,7 @@ export class VoucherStore {
 
     // 2. 일반 무통장 신청(주문번호 없는 직입금)
     issuedCode = 'PASS-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    const discountAmt = target.requestedAmount >= 39900 ? 39900 : target.requestedAmount;
+    const discountAmt = target.requestedAmount >= SIGNATURE_REPORT_PRICE ? SIGNATURE_REPORT_PRICE : target.requestedAmount;
     this.createCoupon({
       code: issuedCode,
       name: `[${target.depositorName} 님 입금 승인권] ${target.targetProduct}`,
@@ -377,8 +377,8 @@ export class VoucherStore {
       enabled: true
     });
 
-    if (target.requestedAmount > 39900) {
-      const surplus = target.requestedAmount - 39900;
+    if (target.requestedAmount > SIGNATURE_REPORT_PRICE) {
+      const surplus = target.requestedAmount - SIGNATURE_REPORT_PRICE;
       this.addCash(surplus);
     }
 

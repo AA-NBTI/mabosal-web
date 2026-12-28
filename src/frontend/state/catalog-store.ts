@@ -51,7 +51,7 @@ export class CatalogStore {
       id: 'prod_paid',
       tierId: 'PAID',
       title: '마보살 정통 심층 사주풀이 (완결본)',
-      price: 39900,
+      price: 34900,
       originalPrice: 80000,
       description: '18개 심층 서술 섹션 + 12개월 월운 스플라인 + 대운 주기 곡선',
       badge: '대표',

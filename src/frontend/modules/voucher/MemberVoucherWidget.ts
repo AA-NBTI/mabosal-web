@@ -93,8 +93,8 @@ export function renderMemberVoucherWidget(): string {
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
             <input type="text" id="input-member-depositor" required placeholder="입금자 성함 (실명)" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; color: #ffffff; font-size: 0.82rem;">
             <select id="select-member-transfer-product" style="background: #1c2230; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.5rem; color: #ffffff; font-size: 0.82rem;">
-              <option value="40000|마보살 정통 유료 사주풀이 (39,900원)">사주풀이 40,000원 (잔액100원 적립)</option>
-              <option value="39900|마보살 정통 유료 사주풀이 (39,900원)">정통 사주풀이 39,900원</option>
+              <option value="35000|마보살 정통 유료 사주풀이 (34,900원)">사주풀이 35,000원 (잔액100원 적립)</option>
+              <option value="34900|마보살 정통 유료 사주풀이 (34,900원)">정통 사주풀이 34,900원</option>
               <option value="19900|마보살 정통 사주 진단서 (19,900원)">사주 진단서 19,900원</option>
             </select>
           </div>

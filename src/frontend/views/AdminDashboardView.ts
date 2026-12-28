@@ -252,7 +252,7 @@ export function renderAdminDashboardView(): string {
         <div>
           <div style="font-family: var(--font-serif); font-size: 1.05rem; font-weight: 800; color: #dfe2f1; line-height: 1.15; display: flex; align-items: center; gap: 0.45rem;">
             관리자
-            <span style="font-size: 0.78rem; font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-weight: 800; background: rgba(242, 202, 80, 0.22); color: #fde68a; border: 1px solid rgba(242, 202, 80, 0.55); padding: 0.14rem 0.48rem; border-radius: 6px; letter-spacing: 0.03em; line-height: 1.2;">v3.2.58</span>
+            <span style="font-size: 0.78rem; font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; font-weight: 800; background: rgba(242, 202, 80, 0.22); color: #fde68a; border: 1px solid rgba(242, 202, 80, 0.55); padding: 0.14rem 0.48rem; border-radius: 6px; letter-spacing: 0.03em; line-height: 1.2;">v3.2.59</span>
           </div>
           <div style="font-size: 0.68rem; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 0.05em;">ADMIN CONTROL TOWER</div>
         </div>
@@ -623,7 +623,7 @@ export function renderAdminDashboardView(): string {
              <span style="font-size: 0.72rem; font-weight: 800; background: rgba(242,202,80,0.2); color: var(--primary); padding: 0.15rem 0.5rem; border-radius: 4px;">B안 (단일 전환 킬러 퍼널)</span>
              ${isBActive ? '<span style="font-size: 0.68rem; color: #f2ca50; font-weight: 700;">● 현재 활성</span>' : ''}
            </div>
-           <span style="font-size: 0.75rem; color: var(--primary); font-weight: 700;">고민 타격 ➔ 무료 ➔ 유료 39,900</span>
+           <span style="font-size: 0.75rem; color: var(--primary); font-weight: 700;">고민 타격 ➔ 무료 ➔ 유료 34,900</span>
          </div>
          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 0.75rem;">
            <div style="background: rgba(255,255,255,0.02); padding: 0.5rem; border-radius: 6px;">

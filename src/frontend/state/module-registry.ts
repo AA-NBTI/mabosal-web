@@ -91,7 +91,7 @@ export const INITIAL_MASTER_TOGGLES: MasterServiceToggle[] = [
     title: '구매 전환 전용 단일 퍼널 (A/B 테스트 B안)',
     category: '전환/CRO',
     icon: 'conversion_path',
-    description: '랜딩(고객 고민 타격) ➔ 무료 6대 진단 ➔ 유료 39,900원 결제 ➔ 8대 정밀 처방 단일 퍼널로 즉시 전환 (OFF시 기존 종합 대시보드형 A안)',
+    description: '랜딩(고객 고민 타격) ➔ 무료 6대 진단 ➔ 유료 34,900원 결제 ➔ 8대 정밀 처방 단일 퍼널로 즉시 전환 (OFF시 기존 종합 대시보드형 A안)',
     enabled: false,
     subModuleIds: [],
   },
@@ -429,7 +429,7 @@ export const INITIAL_PRODUCTS: ProductTierConfig[] = [
   {
     tierId: 'PAID',
     title: '유료 사주풀이 — 심층 정본 리포트',
-    price: 39900,
+    price: 34900,
     originalPrice: 59000,
     enabled: true,
     includedModuleIds: ['saju_calendar_engine', 'ma_signals_engine', 'daily_celestial_dashboard', 'spline_monthly_chart', 'daewun_lifecycle_curve', 'five_elements_multibar', 'day_master_archetype', 'narrative_18_sections', 'talisman_harvest_card', 'archive_digital_vault'],
