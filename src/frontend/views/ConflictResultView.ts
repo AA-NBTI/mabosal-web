@@ -15,19 +15,16 @@ import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
   buildDynamicVisualChartProps,
-  extractNarrativeTocItems,
   extractReportContext,
   getConflictMalSalReportMarkdown,
   renderNarrativeReport,
-  renderReportTocBox,
+  splitRenderedNarrativeByChapters,
 } from '../components/tier-templates.js';
 import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
 import {
   renderCheonmyeongwonFiveElementsMultiBar,
-  renderCheonmyeongwonDayMasterArchetype,
-  renderCheonmyeongwonLifeAspectsAccordion,
   renderDaewunLifeCycleChart,
   renderSplineMonthlyChart,
 } from '../components/VisualCharts.js';
@@ -40,6 +37,16 @@ import {
   renderPaidSealSecretsSuite,
   renderPaidStickyActBar,
 } from '../components/PaidReportEnhancementSuite.js';
+
+function renderConflictActDivider(num: string, title: string, sub: string): string {
+  return `
+    <div class="paid-act-divider">
+      <span class="paid-act-num">PART ${num}</span>
+      <h2 class="paid-act-title">${title}</h2>
+      <p class="paid-act-sub">${sub}</p>
+    </div>
+  `;
+}
 
 export function renderConflictResultView(state: AppStateData): string {
   const hasValidOrder = canViewTier('CONFLICT_MALSAL');
@@ -74,8 +81,14 @@ export function renderConflictResultView(state: AppStateData): string {
   const reportCtx = extractReportContext(state);
   const conflictSnap = ensurePaidReportSnapshot(state, reportCtx, 'CONFLICT_MALSAL');
   const narrativeMarkdown = getConflictMalSalReportMarkdown(reportCtx);
-  const narrativeHtml = injectInlineMabosalDeepDrawers(renderNarrativeReport(narrativeMarkdown), conflictSnap);
-  const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '파마(破魔) 해법서 목차');
+  const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
+    renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true }),
+    conflictSnap
+  );
+  const [act1Html, act2Html, act3Html, act5Html] = splitRenderedNarrativeByChapters(
+    fullNarrativeHtml,
+    [6, 10, 16]
+  );
 
   const savedProf = UserSajuStore.getProfile();
   const user = AuthService.getCurrentUser();
@@ -87,8 +100,6 @@ export function renderConflictResultView(state: AppStateData): string {
   const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
   const m2027 = buildDynamicMonthlyScores(state, 2027);
-  const peakM = m2027.find(m => m.isPeak) || m2027[5];
-  const dipM = m2027.find(m => m.isDip) || m2027[3];
   const dynCharts = buildDynamicVisualChartProps(
     reportCtx,
     `${pillars.day.stem}${pillars.day.branch} 일주`,
@@ -108,21 +119,19 @@ export function renderConflictResultView(state: AppStateData): string {
       chapterCount: 20,
     })}
 
-    <!-- 1. 최상단 고정 탭 -->
+    <!-- 최상단 고정 5대단원 탭 (모바일 1줄) -->
     ${renderPaidStickyActBar({
       token: conflictSnap.token,
       tabs: [
-        { target: 'pr-overview', label: '파마 지수' },
-        { target: 'nsec-1', label: '원국 충돌' },
-        { target: 'nsec-6', label: '세운 흐름' },
-        { target: 'nsec-10', label: '신살·파마' },
-        { target: 'pr-sec-almanac-2027', label: '2027 월력' },
-        { target: 'pr-sec-seals', label: '봉인 비책' },
-        { target: 'pr-sec-talisman', label: '개운패' },
+        { target: 'cf-act-1', label: '원국·충돌' },
+        { target: 'cf-act-2', label: '대운·세운' },
+        { target: 'cf-act-3', label: '신살·파마' },
+        { target: 'cf-act-4', label: '2027 월력' },
+        { target: 'cf-act-5', label: '비책·개운패' },
       ],
     })}
 
-    <!-- 2. 첫 번째 마보살 파마 결계 히어로 그림 -->
+    <!-- 히어로 컷 -->
     ${renderMabosalStoryBanner({
       image: '/assets/chapters/ch-26.jpg',
       badge: `마보살 파마(破魔) 정본 · ${birthSummary}`,
@@ -130,85 +139,89 @@ export function renderConflictResultView(state: AppStateData): string {
       dialogue: `"${userName}님, 괜히 겁주려는 풀이가 아닙니다. 왜 자꾸 같은 자리에서 꼬였는지 그 뿌리부터 짚고, 피해 갈 함정과 정면 돌파할 달을 정확히 챙겨 두었습니다."`,
     })}
 
-    <div id="pr-overview" style="scroll-margin-top:112px;">
-      ${tocHtml}
+    <!-- PART 01: 원국 · 오행 · 충돌 해독 (1~5장) -->
+    <section id="cf-act-1" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderConflictActDivider('01', '원국 구조와 반복 충돌의 뿌리', '5대 방비 역량 · 4주 원국표 · 오행 분포 · 1~5장 해독')}
       ${renderPaidFiveAxisKpiBoard(reportCtx, '마보살 파마(破魔) 5대 방비 역량')}
-    </div>
-
-    ${renderIntroSectorMabosalCard('pillars', userName)}
-    ${renderMiniSajuPillarsCard({
-      year: pillars.year,
-      month: pillars.month,
-      day: pillars.day,
-      hour: pillars.hour,
-    })}
-
-    ${renderIntroSectorMabosalCard('elements', userName)}
-    ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
-
-    ${renderIntroSectorMabosalCard('daymaster', userName)}
-    ${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}
-
-    ${renderDaewunLifeCycleChart(buildDynamicDaewunProps(state))}
-    ${renderSplineMonthlyChart({
-      yearTitle: '2027 정미년(丁未年) 파마·승부 파동',
-      subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 기운 추이',
-      data: m2027,
-    })}
-
-    ${renderIntroSectorMabosalCard('lifeAspects', userName)}
-    ${renderCheonmyeongwonLifeAspectsAccordion({
-      yongshin: reportCtx.yongshin,
-      dominantElement: reportCtx.dominantElement,
-      dayBranchLabel: reportCtx.dayBranchLabel,
-      geokgukName: reportCtx.geokgukName,
-      peakMonthText: `2027년 ${peakM.month}월(${peakM.stemBranch}월)`,
-      dipMonthText: `2027년 ${dipM.month}월(${dipM.stemBranch}월)`,
-    })}
-
-    <!-- 20개 상충·마·살 파마 본문 + 인라인 마보살 심층 풀이 -->
-    <div class="product-sections-container conflict-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
-      ${narrativeHtml}
-    </div>
-
-    <!-- 2027 12개월 4분기 월력 (고점·저점 마보살 컷 포함) -->
-    <div id="pr-sec-almanac-2027">
-      ${renderIntroSectorMabosalCard('almanac2027', userName)}
-      ${renderYear2027TwelveMonthAlmanacSection(state)}
-    </div>
-
-    <div id="pr-sec-seals">
-      ${renderIntroSectorMabosalCard('seals', userName)}
-      ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'conflict')}
-    </div>
-
-    <div id="pr-sec-talisman">
-      ${renderIntroSectorMabosalCard('talisman', userName)}
-      ${renderPaidLifetimeTalismanCard({
-        state,
-        ctx: reportCtx,
-        userName,
-        tierBadge: '파마(破魔) 완전 해법서',
-        token: conflictSnap.token,
+      ${renderIntroSectorMabosalCard('pillars', userName)}
+      ${renderMiniSajuPillarsCard({
+        year: pillars.year,
+        month: pillars.month,
+        day: pillars.day,
+        hour: pillars.hour,
       })}
-    </div>
-
-    <!-- 피날레 마보살 컷 & 하단 단일 소장 바 -->
-    ${renderIntroSectorMabosalCard('vault', userName)}
-    <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
-      <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
-        이 파마(破魔) 해법서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
-      </p>
-      <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
-        <button type="button" class="btn-y27-copy-link" data-y27-token="${conflictSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-          <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
-          평생 소장 링크 복사
-        </button>
-        <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
-          <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
-          PDF 저장
-        </button>
+      ${renderIntroSectorMabosalCard('elements', userName)}
+      ${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}
+      <div class="product-sections-container conflict-sections-body">
+        ${act1Html}
       </div>
+    </section>
+
+    <!-- PART 02: 10년 대운 & 2026~2028 세운 (6~9장) -->
+    <section id="cf-act-2" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderConflictActDivider('02', '대운 곡선과 3개년 세운 흐름', '10년 주기 파동 차트와 2026~2028 전환점 해독')}
+      ${renderDaewunLifeCycleChart(buildDynamicDaewunProps(state))}
+      <div class="product-sections-container conflict-sections-body">
+        ${act2Html}
+      </div>
+    </section>
+
+    <!-- PART 03: 원국 신살 & 파마 정밀 해독 (10~15장) -->
+    <section id="cf-act-3" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderConflictActDivider('03', '신살 정밀 해독과 파마(破魔) 전략', '반복되는 막힘·손재·관계 마찰을 끊어내는 핵심 해법')}
+      <div class="product-sections-container conflict-sections-body">
+        ${act3Html}
+      </div>
+    </section>
+
+    <!-- PART 04: 2027 정미년 12개월 파마·승부 월력 -->
+    <section id="cf-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderConflictActDivider('04', '2027 정미년 12개월 방비·승부 월력', '월별 에너지 파동 차트와 4분기 12개월 행동 달력')}
+      ${renderIntroSectorMabosalCard('almanac2027', userName)}
+      ${renderSplineMonthlyChart({
+        yearTitle: '2027 정미년(丁未年) 파마·승부 파동',
+        subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 기운 추이',
+        data: m2027,
+      })}
+      ${renderYear2027TwelveMonthAlmanacSection(state)}
+    </section>
+
+    <!-- PART 05: 파마 처방 · 봉인 비책 · 평생 개운패 (16~20장) -->
+    <section id="cf-act-5" class="paid-act-section" style="scroll-margin-top:68px;">
+      ${renderConflictActDivider('05', '파마 최종 처방 & 평생 소장', '16~20장 행동 처방 · 봉인 비책 3선 · 천명 호신 개운패')}
+      <div class="product-sections-container conflict-sections-body">
+        ${act5Html}
+      </div>
+      <div id="pr-sec-seals">
+        ${renderIntroSectorMabosalCard('seals', userName)}
+        ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'conflict')}
+      </div>
+      <div id="pr-sec-talisman">
+        ${renderIntroSectorMabosalCard('talisman', userName)}
+        ${renderPaidLifetimeTalismanCard({
+          state,
+          ctx: reportCtx,
+          userName,
+          tierBadge: '파마(破魔) 완전 해법서',
+          token: conflictSnap.token,
+        })}
+      </div>
+      ${renderIntroSectorMabosalCard('vault', userName)}
+      <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
+        <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+          이 파마(破魔) 해법서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
+        </p>
+        <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn-y27-copy-link" data-y27-token="${conflictSnap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+            <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+            평생 소장 링크 복사
+          </button>
+          <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+            <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
+            PDF 저장
+          </button>
+        </div>
+      </section>
     </section>
   </div>
   `;

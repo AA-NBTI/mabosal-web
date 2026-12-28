@@ -14,20 +14,15 @@ import { UserSajuStore } from '../state/user-saju-store.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import {
   buildDynamicVisualChartProps,
-  extractNarrativeTocItems,
   extractReportContext,
   getFreeReportMarkdown,
   renderNarrativeReport,
-  renderReportTocBox,
+  splitRenderedNarrativeByChapters,
 } from '../components/tier-templates.js';
-import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
+import { renderMiniSajuPillarsCard, renderEmptySajuGuideView } from '../components/common-components.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../components/MabosalStoryBanner.js';
-import {
-  renderCheonmyeongwonFiveElementsMultiBar,
-  renderCheonmyeongwonDayMasterArchetype,
-} from '../components/VisualCharts.js';
-import { renderStoreProductButton } from './pages/CategoryCommon.js';
+import { renderCheonmyeongwonFiveElementsMultiBar } from '../components/VisualCharts.js';
 import {
   ensurePaidReportSnapshot,
   renderPaidFiveAxisKpiBoard,
@@ -35,6 +30,16 @@ import {
   renderPaidSealSecretsSuite,
   renderPaidStickyActBar,
 } from '../components/PaidReportEnhancementSuite.js';
+
+function renderEntryActDivider(num: string, title: string, sub: string): string {
+  return `
+    <div class="paid-act-divider">
+      <span class="paid-act-num">PART ${num}</span>
+      <h2 class="paid-act-title">${title}</h2>
+      <p class="paid-act-sub">${sub}</p>
+    </div>
+  `;
+}
 
 export function renderEntryResultView(state: AppStateData): string {
   const hasValidOrder = canViewTier('ENTRY');
@@ -67,9 +72,13 @@ export function renderEntryResultView(state: AppStateData): string {
   }
 
   const reportCtx = extractReportContext(state);
+  const snap = ensurePaidReportSnapshot(state, reportCtx, 'ENTRY');
   const narrativeMarkdown = getFreeReportMarkdown(reportCtx);
-  const narrativeHtml = renderNarrativeReport(narrativeMarkdown);
-  const tocHtml = renderReportTocBox(extractNarrativeTocItems(narrativeMarkdown), '입문 사주 진단 목차');
+  const fullNarrativeHtml = renderNarrativeReport(narrativeMarkdown, { omitFiveElementList: true });
+  const [act1Html, act2Html, act3Html, act4Html] = splitRenderedNarrativeByChapters(
+    fullNarrativeHtml,
+    [4, 8, 11]
+  );
 
   const savedProf = UserSajuStore.getProfile();
   const user = AuthService.getCurrentUser();
@@ -79,9 +88,10 @@ export function renderEntryResultView(state: AppStateData): string {
   const birth = resolveBirthDate(state, '1993-08-15');
   const bTime = formatBirthTime(resolveBirthTime(state));
   const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
+  const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
 
   return `
-    <div class="result-view-container entry-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
+    <div class="result-view-container paid-result-view entry-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
       ${renderPdfReportCover({
         tierLabel: '입문 정밀 진단 · 13 CHAPTERS',
         reportTitle: '마보살 정통 입문 사주 진단서',
@@ -93,81 +103,70 @@ export function renderEntryResultView(state: AppStateData): string {
         chapterCount: 13,
       })}
 
-      <div class="no-print" style="margin-bottom: 1.5rem; text-align: left;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
-          <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 6px; font-weight: 700;">
-            입문 정밀 진단 · 13 CHAPTERS
-          </span>
-          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-            <button type="button" class="btn-cta-secondary btn-download-txt" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
-              <span class="material-symbols-outlined" style="font-size: 16px;">description</span>
-              소장용 TXT 다운로드
-            </button>
-            <button type="button" class="btn-cta-secondary btn-download-pdf" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
-              <span class="material-symbols-outlined" style="font-size: 16px;">picture_as_pdf</span>
-              PDF 저장
-            </button>
-          </div>
-        </div>
-        <h1 style="font-size: 1.85rem; font-weight: 700; color: var(--primary); margin: 0 0 0.35rem 0;">
-          마보살 정통 입문 사주 진단서
-        </h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
-          4주 8자 원국과 오행 분포를 바탕으로 핵심 기질, 올해 전환점, 실행 전략 13개 챕터를 온전히 수록한 입문 완결본입니다.
-        </p>
-      </div>
+      <!-- 최상단 고정 5대단원 탭 (모바일 1줄) -->
+      ${renderPaidStickyActBar({
+        token: snap.token,
+        tabs: [
+          { target: 'en-act-1', label: '원국·오행' },
+          { target: 'en-act-2', label: '일·재물' },
+          { target: 'en-act-3', label: '대운·전망' },
+          { target: 'en-act-4', label: '신살·변화' },
+          { target: 'en-act-5', label: '비책·개운패' },
+        ],
+      })}
 
       ${renderMabosalStoryBanner({
         image: '/assets/webtoon/scene-entry.jpg',
-        badge: '마보살 정통 입문 진단 · 13 CHAPTERS',
+        badge: `마보살 정통 입문 13장 · ${birthSummary}`,
         title: `${userName}님의 여덟 글자, 첫 획을 긋다`,
         dialogue: `"${userName}님, 사주 원국표와 오행 균형, 그리고 지금 반드시 짚고 가셔야 할 현실 행동 전략 13장을 차분히 펼쳐드리겠습니다."`,
       })}
 
-      ${(() => {
-        const snap = ensurePaidReportSnapshot(state, reportCtx, 'ENTRY');
-        return renderPaidStickyActBar({
-          token: snap.token,
-          tabs: [
-            { target: 'pr-overview', label: '입문 지수' },
-            { target: 'nsec-1', label: '원국·강점' },
-            { target: 'nsec-4', label: '일·재물·인연' },
-            { target: 'nsec-8', label: '대운·2027전망' },
-            { target: 'pr-seals', label: '봉인 비책' },
-            { target: 'pr-talisman', label: '호신개운패' },
-          ],
-        });
-      })()}
-
-      <div id="pr-overview" style="scroll-margin-top:112px;">
-        ${tocHtml}
+      <section id="en-act-1" class="paid-act-section" style="scroll-margin-top:68px;">
+        ${renderEntryActDivider('01', '타고난 원국과 오행 균형', '5대 역량 지수 · 4주 8자 원국표 · 오행 분포 · 1~3장')}
         ${renderPaidFiveAxisKpiBoard(reportCtx, '입문 진단 5대 천명 역량')}
-      </div>
+        ${renderIntroSectorMabosalCard('pillars', userName)}
+        ${renderMiniSajuPillarsCard({
+          year: pillars.year,
+          month: pillars.month,
+          day: pillars.day,
+          hour: pillars.hour,
+        })}
+        ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
+        <div class="product-sections-container entry-sections-body">
+          ${act1Html}
+        </div>
+      </section>
 
-      ${renderIntroSectorMabosalCard('pillars', userName)}
-      ${renderMiniSajuPillarsCard({
-        year: pillars.year,
-        month: pillars.month,
-        day: pillars.day,
-        hour: pillars.hour,
-      })}
+      <section id="en-act-2" class="paid-act-section" style="scroll-margin-top:68px;">
+        ${renderEntryActDivider('02', '일 · 재물 · 인연의 결', '직업·돈·관계에서 드러나는 핵심 성향 (4~7장)')}
+        <div class="product-sections-container entry-sections-body">
+          ${act2Html}
+        </div>
+      </section>
 
-      ${(() => {
-        const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);
-        return `
-          ${ModuleRegistry.isEnabled('five_elements_multibar') ? `${renderIntroSectorMabosalCard('elements', userName)}${renderCheonmyeongwonFiveElementsMultiBar(dynCharts.fiveElements)}` : ''}
-          ${ModuleRegistry.isEnabled('day_master_archetype') ? `${renderIntroSectorMabosalCard('daymaster', userName)}${renderCheonmyeongwonDayMasterArchetype(dynCharts.dayMasterArchetype)}` : ''}
-        `;
-      })()}
+      <section id="en-act-3" class="paid-act-section" style="scroll-margin-top:68px;">
+        ${renderEntryActDivider('03', '현재 대운과 2026~2027 전망', '큰 물줄기와 앞으로의 흐름 (8~10장)')}
+        <div class="product-sections-container entry-sections-body">
+          ${act3Html}
+        </div>
+      </section>
 
-      <div class="product-sections-container entry-sections-body" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 2rem;">
-        ${narrativeHtml}
-      </div>
+      <section id="en-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
+        ${renderEntryActDivider('04', '신살 활용과 필요한 변화', '내 운을 여는 변화 포인트 (11~13장)')}
+        <div class="product-sections-container entry-sections-body">
+          ${act4Html}
+        </div>
+      </section>
 
-      ${(() => {
-        const snap = ensurePaidReportSnapshot(state, reportCtx, 'ENTRY');
-        return `
+      <section id="en-act-5" class="paid-act-section" style="scroll-margin-top:68px;">
+        ${renderEntryActDivider('05', '봉인 비책 & 평생 개운패', '핵심 처방 3선 · 천명 호신 개운패 · 평생 소장')}
+        <div id="pr-sec-seals">
+          ${renderIntroSectorMabosalCard('seals', userName)}
           ${renderPaidSealSecretsSuite(state, reportCtx, userName, 'entry')}
+        </div>
+        <div id="pr-sec-talisman">
+          ${renderIntroSectorMabosalCard('talisman', userName)}
           ${renderPaidLifetimeTalismanCard({
             state,
             ctx: reportCtx,
@@ -175,30 +174,24 @@ export function renderEntryResultView(state: AppStateData): string {
             tierBadge: '입문 사주 진단서 13장 정본',
             token: snap.token,
           })}
-        `;
-      })()}
-
-      <div class="no-print" style="background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-        <div>
-          <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem;">
-            다음 단계 심층 분석 업그레이드
-          </div>
-          <div style="font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700; color: #dfe2f1; margin-bottom: 0.35rem;">
-            마보살 정통 유료 심층 사주풀이 (18개 섹션 + 대운·월운 차트)
-          </div>
-          <div style="font-size: 0.82rem; color: var(--text-muted);">
-            대운 흐름 그래프, 12개월 월운 곡선, 재물·직업·연애 3개년 변화와 실천 처방까지 모두 확인하세요.
-          </div>
         </div>
-        ${renderStoreProductButton({
-          productId: 'prod-paid-saju-premium',
-          label: '심층 사주 보기 (39,900원)',
-          style: 'padding: 0.65rem 1.25rem; font-weight: 700; font-size: 0.88rem;',
-          extraAttrs: 'data-title="마보살 정통 유료 심층 사주풀이" data-price="39900"',
-        })}
-      </div>
-
-      ${renderAffiliatePromoBanner()}
+        ${renderIntroSectorMabosalCard('vault', userName)}
+        <section class="no-print paid-footer-save-bar" style="margin: 0 0 2rem; padding: 1.25rem 1.2rem; border-radius: 16px; background: rgba(15, 20, 34, 0.92); border: 1px solid rgba(242, 202, 80, 0.28); text-align: center;">
+          <p style="margin: 0 0 0.9rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55;">
+            이 입문 사주 진단서는 고유 링크나 PDF로 평생 소장하실 수 있습니다.
+          </p>
+          <div style="display: flex; gap: 0.55rem; justify-content: center; flex-wrap: wrap;">
+            <button type="button" class="btn-y27-copy-link" data-y27-token="${snap.token}" style="flex: 1; min-width: 150px; padding: 0.75rem 1.15rem; border-radius: 10px; border: none; background: var(--primary); color: #1a1300; font-size: 0.88rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+              <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+              평생 소장 링크 복사
+            </button>
+            <button type="button" class="btn-cta-secondary btn-download-pdf" style="flex: 1; min-width: 140px; padding: 0.75rem 1.15rem; border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.45); background: rgba(242, 202, 80, 0.12); color: #f2ca50; font-size: 0.88rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;">
+              <span class="material-symbols-outlined" style="font-size: 17px;">picture_as_pdf</span>
+              PDF 저장
+            </button>
+          </div>
+        </section>
+      </section>
     </div>
   `;
 }
