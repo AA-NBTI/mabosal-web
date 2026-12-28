@@ -182,7 +182,7 @@ function renderMaIntroStage(): string {
       <div class="gf-intro-glow"></div>
 
       <div class="gf-hero-teaser-card" style="margin-top: 0; margin-bottom: 1.5rem; border-color: rgba(248, 113, 113, 0.42);">
-        <img src="/assets/webtoon/ma-unni-01.jpg" alt="마보살 언니 파마 진단" class="gf-teaser-img" loading="eager" />
+        <img src="/assets/webtoon/ma-unni-v2-01.jpg" alt="마보살 언니 파마 진단" class="gf-teaser-img" loading="eager" />
         <div class="gf-teaser-caption">
           <span class="gf-speaker-tag" style="background: rgba(248, 113, 113, 0.22); color: #fca5a5;">마보살 · 파마(破魔) 진단</span>
           <p>"애쓴 만큼 안 풀리고 자꾸 같은 자리에서 꼬인다면, 팔자가 나쁜 게 아니에요. 운을 틀어막고 있는 ‘마(魔)’부터 걷어내야 해요."</p>
@@ -469,7 +469,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
 
   const cuts = [
     {
-      img: '/assets/webtoon/ma-unni-01.jpg',
+      img: '/assets/webtoon/ma-unni-v2-01.jpg',
       mood: '원국 개안',
       lines: [
         `"${name}님, 그동안 남들보다 결코 덜 애쓴 게 아닌데 유독 결정적인 순간마다 일이 꼬이는 느낌 받으셨죠?"`,
@@ -477,7 +477,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-03.jpg',
+      img: '/assets/webtoon/ma-unni-v2-02.jpg',
       mood: `${packet.primarySinsalName} 적출`,
       lines: [
         `"${name}님의 ${escapeHtml(packet.dayPillarText)}에는 분명 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이라는 귀한 강점이 살아 있어요."`,
@@ -485,7 +485,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-01.jpg',
+      img: '/assets/webtoon/ma-unni-v2-03.jpg',
       mood: '살(煞)과 마(魔)의 연결',
       lines: [
         `"<strong>${escapeHtml(packet.primarySinsalName)}</strong>은 원래 <strong>${escapeHtml(packet.traditionalMeaning)}</strong>을 뜻하는 기운이에요."`,
@@ -493,7 +493,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-04.jpg',
+      img: '/assets/webtoon/ma-unni-v2-04.jpg',
       mood: `2027년 ${packet.dipMonth2027.month}월 경고`,
       lines: [
         `"무료 진단이지만 가장 중요한 시기 하나는 미리 짚어드릴게요. 다가오는 <strong>${escapeHtml(dipText)}</strong>만큼은 정말 조심하셔야 해요."`,
@@ -501,7 +501,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       ],
     },
     {
-      img: '/assets/webtoon/ma-unni-03.jpg',
+      img: '/assets/webtoon/ma-unni-v2-05.jpg',
       mood: '파마(破魔) 해법 예고',
       lines: [
         `"다행히 살(煞)은 구조를 알고 미리 막기만 해도 오히려 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 뒤집을 수 있어요."`,
@@ -637,7 +637,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         <div class="gf-showcase-stack">
           <article class="gf-showcase-slide is-featured" style="border-color: rgba(248, 113, 113, 0.45);">
             <div class="gf-showcase-media">
-              <img src="/assets/webtoon/ma-unni-01.jpg" alt="마보살 파마 완전 해법서" loading="lazy" />
+              <img src="/assets/webtoon/ma-unni-v2-05.jpg" alt="마보살 파마 완전 해법서" loading="lazy" />
               <div class="gf-showcase-overlay">
                 <h4>마보살 파마(破魔) 완전 해법서</h4>
                 <div class="gf-price-anchor-row">
