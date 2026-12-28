@@ -1,0 +1,130 @@
+/**
+ * 사주가 다른데 같은 판정이 나가는 문제를 막는 회귀 시험
+ * (2026-12-28 점검: 모두에게 '태산', '기축 일주', '긴급 권고'가 나가던 문제)
+ */
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { appState } from '../src/frontend/state/app-state.js';
+import { createMemoryStorage, setStorageBackend } from '../src/frontend/modules/persistence/index.js';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
+import {
+  extractReportContext,
+  getConflictMalSalReportMarkdown,
+  getPaidReportMarkdown,
+  getPremiumReportMarkdown,
+  judgeYearOutlook,
+} from '../src/frontend/components/tier-templates.js';
+import { resolveDayMasterEssence } from '../src/frontend/components/DynamicMabosalNarrativeEngine.js';
+import { renderPaidFiveAxisKpiBoard } from '../src/frontend/components/PaidReportEnhancementSuite.js';
+import { buildPaMaDiagnosisPacket } from '../src/frontend/modules/pama-bridge/PaMaDiagnosisBridge.js';
+import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
+import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
+
+vi.mock('../src/frontend/modules/entitlement/index.js', async (original: any) => ({
+  ...(await original()),
+  canViewTier: () => true,
+}));
+
+const STEMS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+
+/** 일간은 10일 주기로 돌아오므로 97일 간격이면 열 가지 일간이 고르게 섞인다 */
+function makeStates(count: number): any[] {
+  const engine = new MabosalSessionEngine();
+  return Array.from({ length: count }, (_, i) => {
+    const birthDate = new Date(Date.UTC(1970, 0, 5) + i * 97 * 86400000).toISOString().slice(0, 10);
+    const birthTime = `${String((i * 5) % 24).padStart(2, '0')}:20`;
+    const result = engine.createSession({
+      birthDate, birthTime, gender: i % 2 ? 'male' : 'female', region: '서울', depthMode: 'STANDARD',
+    } as any);
+    return {
+      ...appState.getState(), userName: '홍길동', sessionState: (result as any).data, productOutputSet: null,
+    };
+  });
+}
+
+describe('보고서 개인화', () => {
+  let states: any[] = [];
+  beforeAll(() => {
+    setStorageBackend(createMemoryStorage());
+    states = makeStates(120);
+  });
+
+  it('시험 대상에 열 가지 일간이 모두 들어 있다', () => {
+    expect(new Set(states.map(s => s.sessionState.fact.four_pillars.day.stem))).toEqual(new Set(STEMS));
+  });
+
+  it('일간 비유가 본인 일간과 일치하고 무토가 아닌 사람에게 태산이라 하지 않는다', () => {
+    expect(new Set(STEMS.map(s => resolveDayMasterEssence(`${s}목`).metaphor)).size).toBe(10);
+    for (const state of states.slice(0, 30)) {
+      const ctx = extractReportContext(state);
+      const stem = state.sessionState.fact.four_pillars.day.stem;
+      for (const markdown of [getPaidReportMarkdown(ctx), getPremiumReportMarkdown(ctx)]) {
+        expect(markdown).toContain(resolveDayMasterEssence(stem).metaphor);
+        if (stem !== '무') expect(markdown).not.toContain('태산(泰山)');
+      }
+    }
+  });
+
+  it('무료 결과의 일주 풀이와 보완 처방이 사람마다 다르다', () => {
+    const htmls = states.slice(0, 20).map(s => renderFreeResultView(s));
+    states.slice(0, 20).forEach((s, i) => {
+      const { stem, branch } = s.sessionState.fact.four_pillars.day;
+      if (`${stem}${branch}` !== '기축') expect(htmls[i]).not.toContain('기축(己丑) 일주는');
+      expect(htmls[i]).toContain(resolveDayMasterEssence(stem).coreDrive);
+    });
+    const directions = new Set(htmls.map(h => h.match(/행운의 방위:<\/strong> ([^<]+)/)?.[1]));
+    expect(directions.has(undefined)).toBe(false);
+    expect(directions.size).toBeGreaterThan(2);
+  });
+
+  it('마 진단의 단계와 점수가 한쪽으로 몰리지 않는다', () => {
+    const packets = states.map(s => buildPaMaDiagnosisPacket(s.sessionState));
+    const badges = packets.map(p => p.urgencyBadge);
+    expect(new Set(badges).size).toBe(3);
+    expect(badges.filter(b => b === '집중해서 살필 신호').length / badges.length).toBeLessThan(0.3);
+    for (const index of [0, 1, 2, 3]) {
+      expect(new Set(packets.map(p => p.metrics[index].score)).size).toBeGreaterThan(4);
+    }
+    // 재물과 인간관계 점수는 대표 점수에서 일정 값을 뺀 것이 아니라 따로 계산된다
+    expect(new Set(packets.map(p => p.metrics[0].score - p.metrics[1].score)).size).toBeGreaterThan(10);
+  });
+
+  it('연도 판정과 대운 결론이 사주에 따라 갈린다', () => {
+    const contexts = states.map(s => extractReportContext(s));
+    for (const key of ['outlook2026', 'outlook2027', 'outlook2028'] as const) {
+      expect(new Set(contexts.map(c => c[key])).size).toBe(3);
+    }
+    expect(new Set(contexts.map(c => c.currentDaewunAdvice)).size).toBeGreaterThan(2);
+  });
+
+  it('안정도와 5대 역량 점수가 사주마다 다르다', () => {
+    const contexts = states.map(s => extractReportContext(s));
+    expect(new Set(contexts.map(c => c.rsiScore)).size).toBeGreaterThan(6);
+    const boards = contexts.map(c => [...renderPaidFiveAxisKpiBoard(c).matchAll(/>(\d+)점</g)].map(m => Number(m[1])));
+    for (const axis of [0, 1, 2, 3, 4]) {
+      expect(new Set(boards.map(b => b[axis])).size).toBeGreaterThan(4);
+    }
+  });
+
+  it('용신이 들어오면 좋게, 일지 충이면 조심으로 판정한다', () => {
+    const base = { yongshin: '수', heeshin: '금', dominant: '화', relationTags: [] as string[] };
+    expect(judgeYearOutlook({ ...base, stemElement: '수', branchElement: '금' })).toBe('good');
+    expect(judgeYearOutlook({ ...base, stemElement: '목', branchElement: '목' })).toBe('steady');
+    expect(judgeYearOutlook({
+      ...base, stemElement: '목', branchElement: '목', relationTags: ['일지 축과 축미충(丑未沖)'],
+    })).toBe('caution');
+  });
+
+  it('해법서는 검출되지 않은 신살을 있는 것처럼 말하지 않는다', () => {
+    for (const state of states.slice(0, 30)) {
+      const markdown = getConflictMalSalReportMarkdown(extractReportContext(state));
+      expect(markdown).not.toContain('망신살이나 상충 관계보다 낮으므로');
+      expect(markdown).not.toContain('undefined');
+    }
+  });
+
+  it('보고서에 근거 없는 수치나 투자 지시가 없다', () => {
+    for (const state of states.slice(0, 5)) {
+      expect(renderPaidResultView(state)).not.toMatch(/분할 익절|분할 확정|손실의 90%|누수의 80%|undefined/);
+    }
+  });
+});

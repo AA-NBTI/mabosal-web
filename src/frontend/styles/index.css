@@ -1382,12 +1382,17 @@ html, body {
   width: 210mm;
   max-width: 100%;
   margin: 0 auto;
-  background: #ffffff;
+  background: #fffdf7;
   color: #1a1d24;
-  padding: 14mm;
+  padding: 14mm 13mm;
   box-sizing: border-box;
   border-radius: 4px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+/* 미리보기에서도 표지는 여백 없이 보이게 한다 (인쇄에서는 아래 규칙이 0으로 되돌린다) */
+.pdf-preview-sheet .pdf-cover-page {
+  margin: -14mm -13mm 14mm;
 }
 
 /* ==========================================================================
@@ -1422,7 +1427,8 @@ html, body {
     @bottom-center { content: none; }
   }
 
-  .pdf-cover-page {
+  .pdf-cover-page.pdf-cover-page {
+    margin: 0;
     page: cover;
     break-after: page;
   }

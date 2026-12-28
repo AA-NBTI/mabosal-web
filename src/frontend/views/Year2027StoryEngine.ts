@@ -20,6 +20,7 @@ import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
   extractReportContext,
+  YEAR_OUTLOOK_TEXT,
   type ReportMetaContext,
 } from '../components/tier-templates.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
@@ -346,7 +347,7 @@ const TENGOD_MONTH_WEALTH: Record<TenGod, string> = {
   겁재: '예상치 못한 경조사·모임·충동 비용이 나갈 수 있으니 월초에 비상금을 제외한 여유 현금을 먼저 잠가 두십시오.',
   식신: '성실히 일한 대가와 부가 수익이 자연스럽게 유입됩니다. 실무 생산성을 높일 도구에 투자하면 수익으로 돌아옵니다.',
   상관: '새로운 수익 아이디어나 단기 성과급 기회가 보입니다. 다만 계약서 세부 조항과 환불·위약 조건을 꼼꼼히 살피십시오.',
-  편재: '현금 회전과 거래 규모가 커지는 달입니다. 목표 수익에 도달한 자산은 미련 없이 분할 익절해 실익을 확정하십시오.',
+  편재: '현금 회전과 거래 규모가 커지는 달입니다. 들어온 돈은 쓸 곳을 먼저 정하고, 남는 몫은 따로 떼어 두십시오.',
   정재: '고정 수입과 알짜 현금 흐름이 가장 안정적으로 쌓입니다. 새는 구독료·고정비를 정리하면 체감 흑자가 커집니다.',
   편관: '세금·공과금·의무 지출 등 빠져나갈 몫을 먼저 제해 두어야 마음이 편합니다. 무리한 신용·레버리지는 금물입니다.',
   정관: '공식 계약, 연봉·단가 재협상, 기관 거래를 통해 품격 있고 안정적인 재물 파이프라인이 다져집니다.',
@@ -996,7 +997,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     { label: '위기 관리 · 마(魔) 방어력', score: defenseAxis, color: '#a78bfa' },
   ];
 
-  const ringSubtitle = avgScore2027 >= 82 ? '대도약과 수확의 해' : avgScore2027 >= 73 ? '확장과 결실의 해' : '재편과 내실 도약의 해';
+  const outlook2027 = YEAR_OUTLOOK_TEXT[reportCtx.outlook2027];
 
   const navTabs = [
     { target: 'y27-dashboard', label: '종합 지수' },
@@ -1100,7 +1101,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
 
     <!-- 상단 종합 운명 대시보드 -->
     <section id="y27-dashboard" style="scroll-margin-top:112px; margin-bottom:1.75rem;">
-      ${renderGoldProgressRing(avgScore2027, '2027 정미년 종합 성취 지수', ringSubtitle)}
+      ${renderGoldProgressRing(reportCtx.yearScore2027, '2027 흐름', outlook2027.badge, outlook2027.title, outlook2027.short)}
 
       ${renderMiniSajuPillarsCard({
         year: pillars.year,
@@ -1394,7 +1395,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
               <div><strong style="color:#f2ca50;">1. 공간의 묵은 토(土) 비우기:</strong> 현관과 책상 위 6개월 이상 쓰지 않은 서류·상자·고장 난 물건을 비우면 정체된 조토(燥土)의 탁기가 빠지고 새 운이 돌기 시작합니다.</div>
-              <div><strong style="color:#f2ca50;">2. 24시간 보류 법칙:</strong> 감정이 흔들리거나 급한 재촉을 받을 때는 "일정과 자료를 확인한 뒤 내일 오전까지 회신드리겠습니다"라는 문장 하나로 손실의 90%를 막을 수 있습니다.</div>
+              <div><strong style="color:#f2ca50;">2. 24시간 보류 법칙:</strong> 감정이 흔들리거나 급한 재촉을 받을 때는 "일정과 자료를 확인한 뒤 내일 오전까지 회신드리겠습니다"라는 문장 하나가 성급한 결정을 막아 줍니다.</div>
               <div><strong style="color:#f2ca50;">3. 용신(${escapeHtml(reportCtx.yongshin)}) 스위치 가동:</strong> ${escapeHtml(talisman.spaceItem)}을(를) 가까이 두어 일상의 오행 밸런스를 맞추십시오.</div>
             </div>
           `
@@ -1427,7 +1428,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
             ${escapeHtml(userName)}님 (${escapeHtml(dayPillarKor)})
           </h3>
           <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.25rem;">
-            2027 핵심 기류: <strong style="color:#f2ca50;">${escapeHtml(guide.keyword)}</strong> · 종합 ${avgScore2027}점
+            2027 핵심 기류: <strong style="color:#f2ca50;">${escapeHtml(guide.keyword)}</strong> · 열두 달 평균 ${avgScore2027}점
           </div>
         </div>
 

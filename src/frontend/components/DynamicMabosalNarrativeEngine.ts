@@ -78,6 +78,13 @@ const DAY_MASTER_ESSENCE: Record<string, { metaphor: string; coreDrive: string; 
   },
 };
 
+/** dayMaster 는 '갑목'처럼 오행이 붙어 들어오므로 첫 글자(천간)로 찾는다 */
+export function resolveDayMasterEssence(dayMaster: string): { metaphor: string; coreDrive: string; blindSpot: string } {
+  const essence = DAY_MASTER_ESSENCE[String(dayMaster || '').charAt(0)];
+  if (!essence) throw new Error(`알 수 없는 일간입니다: ${dayMaster}`);
+  return essence;
+}
+
 const CAREER_BY_TENGOD: Record<
   TenGodKey,
   {
@@ -262,7 +269,7 @@ const ELEMENT_HEALTH_GUIDE: Record<
 
 export function buildCareerNarrative(ctx: ReportMetaContext): string {
   const tg = resolveTenGodKey(ctx.dominantTenGodGroup);
-  const dm = DAY_MASTER_ESSENCE[ctx.dayMaster] || DAY_MASTER_ESSENCE['무'];
+  const dm = resolveDayMasterEssence(ctx.dayMaster);
   const c = CAREER_BY_TENGOD[tg];
   const isStrong = ctx.shingangStatus.includes('신강');
 
@@ -356,7 +363,7 @@ ${lv.friction} 원국 안의 **${ctx.natalRelationsSummary}** 기운이 건드�
 }
 
 export function buildRelationshipNarrative(ctx: ReportMetaContext): string {
-  const dm = DAY_MASTER_ESSENCE[ctx.dayMaster] || DAY_MASTER_ESSENCE['무'];
+  const dm = resolveDayMasterEssence(ctx.dayMaster);
   const defEl = resolveElementKey(ctx.deficientElement, '수');
   const yongEl = resolveElementKey(ctx.yongshin, '금');
 
@@ -381,7 +388,7 @@ ${ctx.primaryNatalRelDesc ? `> **원국 핵심 신호:** ${ctx.primaryNatalRelDe
 export function buildFamilyLivingNarrative(ctx: ReportMetaContext): string {
   const yongEl = resolveElementKey(ctx.yongshin, '금');
   const guide = ELEMENT_HEALTH_GUIDE[yongEl];
-  const dm = DAY_MASTER_ESSENCE[ctx.dayMaster] || DAY_MASTER_ESSENCE['무'];
+  const dm = resolveDayMasterEssence(ctx.dayMaster);
 
   return `### 가족과 삶의 터전에 흐르는 기운
 
@@ -462,7 +469,7 @@ export function buildActionPrescription(ctx: ReportMetaContext): string {
 
 export function buildClosingPriorityNarrative(ctx: ReportMetaContext): string {
   const tg = resolveTenGodKey(ctx.dominantTenGodGroup);
-  const dm = DAY_MASTER_ESSENCE[ctx.dayMaster] || DAY_MASTER_ESSENCE['무'];
+  const dm = resolveDayMasterEssence(ctx.dayMaster);
 
   const orderMap: Record<TenGodKey, [string, string, string]> = {
     비겁: [

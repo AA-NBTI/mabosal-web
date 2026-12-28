@@ -274,12 +274,16 @@ describe('Phase 59: 실제 웹 E2E + PDF 최종 품질 검수 Suite (5 CASE × 4
   describe('4. 반응형 레이아웃 가드 (PC 1920x1080/1440x900/1280x800 & Mobile 390x844/375x812)', () => {
     it('CSS 스타일에 모바일 가로 스크롤 방지 및 인쇄 미디어 쿼리가 적용되어 있다', () => {
       const cssPath = path.resolve('src', 'frontend', 'styles', 'index.css');
-      const css = fs.readFileSync(cssPath, 'utf-8');
+      // 지면 규칙은 index.css 가 인쇄용으로 불러오는 report-paper.css 에 있다
+      const paperPath = path.resolve('src', 'frontend', 'styles', 'report-paper.css');
+      const indexCss = fs.readFileSync(cssPath, 'utf-8');
+      expect(indexCss).toContain('@import "./report-paper.css" print;');
+      const css = indexCss + fs.readFileSync(paperPath, 'utf-8');
       expect(css).toContain('@media print');
       expect(css).toContain('@page');
       expect(css).toContain('break-inside: avoid');
       expect(css).toContain('@media (max-width: 480px)');
-      expect(css).toContain('#btn-download-pdf');
+      expect(css).toContain('.btn-download-pdf');
     });
   });
 });

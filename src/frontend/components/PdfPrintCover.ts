@@ -84,7 +84,49 @@ export function renderPdfReportCover(options: PdfCoverOptions): string {
   `;
 }
 
-export function printReportWithTitle(reportTitle?: string): void {
+/** 인쇄 준비를 기다리는 최대 시간. 네트워크가 느려도 인쇄 창은 반드시 뜨게 한다 */
+const PRINT_ASSET_WAIT_MS = 4000;
+
+/**
+ * 인쇄 전에 원화와 글꼴을 모두 불러온다.
+ * - 화면 아래쪽 원화는 지연 로딩이라, 스크롤하지 않고 인쇄하면 빈칸으로 나올 수 있다
+ * - 숨겨져 있던 표지 글자의 글꼴 조각은 화면에서 쓰인 적이 없어 미리 불러와야 한다
+ */
+async function preparePrintAssets(): Promise<void> {
+  const root = document.querySelector('.pdf-preview-sheet') || document.querySelector('.result-view-container');
+  if (!root) return;
+
+  const images = Array.from(root.querySelectorAll('img')).map(img => {
+    img.loading = 'eager';
+    return img.decode().catch(() => undefined);
+  });
+
+  const text = Array.from(new Set(root.textContent || '')).join('');
+  const fonts = document.fonts
+    ? [
+        ...['600', '700'].map(w => `${w} 16px "Noto Serif KR"`),
+        ...['400', '500', '600', '700'].map(w => `${w} 16px "Noto Sans KR"`),
+      ].map(font => document.fonts.load(font, text).catch(() => undefined))
+    : [];
+
+  await Promise.race([
+    Promise.all([...images, ...fonts]),
+    new Promise(resolve => setTimeout(resolve, PRINT_ASSET_WAIT_MS)),
+  ]);
+}
+
+let isPreparingPrint = false;
+
+export async function printReportWithTitle(reportTitle?: string): Promise<void> {
+  // 준비 중에 버튼을 여러 번 눌러도 인쇄 창은 한 번만 연다
+  if (isPreparingPrint) return;
+  isPreparingPrint = true;
+  try {
+    await preparePrintAssets();
+  } finally {
+    isPreparingPrint = false;
+  }
+
   const prevTitle = document.title;
   if (reportTitle) {
     const clean = reportTitle.replace(/[\\/:*?"<>|]/g, '_').trim();

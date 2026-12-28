@@ -158,15 +158,22 @@ export function renderPaidFiveAxisKpiBoard(
   ctx: ReportMetaContext,
   headingLabel = '타고난 5대 천명 역량 지수'
 ): string {
-  const clamp = (n: number) => Math.max(66, Math.min(97, Math.round(n)));
+  const clamp = (n: number) => Math.max(50, Math.min(96, Math.round(n)));
 
-  const base = Math.max(72, Math.min(92, ctx.rsiScore));
+  // 일간에서 시작해 상생 순서로 비겁 → 식상 → 재성 → 관성 → 인성 글자 수를 센다
+  const cycle = ['목', '화', '토', '금', '수'];
+  const counts = [ctx.woodCount, ctx.fireCount, ctx.earthCount, ctx.metalCount, ctx.waterCount];
+  const start = Math.max(0, cycle.indexOf(ctx.dayMasterElement));
+  const [peer, output, wealth, officer, resource] = [0, 1, 2, 3, 4].map(step => counts[(start + step) % 5] || 0);
+  const harmonyCount = (ctx.natalRelationsSummary.match(/合\)/g) || []).length;
+  const resentCount = (ctx.natalRelationsSummary.match(/怨嗔/g) || []).length;
+  const hasNobleStar = ctx.sinsalTableMarkdown.includes('천을귀인');
 
-  const corePower = clamp(base + (ctx.shingangStatus.includes('신강') ? 6 : 3));
-  const wealthPower = clamp(base + (ctx.dominantTenGodGroup.includes('재') || ctx.dominantTenGodGroup.includes('식신') ? 7 : 3));
-  const careerPower = clamp(base + (ctx.dominantTenGodGroup.includes('관') || ctx.dominantTenGodGroup.includes('인') ? 7 : 4));
-  const noblePower = clamp(base + (ctx.natalRelationsSummary.includes('합') ? 7 : 3));
-  const defensePower = clamp(base + (ctx.deficientCount > 0 ? 6 : 2));
+  const corePower = clamp(54 + peer * 9 + resource * 5);
+  const wealthPower = clamp(56 + wealth * 10 + output * 5);
+  const careerPower = clamp(56 + officer * 9 + resource * 5);
+  const noblePower = clamp(62 + (hasNobleStar ? 14 : 0) + harmonyCount * 9 - resentCount * 4);
+  const defensePower = clamp(ctx.rsiScore);
 
   const axes = [
     { label: '자아 본원 · 결단 추진력', score: corePower, color: '#f2ca50' },
@@ -268,7 +275,7 @@ export function renderPaidSealSecretsSuite(
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
               <div><strong style="color:#f2ca50;">1. 타고난 수익 통로:</strong> ${escapeHtml(ctx.dominantElement)}(${escapeHtml(ctx.dominantTenGodGroup)})의 추진력을 발판으로 삼되, 최종 계약과 자산 배분은 반드시 용신인 <strong>${escapeHtml(ctx.yongshin)}</strong> 기준(문서화·분할 검증)을 거칠 때 큰 재물이 남습니다.</div>
-              <div><strong style="color:#f2ca50;">2. 손재수 방어 금기:</strong> ${escapeHtml(ctx.dominantElement)} 기운이 과열될 때 찾아오는 인정(人情)에 의한 보증·구두 동업·단기 레버리지만 차단해도 평생 자산 누수의 80%가 사라집니다.</div>
+              <div><strong style="color:#f2ca50;">2. 손재수 방어 금기:</strong> ${escapeHtml(ctx.dominantElement)} 기운이 과열될 때 찾아오는 인정(人情)에 의한 보증·구두 동업·무리한 단기 대출만 피해도 새어 나가는 돈을 크게 줄일 수 있습니다.</div>
             </div>
           `
         )}

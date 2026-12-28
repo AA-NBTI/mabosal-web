@@ -18,6 +18,7 @@ import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
   buildDynamicVisualChartProps,
+  YEAR_OUTLOOK_TEXT,
   extractReportContext,
   getPaidReportMarkdown,
   renderNarrativeReport,
@@ -84,6 +85,7 @@ export function renderPaidResultView(state: AppStateData): string {
   }
 
   const reportCtx = extractReportContext(state);
+  const outlook2027 = YEAR_OUTLOOK_TEXT[reportCtx.outlook2027];
   const narrativeMarkdown = getPaidReportMarkdown(reportCtx);
   const paidSnap = ensurePaidReportSnapshot(state, reportCtx, 'PAID');
   const fullNarrativeHtml = injectInlineMabosalDeepDrawers(
@@ -144,7 +146,7 @@ export function renderPaidResultView(state: AppStateData): string {
     <!-- ══ PART 01: 원국 · 오행 · 격국·용신 (차트 + 1~3장 직결) ══ -->
     <section id="pr-act-1" class="paid-act-section" style="scroll-margin-top:68px;">
       ${renderActDivider('01', '타고난 원국과 오행의 판', '4주 8자 설계도 · 오행 에너지 균형 · 격국과 용신')}
-      ${renderGoldProgressRing(reportCtx.rsiScore, '성취지수', reportCtx.rsiScore >= 85 ? '대도약과 재물 결실기' : '균형 조율과 내실 성장기')}
+      ${renderGoldProgressRing(reportCtx.yearScore2027, '2027 흐름', outlook2027.badge, outlook2027.title, outlook2027.short)}
       ${renderIntroSectorMabosalCard('pillars', userName)}
       ${renderMiniSajuPillarsCard({
         year: pillars.year,

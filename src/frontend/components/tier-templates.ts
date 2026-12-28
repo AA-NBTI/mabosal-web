@@ -26,6 +26,7 @@ import {
   buildLoveNarrative,
   buildRelationshipNarrative,
   buildWealthNarrative,
+  resolveDayMasterEssence,
 } from './DynamicMabosalNarrativeEngine.js';
 
 export interface ReportMetaContext {
@@ -79,6 +80,16 @@ export interface ReportMetaContext {
   year2028Summary: string;
   nextDaewunSummary: string;
   sinsalTableMarkdown: string;
+  /** 대표 신살이 실제 생활에서 드러나는 모습과 활용법 */
+  primarySinsalGuide: SinsalGuide;
+  /** 대표 신살을 뺀 나머지 검출 신살 목록 */
+  secondarySinsalMarkdown: string;
+  outlook2026: YearOutlook;
+  outlook2027: YearOutlook;
+  outlook2028: YearOutlook;
+  /** 2027년 판정 점수 (45~96) */
+  yearScore2027: number;
+  currentDaewunAdvice: string;
   primarySinsalName: string;
   primarySinsalLocation: string;
   monthly2027ListMarkdown: string;
@@ -121,6 +132,126 @@ const CONTROLS: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '�
 };
 const CONTROLLED_BY: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
   목: '금', 화: '수', 토: '목', 금: '화', 수: '토',
+};
+
+/**
+ * 원국 안정도(0~100). 엔진이 낸 결속·긴장·회복 단계에 점수를 주고, 비어 있는 오행만큼 뺀다.
+ * 엔진 결과가 없으면 중간값에서 시작한다.
+ */
+export function computeStabilityScore(
+  rsi: { cohesion?: string; tension?: string; resilience?: string } | null | undefined,
+  missingElementCount: number
+): number {
+  const pick = (table: Record<string, number>, key: string | undefined, fallback: number): number =>
+    key !== undefined && key in table ? table[key] : fallback;
+  const score =
+    52 +
+    pick({ STABLE: 14, MODERATE: 7, FRAGILE: 0 }, rsi?.cohesion, 7) +
+    pick({ LOW: 16, TENSE: 8, CRITICAL: 0 }, rsi?.tension, 8) +
+    pick({ HIGH: 14, PARTIAL: 7, DEFICIENT: 0 }, rsi?.resilience, 7) -
+    missingElementCount * 3;
+  return Math.max(40, Math.min(96, score));
+}
+
+export type YearOutlook = 'good' | 'steady' | 'caution';
+
+/**
+ * 한 해의 흐름을 용신·희신 유입과 원국 합·충으로 판정한다.
+ * 천간·지지 오행이 용신이면 +2, 희신이면 +1, 이미 넘치는 오행이면 -1,
+ * 일지·월지 충은 -2, 그 밖의 충과 원진은 -1, 육합은 +1 로 셈한다.
+ */
+export interface YearOutlookParams {
+  stemElement: string;
+  branchElement: string;
+  yongshin: string;
+  heeshin: string;
+  dominant: string;
+  relationTags: string[];
+}
+
+function sumYearPoints(params: YearOutlookParams): number {
+  let score = 0;
+  for (const el of [params.stemElement, params.branchElement]) {
+    if (el === params.yongshin) score += 2;
+    else if (el === params.heeshin) score += 1;
+    else if (el === params.dominant) score -= 1;
+  }
+  for (const tag of params.relationTags) {
+    if (tag.includes('沖')) score += /^(일지|월지)/.test(tag) ? -2 : -1;
+    else if (tag.includes('怨嗔')) score -= 1;
+    else if (tag.includes('合')) score += 1;
+  }
+  return score;
+}
+
+export function judgeYearOutlook(params: YearOutlookParams): YearOutlook {
+  const points = sumYearPoints(params);
+  return points >= 2 ? 'good' : points <= -1 ? 'caution' : 'steady';
+}
+
+/** 화면에 보이는 한 해 점수. 판정과 같은 합계를 쓰므로 문장과 점수가 어긋나지 않는다 */
+export function scoreYearOutlook(params: YearOutlookParams): number {
+  return Math.max(45, Math.min(96, 68 + sumYearPoints(params) * 7));
+}
+
+export const YEAR_OUTLOOK_TEXT: Record<YearOutlook, { badge: string; short: string; advice: string; title: string; signs: string[] }> = {
+  good: {
+    badge: '펼치기 좋은 해',
+    short: '필요한 기운이 들어오는 해라, 미뤄 둔 일을 실제로 움직이기 좋습니다.',
+    advice: '따라서 이 해에는 준비만 거듭하기보다 **가장 이루고 싶은 일 하나를 골라 먼저 제안하고 먼저 신청하는 것**이 유리합니다. 잘 풀릴 때일수록 약속은 문서로 남겨 두십시오.',
+    title: '막힌 곳이 풀리는 해',
+    signs: ['미뤄지던 일에 답이 오기 시작하는 흐름', '먼저 손을 내밀었을 때 받아 주는 사람이 늘어남', '하고 싶은 일이 많아져 우선순위가 필요해짐'],
+  },
+  steady: {
+    badge: '다지기 좋은 해',
+    short: '크게 밀어주지도 막지도 않는 해라, 준비한 만큼 결과가 나옵니다.',
+    advice: '따라서 이 해에는 큰 승부보다 **이미 하고 있는 일 가운데 성과가 나는 것에 시간을 더 쓰는 것**이 좋습니다. 새로운 일은 작게 시작해 반응을 본 뒤 키우십시오.',
+    title: '실력대로 결과가 나오는 해',
+    signs: ['눈에 띄는 행운이나 사고 없이 일상이 이어짐', '꾸준히 해 온 일에서 먼저 성과가 보임', '변화가 더뎌 조급한 마음이 들기 쉬움'],
+  },
+  caution: {
+    badge: '지키는 것이 이득인 해',
+    short: '부담이 커지기 쉬운 해라, 새로 벌이기보다 지키는 쪽이 유리합니다.',
+    advice: '따라서 이 해에는 큰 계약이나 이동을 서두르지 말고 **무엇이 나를 가장 지치게 하는지 하나를 찾아 먼저 줄이는 것**이 중요합니다. 꼭 결정해야 할 일은 하루 이상 두고 조건을 다시 확인하십시오.',
+    title: '막힌 곳이 드러나는 해',
+    signs: ['애쓴 만큼 성과가 손에 남지 않는 느낌', '가까운 관계나 환경에서 생기는 불편함', '같은 고민을 되풀이하게 되는 피로감'],
+  },
+};
+
+const DAEWUN_ADVICE: Record<string, string> = {
+  대길: '따라서 현재 대운은 **준비해 온 일을 크게 펼치기 좋은 시기**입니다. 망설이던 도전이 있다면 이 10년 안에 시작하시되, 늘어난 수입과 기회의 일부는 다음 대운을 위해 남겨 두십시오.',
+  호운: '따라서 현재 대운은 **하던 일을 한 단계 넓히기 좋은 시기**입니다. 잘되는 분야에 힘을 모으고, 도움을 주는 사람과의 관계를 오래 이어 가십시오.',
+  평운: '따라서 현재 대운은 **실력과 기반을 쌓는 만큼 남는 시기**입니다. 한 번에 판을 바꾸기보다 자격·경력·저축처럼 다음 대운까지 가져갈 것을 늘리십시오.',
+  주의: '따라서 현재 대운은 **넓히기보다 지키는 것이 이득인 시기**입니다. 보증과 무리한 대출을 피하고, 일과 관계에서 부담이 큰 것부터 하나씩 줄이십시오.',
+  위험: '따라서 현재 대운은 **건강과 생활 기반을 가장 먼저 챙겨야 하는 시기**입니다. 큰 결정은 혼자 내리지 말고 믿을 만한 사람과 조건을 함께 확인하십시오.',
+};
+
+export interface SinsalGuide {
+  signs: string[];
+  advice: string;
+}
+
+const SINSAL_GUIDE: Record<string, SinsalGuide> = {
+  역마살: {
+    signs: ['이동·출장·이사처럼 자리를 옮길 일이 잦음', '한곳에 오래 머물면 답답함을 크게 느낌', '환경이 바뀔 때 오히려 기회를 만남'],
+    advice: '옮겨 다니는 힘을 막기보다 **움직일수록 성과가 나는 일에 쓰고, 옮기기 전에 조건을 문서로 확인하는 것**이 좋습니다.',
+  },
+  도화살: {
+    signs: ['처음 만난 사람에게 인상이 강하게 남음', '관심을 많이 받는 만큼 말이 오해를 부르기 쉬움', '표현하고 알리는 일에서 실력이 드러남'],
+    advice: '사람을 끄는 힘을 **일과 소개·홍보에 쓰고, 사적인 약속의 선은 분명히 하는 것**이 좋습니다.',
+  },
+  화개살: {
+    signs: ['혼자 깊이 파고드는 시간이 꼭 필요함', '사람이 많은 자리에서 쉽게 지침', '공부·연구·예술처럼 오래 쌓는 일에 강함'],
+    advice: '혼자 있는 시간을 외로움으로 여기지 말고 **전문성을 쌓는 시간으로 쓰되, 결과물을 남에게 보이는 날을 정해 두는 것**이 좋습니다.',
+  },
+  천을귀인: {
+    signs: ['어려운 순간에 뜻밖의 도움을 받음', '윗사람이나 경험 많은 사람과 인연이 닿음', '혼자 버틸 때보다 물어볼 때 일이 빨리 풀림'],
+    advice: '도움을 기다리기만 하지 말고 **막힌 일이 있을 때 먼저 묻고 부탁하는 것**이 이 기운을 살리는 방법입니다.',
+  },
+  없음: {
+    signs: ['한쪽으로 치우친 신살이 두드러지지 않음', '좋고 나쁨이 신살보다 오행의 균형에 따라 움직임'],
+    advice: '신살을 걱정하기보다 **부족한 기운을 채우는 생활 습관과 시기 선택에 집중하는 것**이 좋습니다.',
+  },
 };
 
 export function extractReportContext(state: AppStateData): ReportMetaContext {
@@ -199,9 +330,8 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     : `${ELEMENT_FULL_LABEL[yongEl1]} / ${ELEMENT_FULL_LABEL[yongEl2]}`;
   const heeshin = ELEMENT_FULL_LABEL[yongEl2];
 
-  const rsiScore = typeof (session?.phase7Output?.rsi as any)?.score === 'number'
-    ? Math.round((session?.phase7Output?.rsi as any).score)
-    : 86;
+  const missingElementCount = sortedAsc.filter(e => e.count === 0).length;
+  const rsiScore = computeStabilityScore(session?.phase7Output?.rsi, missingElementCount);
 
   // 원국 지지 기반 충/합/원진/형 및 신살 동적 계산
   const pillarSlots: Array<{ label: string; stem: string; branch: string }> = [
@@ -381,9 +511,22 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   const r2027 = describeTargetBranch('미');
   const r2028 = describeTargetBranch('신');
 
-  const year2026Summary = `2026년 병오년(丙午年)은 화(火) 기운이 강해지며 원국에서 **${r2026.desc}**이 나타납니다. 무리한 확장보다는 소모 요인을 점검하고 기준을 세우는 시기로 활용하는 것이 좋습니다.`;
-  const year2027Summary = `2027년 정미년(丁未年)은 **${r2027.desc}**이 작동하며, 기존의 관계·역할·생활환경을 현실에 맞게 재조정하고 ${yongshin} 기운을 중심으로 균형을 잡는 해입니다.`;
-  const year2028Summary = `2028년 무신년(戊申年)은 금(金)·토(土) 기운과 함께 **${r2028.desc}**이 형성되어, 이전까지 정리한 선택 기준을 실제 행동과 결과로 굳히는 전환점입니다.`;
+  const yearParams = (stem: string, branch: string, rel: { tags: string[] }): YearOutlookParams => ({
+      stemElement: STEM_ELEMENT_MAP[stem],
+      branchElement: BRANCH_ELEMENT_MAP[branch],
+      yongshin: yongEl1,
+      heeshin: yongEl2,
+      dominant: domEl,
+      relationTags: rel.tags,
+  });
+  const outlook2026 = judgeYearOutlook(yearParams('병', '오', r2026));
+  const outlook2027 = judgeYearOutlook(yearParams('정', '미', r2027));
+  const yearScore2027 = scoreYearOutlook(yearParams('정', '미', r2027));
+  const outlook2028 = judgeYearOutlook(yearParams('무', '신', r2028));
+
+  const year2026Summary = `2026년 병오년(丙午年)은 화(火) 기운이 강해지며 원국에서 **${r2026.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2026].short}`;
+  const year2027Summary = `2027년 정미년(丁未年)은 화(火)·토(土) 기운이 들어오며 **${r2027.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2027].short}`;
+  const year2028Summary = `2028년 무신년(戊申年)은 토(土)·금(金) 기운이 들어오며 **${r2028.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2028].short}`;
 
   // 신살 동적 계산
   const SINSAL_DESC: Record<string, string> = {
@@ -407,12 +550,17 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
           name: sName,
           pillar: slot.label,
           branch: slot.branch,
-          meaning: SINSAL_DESC[sName] || '원국과 운의 흐름에 따라 작동하는 보조 신살 신호',
+          meaning: SINSAL_DESC[sName.replace(/\(.*\)$/, '')] || '원국과 운의 흐름에 따라 작동하는 보조 신살 신호',
         });
       }
     }
   }
   const primarySinsal = sinsalRows[0] || { name: '천을·화개 보조신호', pillar: '일지', branch: pillars.day.branch, meaning: '일상의 균형과 내실 정리 신호' };
+  const primarySinsalGuide = SINSAL_GUIDE[primarySinsal.name.replace(/\(.*\)$/, '')] || SINSAL_GUIDE.없음;
+  const otherSinsals = sinsalRows.filter(r => r.name !== primarySinsal.name);
+  const secondarySinsalMarkdown = otherSinsals.length > 0
+    ? otherSinsals.slice(0, 5).map(r => `- **${r.name}** (${r.pillar} ${r.branch}): ${r.meaning}`).join('\n')
+    : '이 원국에는 함께 살펴야 할 다른 신살이 뚜렷하지 않습니다. 신살보다 오행 균형과 합·충의 흐름을 우선해 읽으시면 됩니다.';
   const sinsalTableMarkdown = sinsalRows.length > 0
     ? ['| 신살 | 발생 위치 | 발생 지지 | 현실적 의미 |', '| :--- | :--- | :--- | :--- |',
        ...sinsalRows.slice(0, 6).map(r => `| ${r.name} | ${r.pillar} | ${r.branch} | ${r.meaning} |`)].join('\n')
@@ -426,7 +574,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     겁재: '경쟁 돌파력 상승, 월초 현금 선(先) 잠금으로 충동 지출 방어',
     식신: '실무 생산성·콘텐츠·기획 산출물 호평 및 안정적 수익 연결',
     상관: '혁신 제안과 언변 부각, 계약 약관 검토 및 화법 수위 조절',
-    편재: '외부 미팅·신규 거래·유동 수익 활기, 목표 도달 시 분할 확정',
+    편재: '외부 미팅·신규 거래·유동 수익 활기, 들어온 돈은 쓸 곳부터 정하기',
     정재: '고정 수입·정산·실속 자산 축적 안정, 새는 고정비 구조조정',
     편관: '중책 완수로 직위 상승, 무리한 레버리지 금지 및 체력 안배',
     정관: '승진·면접·공식 계약·명예 상승 길운, 원칙과 문서 신뢰 유지',
@@ -470,6 +618,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     : (isStrong ? 74 : isWeak ? 36 : 52);
   let currentDaewunTitle = `${mp} 흐름 대운`;
   let currentDaewunPeriod = '현재 10년 대운 구간';
+  let currentDaewunAdvice = DAEWUN_ADVICE.평운;
   let currentDaewunSummary = `현재 대운에서는 ${ELEMENT_FULL_LABEL[domEl]} 중심의 기존 기반을 점검하면서 ${yongshin} 기운을 보완해 앞으로의 선택 기준을 세우는 흐름이 이어집니다.`;
   let nextDaewunTitle = '다음 전환 대운';
   let nextDaewunSummary = `${yongshin} 기운이 보강되는 다음 대운 전환기에는 기존 경험을 경제적 가치와 새로운 선택지로 연결하는 흐름이 강해집니다.`;
@@ -483,6 +632,8 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
       gender: state.gender || UserSajuStore.getProfile()?.gender || 'female',
       // solarDate는 이미 양력이다
       calendarType: 'solar',
+      // 대운 곡선 차트와 같은 용신으로 판정해야 글과 차트의 결론이 어긋나지 않는다
+      yongshin: session?.fact?.four_pillars ? resolveYongshinFromFact(session.fact) : undefined,
     });
     if (!session?.fact?.four_pillars && wh.natalLayer.geokguk?.name) {
       geokgukName = wh.natalLayer.geokguk.name;
@@ -497,6 +648,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     const curRec = curIdx >= 0 ? recs[curIdx] : recs[Math.min(2, Math.max(0, recs.length - 1))];
     const nextRec = curIdx >= 0 && curIdx + 1 < recs.length ? recs[curIdx + 1] : recs[Math.min(3, Math.max(0, recs.length - 1))];
     if (curRec) {
+      currentDaewunAdvice = DAEWUN_ADVICE[curRec.level] || DAEWUN_ADVICE.평운;
       const curHanja = `${STEM_HANJA[curRec.stem] || ''}${BRANCH_HANJA[curRec.branch] || ''}`;
       currentDaewunTitle = `${curRec.ganji}(${curHanja}) 대운`;
       currentDaewunPeriod = `${curRec.startYear}년 ~ ${curRec.endYear}년 (${curRec.startAge}~${curRec.endAge}세)`;
@@ -561,6 +713,13 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     year2028Summary,
     nextDaewunSummary,
     sinsalTableMarkdown,
+    primarySinsalGuide,
+    secondarySinsalMarkdown,
+    outlook2026,
+    outlook2027,
+    outlook2028,
+    yearScore2027,
+    currentDaewunAdvice,
     primarySinsalName: primarySinsal.name,
     primarySinsalLocation: `${primarySinsal.pillar} ${primarySinsal.branch}`,
     monthly2027ListMarkdown,
@@ -596,12 +755,25 @@ const ARCHETYPE_BY_ELEMENT: Record<'목' | '화' | '토' | '금' | '수', { arch
   },
 };
 
+const ELEMENT_REMEDY: Record<'목' | '화' | '토' | '금' | '수', { habit: string; direction: string }> = {
+  목: { habit: '아침 산책, 반려식물 돌보기, 그린 계열 포인트', direction: '동쪽(東)' },
+  화: { habit: '햇볕 쬐기, 따뜻한 조명, 레드·코랄 계열 포인트', direction: '남쪽(南)' },
+  토: { habit: '규칙적인 식사와 수면, 도자기 소품, 베이지·옐로 계열 포인트', direction: '집의 중심과 남서·북동쪽' },
+  금: { habit: '메탈 시계나 실버 액세서리, 정리정돈과 기록 습관', direction: '서쪽(西)' },
+  수: { habit: '물 자주 마시기, 호수·바다 산책, 네이비·블루 계열 포인트', direction: '북쪽(北)' },
+};
+
 export function buildDynamicVisualChartProps(
   ctx: ReportMetaContext,
   dayPillarTitle: string,
   overrideKeywords?: string[]
 ) {
   const arch = ARCHETYPE_BY_ELEMENT[ctx.dayMasterElement] || ARCHETYPE_BY_ELEMENT['토'];
+  const essence = resolveDayMasterEssence(ctx.dayMaster);
+  // 용신 표기('금(金) / 수(水)')에 적힌 오행 그대로 보완법을 고른다
+  const remedyElements = (['목', '화', '토', '금', '수'] as const)
+    .filter(el => ctx.yongshin.includes(ELEMENT_FULL_LABEL[el]))
+    .sort((a, b) => ctx.yongshin.indexOf(ELEMENT_FULL_LABEL[a]) - ctx.yongshin.indexOf(ELEMENT_FULL_LABEL[b]));
   return {
     fiveElements: {
       wood: ctx.woodCount,
@@ -621,6 +793,10 @@ export function buildDynamicVisualChartProps(
       archetypeEn: arch.archetypeEn,
       heroCopy: arch.heroCopy,
       keywords: overrideKeywords || arch.keywords,
+      descriptionP1: `${dayPillarTitle}는 ${essence.metaphor}에 비유됩니다. 가장 큰 힘은 ${essence.coreDrive}입니다.`,
+      descriptionP2: `다만 ${essence.blindSpot}이 있으니 이 부분만 의식해도 흐름이 한결 편해집니다.`,
+      remedies: remedyElements.map(el => ({ elementLabel: ELEMENT_FULL_LABEL[el], text: ELEMENT_REMEDY[el].habit })),
+      luckyDirection: remedyElements.map(el => ELEMENT_REMEDY[el].direction).join(' · '),
     },
   };
 }
@@ -750,7 +926,7 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     const branchEl = BRANCH_ELEMENT_MAP[branch];
     const ganjiHanja = toGanjiHanja(stem, branch);
 
-    let score = Math.round(70 + (ctx.rsiScore - 75) * 0.25);
+    let score = 73; // 모든 달에 똑같이 주는 기본점
     if (yongshinClean.includes(stemEl)) score += 9;
     if (yongshinClean.includes(branchEl)) score += 9;
     if (heeshinClean.includes(stemEl) || heeshinClean.includes(branchEl)) score += 5;
@@ -917,9 +1093,7 @@ ${ctx.currentDaewunSummary}
 
 ${ctx.year2026Summary}
 
-평소에는 무심코 넘기던 역할 분담이나 관계의 피로도가 선명하게 드러날 수 있으므로, 무리한 외형 확장보다는 소모 요인을 먼저 솎아내는 지혜가 필요합니다.
-
-따라서 이 시기에는 무조건 버티거나 충동적으로 바꾸기보다, **지금 불편한 것이 일시적인 부담인지, 앞으로도 반복될 구조적인 문제인지 구분하는 것**이 중요합니다.
+${YEAR_OUTLOOK_TEXT[ctx.outlook2026].advice}
 
 ---
 
@@ -929,7 +1103,7 @@ ${ctx.year2027Summary}
 
 세운의 변화가 들어올 때는 막연한 불안보다 **현재의 생활환경·재물 흐름·관계의 우선순위를 내 용신(${ctx.yongshin}) 중심으로 재편하는 기회**로 삼는 것이 정통 명리의 핵심 해법입니다.
 
-따라서 2026년에 무엇이 나를 소모시키는지 확인했다면, 2027년 정미년에는 실제로 판을 유리하게 재조정하고 승부처를 잡아야 합니다.
+${YEAR_OUTLOOK_TEXT[ctx.outlook2027].advice}
 
 **정확히 몇 월에 기회가 열리고 몇 월에 방비해야 하는지는 12절기 월별 흐름과 함께 확인해야 합니다.**
 
@@ -1088,7 +1262,7 @@ ${buildHealthNarrative(ctx)}
 
 ${ctx.currentDaewunSummary}
 
-따라서 현재 대운은 성급하게 모든 판을 뒤엎는 시기라기보다, **지금까지의 기반 위에서 불필요한 소모를 줄이고 다음 도약의 핵심 무기를 정립하는 시기**로 활용하실 때 가장 안정적인 결실이 따릅니다.
+${ctx.currentDaewunAdvice}
 
 ---
 
@@ -1104,7 +1278,7 @@ ${ctx.nextDaewunSummary}
 
 ${ctx.year2026Summary}
 
-이 시기의 핵심은 무조건적인 변화보다 **현재 무엇이 나를 가장 많이 소모시키고 있는지를 확인하는 것**입니다.
+${YEAR_OUTLOOK_TEXT[ctx.outlook2026].advice}
 
 ---
 
@@ -1112,7 +1286,7 @@ ${ctx.year2026Summary}
 
 ${ctx.year2027Summary}
 
-따라서 2027년은 **사람 · 관계 · 생활환경 · 일의 방식 중 무엇을 바꿀 것인지 결정하는 시기**로 활용하는 것이 좋습니다.
+${YEAR_OUTLOOK_TEXT[ctx.outlook2027].advice}
 
 ---
 
@@ -1127,6 +1301,8 @@ ${ctx.monthly2027ListMarkdown}
 ## 15. 2028년 무신
 
 ${ctx.year2028Summary}
+
+${YEAR_OUTLOOK_TEXT[ctx.outlook2028].advice}
 
 ---
 
@@ -1232,26 +1408,28 @@ ${ctx.secondaryNatalRelDesc}. 외부의 요구와 내면의 리듬이 어긋날 
 
 ---
 
-## 6. 2026년 병오 — 마(魔)의 틈이 드러나는 해
+## 6. 2026년 병오 — ${YEAR_OUTLOOK_TEXT[ctx.outlook2026].title}
 
 ${ctx.year2026Summary}
-- 애쓴 만큼 성과가 손에 남지 않고 맴도는 느낌
-- 이유를 딱 잘라 말하기 어려운 관계·환경의 불편함
-- 같은 고민과 선택을 반복해서 되뇌게 되는 피로감
+${YEAR_OUTLOOK_TEXT[ctx.outlook2026].signs.map(s => `- ${s}`).join('\n')}
 
-따라서 2026년은 성급하게 모든 것을 뒤집는 시기보다, **“내 기운을 가장 크게 갉아먹는 마(魔)의 구멍이 정확히 어디인가”를 선명히 가려내는 시기**로 쓰셔야 합니다.
+${YEAR_OUTLOOK_TEXT[ctx.outlook2026].advice}
 
 ---
 
-## 7. 2027년 정미
+## 7. 2027년 정미 — ${YEAR_OUTLOOK_TEXT[ctx.outlook2027].title}
 
 ${ctx.year2027Summary}
 
+${YEAR_OUTLOOK_TEXT[ctx.outlook2027].advice}
+
 ---
 
-## 8. 2028년 무신 — 환경과 기준의 재정립
+## 8. 2028년 무신 — ${YEAR_OUTLOOK_TEXT[ctx.outlook2028].title}
 
 ${ctx.year2028Summary}
+
+${YEAR_OUTLOOK_TEXT[ctx.outlook2028].advice}
 
 ---
 
@@ -1284,18 +1462,15 @@ ${ctx.sinsalTableMarkdown}
 ## 11. ${ctx.primarySinsalName} — 이번 고민과 직접 연결되는 신살
 
 **${ctx.primarySinsalName}**은 이 명식에서 **${ctx.primarySinsalLocation}**에 위치합니다.
-- 자신의 말이나 행동이 예상보다 크게 받아들여짐
-- 업무 과정에서 공개적인 지적이나 평가를 신경 쓰게 됨
-- 환경 변화·대인관계에 대한 부담 증가
-- 사람들의 시선과 기준을 의식하면서 피로가 커짐
+${ctx.primarySinsalGuide.signs.map(s => `- ${s}`).join('\n')}
 
-따라서 신살을 막연한 불길함으로 단정하지 않고, **평판·노출·환경 변화에 민감해질 수 있는 구조**로 변환하여 대응합니다.
+${ctx.primarySinsalGuide.advice}
 
 ---
 
-## 12. 천살·지살·월살 — 보조 신호로 사용
+## 12. 함께 살펴볼 보조 신살
 
-현재 사용자의 핵심 고민과 직접 겹치는 정도가 망신살이나 상충 관계보다 낮으므로, 시간축에서 관계가 움직일 때 보조 신호로 유지합니다.
+${ctx.secondarySinsalMarkdown}
 
 ---
 
@@ -1517,9 +1692,9 @@ ${ctx.year2028Summary}
 
 ## 18. 2026~2028 핵심 흐름
 
-- **2026:** 불편함과 소모 요인을 정확히 확인하는 시기
-- **2027:** 관계·업무·역할을 실제로 조정하는 시기
-- **2028:** 기존 방식과 새로운 방향을 비교하여 선택 기준을 재정립하는 시기
+- **2026:** ${YEAR_OUTLOOK_TEXT[ctx.outlook2026].title} — ${YEAR_OUTLOOK_TEXT[ctx.outlook2026].short}
+- **2027:** ${YEAR_OUTLOOK_TEXT[ctx.outlook2027].title} — ${YEAR_OUTLOOK_TEXT[ctx.outlook2027].short}
+- **2028:** ${YEAR_OUTLOOK_TEXT[ctx.outlook2028].title} — ${YEAR_OUTLOOK_TEXT[ctx.outlook2028].short}
 - **다음 대운 전환:** ${ctx.nextDaewunSummary}
 
 ---
@@ -1532,7 +1707,10 @@ ${ctx.sinsalTableMarkdown}
 
 ## 20. ${ctx.primarySinsalName} 집중 해석
 
-**${ctx.primarySinsalName}**(${ctx.primarySinsalLocation})은 대인관계와 평가, 환경 변화에 대한 민감도와 연결됩니다. **외부 압박 → 민감도 상승 → 부담 누적 → 충동적 결정**이라는 패턴을 끊고 구조적 기준을 세워야 합니다.
+**${ctx.primarySinsalName}**(${ctx.primarySinsalLocation})이 드러나는 모습은 다음과 같습니다.
+${ctx.primarySinsalGuide.signs.map(s => `- ${s}`).join('\n')}
+
+${ctx.primarySinsalGuide.advice}
 
 ---
 

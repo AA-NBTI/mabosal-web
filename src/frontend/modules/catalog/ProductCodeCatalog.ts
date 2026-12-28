@@ -4,6 +4,8 @@
  * - 사주/티어 상품(가~카 및 신규 report 상품) 전부 [웹]/[PDF] 자동 생성
  */
 
+// 실제 PDF와 같은 지면 스타일을 미리보기 안에만 중첩해 쓴다
+import reportPaperCss from '../../styles/report-paper.css?raw';
 import { resolveBirthDate } from '../birth-date/index.js';
 import { formatBirthTime, resolveBirthTime } from '../birth-time/index.js';
 import { getAllStoreProducts } from '../../extensions/commerce-store/store-service.js';
@@ -221,6 +223,7 @@ function renderCodeProductOverlay(preview: CodePreviewState, state: AppStateData
           <button type="button" id="btn-close-code-pdf-modal" style="padding:0.45rem 0.85rem;border-radius:8px;background:rgba(255,255,255,0.1);color:#f8fafc;font-weight:700;font-size:0.8rem;border:1px solid rgba(255,255,255,0.2);cursor:pointer;">닫기</button>
         </div>
       </div>
+      ${isPdf ? `<style>.pdf-preview-sheet {\n${reportPaperCss}\n}</style>` : ''}
       <div class="pdf-preview-scroll">
         <div class="${isPdf ? 'pdf-preview-sheet' : 'web-preview-sheet'}" style="${!isPdf ? 'max-width:920px;margin:0 auto;background:#0b0e17;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:1rem;' : ''}">
           ${resultHtml}

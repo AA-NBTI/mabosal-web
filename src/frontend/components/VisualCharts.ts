@@ -343,7 +343,7 @@ export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): st
 /**
  * 3. 골드 프로그레스 링 & 성취 지수 컴포넌트
  */
-export function renderGoldProgressRing(score: number = 92, title: string = '성취 지수', sub: string = '도약과 결실의 해'): string {
+export function renderGoldProgressRing(score: number = 92, title: string = '성취 지수', sub: string = '도약과 결실의 해', headline: string = '', description: string = ''): string {
  const radius = 38;
  const circumference = 2 * Math.PI * radius; // ~238.76
  const offset = circumference - (circumference * (score / 100));
@@ -356,10 +356,10 @@ export function renderGoldProgressRing(score: number = 92, title: string = '성�
  <span style="font-size: 0.75rem; color: var(--text-muted);">${sub}</span>
  </div>
  <h3 style="font-size: 1.12rem; font-weight: 800; color: #fff; margin: 0 0 0.3rem 0;">
- 기운 대도약과 결실의 시기
+ ${headline}
  </h3>
  <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0; line-height: 1.45;">
- 오랫동안 묻혀 있던 잠재력이 일어나는 형국. 준비된 자에게 명예와 금전이 동시에 깃듭니다.
+ ${description}
  </p>
  </div>
 
@@ -373,7 +373,7 @@ export function renderGoldProgressRing(score: number = 92, title: string = '성�
  </svg>
  <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
  <span style="font-size: 1.15rem; font-weight: 900; color: var(--text-gold); line-height: 1;">
- ${score}<span style="font-size: 0.75rem; font-weight: 600;">%</span>
+ ${score}<span style="font-size: 0.75rem; font-weight: 600;">점</span>
  </span>
  <span style="font-size: 0.62rem; color: var(--text-muted); margin-top: 0.15rem;">${title}</span>
  </div>
@@ -749,8 +749,8 @@ export interface CheonmyeongwonDayMasterOptions {
  keywords?: string[];
  descriptionP1?: string;
  descriptionP2?: string;
- remedyWater?: string;
- remedyMetal?: string;
+ /** 이 사주에 필요한 오행별 보완법 (용신·희신 순) */
+ remedies?: Array<{ elementLabel: string; text: string }>;
  luckyDirection?: string;
 }
 
@@ -759,11 +759,10 @@ export function renderCheonmyeongwonDayMasterArchetype(options?: CheonmyeongwonD
  const archetypeEn = options?.archetypeEn || 'Golden Earth Fertile Field';
  const heroCopy = options?.heroCopy || '"만물을 싹틔우고 품어내는 비옥하고 묵직한 대지의 어머니 같은 포용력"';
  const keywords = options?.keywords || ['#신중함', '#현실감각', '#지속력', '#포용력', '#신뢰의아이콘'];
- const p1 = options?.descriptionP1 || '기축(己丑) 일주는 차분하고 비옥한 습토(濕土)가 지지의 축토(丑土) 금고(金庫)를 품고 있는 형상으로, 겉으로는 온화하고 순박해 보이지만 내면에는 거대한 끈기와 불굴의 결단력을 감추고 있습니다.';
- const p2 = options?.descriptionP2 || '신용과 약속을 목숨처럼 여기며 현실적 실리를 확실하게 챙기는 재능이 탁월합니다. 다만 한번 고집을 부리면 타협이 어려울 수 있으니, 유연한 소통과 감정의 환기를 의식적으로 챙길 때 대운의 기회가 만개합니다.';
- const remedyWater = options?.remedyWater || '미온수 자주 마시기, 호수나 바다 산책, 네이비·블루 계열 포인트 패션';
- const remedyMetal = options?.remedyMetal || '메탈 시계나 실버 액세서리 착용, 명확한 기록 및 정리정돈 루틴';
- const luckyDirection = options?.luckyDirection || '북쪽(水)과 서쪽(金) 서재 및 침대 머리 방향 권장';
+ // 개인 풀이가 없으면 다른 일주의 문장을 보여 주지 않고 문단을 비운다
+ const paragraphs = [options?.descriptionP1, options?.descriptionP2].filter((p): p is string => Boolean(p));
+ const remedies = options?.remedies || [];
+ const luckyDirection = options?.luckyDirection || '';
 
  return `
  <!-- 일주(日柱) 본원 핵심 성향 카드 -->
@@ -793,8 +792,7 @@ export function renderCheonmyeongwonDayMasterArchetype(options?: CheonmyeongwonD
 
  <!-- Deep Dive Analysis -->
  <div style="display: flex; flex-direction: column; gap: 0.65rem; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.65; margin-bottom: 1rem;">
- <p style="margin: 0;">${p1}</p>
- <p style="margin: 0;">${p2}</p>
+ ${paragraphs.map(p => `<p style="margin: 0;">${p}</p>`).join('')}
  </div>
 
  <!-- Prescriptive Remedy Card (보완 처방) -->
@@ -804,18 +802,13 @@ export function renderCheonmyeongwonDayMasterArchetype(options?: CheonmyeongwonD
  <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin: 0;">기운 보완 처방 (풍수 & 라이프)</h4>
  </div>
  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.8rem; color: #dfe2f1;">
- <li style="display: flex; align-items: center; gap: 0.5rem;">
- <span style="width: 6px; height: 6px; border-radius: 50%; background: #ff3385; flex-shrink: 0;"></span>
- <span><strong style="color: #ff3385;">수(水) 기운 보완:</strong> ${remedyWater}</span>
- </li>
- <li style="display: flex; align-items: center; gap: 0.5rem;">
- <span style="width: 6px; height: 6px; border-radius: 50%; background: #bec6dd; flex-shrink: 0;"></span>
- <span><strong style="color: #bec6dd;">금(金) 기운 보완:</strong> ${remedyMetal}</span>
- </li>
- <li style="display: flex; align-items: center; gap: 0.5rem;">
+ ${[
+   ...remedies.map(r => ({ label: `${r.elementLabel} 기운 보완:`, text: r.text })),
+   ...(luckyDirection ? [{ label: '행운의 방위:', text: luckyDirection }] : []),
+ ].map(item => `<li style="display: flex; align-items: center; gap: 0.5rem;">
  <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex-shrink: 0;"></span>
- <span><strong style="color: var(--primary);">행운의 방위:</strong> ${luckyDirection}</span>
- </li>
+ <span><strong style="color: var(--primary);">${item.label}</strong> ${item.text}</span>
+ </li>`).join('')}
  </ul>
  </div>
  </section>
