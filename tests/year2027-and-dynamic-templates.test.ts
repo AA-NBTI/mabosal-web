@@ -412,5 +412,26 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(checkoutHtml).toContain('마보살 파마(破魔) 완전 해법서');
     expect(checkoutHtml).toContain('44,900');
     expect(checkoutHtml).toContain('data-product-id="prod-saju-conflict"');
+
+    // 파마 20장 본문에도 구형 직장인 한정 문구(사직서, R&R, 이직할 회사)가 0건인지 검증
+    const conflictState = buildMockState({
+      userName: '한소희',
+      birthDate: '1991-07-19',
+      gender: 'female',
+      pillars: {
+        year: { stem: '신', branch: '미' },
+        month: { stem: '을', branch: '미' },
+        day: { stem: '임', branch: '술' },
+        hour: { stem: '정', branch: '미' },
+      },
+      dominantElement: '토',
+      counts: { 목: 1, 화: 1, 토: 4, 금: 1, 수: 1 },
+      strength: '신약',
+    });
+    const conflictMd = getConflictMalSalReportMarkdown(extractReportContext(conflictState));
+    expect(conflictMd).not.toContain('사직서');
+    expect(conflictMd).not.toContain('R&R');
+    expect(conflictMd).not.toContain('이직할 회사');
+    expect(conflictMd).toContain('마보살의 파마(破魔) 결론');
   });
 });
