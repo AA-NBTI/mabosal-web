@@ -334,6 +334,48 @@ export async function generateFreeFactMemo(
   }
 }
 
+export interface FreeWebtoonScriptResult {
+  ok: boolean;
+  cuts?: string[][];
+  memoLines?: string[];
+  modelUsed?: string;
+}
+
+/**
+ * 무료 퍼널 5컷 전체 대사 + 1:1 팩트 메모 4줄을 한 번의 실시간 AI 호출로 생성 (친언니 반말톤)
+ */
+export async function generateFreeWebtoonScript(
+  memoFact: FreeFactMemoRequest
+): Promise<FreeWebtoonScriptResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke('generate-destiny-report', {
+      body: {
+        action: 'free_webtoon_script',
+        memoFact,
+      },
+    });
+    if (
+      error ||
+      !data ||
+      !data.ok ||
+      !Array.isArray(data.cuts) ||
+      data.cuts.length !== 5 ||
+      !Array.isArray(data.memoLines) ||
+      data.memoLines.length < 2
+    ) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      cuts: data.cuts,
+      memoLines: data.memoLines,
+      modelUsed: typeof data.modelUsed === 'string' ? data.modelUsed : undefined,
+    };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export function listMyDestinySnapshots(): DestinyReportSnapshot[] {
   return Object.values(readAll()).sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)

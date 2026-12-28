@@ -63,7 +63,7 @@ interface FreeFactMemoPayload {
 }
 
 interface GeneratePayload {
-  action: 'health' | 'generate_part' | 'generate_all' | 'generate_all_2027' | 'free_fact_memo';
+  action: 'health' | 'generate_part' | 'generate_all' | 'generate_all_2027' | 'free_fact_memo' | 'free_webtoon_script';
   token?: string;
   part?: PartKey;
   fact?: SajuFactSummary;
@@ -317,6 +317,97 @@ Deno.serve(async req => {
         fallbackRequired: true,
         reason: 'GEMINI_API_KEY_NOT_CONFIGURED',
         modelChain: chain,
+      });
+    }
+
+    if (payload.action === 'free_webtoon_script') {
+      const mf = payload.memoFact;
+      if (!mf) {
+        return jsonResponse({ ok: false, error: 'memoFact payload is required' }, 400);
+      }
+      const scriptSys = [
+        '당신은 청담동에서 성공한 30대 초중반 여성 사주 마스터 "청담 마보살 언니"입니다.',
+        '말투 규칙(절대 준수):',
+        '- 아끼는 동생한테 커피잔 앞에 두고 솔직하게 말해주는 세련된 친언니 반말톤만 쓰세요. 존댓말(~요, ~습니다, ~세요, ~님) 절대 금지! 이름만 부르거나 "너"를 자연스럽게 쓰세요.',
+        '- 거친 욕설/막말 금지. 시크하지만 따뜻하고 내 편인 언니 느낌("잠깐 앉아봐.", "맞지?", "여기 딱 걸리네.", "이 달엔 무조건 멈춰.", "걱정 마, 내가 다 챙겨놨어.").',
+        '- 연도와 월은 반드시 아라비아 숫자로 쓰세요 (예: "2027년 2월" O, "이천이십칠년 이월" X).',
+        '- 마크다운(**), 이모지 금지. 각 말풍선은 18~46자 내외로 짧고 리듬감 있게 쓰세요.',
+        '출력 형식: 반드시 아래 순수 JSON 객체 하나만 출력하세요 (코드블록 백틱 없이).',
+        '{"cuts": [[3줄],[3줄],[3줄],[3줄],[3줄]], "memoLines": [4줄]}',
+        '- cuts[0] (1컷 · 속마음 직격): 겉과 속이 다른 이 사람의 돈·심리 습관을 소름 돋게 짚기',
+        '- cuts[1] (2컷 · 신살 적출): 일주의 돈 버는 강점을 인정하되, 원국 [위치]의 [신살]이 밑바닥을 뚫고 있음을 딱 짚기',
+        '- cuts[2] (3컷 · 돈 새는 구멍 직격): 그 신살 때문에 현실에서 돈·기회가 어떻게 새는지 생생한 장면으로 직격',
+        '- cuts[3] (4컷 · 2027 방비월 경고): 2027년 최대 방비월에 계약·지출·투자 절대 멈추라고 단호하게 경고',
+        '- cuts[4] (5컷 · 파마 해법 예고): 겁주지 않고 구멍만 막으면 뒤집힌다며, 나머지 11개월 돈 모이는 달과 20장 해법서를 아래에 챙겨놨다고 안심시키기',
+        '- memoLines (4줄 팩트 메모): 위 원국 기반 청담 언니의 핵심 4줄 팩트 메모 (반말톤)',
+      ].join('\n');
+
+      const scriptPrompt = [
+        `이름: ${mf.userName} (${mf.gender === 'female' ? '여성' : '남성'})`,
+        `4주 8자: ${mf.fourPillarsText} (일주: ${mf.dayPillar})`,
+        `타고난 강점: ${mf.strengthHeadline}`,
+        `검출된 핵심 신살: ${mf.primarySinsalName} (위치: ${mf.primarySinsalLocationKor})`,
+        `막힘 상황: ${mf.naturalMaPhrase}`,
+        `2027년 최대 방비월: ${mf.dipMonthText} (${mf.dipReason})`,
+        '위 실제 원국 데이터만 근거로 JSON을 출력하세요.',
+      ].join('\n');
+
+      const result = await callModelWithFallbackLoop(apiKey, scriptSys, scriptPrompt);
+      if (!result.ok) {
+        return jsonResponse({
+          ok: false,
+          fallbackRequired: true,
+          reason: 'ALL_MODELS_EXHAUSTED',
+          attempts: result.attempts,
+        });
+      }
+
+      try {
+        const cleaned = result.text
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const jsonStart = cleaned.indexOf('{');
+        const jsonEnd = cleaned.lastIndexOf('}');
+        const parsed = JSON.parse(
+          jsonStart >= 0 && jsonEnd > jsonStart ? cleaned.slice(jsonStart, jsonEnd + 1) : cleaned
+        ) as { cuts?: unknown; memoLines?: unknown };
+
+        const rawCuts = Array.isArray(parsed.cuts) ? parsed.cuts : [];
+        const cuts: string[][] = rawCuts
+          .slice(0, 5)
+          .map(c =>
+            Array.isArray(c)
+              ? c
+                  .map(line => String(line || '').replace(/\*\*/g, '').replace(/^["“]|["”]$/g, '').trim())
+                  .filter(Boolean)
+                  .slice(0, 3)
+              : []
+          );
+        const memoLines: string[] = Array.isArray(parsed.memoLines)
+          ? parsed.memoLines
+              .map(line => String(line || '').replace(/\*\*/g, '').replace(/^["“]|["”]$/g, '').trim())
+              .filter(Boolean)
+              .slice(0, 4)
+          : [];
+
+        if (cuts.length === 5 && cuts.every(c => c.length >= 2) && memoLines.length >= 2) {
+          return jsonResponse({
+            ok: true,
+            cuts,
+            memoLines,
+            modelUsed: result.modelUsed,
+          });
+        }
+      } catch {
+        // JSON 파싱 실패 시 안전 폴백
+      }
+
+      return jsonResponse({
+        ok: false,
+        fallbackRequired: true,
+        reason: 'INVALID_SCRIPT_JSON',
+        modelUsed: result.modelUsed,
       });
     }
 

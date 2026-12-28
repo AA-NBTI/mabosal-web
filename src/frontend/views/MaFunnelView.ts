@@ -185,7 +185,7 @@ function renderMaIntroStage(): string {
         <img src="/assets/webtoon/ma-wealth-01.jpg" alt="청담 마보살 언니 재물 누수 진단" class="gf-teaser-img" loading="eager" />
         <div class="gf-teaser-caption">
           <span class="gf-speaker-tag" style="background: rgba(242, 202, 80, 0.22); color: #fde68a;">청담 마보살 · 재물 파마(破魔) 진단</span>
-          <p>"솔직히 물어볼게요. 남들만큼 열심히 일하는데, 왜 통장은 늘 제자리일까요? 팔자가 나쁜 게 아니라 돈 새는 구멍(마)이 뚫려 있는 거예요."</p>
+          <p>"솔직히 물어볼게. 남들만큼 열심히 일하는데, 왜 통장은 늘 제자리일까? 팔자가 나쁜 게 아니라 돈 새는 구멍(마)이 뚫려 있는 거야."</p>
         </div>
       </div>
 
@@ -195,11 +195,11 @@ function renderMaIntroStage(): string {
       </div>
       <h1 class="gf-intro-title">
         돈은 열심히 버는데,<br/>
-        <span class="gf-gold-text">왜 통장에 안 모일까요?</span>
+        <span class="gf-gold-text">왜 통장에 안 모일까?</span>
       </h1>
       <p class="gf-intro-sub">
-        당신의 사주 원국에서 재물·일·인연의 물길을 틀어막고 있는<br/>
-        <strong>돈 새는 구멍(정통 신살·마)과 2027년 꼭 피해야 할 달</strong>을 무료로 짚어드려요.
+        네 사주 원국에서 재물·일·인연의 물길을 틀어막고 있는<br/>
+        <strong>돈 새는 구멍(정통 신살·마)과 2027년 꼭 피해야 할 달</strong>을 내가 무료로 짚어줄게.
       </p>
 
       <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn">
@@ -460,30 +460,40 @@ function renderMaLoadingStage(userName: string, session: MabosalSessionState | n
   `;
 }
 
-function renderMaWebtoonStage(userName: string, session: MabosalSessionState): string {
+export interface MaLiveAiScript {
+  cuts: string[][];
+  memoLines: string[];
+}
+
+function renderMaWebtoonStage(
+  userName: string,
+  session: MabosalSessionState,
+  aiScript?: MaLiveAiScript | null
+): string {
   const name = escapeHtml(userName.trim() || '의뢰인');
   const isAdmin = AuthService.isAdmin();
   const packet = buildPaMaDiagnosisPacket(session);
   const pillars = session.fact.four_pillars;
   const dipText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+  const hasAiCuts = Boolean(aiScript?.cuts && aiScript.cuts.length === 5);
 
-  const cuts = [
+  const fallbackCuts = [
     {
       img: '/assets/webtoon/ma-unni-v2-01.jpg',
       mood: '본업 모드 · 속마음 직격',
       lines: [
-        `"${name}님, 잠깐 앉아봐요."`,
+        `"${name}, 잠깐 앉아봐."`,
         `"${escapeHtml(packet.innerMindHook)}"`,
-        `"팔자가 나빠서가 아니에요. 원국부터 펼치고 어디가 뚫려 있는지 같이 봐요."`,
+        `"팔자가 나빠서가 아니야. 원국부터 펼치고 어디가 뚫려 있는지 같이 보자."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-02.jpg',
       mood: `${packet.primarySinsalName} 적출`,
       lines: [
-        `"여기 딱 걸리네요."`,
-        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있어서, 돈 벌 머리는 충분해요."`,
-        `"문제는 원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이에요."`,
+        `"여기 딱 걸리네."`,
+        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있어서, 돈 벌 머리는 충분해."`,
+        `"문제는 원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이야."`,
       ],
     },
     {
@@ -491,29 +501,45 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       mood: '돈 새는 구멍 직격',
       lines: [
         `"${escapeHtml(packet.moneyLeakScene)}"`,
-        `"정통 명리학에서 <strong>${escapeHtml(packet.primarySinsalName)}</strong>은 '${escapeHtml(packet.traditionalMeaning)}'을 뜻하거든요."`,
-        `"그대로 두면 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 패턴이 계속 반복돼요."`,
+        `"정통 명리학에서 <strong>${escapeHtml(packet.primarySinsalName)}</strong>은 '${escapeHtml(packet.traditionalMeaning)}'을 뜻하거든."`,
+        `"그대로 두면 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 패턴이 계속 반복돼."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-04.jpg',
       mood: `2027년 ${packet.dipMonth2027.month}월 STOP 경고`,
       lines: [
-        `"잠깐, 여기서부턴 진짜 메모하세요."`,
-        `"다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈추세요."`,
-        `"${escapeHtml(packet.dipMonth2027.reason)}이라, 이때 움직이면 번 돈 다 토해내기 딱 좋거든요."`,
+        `"잠깐, 여기서부턴 진짜 메모해."`,
+        `"다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈춰."`,
+        `"${escapeHtml(packet.dipMonth2027.reason)}이라, 이때 움직이면 번 돈 다 토해내기 딱 좋거든."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-05.jpg',
       mood: '재물 파마(破魔) 해법 예고',
       lines: [
-        `"근데요, 겁먹을 필요는 없어요."`,
-        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집혀요."`,
-        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월 돈 모이는 달</strong>, 아래에 싹 정리해 뒀어요."`,
+        `"근데 겁먹을 건 없어."`,
+        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집히거든."`,
+        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월 돈 모이는 달</strong>, 내가 아래에 싹 정리해 뒀어."`,
       ],
     },
   ];
+
+  const cuts = fallbackCuts.map((fc, idx) => {
+    const aiLines = hasAiCuts ? aiScript!.cuts[idx] : null;
+    if (aiLines && aiLines.length >= 2) {
+      return {
+        ...fc,
+        lines: aiLines.map(l => `"${escapeHtml(l)}"`),
+      };
+    }
+    return fc;
+  });
+
+  const memoLinesToRender =
+    aiScript?.memoLines && aiScript.memoLines.length >= 2
+      ? aiScript.memoLines
+      : packet.fallbackFactMemoLines;
 
   const renderCut = (cut: (typeof cuts)[number], idx: number) => `
     <article class="gf-webtoon-cut">
@@ -521,7 +547,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
         <img src="${cut.img}" alt="마보살 파마 진단 - ${escapeHtml(cut.mood)}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
         <span class="gf-cut-index">제${idx + 1}장 · ${escapeHtml(cut.mood)}</span>
       </div>
-      <div class="gf-cut-dialogues">
+      <div class="gf-cut-dialogues" id="ma-cut-dialogues-${idx}">
         ${cut.lines
           .map(
             line => `
@@ -603,10 +629,10 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
       <div class="ma-live-memo-card" id="ma-live-memo-card">
         <div class="ma-live-memo-head">
           <span class="ma-live-memo-badge">✦ 청담 마보살 · 방금 적은 1:1 팩트 메모</span>
-          <span class="ma-live-memo-status" id="ma-live-memo-status">원국 정밀 판독 중</span>
+          <span class="ma-live-memo-status" id="ma-live-memo-status">${hasAiCuts ? '실시간 판독 완료' : '원국 정밀 판독 중'}</span>
         </div>
         <div class="ma-live-memo-body" id="ma-live-memo-body">
-          ${packet.fallbackFactMemoLines
+          ${memoLinesToRender
             .map(line => `<p class="ma-live-memo-line">“${escapeHtml(line)}”</p>`)
             .join('')}
         </div>
@@ -668,7 +694,7 @@ function renderMaWebtoonStage(userName: string, session: MabosalSessionState): s
             <div class="gf-showcase-body">
               <div class="gf-speech-bubble">
                 <span class="gf-speaker-tag">마보살</span>
-                <p>"${escapeHtml(dipText)}을 안전하게 넘기는 날짜별 행동법과 나머지 11개월의 승부처, 그리고 ${escapeHtml(packet.primarySinsalName)}을 내 무기로 뒤집는 해법을 다 챙겨 두었어요."</p>
+                <p>"${escapeHtml(dipText)} 안전하게 넘기는 날짜별 행동법이랑 나머지 11개월 돈 모이는 달, 그리고 ${escapeHtml(packet.primarySinsalName)}을 네 무기로 뒤집는 해법까지 내가 다 챙겨놨어."</p>
               </div>
               <ul class="gf-toc-list">
                 <li><strong>${escapeHtml(packet.primarySinsalName)} · 원국 상충 20장 정밀 해독:</strong> 막힘의 뿌리와 낀 마(魔)를 걷어내는 현실 처방</li>
@@ -714,8 +740,9 @@ export function renderMaFunnelView(params: {
   stage: GradeFunnelStage;
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
+  aiScript?: MaLiveAiScript | null;
 }): string {
-  const { stage, form, session } = params;
+  const { stage, form, session, aiScript } = params;
   let bodyHtml = '';
   if (stage === 'intro') bodyHtml = renderMaIntroStage();
   else if (stage === 'step1') bodyHtml = renderMaStep1(form);
@@ -723,7 +750,7 @@ export function renderMaFunnelView(params: {
   else if (stage === 'step3') bodyHtml = renderMaStep3(form);
   else if (stage === 'step4') bodyHtml = renderMaStep4(form);
   else if (stage === 'loading') bodyHtml = renderMaLoadingStage(form.userName, session);
-  else if (stage === 'webtoon' && session) bodyHtml = renderMaWebtoonStage(form.userName, session);
+  else if (stage === 'webtoon' && session) bodyHtml = renderMaWebtoonStage(form.userName, session, aiScript);
   else bodyHtml = renderMaIntroStage();
 
   return `
