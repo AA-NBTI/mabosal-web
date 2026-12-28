@@ -183,17 +183,17 @@ function renderMaIntroStage(): string {
         <img src="/assets/webtoon/ma-wealth-01.jpg" alt="청담 마보살" class="ma-clean-hero-img" loading="eager" />
         <div class="ma-clean-hero-grad">
           <h1 class="ma-clean-hero-title">
-            네 탓이 아니야.<br/>
-            <span class="gf-gold-text">아직 맞는 때를 못 만났을 뿐</span>
+            돈은 버는데,<br/>
+            <span class="gf-gold-text">왜 안 모일까?</span>
           </h1>
           <p class="ma-clean-hero-line">
-            "남들만큼 애썼는데 왜 나만 막힐까? 네 사주부터 같이 펼쳐보자."
+            "좋은 말만 하진 않을게. 네 통장 구멍, 내가 딱 짚어줄게."
           </p>
         </div>
       </div>
 
       <button type="button" id="ma-btn-start" class="gf-primary-btn gf-pulse-btn ma-clean-cta">
-        내 이야기 시작하기
+        지금 바로 확인하기
       </button>
 
       <p class="gf-footnote">로그인 없이 30초 무료 확인</p>
@@ -469,47 +469,47 @@ function renderMaWebtoonStage(
   const fallbackCuts = [
     {
       img: '/assets/webtoon/ma-unni-v2-01.jpg',
-      mood: '제1장 · 만남 — 네 탓이 아니야',
+      mood: '본업 모드 · 속마음 직격',
       lines: [
-        `"${name}, 그동안 혼자 애쓰느라 많이 지쳤지."`,
+        `"${name}, 잠깐 앉아봐."`,
         `"${escapeHtml(packet.innerMindHook)}"`,
-        `"네가 부족해서가 아니야. 남들의 방식으로 너무 오래 버틴 거야. 네 사주부터 펼쳐보자."`,
+        `"팔자가 나빠서가 아니야. 원국부터 펼치고 어디가 뚫려 있는지 같이 보자."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-02.jpg',
-      mood: '제2장 · 나는 어떤 사람인가',
+      mood: `${packet.primarySinsalName} 적출`,
       lines: [
-        `"봐, 넌 원래 이렇게 단단한 그릇이야."`,
-        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있거든."`,
-        `"다만 네 성질과 안 맞는 판에서 싸우느라 에너지를 너무 많이 쓴 것뿐이야."`,
+        `"여기 딱 걸리네."`,
+        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있어서, 돈 벌 머리는 충분해."`,
+        `"문제는 원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong>이야."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-wealth-03.jpg',
-      mood: `제3장 · 왜 막혔는가 (${packet.primarySinsalName})`,
+      mood: '돈 새는 구멍 직격',
       lines: [
         `"${escapeHtml(packet.moneyLeakScene)}"`,
-        `"원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong> 때문이야."`,
+        `"정통 명리학에서 <strong>${escapeHtml(packet.primarySinsalName)}</strong>은 '${escapeHtml(packet.traditionalMeaning)}'을 뜻하거든."`,
         `"그대로 두면 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 패턴이 계속 반복돼."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-04.jpg',
-      mood: `제4장 · 운명의 세 가지 길 & 2027년 ${packet.dipMonth2027.month}월 경고`,
+      mood: `2027년 ${packet.dipMonth2027.month}월 STOP 경고`,
       lines: [
-        `"운명을 바꾼다는 건 하늘을 바꾸는 게 아니야. 때를 알고 선택을 바꾸는 거지."`,
-        `"지금 네 사주에 딱 맞는 길은 <strong>${escapeHtml(packet.recommendedPath.title)}</strong>이야. ${escapeHtml(packet.recommendedPath.reason)}"`,
-        `"단, 다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈춰."`,
+        `"잠깐, 여기서부턴 진짜 메모해."`,
+        `"다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈춰."`,
+        `"${escapeHtml(packet.dipMonth2027.reason)}이라, 이때 움직이면 번 돈 다 토해내기 딱 좋거든."`,
       ],
     },
     {
       img: '/assets/webtoon/ma-unni-v2-05.jpg',
-      mood: '제5장 · 네 인생은 아직 끝나지 않았어',
+      mood: '재물 파마(破魔) 해법 예고',
       lines: [
-        `"기억해. 넌 네가 생각한 것보다 훨씬 괜찮은 사람이야."`,
+        `"근데 겁먹을 건 없어."`,
         `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집히거든."`,
-        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월의 타이밍</strong>, 아래에 다 챙겨놨어."`,
+        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월 돈 모이는 달</strong>, 내가 아래에 싹 정리해 뒀어."`,
       ],
     },
   ];
@@ -627,41 +627,9 @@ function renderMaWebtoonStage(
         </div>
       </div>
 
-      <!-- 제4장(세 가지 길 & 2027 방비월) · 세 가지 길 카드 · 제5장(희망 피날레) -->
+      <!-- 제4장(2027 최대 방비월 1달 선공개) · 제5장(파마 해법 예고) -->
       <div class="gf-webtoon-feed">
-        ${renderCut(cuts[3], 3)}
-      </div>
-
-      <div class="ma-three-paths-card">
-        <div class="ma-three-paths-head">
-          <span>✦ ${name}님의 2027년 운명을 바꾸는 세 가지 길</span>
-          <strong>추천: ${escapeHtml(packet.recommendedPath.title)}</strong>
-        </div>
-        <div class="ma-three-paths-grid">
-          ${(
-            [
-              { id: 'wait', title: '기다림의 길', desc: '지금 가진 것을 지키며 힘을 비축해 때를 잡는 길' },
-              { id: 'challenge', title: '도전의 길', desc: '주도권을 쥐고 새로운 기회와 수익원을 여는 길' },
-              { id: 'pivot', title: '전환의 길', desc: '기존 방식을 내려놓고 나에게 맞는 새 판으로 옮기는 길' },
-            ] as const
-          )
-            .map(
-              p => `
-            <div class="ma-path-tile ${packet.recommendedPath.id === p.id ? 'is-recommended' : ''}">
-              <div class="ma-path-title">
-                ${p.title}
-                ${packet.recommendedPath.id === p.id ? '<span class="ma-path-badge">내 사주 추천</span>' : ''}
-              </div>
-              <p>${p.desc}</p>
-            </div>
-          `
-            )
-            .join('')}
-        </div>
-      </div>
-
-      <div class="gf-webtoon-feed">
-        ${renderCut(cuts[4], 4)}
+        ${cuts.slice(3).map((cut, i) => renderCut(cut, i + 3)).join('')}
       </div>
 
       <!-- 유료 파마 해법서 단일 카드 (44,900원) -->

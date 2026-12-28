@@ -1,0 +1,495 @@
+/**
+ * 독립 실험 트랙 (/story): 《네 탓이 아니야》 5장 완결 희망 서사 뷰
+ * - 기존 /(정통 마보살) 및 /ma(청담 언니 재물 누수)와 완전히 분리된 독립 서사 트랙
+ * - 프롤로그(3초 훅) -> 사주 입력(빈칸 시작) -> 제1~5장 완결 희망 서사
+ * - 제4장 '세 가지 길(기다림의 길 / 도전의 길 / 전환의 길)' 원국 기반 동적 추천
+ * - 로딩 2.3초 동안 실시간 AI 5장 서사 + 1:1 팩트 메모 동시 생성
+ */
+
+import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
+import type { GradeFunnelFormState, GradeFunnelStage } from './GradeFunnelView.js';
+import type { MaLiveAiScript } from './MaFunnelView.js';
+import { AuthService } from '../state/auth-service.js';
+import { renderMiniSajuPillarsCard } from '../components/common-components.js';
+import { buildPaMaDiagnosisPacket } from '../modules/pama-bridge/PaMaDiagnosisBridge.js';
+
+function escapeHtml(val: string): string {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderStoryIntroStage(): string {
+  return `
+    <section class="gf-stage gf-intro-stage ma-clean-intro">
+      <div class="ma-clean-hero-card">
+        <img src="/assets/webtoon/ma-unni-v2-01.jpg" alt="마보살 희망 서사" class="ma-clean-hero-img" loading="eager" />
+        <div class="ma-clean-hero-grad">
+          <h1 class="ma-clean-hero-title">
+            네 탓이 아니야.<br/>
+            <span class="gf-gold-text">아직 맞는 때를 못 만났을 뿐</span>
+          </h1>
+          <p class="ma-clean-hero-line">
+            "남들만큼 애썼는데 왜 나만 막힐까? 네 사주부터 같이 펼쳐보자."
+          </p>
+        </div>
+      </div>
+
+      <button type="button" id="story-btn-start" class="gf-primary-btn gf-pulse-btn ma-clean-cta">
+        내 이야기 시작하기
+      </button>
+
+      <p class="gf-footnote">로그인 없이 30초 무료 확인</p>
+    </section>
+  `;
+}
+
+function renderStoryStepHeader(step: number, title: string, subtitle: string): string {
+  const pct = (step / 4) * 100;
+  return `
+    <div class="gf-step-top">
+      <button type="button" id="story-btn-back" class="gf-back-btn" aria-label="이전 단계">
+        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+        이전
+      </button>
+      <span class="gf-step-counter">${step} / 4</span>
+    </div>
+    <div class="gf-progress-track">
+      <div class="gf-progress-fill" style="width:${pct}%;"></div>
+    </div>
+    <h2 class="gf-step-title">${title}</h2>
+    <p class="gf-step-sub">${subtitle}</p>
+  `;
+}
+
+function formatBirthDigits(y: string, m: string, d: string): string {
+  const digits = `${(y || '').slice(0, 4)}${m ? String(m).padStart(2, '0') : ''}${d ? String(d).padStart(2, '0') : ''}`.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)} . ${digits.slice(4)}`;
+  return `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`;
+}
+
+const SIJIN_LIST = [
+  { label: '조자시', hanja: '早子時', range: '새벽 00:00~00:59', sample: '00:30', startMin: 0, endMin: 59, note: '입력하신 당일 일주로 계산됩니다.' },
+  { label: '축시', hanja: '丑時', range: '01:00 ~ 02:59', sample: '02:00', startMin: 1 * 60, endMin: 2 * 60 + 59 },
+  { label: '인시', hanja: '寅時', range: '03:00 ~ 04:59', sample: '04:00', startMin: 3 * 60, endMin: 4 * 60 + 59 },
+  { label: '묘시', hanja: '卯時', range: '05:00 ~ 06:59', sample: '06:00', startMin: 5 * 60, endMin: 6 * 60 + 59 },
+  { label: '진시', hanja: '辰時', range: '07:00 ~ 08:59', sample: '08:00', startMin: 7 * 60, endMin: 8 * 60 + 59 },
+  { label: '사시', hanja: '巳時', range: '09:00 ~ 10:59', sample: '10:00', startMin: 9 * 60, endMin: 10 * 60 + 59 },
+  { label: '오시', hanja: '午時', range: '11:00 ~ 12:59', sample: '12:00', startMin: 11 * 60, endMin: 12 * 60 + 59 },
+  { label: '미시', hanja: '未時', range: '13:00 ~ 14:59', sample: '14:00', startMin: 13 * 60, endMin: 14 * 60 + 59 },
+  { label: '신시', hanja: '申時', range: '15:00 ~ 16:59', sample: '16:00', startMin: 15 * 60, endMin: 16 * 60 + 59 },
+  { label: '유시', hanja: '酉時', range: '17:00 ~ 18:59', sample: '18:00', startMin: 17 * 60, endMin: 18 * 60 + 59 },
+  { label: '술시', hanja: '戌時', range: '19:00 ~ 20:59', sample: '20:00', startMin: 19 * 60, endMin: 20 * 60 + 59 },
+  { label: '해시', hanja: '亥時', range: '21:00 ~ 22:59', sample: '22:00', startMin: 21 * 60, endMin: 22 * 60 + 59 },
+  { label: '야자시', hanja: '夜子時', range: '밤 23:00~23:59', sample: '23:30', startMin: 23 * 60, endMin: 23 * 60 + 59, note: '정통 만세력 기준 다음 날 일주로 전환됩니다.' },
+];
+
+function detectSijin(timeStr: string, isUnknown: boolean) {
+  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const mins = hh * 60 + mm;
+  return SIJIN_LIST.find(s => mins >= s.startMin && mins <= s.endMin) || null;
+}
+
+function renderStoryStep1(form: GradeFunnelFormState): string {
+  const formatted = formatBirthDigits(form.birthYear, form.birthMonth, form.birthDay);
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStoryStepHeader(1, '먼저 태어난 생년월일 8자리를 알려주세요', '숫자만 연속으로 입력하면 자동으로 정렬됩니다. (예: 19930815)')}
+      <div class="gf-cal-toggle">
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
+        <button type="button" class="gf-seg-btn ${form.calendarType === 'lunar' ? 'active' : ''}" data-cal="lunar">음력</button>
+      </div>
+      ${
+        form.calendarType === 'lunar'
+          ? `<label class="gf-leap-check"><input type="checkbox" id="story-leap-check" ${form.isLeapMonth ? 'checked' : ''} /><span>윤달(閏月) 출생입니다</span></label>`
+          : ''
+      }
+      <div class="gf-onebox-wrap">
+        <label for="story-birth-digits" class="gf-field-label">생년월일 8자리 (YYYYMMDD)</label>
+        <input id="story-birth-digits" type="text" inputmode="numeric" autocomplete="bday" maxlength="14" class="gf-big-digit-input" placeholder="예: 19930815" value="${escapeHtml(formatted)}" />
+        <span class="gf-input-hint">연도 4자리 + 월 2자리 + 일 2자리를 한 번에 입력하세요</span>
+      </div>
+      <div id="story-step-error" class="gf-error-msg" style="display:none;"></div>
+      <button type="button" id="story-btn-next" class="gf-primary-btn">다음으로 <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span></button>
+    </section>
+  `;
+}
+
+function renderStoryStep2(form: GradeFunnelFormState): string {
+  const activeObj = detectSijin(form.birthTime, form.isUnknownTime);
+  const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
+  const statusNote = form.isUnknownTime
+    ? '시간 미상 선택됨 · 삼주(년·월·일주) 기준으로 이야기를 펼쳐드립니다.'
+    : activeObj
+      ? `선택됨: ${activeObj.label}(${activeObj.hanja} · ${activeObj.range})${activeObj.note ? ` — ${activeObj.note}` : ''}`
+      : '자시는 새벽(조자시 00시)과 밤(야자시 23시)에 따라 일주가 달라지므로 구분해 선택해 주세요.';
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStoryStepHeader(2, '태어난 시간대를 선택해 주세요', '정확한 시각 4자리를 적거나 아래 시진 버튼을 누른 뒤 [다음으로]를 눌러주세요.')}
+      <div class="gf-time-inline">
+        <label for="story-time-digits" class="gf-field-label">정확한 시각 직접 입력 (24시간 4자리)</label>
+        <input id="story-time-digits" type="text" inputmode="numeric" maxlength="5" class="gf-time-digit-input" placeholder="예: 00:30 (새벽 자시) 또는 23:30 (밤 야자시)" value="${escapeHtml(timeDisplay)}" />
+        <span class="gf-input-hint" style="display:block; margin-top:0.35rem; color:${activeObj ? '#f2ca50' : '#94a3b8'};">${escapeHtml(statusNote)}</span>
+      </div>
+      <div class="gf-sijin-grid">
+        ${SIJIN_LIST.map(
+          s => `
+          <button type="button" class="gf-sijin-card ${activeObj?.sample === s.sample ? 'active' : ''}" data-sijin-time="${s.sample}">
+            <div class="gf-sijin-head"><strong>${s.label}</strong><span>${s.hanja}</span></div>
+            <small>${s.range}</small>
+          </button>
+        `
+        ).join('')}
+      </div>
+      <button type="button" id="story-toggle-unknown-time" class="gf-unknown-btn ${form.isUnknownTime ? 'active' : ''}">
+        <span class="material-symbols-outlined" style="font-size:18px;">help_outline</span>
+        태어난 시간을 모르겠어요 (바로 다음 단계로)
+      </button>
+      <div id="story-step-error" class="gf-error-msg" style="display:none;"></div>
+      <button type="button" id="story-btn-next" class="gf-primary-btn">다음으로 <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span></button>
+    </section>
+  `;
+}
+
+function renderStoryStep3(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStoryStepHeader(3, '성별을 선택해 주세요', '대운의 순행·역행 흐름을 정확히 읽기 위해 필요합니다.')}
+      <div class="gf-gender-grid">
+        <button type="button" class="gf-gender-card ${form.gender === 'female' ? 'active' : ''}" data-gender="female">
+          <span class="gf-gender-hanja">坤</span>
+          <strong>여성</strong>
+          <small>곤명(坤命)</small>
+        </button>
+        <button type="button" class="gf-gender-card ${form.gender === 'male' ? 'active' : ''}" data-gender="male">
+          <span class="gf-gender-hanja">乾</span>
+          <strong>남성</strong>
+          <small>건명(乾命)</small>
+        </button>
+      </div>
+      <button type="button" id="story-btn-next" class="gf-primary-btn">다음으로 <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span></button>
+    </section>
+  `;
+}
+
+function renderStoryStep4(form: GradeFunnelFormState): string {
+  return `
+    <section class="gf-stage gf-step-card">
+      ${renderStoryStepHeader(4, '어떻게 불러드리면 좋을까요?', '당신의 이름을 주인공으로 한 5장 이야기를 펼쳐드립니다.')}
+      <div class="gf-name-wrap">
+        <input id="story-user-name" type="text" maxlength="12" class="gf-name-input" placeholder="이름 또는 별명 입력 (예: 지현)" value="${escapeHtml(form.userName)}" />
+      </div>
+      <div id="story-step-error" class="gf-error-msg" style="display:none;"></div>
+      <button type="button" id="story-btn-submit" class="gf-primary-btn gf-pulse-btn">
+        <span>✦</span>
+        내 5장 이야기 펼쳐보기
+      </button>
+      <p class="gf-footnote">입력하신 정보는 분석 화면 표시 외에 저장·공유되지 않습니다.</p>
+    </section>
+  `;
+}
+
+function renderStoryLoadingStage(userName: string, session: MabosalSessionState | null): string {
+  const pillars = session?.fact?.four_pillars;
+  const cols = pillars
+    ? [
+        { label: '시주', stem: pillars.hour?.stem || '?', branch: pillars.hour?.branch || '?' },
+        { label: '일주', stem: pillars.day.stem, branch: pillars.day.branch, highlight: true },
+        { label: '월주', stem: pillars.month.stem, branch: pillars.month.branch },
+        { label: '년주', stem: pillars.year.stem, branch: pillars.year.branch },
+      ]
+    : [
+        { label: '시주', stem: '?', branch: '?' },
+        { label: '일주', stem: '?', branch: '?', highlight: true },
+        { label: '월주', stem: '?', branch: '?' },
+        { label: '년주', stem: '?', branch: '?' },
+      ];
+
+  return `
+    <section class="gf-stage gf-loading-stage">
+      <div class="gf-loading-orb">
+        <div class="gf-orb-ring"></div>
+        <div class="gf-orb-ring is-inner"></div>
+        <span class="gf-orb-char">命</span>
+      </div>
+      <h2 id="story-loading-text" class="gf-loading-title">
+        ${escapeHtml(userName.trim() || '당신')}의 여덟 글자로 이야기를 엮고 있습니다...
+      </h2>
+      <p class="gf-loading-sub">원국 기질 · 막힘의 원인 · 2027년 세 가지 길을 정밀 분석 중입니다</p>
+      <div class="gf-floating-pillars">
+        ${cols
+          .map(
+            (c, idx) => `
+          <div class="gf-pillar-tile ${c.highlight ? 'is-day' : ''}" style="animation-delay:${0.35 + idx * 0.28}s;">
+            <span class="gf-pillar-lbl">${c.label}</span>
+            <strong class="gf-pillar-char">${escapeHtml(c.stem)}</strong>
+            <strong class="gf-pillar-char">${escapeHtml(c.branch)}</strong>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderStoryWebtoonStage(
+  userName: string,
+  session: MabosalSessionState,
+  aiScript?: MaLiveAiScript | null
+): string {
+  const name = escapeHtml(userName.trim() || '당신');
+  const isAdmin = AuthService.isAdmin();
+  const packet = buildPaMaDiagnosisPacket(session);
+  const pillars = session.fact.four_pillars;
+  const dipText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+  const hasAiCuts = Boolean(aiScript?.cuts && aiScript.cuts.length === 5);
+
+  const fallbackCuts = [
+    {
+      img: '/assets/webtoon/ma-unni-v2-01.jpg',
+      mood: '제1장 · 만남 — 네 탓이 아니야',
+      lines: [
+        `"${name}, 그동안 혼자 애쓰느라 많이 지쳤지."`,
+        `"${escapeHtml(packet.innerMindHook)}"`,
+        `"네가 부족해서가 아니야. 남들의 방식으로 너무 오래 버틴 거야. 네 사주부터 펼쳐보자."`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/ma-unni-v2-02.jpg',
+      mood: '제2장 · 나는 어떤 사람인가',
+      lines: [
+        `"봐, 넌 원래 이렇게 단단한 그릇이야."`,
+        `"${escapeHtml(packet.dayPillarText)}에 <strong>${escapeHtml(packet.strengthHeadline)}</strong>이 살아 있거든."`,
+        `"다만 네 성질과 안 맞는 판에서 싸우느라 에너지를 너무 많이 쓴 것뿐이야."`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/ma-wealth-03.jpg',
+      mood: `제3장 · 왜 막혔는가 (${packet.primarySinsalName})`,
+      lines: [
+        `"${escapeHtml(packet.moneyLeakScene)}"`,
+        `"원국 <strong>${escapeHtml(packet.primarySinsalLocationKor)}</strong>에 걸린 <strong>${escapeHtml(packet.primarySinsalName)}(${escapeHtml(packet.primarySinsalHanja)})</strong> 때문이야."`,
+        `"그대로 두면 <strong>${escapeHtml(packet.naturalMaPhrase)}</strong>가 낀 패턴이 계속 반복돼."`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/ma-unni-v2-04.jpg',
+      mood: `제4장 · 운명의 세 가지 길 & 2027년 ${packet.dipMonth2027.month}월 경고`,
+      lines: [
+        `"운명을 바꾼다는 건 하늘을 바꾸는 게 아니야. 때를 알고 선택을 바꾸는 거지."`,
+        `"지금 네 사주에 딱 맞는 길은 <strong>${escapeHtml(packet.recommendedPath.title)}</strong>이야. ${escapeHtml(packet.recommendedPath.reason)}"`,
+        `"단, 다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈춰."`,
+      ],
+    },
+    {
+      img: '/assets/webtoon/ma-unni-v2-05.jpg',
+      mood: '제5장 · 네 인생은 아직 끝나지 않았어',
+      lines: [
+        `"기억해. 넌 네가 생각한 것보다 훨씬 괜찮은 사람이야."`,
+        `"구멍만 막아도 이 기운은 <strong>${escapeHtml(packet.reversalBenefit)}</strong>으로 확 뒤집히거든."`,
+        `"${escapeHtml(dipText)} 넘기는 법이랑 <strong>나머지 11개월의 타이밍</strong>, 아래에 다 챙겨놨어."`,
+      ],
+    },
+  ];
+
+  const cuts = fallbackCuts.map((fc, idx) => {
+    const aiLines = hasAiCuts ? aiScript!.cuts[idx] : null;
+    if (aiLines && aiLines.length >= 2) {
+      return { ...fc, lines: aiLines.map(l => `"${escapeHtml(l)}"`) };
+    }
+    return fc;
+  });
+
+  const memoLinesToRender =
+    aiScript?.memoLines && aiScript.memoLines.length >= 2
+      ? aiScript.memoLines
+      : packet.fallbackFactMemoLines;
+
+  const renderCut = (cut: (typeof cuts)[number], idx: number) => `
+    <article class="gf-webtoon-cut">
+      <div class="gf-cut-media">
+        <img src="${cut.img}" alt="마보살 희망 서사 - ${escapeHtml(cut.mood)}" loading="${idx === 0 ? 'eager' : 'lazy'}" />
+        <span class="gf-cut-index">${escapeHtml(cut.mood)}</span>
+      </div>
+      <div class="gf-cut-dialogues" id="story-cut-dialogues-${idx}">
+        ${cut.lines
+          .map(
+            line => `
+          <div class="gf-speech-bubble">
+            <span class="gf-speaker-tag">마보살</span>
+            <p>${line}</p>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </article>
+  `;
+
+  return `
+    <section class="gf-stage gf-webtoon-stage">
+      <div class="gf-webtoon-header">
+        <span>✦</span>
+        <span>《네 탓이 아니야》 · ${name}님의 사주 희망 서사</span>
+      </div>
+
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.25rem;">
+        ${renderCut(cuts[0], 0)}
+      </div>
+
+      <div class="gf-natal-pillars-wrap" style="margin: 0 0 1.45rem;">
+        ${renderMiniSajuPillarsCard({
+          year: pillars.year,
+          month: pillars.month,
+          day: pillars.day,
+          hour: pillars.hour,
+        })}
+      </div>
+
+      <div class="gf-webtoon-feed" style="margin-bottom: 1.5rem;">
+        ${cuts.slice(1, 3).map((cut, i) => renderCut(cut, i + 1)).join('')}
+      </div>
+
+      <!-- 1:1 실시간 팩트 메모 -->
+      <div class="ma-live-memo-card" id="story-live-memo-card">
+        <div class="ma-live-memo-head">
+          <span class="ma-live-memo-badge">✦ 마보살 · 방금 적은 1:1 팩트 메모</span>
+          <span class="ma-live-memo-status" id="story-live-memo-status">${hasAiCuts ? '실시간 판독 완료' : '원국 정밀 판독 중'}</span>
+        </div>
+        <div class="ma-live-memo-body" id="story-live-memo-body">
+          ${memoLinesToRender
+            .map(line => `<p class="ma-live-memo-line">“${escapeHtml(line)}”</p>`)
+            .join('')}
+        </div>
+      </div>
+
+      <!-- 제4장 + 운명의 세 가지 길 카드 -->
+      <div class="gf-webtoon-feed">
+        ${renderCut(cuts[3], 3)}
+      </div>
+
+      <div class="ma-three-paths-card">
+        <div class="ma-three-paths-head">
+          <span>✦ ${name}님의 2027년 운명을 바꾸는 세 가지 길</span>
+          <strong>추천: ${escapeHtml(packet.recommendedPath.title)}</strong>
+        </div>
+        <div class="ma-three-paths-grid">
+          ${(
+            [
+              { id: 'wait', title: '기다림의 길', desc: '지금 가진 것을 지키며 힘을 비축해 때를 잡는 길' },
+              { id: 'challenge', title: '도전의 길', desc: '주도권을 쥐고 새로운 기회와 수익원을 여는 길' },
+              { id: 'pivot', title: '전환의 길', desc: '기존 방식을 내려놓고 나에게 맞는 새 판으로 옮기는 길' },
+            ] as const
+          )
+            .map(
+              p => `
+            <div class="ma-path-tile ${packet.recommendedPath.id === p.id ? 'is-recommended' : ''}">
+              <div class="ma-path-title">
+                ${p.title}
+                ${packet.recommendedPath.id === p.id ? '<span class="ma-path-badge">내 사주 추천</span>' : ''}
+              </div>
+              <p>${p.desc}</p>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="gf-webtoon-feed">
+        ${renderCut(cuts[4], 4)}
+      </div>
+
+      <!-- 유료 완결판 연결 (34,900원 운명 설계서) -->
+      <div id="story-upgrade-section" class="gf-upgrade-box">
+        <h3 class="gf-upgrade-title">
+          ${name}님의 <span class="gf-gold-text">다음 장, 전체 운명 설계서</span>를 열어보세요
+        </h3>
+
+        <div class="gf-compare-card">
+          <div class="gf-compare-col is-free">
+            <span class="gf-compare-badge">방금 읽은 5장 서사</span>
+            <ul>
+              <li>4주 8자 원국표 확인</li>
+              <li>핵심 신살 &amp; 세 가지 길 추천</li>
+              <li>2027 꼭 피할 달 <strong>1개월</strong></li>
+            </ul>
+          </div>
+          <div class="gf-compare-col is-paid">
+            <span class="gf-compare-badge is-gold">운명 설계서 (전체 공개)</span>
+            <ul>
+              <li>평생 원국·재물·직업·인연 <strong>18장 전편</strong></li>
+              <li>2027년 <strong>나머지 11개월 + 길일·방비법</strong></li>
+              <li>봉인 비책 3선 + <strong>평생 호신 개운패</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="gf-showcase-stack">
+          <article class="gf-showcase-slide is-featured">
+            <div class="gf-showcase-media">
+              <img src="/assets/webtoon/ma-unni-v2-03.jpg" alt="마보살 운명 설계서" loading="lazy" />
+              <div class="gf-showcase-overlay">
+                <h4>마보살 운명 설계서 완결판</h4>
+                <div class="gf-price-anchor-row">
+                  <span class="gf-price-origin">정가 69,000원</span>
+                  <span class="gf-price-discount">49%↓</span>
+                  <span class="gf-showcase-price">34,900원</span>
+                </div>
+              </div>
+            </div>
+            <div class="gf-showcase-body">
+              <div class="gf-plan-cta">
+                ${
+                  isAdmin
+                    ? `<button type="button" class="gf-primary-btn story-admin-preview-btn" data-admin-tier="PAID">관리자 바로 보기 (34,900원 운명 설계서)</button>`
+                    : `<button type="button" class="gf-primary-btn btn-open-oneclick-checkout" data-product-id="prod-paid-saju-premium" data-title="마보살 운명 설계서" data-price="34900" style="width:100%; padding:1rem 1.2rem; font-weight:800; font-size:1rem; border-radius:12px;">전체 풀이 열기 · 34,900원</button>`
+                }
+              </div>
+              <div class="gf-trust-pills">
+                <span>✓ 로그인 없이 즉시 열람</span>
+                <span>✓ 평생 소장 링크 + 슬라이드 PDF</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="gf-secondary-actions">
+          <button type="button" id="story-btn-retry" class="gf-ghost-btn">
+            다른 생년월일로 다시 보기
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+export function renderStoryFunnelView(params: {
+  stage: GradeFunnelStage;
+  form: GradeFunnelFormState;
+  session: MabosalSessionState | null;
+  aiScript?: MaLiveAiScript | null;
+}): string {
+  const { stage, form, session, aiScript } = params;
+  let bodyHtml = '';
+  if (stage === 'intro') bodyHtml = renderStoryIntroStage();
+  else if (stage === 'step1') bodyHtml = renderStoryStep1(form);
+  else if (stage === 'step2') bodyHtml = renderStoryStep2(form);
+  else if (stage === 'step3') bodyHtml = renderStoryStep3(form);
+  else if (stage === 'step4') bodyHtml = renderStoryStep4(form);
+  else if (stage === 'loading') bodyHtml = renderStoryLoadingStage(form.userName, session);
+  else if (stage === 'webtoon' && session) bodyHtml = renderStoryWebtoonStage(form.userName, session, aiScript);
+  else bodyHtml = renderStoryIntroStage();
+
+  return `
+    <div class="grade-funnel-root story-funnel-root" id="story-funnel-root">
+      ${bodyHtml}
+    </div>
+  `;
+}
