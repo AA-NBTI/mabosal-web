@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
+import type { MabosalSessionState } from '../src/modules/phase13/phase13-types.js';
+import { buildDoorStory, DOORS, pickDoor, STORY_CONCERNS, type StoryConcern } from '../src/frontend/modules/door-story/door-story.js';
+
+const session = (birthDate: string, birthTime: string | null): MabosalSessionState => {
+  const res = new MabosalSessionEngine().createSession({ birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD' });
+  if (!res.data) throw new Error(`세션 생성 실패: ${birthDate}`);
+  return res.data;
+};
+
+describe('《당기시오》 문 판정', () => {
+  it('지은: 인정 기운이 비어 초인종 달린 문이 나오고, 좋은 달에 그 기운이 들어온다', () => {
+    const s = buildDoorStory(session('1993-10-17', '14:20'), 'work');
+    expect([s.door, s.strength]).toEqual(['position', 'rest']);
+    expect(s.goodPeriod).toBe('2027년 6월 6일부터 7월 6일까지');
+    expect(s.carefulPeriod).toBe('2027년 4월 5일부터 5월 5일까지');
+    expect(s.chapters.lock.join()).toContain('하나도 없어요');
+    expect(s.chapters.when.join()).toContain('비어 있던 그 기운이 마침 들어와요');
+  });
+
+  it('민서: 안에서 잠긴 문이 나오고, 들어오지 않는 기운을 들어온다고 말하지 않는다', () => {
+    const s = buildDoorStory(session('1995-12-03', '22:20'), 'people');
+    expect([s.door, s.strength]).toEqual(['express', 'reward']);
+    expect(s.goodPeriod).toBe('2027년 7월 7일부터 8월 7일까지');
+    expect(s.carefulPeriod).toBe('2027년 12월 7일부터 2028년 1월 5일까지');
+    expect(s.chapters.when.join()).not.toContain('마침 들어와요');
+  });
+
+  it('가장 약한 기운이 여럿이면 고른 고민에 가까운 문을 고른다', () => {
+    const tied = { self: 3, express: 0, reward: 0, position: 0, rest: 5 };
+    expect(pickDoor(tied, 'work')).toBe('position');
+    expect(pickDoor(tied, 'money')).toBe('reward');
+    expect(pickDoor(tied, 'people')).toBe('express');
+  });
+
+  it('태어난 시간을 모르면 여섯 글자로 말한다', () => {
+    const s = buildDoorStory(session('1993-10-17', null), 'all');
+    expect(s.timeUnknown).toBe(true);
+    expect(s.chapters.hands.join()).toContain('여섯 글자');
+  });
+
+  it('여러 사주에서 문장이 비지 않고, 강한 기운과 막힌 문이 겹치지 않으며, 다섯 문이 모두 나온다', () => {
+    const doors: Record<string, number> = {};
+    const concerns = STORY_CONCERNS.map(c => c.id) as StoryConcern[];
+    for (let i = 0; i < 160; i++) {
+      const d = new Date(Date.UTC(1970, 0, 1) + i * 86400000 * 83.3);
+      const time = i % 6 === 0 ? null : `${String((i * 7) % 23).padStart(2, '0')}:20`;
+      const s = buildDoorStory(session(d.toISOString().slice(0, 10), time), concerns[i % 4]);
+      doors[s.door] = (doors[s.door] ?? 0) + 1;
+      expect(s.strength).not.toBe(s.door);
+      expect(s.goodPeriod).not.toBe(s.carefulPeriod);
+      expect(s.goodDays).toBeGreaterThan(0);
+      expect(s.avoidDays).toBeGreaterThan(0);
+      const text = JSON.stringify(s);
+      expect(text).not.toMatch(/undefined|null|NaN|영 개|반드시|무조건|합격|승진/);
+      expect(s.goodPeriod).toMatch(/^202[78]년 \d+월 \d+일부터 (2028년 )?\d+월 \d+일까지$/);
+    }
+    expect(Object.keys(doors).sort()).toEqual(Object.keys(DOORS).sort());
+  });
+});

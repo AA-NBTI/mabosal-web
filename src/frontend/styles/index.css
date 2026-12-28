@@ -4413,3 +4413,115 @@ html, body {
     text-overflow: ellipsis;
   }
 }
+
+/* ───── /story 《당기시오》 ───── */
+.ds-scene-card,
+.ds-result-card {
+  background: linear-gradient(180deg, #0d1424, #111a2e);
+  border: 1px solid rgba(242, 202, 80, 0.32);
+  border-radius: 20px;
+  padding: 1.5rem 1.15rem 1.6rem;
+  text-align: center;
+}
+.ds-scene-card { margin-bottom: 1.1rem; }
+.ds-intro .gf-footnote { margin-top: 0.9rem; text-align: center; }
+.ds-door-art {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.ds-tea-door.is-pushed .ds-door-leaf { animation: dsRattle 0.45s ease both; }
+@keyframes dsRattle {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-tea-door.is-pushed .ds-door-leaf { animation: none; }
+}
+.ds-intro-title {
+  margin: 1.2rem 0 0.7rem;
+  font-family: var(--font-serif, serif);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #ffffff;
+  word-break: keep-all;
+}
+.ds-intro-line {
+  min-height: 3.2em;
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: #cbd5e1;
+  word-break: keep-all;
+}
+.ds-concern-grid { margin-bottom: 0; }
+.ds-concern-grid small { word-break: keep-all; text-align: center; }
+.ds-chapter {
+  overflow: hidden;
+  background: rgba(15, 20, 34, 0.92);
+  border: 1px solid rgba(242, 202, 80, 0.22);
+  border-radius: 18px;
+}
+.ds-chapter-title {
+  margin: 0;
+  padding: 1rem 1.1rem 0.85rem;
+  font-family: var(--font-serif, serif);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary, #f2ca50);
+}
+.ds-chapter .gf-speech-bubble p { word-break: keep-all; }
+.ds-chapter .gf-speech-bubble.is-guest {
+  align-self: flex-end;
+  border-color: rgba(148, 163, 184, 0.35);
+  border-radius: 14px 14px 4px 14px;
+}
+.ds-narration {
+  margin: 0;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #a9b6cc;
+  text-align: center;
+  word-break: keep-all;
+}
+.ds-chapter .ds-result-card { margin-top: 0.4rem; }
+.ds-result-label { font-size: 0.9rem; color: #cbd5e1; }
+.ds-result-card .ds-door-art { margin: 0.8rem auto 1rem; max-width: 280px; }
+.ds-result-name {
+  display: block;
+  font-family: var(--font-serif, serif);
+  font-size: 1.5rem;
+  color: var(--primary, #f2ca50);
+}
+.ds-result-punch {
+  margin: 0.6rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #ffffff;
+  word-break: keep-all;
+}
+.ds-when-card {
+  margin: 0.4rem 0 0;
+  border: 1px solid rgba(242, 202, 80, 0.35);
+  border-radius: 14px;
+}
+.ds-when-card > div { padding: 0.95rem 1.05rem; }
+.ds-when-card > div + div { border-top: 1px solid rgba(255, 255, 255, 0.09); }
+.ds-when-card dt { font-size: 0.82rem; font-weight: 700; color: var(--primary, #f2ca50); }
+.ds-when-card dd { margin: 0.3rem 0 0; line-height: 1.6; color: #cbd5e1; word-break: keep-all; }
+.ds-when-card dd strong { display: block; color: #ffffff; }
+.ds-when-card dd span { display: block; margin-top: 0.2rem; font-size: 0.92rem; }
+#story-upgrade-section .gf-secondary-actions { margin-top: 1.1rem; }
+.ds-note-line { margin: 0 0 1rem; line-height: 1.65; color: #cbd5e1; word-break: keep-all; }
+.ds-note-list {
+  margin: 0 0 1.3rem;
+  padding-left: 1.2rem;
+  text-align: left;
+  line-height: 1.85;
+  color: #edf2fb;
+  word-break: keep-all;
+}

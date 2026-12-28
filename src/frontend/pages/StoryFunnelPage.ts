@@ -1,10 +1,11 @@
 /**
- * 독립 실험 트랙 (/story): 《네 탓이 아니야》 5장 완결 희망 서사 페이지 모듈
+ * 독립 실험 트랙 (/story): 《당기시오》 5장 완결 서사 페이지 모듈
  */
 
 import { PageModule, PageContext } from './types.js';
-import { renderStoryFunnelView } from '../views/StoryFunnelView.js';
-import type { GradeFunnelFormState, GradeFunnelStage } from '../views/GradeFunnelView.js';
+import { renderStoryFunnelView, type StoryFunnelStage } from '../views/StoryFunnelView.js';
+import { STORY_CONCERNS, type StoryConcern } from '../modules/door-story/door-story.js';
+import type { GradeFunnelFormState } from '../views/GradeFunnelView.js';
 import {
   INITIAL_GRADE_FUNNEL_FORM,
   hasFullBirthDigits,
@@ -22,7 +23,9 @@ import { createDestinySnapshot } from '../modules/report-snapshot/report-snapsho
 
 const sessionEngine = new MabosalSessionEngine();
 
-let currentStage: GradeFunnelStage = 'intro';
+let currentStage: StoryFunnelStage = 'intro';
+let currentConcern: StoryConcern = 'all';
+let isDoorPushed = false;
 let currentSession: MabosalSessionState | null = null;
 let loadingTimeouts: number[] = [];
 
@@ -43,6 +46,8 @@ function showInlineError(container: HTMLElement, msg: string): void {
 function rerender(container: HTMLElement): void {
   container.innerHTML = renderStoryFunnelView({
     stage: currentStage,
+    concern: currentConcern,
+    isDoorPushed,
     form: formState,
     session: currentSession,
   });
@@ -75,7 +80,8 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
 
   currentSession = res.data;
   currentStage = 'loading';
-  const displayName = formState.userName.trim() || '당신';
+  const displayName = formState.userName.trim() || '손님';
+  const concernLabel = STORY_CONCERNS.find(c => c.id === currentConcern)?.label ?? '그냥 다';
 
   try {
     UserSajuStore.saveProfile({
@@ -103,8 +109,8 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
           birthDate: resolved.solarDate,
           birthTime: birthTimeVal || undefined,
           gender: formState.gender,
-          currentEvent: '네 탓이 아니야 — 나의 기질과 2027년 세 가지 길',
-          userTrouble: '일이 막혀 지친 이유와 2027년 나에게 맞는 길',
+          currentEvent: '당기시오 — 막힌 이유와 2027년 열리기 쉬운 때',
+          userTrouble: `요즘 가장 안 풀리는 것: ${concernLabel}`,
           targetYear: new Date().getFullYear(),
         },
         { insightDepth: 5, prescription: true }
@@ -119,8 +125,8 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
         calendarType: formState.calendarType,
         isLeapMonth: formState.isLeapMonth,
         birthRegion: '서울',
-        coreTrouble: '열심히 사는데 일이 막히는 이유와 앞으로의 방향을 알고 싶습니다.',
-        desiredQuestion: '2027년에 나에게 가장 잘 맞는 선택의 길은 무엇일까요?',
+        coreTrouble: `열심히 사는데 막히는 이유를 알고 싶습니다. (가장 안 풀리는 것: ${concernLabel})`,
+        desiredQuestion: '2027년에 언제 풀리기 쉽고, 그때까지 무엇을 하면 좋을까요?',
         targetYear: new Date().getFullYear(),
       };
       appState.setProductOutputSet(generateAllProductOutputs(commonInput));
@@ -151,7 +157,7 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
   loadingTimeouts.push(
     window.setTimeout(() => {
       const txt = getLiveContainer().querySelector('#story-loading-text');
-      if (txt) txt.textContent = `${displayName}님의 원국과 2027년 세 가지 길을 엮고 있습니다...`;
+      if (txt) txt.textContent = `${displayName}님의 이야기를 엮고 있습니다...`;
     }, 1100)
   );
 
@@ -164,13 +170,29 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
 }
 
 function bindEvents(container: HTMLElement): void {
-  container.querySelector('#story-btn-start')?.addEventListener('click', () => {
-    currentStage = 'step1';
+  container.querySelector('#story-btn-push')?.addEventListener('click', () => {
+    isDoorPushed = true;
     rerender(container);
   });
 
+  container.querySelector('#story-btn-start')?.addEventListener('click', () => {
+    currentStage = 'concern';
+    rerender(container);
+  });
+
+  container.querySelectorAll('[data-concern]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const picked = STORY_CONCERNS.find(c => c.id === btn.getAttribute('data-concern'));
+      if (!picked) return;
+      currentConcern = picked.id;
+      currentStage = 'step1';
+      rerender(container);
+    });
+  });
+
   container.querySelector('#story-btn-back')?.addEventListener('click', () => {
-    if (currentStage === 'step1') currentStage = 'intro';
+    if (currentStage === 'concern') currentStage = 'intro';
+    else if (currentStage === 'step1') currentStage = 'concern';
     else if (currentStage === 'step2') currentStage = 'step1';
     else if (currentStage === 'step3') currentStage = 'step2';
     else if (currentStage === 'step4') currentStage = 'step3';
@@ -301,7 +323,7 @@ function bindEvents(container: HTMLElement): void {
   container.querySelector('#story-btn-retry')?.addEventListener('click', () => {
     Object.assign(formState, INITIAL_GRADE_FUNNEL_FORM);
     currentSession = null;
-    currentStage = 'step1';
+    currentStage = 'concern';
     rerender(container);
   });
 }
@@ -311,6 +333,8 @@ export const StoryFunnelPage: PageModule = {
   render(_ctx: PageContext): string {
     return renderStoryFunnelView({
       stage: currentStage,
+      concern: currentConcern,
+      isDoorPushed,
       form: formState,
       session: currentSession,
     });

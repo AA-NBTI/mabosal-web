@@ -69,11 +69,11 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
     ogDescription: '왜 나만 같은 자리에서 막힐까? 마보살 정통 파마 진단 무료 체험.',
   },
   'page-story': {
-    title: '네 탓이 아니야 | 마보살 5장 희망 서사 사주',
-    description: '당신은 망한 것이 아니라 아직 맞는 때와 방법을 못 만났을 뿐입니다. 사주 원국으로 엮는 5장 희망 서사와 2027년 세 가지 길.',
+    title: '당기시오 | 내 문은 왜 안 열렸을까 - 마보살',
+    description: '안 열리는 문을 너무 오래 밀었네요. 사주로 보는 다섯 가지 문, 막힌 이유와 2027년 열리기 쉬운 때를 무료로 확인하세요.',
     canonicalPath: '/story',
-    ogTitle: '네 탓이 아니야 · 나의 5장 사주 이야기 | 마보살',
-    ogDescription: '사주 원국과 2027년 세 가지 길로 풀어내는 5장 완결 희망 서사.',
+    ogTitle: '안 열리는 문을, 너무 오래 밀었네요 | 마보살',
+    ogDescription: '내 문은 다섯 개 중 어떤 문일까요? 막힌 이유와 열리기 쉬운 때.',
   },
   'page-fortune': {
     title: '2027 신년운세 | 정미년(丁未年) 신년 총운 & 12절기 월운 비책 - 마보살',
