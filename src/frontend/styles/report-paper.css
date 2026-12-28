@@ -1,0 +1,768 @@
+/* ==========================================================================
+   사주 보고서 A4 지면 스타일 (단일 기준)
+   - 인쇄/PDF: index.css 가 print 전용으로 불러온다
+   - 관리자 PDF 미리보기: ProductCodeCatalog 가 .pdf-preview-sheet 안에 중첩해 쓴다
+   원칙 1) 챕터마다 새 쪽으로 넘기지 않고 이어 붙여 빈 지면을 만들지 않는다
+   원칙 2) 화면은 어두운 배경용 인라인 색을 쓰므로, 지면에서는 글자·배경색을
+           한 번에 밝은 지면용으로 바꾼 뒤 강조색만 되살린다
+   (.result-view-container 를 두 번 쓴 것은 뒤에 오는 화면용 !important 규칙보다
+    우선하게 하려는 것이다)
+   ========================================================================== */
+
+/* ── 지면에서 숨길 것 / 펼칠 것 ── */
+.no-print,
+.btn-download-pdf,
+.btn-download-txt,
+.btn-select-product,
+.affiliate-promo-banner,
+.y27-sticky-nav,
+.y27-seal-cta-pill,
+.msb-prose-hr,
+.report-toc-box,
+.paid-inline-deep-drawer:has(> [id^="y27-ai-out-"][style*="display:none"]),
+.y27-ai-slot:has(> .y27-ai-output[style*="display:none"]) {
+  display: none !important;
+}
+
+.pdf-print-only.pdf-print-only:not(.pdf-cover-page) {
+  display: block !important;
+}
+
+.aspect-accordion-body,
+[data-accordion-body],
+.y27-seal-body {
+  display: block !important;
+  max-height: none !important;
+  opacity: 1 !important;
+}
+
+/* ── 본문 틀: A4 폭 전체 사용 ── */
+.result-view-container.result-view-container.result-view-container {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #1f2937 !important;
+  font-size: 10.5pt !important;
+  line-height: 1.7 !important;
+}
+
+/* ── 색상 일괄 전환 (어두운 차트·개운패·표지·원화 위 글자는 원래 색 유지) ── */
+.result-view-container.result-view-container :where(:not(svg, svg *, .spline-chart-card, .spline-chart-card *, .daewun-chart-card, .daewun-chart-card *, .y27-talisman-card, .y27-talisman-card *, .pdf-cover-page, .pdf-cover-page *, .msb-mobile-media-frame *, .msb-story-media *)) {
+  color: #1f2937 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  animation: none !important;
+}
+
+.result-view-container.result-view-container [style*="background"]:where(:not(svg *, .spline-chart-card, .spline-chart-card *, .daewun-chart-card, .daewun-chart-card *, .y27-talisman-card, .y27-talisman-card *, .pdf-cover-page *, .msb-mobile-media-frame *, .msb-story-media, .msb-story-media *, [style*="90deg"], [style*="border-radius: 50%"], [style*="border-radius:50%"], [style*="width: "][style*="%; background"], [style*="width:"][style*="%; height:100%"])) {
+  background: #fdf8ea !important;
+}
+
+.result-view-container.result-view-container [style*="border"]:where(:not(svg *, .spline-chart-card, .spline-chart-card *, .daewun-chart-card, .daewun-chart-card *, .y27-talisman-card, .y27-talisman-card *, .pdf-cover-page *)) {
+  border-color: #dccf9f !important;
+}
+
+/* 강조색: 화면의 밝은 금·초록·주황·파랑·분홍을 종이에서 읽히는 진한 색으로 */
+.result-view-container.result-view-container [style*="color: var(--primary)"]:where(:not(.spline-chart-card *, .daewun-chart-card *, .y27-talisman-card *, .pdf-cover-page *, .msb-story-media *)),
+.result-view-container.result-view-container [style*="color:var(--primary)"]:where(:not(.spline-chart-card *, .daewun-chart-card *, .y27-talisman-card *, .msb-story-media *)),
+.result-view-container.result-view-container [style*="color: var(--text-gold)"]:where(:not(.spline-chart-card *, .daewun-chart-card *, .y27-talisman-card *, .msb-story-media *)),
+.result-view-container.result-view-container [style*="color:#f2ca50"]:where(:not(.spline-chart-card *, .daewun-chart-card *, .y27-talisman-card *, .msb-story-media *)),
+.result-view-container.result-view-container [style*="color: #f2ca50"]:where(:not(.spline-chart-card *, .daewun-chart-card *, .y27-talisman-card *, .msb-story-media *)) {
+  color: #8a6508 !important;
+}
+
+.result-view-container.result-view-container [style*="color:#34d399"]:where(:not(.y27-talisman-card *)),
+.result-view-container.result-view-container [style*="color:#6ee7b7"]:where(:not(.y27-talisman-card *)),
+.result-view-container.result-view-container [style*="color: #22c55e"] {
+  color: #047857 !important;
+}
+
+.result-view-container.result-view-container [style*="color:#fb923c"]:where(:not(.y27-talisman-card *)),
+.result-view-container.result-view-container [style*="color:#fdba74"]:where(:not(.y27-talisman-card *)),
+.result-view-container.result-view-container [style*="color: #ef4444"] {
+  color: #b8400c !important;
+}
+
+.result-view-container.result-view-container [style*="color:#60a5fa"],
+.result-view-container.result-view-container [style*="color:#93c5fd"],
+.result-view-container.result-view-container [style*="color: #3b82f6"] {
+  color: #1d4ed8 !important;
+}
+
+.result-view-container.result-view-container [style*="color:#f472b6"],
+.result-view-container.result-view-container [style*="color:#f9a8d4"] {
+  color: #be185d !important;
+}
+
+.result-view-container.result-view-container [style*="color:#a78bfa"] {
+  color: #6d28d9 !important;
+}
+
+.result-view-container.result-view-container [style*="color: #f59e0b"] {
+  color: #a16207 !important;
+}
+
+/* ── PART 띠 ── */
+.result-view-container.result-view-container .paid-act-divider {
+  display: grid !important;
+  grid-template-columns: auto 1fr !important;
+  column-gap: 5mm !important;
+  align-items: center !important;
+  text-align: left !important;
+  margin: 0 0 6mm !important;
+  padding: 5mm 6mm !important;
+  background: #131a2b !important;
+  border: 0 !important;
+  border-left: 2mm solid #c5a244 !important;
+  border-radius: 0 !important;
+  break-inside: avoid !important;
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .paid-act-num {
+  grid-row: 1 / span 2 !important;
+  margin: 0 !important;
+  padding: 1.5mm 4mm !important;
+  background: #c5a244 !important;
+  color: #131a2b !important;
+  font-size: 10pt !important;
+}
+
+.result-view-container.result-view-container .paid-act-title {
+  margin: 0 !important;
+  color: #ffffff !important;
+  font-size: 17pt !important;
+  line-height: 1.3 !important;
+}
+
+.result-view-container.result-view-container .paid-act-sub {
+  margin: 0.5mm 0 0 !important;
+  color: #e6d9ad !important;
+  font-size: 9.5pt !important;
+}
+
+.result-view-container.result-view-container .paid-act-section + .paid-act-section {
+  margin-top: 9mm !important;
+}
+
+/* ── 챕터: 테두리 상자 없이 이어 흐르게 ── */
+.result-view-container.result-view-container .narrative-section-card {
+  display: block !important;
+  margin: 0 0 9mm !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.result-view-container.result-view-container .section-step-indicator {
+  margin: 0 0 4mm !important;
+  padding: 0 0 2mm !important;
+  border-bottom: 0.6mm solid #c5a244 !important;
+  break-inside: avoid !important;
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .section-heading {
+  font-size: 16pt !important;
+  line-height: 1.35 !important;
+}
+
+.result-view-container.result-view-container .section-heading span {
+  color: #8a6508 !important;
+}
+
+.result-view-container.result-view-container .section-narrative-body {
+  display: block !important;
+}
+
+.result-view-container.result-view-container .msb-prose-p,
+.result-view-container.result-view-container .msb-prose-list li,
+.result-view-container.result-view-container .msb-prose-olist li {
+  font-size: 10.5pt !important;
+  line-height: 1.72 !important;
+  orphans: 3;
+  widows: 3;
+}
+
+.result-view-container.result-view-container .msb-prose-p {
+  margin: 0 0 2.6mm !important;
+}
+
+.result-view-container.result-view-container .msb-prose-sub {
+  margin: 5mm 0 2mm !important;
+  color: #7c5b06 !important;
+  border-left-color: #c5a244 !important;
+  font-size: 12pt !important;
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-prose-list,
+.result-view-container.result-view-container .msb-prose-olist {
+  display: block !important;
+  margin: 2mm 0 3mm !important;
+}
+
+.result-view-container.result-view-container .msb-prose-list li,
+.result-view-container.result-view-container .msb-prose-olist li {
+  margin: 0 0 1.6mm !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-prose-list li {
+  padding: 2mm 3.5mm 2mm 7mm !important;
+  background: #fdf8ea !important;
+  border-color: #eadfbd !important;
+}
+
+.result-view-container.result-view-container .msb-prose-quote {
+  margin: 3mm 0 4mm !important;
+  padding: 3.5mm 5mm !important;
+  background: #f8efd6 !important;
+  border: 0 !important;
+  border-left: 1.2mm solid #8a6508 !important;
+  border-radius: 0 2mm 2mm 0 !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-quote-eyebrow {
+  color: #8a6508 !important;
+}
+
+.result-view-container.result-view-container table {
+  width: 100% !important;
+  margin: 2mm 0 4mm !important;
+  font-size: 9.5pt !important;
+}
+
+.result-view-container.result-view-container tr {
+  background: transparent !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container th {
+  background: #f3e8c6 !important;
+  padding: 1.8mm 3mm !important;
+}
+
+.result-view-container.result-view-container td {
+  padding: 1.6mm 3mm !important;
+  border-bottom: 0.2mm solid #e6dbb8 !important;
+}
+
+/* ── 마보살 원화 + 말풍선 ── */
+.result-view-container.result-view-container .msb-story-banner,
+.result-view-container.result-view-container .msb-mobile-chapter-stage {
+  display: grid !important;
+  grid-template-columns: 30mm 1fr !important;
+  gap: 5mm !important;
+  align-items: stretch !important;
+  margin: 0 0 4.5mm !important;
+  padding: 0 !important;
+  background: #f8f2e1 !important;
+  border: 0 !important;
+  border-radius: 2.5mm !important;
+  overflow: hidden !important;
+  min-height: 36mm !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container .no-print.msb-mobile-chapter-stage {
+  display: none !important;
+}
+
+.result-view-container.result-view-container .msb-story-banner .msb-story-media,
+.result-view-container.result-view-container .msb-mobile-media-frame {
+  position: relative !important;
+  width: 30mm !important;
+  height: auto !important;
+  min-height: 36mm !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+
+.result-view-container.result-view-container .msb-mobile-media-frame .msb-portrait-img,
+.result-view-container.result-view-container .msb-story-banner .msb-portrait-img {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+.result-view-container.result-view-container .msb-portrait-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+}
+
+.result-view-container.result-view-container .msb-story-banner .msb-story-title {
+  font-size: 9pt !important;
+}
+
+.result-view-container.result-view-container .msb-act-pill,
+.result-view-container.result-view-container .msb-story-badge {
+  font-size: 7pt !important;
+}
+
+.result-view-container.result-view-container .msb-mobile-dialogue-stack,
+.result-view-container.result-view-container .msb-story-dialogue {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+  gap: 1.8mm !important;
+  margin: 0 !important;
+  padding: 2mm 4mm 2mm 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.result-view-container.result-view-container .gf-speech-bubble {
+  margin: 0 !important;
+  padding: 1.6mm 3.5mm !important;
+  background: #ffffff !important;
+  border: 0.25mm solid #e2d5ad !important;
+  border-radius: 2.5mm !important;
+}
+
+.result-view-container.result-view-container .gf-speech-bubble::before,
+.result-view-container.result-view-container .gf-speech-bubble::after {
+  display: none !important;
+}
+
+.result-view-container.result-view-container .gf-speech-bubble p,
+.result-view-container.result-view-container .msb-story-dialogue p {
+  margin: 0.4mm 0 0 !important;
+  font-size: 9.8pt !important;
+  line-height: 1.5 !important;
+}
+
+.result-view-container.result-view-container .gf-speaker-tag {
+  display: inline-block !important;
+  align-self: flex-start !important;
+  width: auto !important;
+  padding: 0.4mm 2.2mm !important;
+  background: #8a6508 !important;
+  color: #ffffff !important;
+  font-size: 7.5pt !important;
+}
+
+/* 같은 사람이 이어 말할 때 이름표는 한 번만 */
+.result-view-container.result-view-container .gf-speech-bubble + .gf-speech-bubble .gf-speaker-tag {
+  display: none !important;
+}
+
+/* 첫 인사 배너는 표지와 역할이 겹쳐 지면에서는 생략한다 */
+.result-view-container.result-view-container > .msb-story-banner {
+  display: none !important;
+}
+
+.result-view-container.result-view-container :is(h2, h3, h4) {
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-chapter-text-cue {
+  margin: 0 0 4mm !important;
+  background: #f8f2e1 !important;
+  border-color: #e2d5ad !important;
+  break-inside: avoid !important;
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-speaker-name {
+  color: #8a6508 !important;
+}
+
+.result-view-container.result-view-container .msb-chapter-text-cue .msb-act-pill {
+  background: #efe3be !important;
+  color: #6b4e04 !important;
+}
+
+/* ── 2줄 핵심 요약 ── */
+.result-view-container.result-view-container .msb-chapter-tldr-box {
+  margin: 0 0 4.5mm !important;
+  padding: 3mm 4mm !important;
+  background: #ffffff !important;
+  border: 0.35mm solid #c5a244 !important;
+  border-radius: 2mm !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container .msb-tldr-head {
+  color: #8a6508 !important;
+}
+
+.result-view-container.result-view-container .msb-tldr-row p {
+  font-size: 10pt !important;
+  line-height: 1.6 !important;
+}
+
+.result-view-container.result-view-container .msb-tldr-tag.is-diag {
+  background: #efe3be !important;
+  color: #6b4e04 !important;
+  border-color: #c5a244 !important;
+}
+
+.result-view-container.result-view-container .msb-tldr-tag.is-act {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #86efac !important;
+}
+
+/* ── 한 덩어리로 유지할 카드 ── */
+.result-view-container.result-view-container .gold-ring-card,
+.result-view-container.result-view-container .mini-pillars-card,
+.result-view-container.result-view-container .cheonmyeongwon-ohaeng-card,
+.result-view-container.result-view-container .cheonmyeongwon-daymaster-card,
+.result-view-container.result-view-container .paid-kpi-board,
+.result-view-container.result-view-container .spline-chart-card,
+.result-view-container.result-view-container .daewun-chart-card,
+.result-view-container.result-view-container .y27-month-card,
+.result-view-container.result-view-container .y27-seal-card,
+.result-view-container.result-view-container .y27-evidence-box,
+.result-view-container.result-view-container .y27-talisman-card {
+  margin-top: 0 !important;
+  margin-bottom: 6mm !important;
+  break-inside: avoid !important;
+}
+
+/* 원국표 위 태극 장식은 지면을 많이 차지하므로 생략하고 표를 바로 보여 준다 */
+.result-view-container.result-view-container .mini-pillars-card > div:first-child > div {
+  display: none !important;
+}
+
+.result-view-container.result-view-container .mini-pillars-card > div:first-child {
+  margin-bottom: 3mm !important;
+}
+
+.result-view-container.result-view-container .mini-pillars-card section {
+  padding: 4mm 5mm !important;
+}
+
+.result-view-container.result-view-container .mini-pillars-card section > div > div {
+  padding-top: 1.6mm !important;
+  padding-bottom: 1mm !important;
+}
+
+/* 원국표와 오행 분포가 한 쪽에 나란히 들어가도록 조금 줄인다 */
+.result-view-container.result-view-container .mini-pillars-card,
+.result-view-container.result-view-container .cheonmyeongwon-ohaeng-card {
+  zoom: 0.88;
+  margin-bottom: 4mm !important;
+}
+
+/* 개운패는 화면 그대로 어두운 부적 모양을 유지하되, 비치지 않게 바탕을 채운다 */
+.result-view-container.result-view-container .y27-talisman-card.y27-talisman-card {
+  background: radial-gradient(circle at 50% 0%, #4a3f1c, #0b0f19 68%) !important;
+  border: 0.6mm solid #c5a244 !important;
+  box-shadow: none !important;
+}
+
+.result-view-container.result-view-container .spline-chart-card,
+.result-view-container.result-view-container .daewun-chart-card {
+  background: #0f1526 !important;
+  box-shadow: none !important;
+}
+
+.result-view-container.result-view-container section[style*="border-radius"] {
+  break-inside: avoid !important;
+}
+
+/* 마무리 컷 한 장만 마지막 쪽에 남지 않도록 앞 카드에 붙인다 */
+.result-view-container.result-view-container #pr-sec-talisman + .msb-mobile-chapter-stage {
+  break-before: avoid !important;
+}
+
+/* ── 12개월 월력: 왼쪽 행동 지침, 오른쪽 길일·주의일 ── */
+.result-view-container.result-view-container .paid-almanac-2027-section {
+  margin: 0 !important;
+}
+
+.result-view-container.result-view-container .paid-almanac-2027-section > div,
+.result-view-container.result-view-container .paid-almanac-2027-section > div > div:has(> .y27-month-card) {
+  display: block !important;
+}
+
+.result-view-container.result-view-container .paid-almanac-2027-section > div > div:first-child:not(:last-child) {
+  break-after: avoid !important;
+}
+
+.result-view-container.result-view-container .y27-month-card {
+  display: grid !important;
+  grid-template-columns: 1.22fr 1fr !important;
+  grid-template-rows: auto auto auto auto !important;
+  gap: 1.2mm 4mm !important;
+  margin-bottom: 3mm !important;
+  padding: 2mm 4.5mm 2.6mm !important;
+  background: #ffffff !important;
+  border: 0.3mm solid #d6c594 !important;
+  border-top: 1mm solid #c5a244 !important;
+  border-radius: 1.5mm !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(1) {
+  grid-column: 1 / -1 !important;
+  flex-wrap: nowrap !important;
+  padding-bottom: 1.6mm !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(1) > :last-child {
+  white-space: nowrap !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(3) {
+  grid-column: 1 !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(2),
+.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
+  grid-column: 1 / -1 !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(2),
+.result-view-container.result-view-container .y27-month-card > :nth-child(3),
+.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
+  font-size: 8.9pt !important;
+  line-height: 1.44 !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(2),
+.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
+  padding: 0.9mm 2.5mm !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(3) {
+  gap: 1mm !important;
+  align-content: start !important;
+}
+
+.result-view-container.result-view-container .y27-month-card > :nth-child(4) {
+  grid-column: 2 !important;
+  align-content: start !important;
+  gap: 0.3mm !important;
+  padding: 0 0 0 4mm !important;
+  border-top: 0 !important;
+  border-left: 0.25mm dashed #d6c594 !important;
+  font-size: 8.2pt !important;
+  line-height: 1.4 !important;
+}
+
+.result-view-container.result-view-container .paid-almanac-2027-section > div:has(.y27-month-card) {
+  margin-bottom: 4mm !important;
+}
+
+.result-view-container.result-view-container .paid-almanac-2027-section > div:has(.y27-month-card) > div:first-child {
+  margin-bottom: 2.5mm !important;
+  padding: 1.2mm 3mm !important;
+}
+
+/* ── 봉인 비책 ── */
+.result-view-container.result-view-container .y27-seal-card {
+  background: #ffffff !important;
+  border: 0.35mm solid #c5a244 !important;
+}
+
+.result-view-container.result-view-container .y27-seal-trigger {
+  padding: 3.5mm 5mm !important;
+  background: #f8efd6 !important;
+}
+
+.result-view-container.result-view-container .y27-seal-body {
+  padding: 4mm 5mm !important;
+  background: #ffffff !important;
+  font-size: 10.5pt !important;
+}
+
+/* ── 2027 신년운세: 막 제목 원화 띠 ── */
+.result-view-container.result-view-container .y27-act-stage.no-print {
+  display: block !important;
+  break-inside: avoid !important;
+}
+
+.result-view-container.result-view-container .y27-act-card {
+  margin: 0 0 9mm !important;
+}
+
+.result-view-container.result-view-container .y27-act-card > div:not(.y27-talisman-card) {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+.result-view-container.result-view-container .y27-act-stage .msb-story-media {
+  aspect-ratio: auto !important;
+  width: 100% !important;
+  height: 50mm !important;
+  border-radius: 2mm 2mm 0 0 !important;
+}
+
+.result-view-container.result-view-container .y27-act-stage .msb-portrait-img {
+  object-position: center 22% !important;
+  filter: none !important;
+}
+
+.result-view-container.result-view-container .y27-act-stage > div:last-child {
+  background: #f8f2e1 !important;
+  border: 0 !important;
+  padding: 3.5mm 4mm !important;
+  margin-bottom: 4.5mm !important;
+  border-radius: 0 0 2mm 2mm !important;
+}
+
+/* ── 표지: 원화가 지면 끝까지 차는 전면 표지 ── */
+.pdf-cover-page.pdf-cover-page {
+  position: relative;
+  box-sizing: border-box;
+  height: 297mm;
+  overflow: hidden;
+  background: #0b0f19 !important;
+  color: #f8fafc !important;
+  display: flex !important;
+  flex-direction: column;
+}
+
+.pdf-cover-inner {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 13mm 16mm 14mm;
+}
+
+.pdf-cover-portrait-wrap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 192mm;
+}
+
+.pdf-cover-portrait-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 15, 25, 0.62) 0%, rgba(11, 15, 25, 0) 20%, rgba(11, 15, 25, 0) 48%, #0b0f19 98%);
+}
+
+.pdf-cover-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.pdf-cover-top,
+.pdf-cover-tier-pill,
+.pdf-cover-title,
+.pdf-cover-divider,
+.pdf-cover-subtitle,
+.pdf-cover-bottom {
+  position: relative;
+  z-index: 1;
+}
+
+.pdf-cover-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pdf-cover-emblem {
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f2ca50 !important;
+}
+
+.pdf-cover-meta-line {
+  display: flex;
+  gap: 4mm;
+  font-size: 8pt;
+  color: #e2e8f0 !important;
+}
+
+.pdf-cover-center {
+  margin-top: auto;
+  text-align: center;
+}
+
+.pdf-cover-tier-pill {
+  display: inline-block;
+  padding: 1.4mm 5mm;
+  border-radius: 99mm;
+  background: #c5a244 !important;
+  color: #131a2b !important;
+  font-size: 9.5pt;
+  font-weight: 700;
+}
+
+.pdf-cover-title {
+  margin: 5mm 0 4mm !important;
+  font-family: var(--font-serif), serif;
+  font-size: 27pt !important;
+  line-height: 1.32 !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  word-break: keep-all;
+}
+
+.pdf-cover-divider {
+  width: 40mm;
+  height: 0.6mm;
+  margin: 0 auto 4mm;
+  background: #c5a244 !important;
+}
+
+.pdf-cover-subtitle {
+  max-width: 150mm;
+  margin: 0 auto !important;
+  font-size: 10.5pt !important;
+  line-height: 1.65 !important;
+  color: #d8dee9 !important;
+  word-break: keep-all;
+}
+
+.pdf-cover-bottom {
+  margin-top: 8mm;
+}
+
+.result-view-container.result-view-container .pdf-cover-client-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 0.4mm solid #c5a244;
+  border-bottom: 0.4mm solid #c5a244;
+}
+
+.result-view-container.result-view-container .pdf-cover-client-table tr,
+.result-view-container.result-view-container .pdf-cover-client-table th,
+.result-view-container.result-view-container .pdf-cover-client-table td,
+.result-view-container.result-view-container .pdf-cover-client-table strong,
+.result-view-container.result-view-container .pdf-cover-client-table span {
+  background: transparent !important;
+  color: #f1f5f9 !important;
+}
+
+.result-view-container.result-view-container .pdf-cover-client-table th,
+.result-view-container.result-view-container .pdf-cover-client-table td {
+  padding: 2.4mm 4mm !important;
+  font-size: 9.5pt !important;
+  text-align: left;
+  border-bottom: 0.2mm solid rgba(197, 162, 68, 0.35) !important;
+}
+
+.result-view-container.result-view-container .pdf-cover-client-table th {
+  width: 30%;
+  color: #f2ca50 !important;
+}
+
+.pdf-cover-footer-note {
+  margin-top: 5mm;
+  text-align: center;
+  font-size: 8pt;
+  line-height: 1.5;
+  color: #94a3b8 !important;
+}
