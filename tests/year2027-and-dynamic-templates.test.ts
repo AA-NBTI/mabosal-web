@@ -397,7 +397,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
 
     const introHtml = renderMaFunnelView({ stage: 'intro', form: baseForm, session: null });
     expect(introHtml).toContain('내 사주의 마(魔) 진단하기');
-    expect(introHtml).toContain('/assets/chapters/ch-26.jpg');
+    expect(introHtml).toContain('/assets/webtoon/ma-unni-01.jpg');
 
     const webtoonHtml = renderMaFunnelView({ stage: 'webtoon', form: baseForm, session: sessRes.data! });
     const maDiag = computeMaDiagnosisProfile(sessRes.data!);
@@ -413,10 +413,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(webtoonHtml).not.toContain('평판길');
     expect(webtoonHtml).toContain('44,900원');
     expect(webtoonHtml).toContain('data-product-id="prod-saju-conflict"');
-    expect(webtoonHtml).toContain('/assets/chapters/ch-19.jpg');
-    expect(webtoonHtml).toContain('/assets/chapters/ch-20.jpg');
-    expect(webtoonHtml).toContain('/assets/chapters/ch-10.jpg');
-    expect(webtoonHtml).toContain('/assets/chapters/ch-21.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-01.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-03.jpg');
+    expect(webtoonHtml).toContain('/assets/webtoon/ma-unni-04.jpg');
 
     // 44,900원 원클릭 결제 시트 확인
     const checkoutHtml = FunnelCheckoutHelper.renderCheckoutModal('prod-saju-conflict');
