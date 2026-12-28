@@ -119,6 +119,13 @@ function getMonthPeriods(year: number): MonthPeriod[] {
   return periods;
 }
 
+/** 명리 월(1월=인월 … 12월=축월)의 실제 양력 기간. 예: '양력 2월 4일~3월 5일' */
+export function getSolarPeriodLabel(year: number, month: number): string {
+  const period = getMonthPeriods(year)[month - 1];
+  if (!period) throw new Error(`월은 1~12여야 합니다: ${month}`);
+  return `양력 ${formatDate(period.startMs, year, false)}~${formatDate(period.endMs, year, false)}`;
+}
+
 const isTripleHarmony = (a: EarthlyBranch, b: EarthlyBranch): boolean =>
   a !== b && TRIPLE_HARMONIES.some(t => [t.birth, t.peak, t.grave].includes(a) && [t.birth, t.peak, t.grave].includes(b));
 

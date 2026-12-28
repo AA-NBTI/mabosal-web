@@ -463,7 +463,7 @@ function renderMaWebtoonStage(
   const isAdmin = AuthService.isAdmin();
   const packet = buildPaMaDiagnosisPacket(session);
   const pillars = session.fact.four_pillars;
-  const dipText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+  const dipText = packet.dipMonth2027.label;
   const hasAiCuts = Boolean(aiScript?.cuts && aiScript.cuts.length === 5);
 
   const fallbackCuts = [
@@ -496,7 +496,7 @@ function renderMaWebtoonStage(
     },
     {
       img: '/assets/webtoon/ma-unni-v2-04.jpg',
-      mood: `2027년 ${packet.dipMonth2027.month}월 STOP 경고`,
+      mood: '꼭 멈춰야 할 한 달',
       lines: [
         `"잠깐, 여기서부턴 진짜 메모해."`,
         `"다가오는 <strong>${escapeHtml(dipText)}</strong>엔 큰 지출·계약·투자 무조건 멈춰."`,

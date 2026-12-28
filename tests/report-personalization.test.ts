@@ -6,7 +6,10 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { appState } from '../src/frontend/state/app-state.js';
 import { createMemoryStorage, setStorageBackend } from '../src/frontend/modules/persistence/index.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
+import { getSolarPeriodLabel } from '../src/modules/daily-fortune/auspicious-day-engine.js';
+import { attachSolarPeriod, finalizeScriptMonths } from '../src/frontend/modules/report-snapshot/report-snapshot-store.js';
 import {
+  buildDynamicMonthlyScores,
   extractReportContext,
   getConflictMalSalReportMarkdown,
   getPaidReportMarkdown,
@@ -86,6 +89,33 @@ describe('보고서 개인화', () => {
     }
     // 재물과 인간관계 점수는 대표 점수에서 일정 값을 뺀 것이 아니라 따로 계산된다
     expect(new Set(packets.map(p => p.metrics[0].score - p.metrics[1].score)).size).toBeGreaterThan(10);
+  });
+
+  it('무료 진단이 말하는 달이 유료 보고서의 최고·최저 달과 같다', () => {
+    for (const state of states) {
+      const packet = buildPaMaDiagnosisPacket(state.sessionState);
+      const paid = buildDynamicMonthlyScores(state, 2027);
+      expect(packet.dipMonth2027.month).toBe(paid.find(p => p.isDip)?.month);
+      expect(packet.peakMonth2027.month).toBe(paid.find(p => p.isPeak)?.month);
+      expect(packet.dipMonth2027.label).toMatch(/^2027년 \d{1,2}월\(양력 .+~.+\)$/);
+    }
+  });
+
+  it('명리 월에 실제 양력 기간을 붙이고 AI 문장도 보완한다', () => {
+    expect(getSolarPeriodLabel(2027, 1)).toContain('양력 2월 4일~');
+    expect(getSolarPeriodLabel(2027, 12)).toContain('2028년 1월');
+    const label = `2027년 2월(${getSolarPeriodLabel(2027, 2)})`;
+    expect(attachSolarPeriod(['2월엔 멈춰.', '2027년 2월에 쉬어.', '12월은 괜찮아.', '2월 7일에 봐.'], label)).toEqual([
+      `${label}엔 멈춰.`, `${label}에 쉬어.`, '12월은 괜찮아.', '2월 7일에 봐.',
+    ]);
+  });
+
+  it('AI 대사가 조심할 달과 다른 달을 말하면 쓰지 않는다', () => {
+    const label = '2027년 3월(양력 4월 5일~5월 5일)';
+    const cuts = (line: string) => [['가'], ['나'], ['다'], [line], ['마']];
+    expect(finalizeScriptMonths(cuts('2027년 4월엔 멈춰.'), ['메모'], label)).toBeNull();
+    expect(finalizeScriptMonths(cuts('3월엔 멈춰.'), ['메모'], label)?.cuts[3]).toEqual([`${label}엔 멈춰.`]);
+    expect(finalizeScriptMonths(cuts('이때는 멈춰.'), ['메모'], label)?.cuts[3][1]).toContain(label);
   });
 
   it('연도 판정과 대운 결론이 사주에 따라 갈린다', () => {

@@ -342,6 +342,41 @@ export interface FreeWebtoonScriptResult {
 }
 
 /**
+ * AI 문장에 '2027년 3월'처럼 명리 월만 적히면 양력 3월로 오해하므로 양력 기간을 붙인다.
+ * @param dipMonthText 예: '2027년 3월(양력 4월 5일~5월 5일)'
+ */
+export function attachSolarPeriod(lines: string[], dipMonthText: string): string[] {
+  const parts = dipMonthText.match(/^(\d{4}년) (\d{1,2})월(\(양력 .+\))$/);
+  if (!parts) return lines;
+  const [, year, month, period] = parts;
+  // 이미 괄호 설명이 있거나 '3월 5일'처럼 날짜인 경우는 건드리지 않는다
+  const bareMonth = new RegExp(`(?<!\\d)(?<!양력 )(?:${year}\\s*)?${month}월(?!\\s*\\(|\\s*\\d+일)`);
+  return lines.map(line => (line.includes('양력') ? line : line.replace(bareMonth, `${year} ${month}월${period}`)));
+}
+
+/**
+ * AI 대사의 달을 유료 보고서와 맞춘다. 조심할 달이 아닌 다른 달을 말하면 null을 돌려줘 기본 문장을 쓰게 하고,
+ * 4컷에 양력 기간이 빠졌으면 한 줄을 덧붙인다.
+ */
+export function finalizeScriptMonths(
+  cuts: string[][],
+  memoLines: string[],
+  dipMonthText: string
+): { cuts: string[][]; memoLines: string[] } | null {
+  const dipMonth = dipMonthText.match(/^\d{4}년 (\d{1,2})월/)?.[1];
+  const mentioned = [...cuts.flat(), ...memoLines].flatMap(line =>
+    [...String(line).matchAll(/(\d{1,2})월/g)].map(m => String(Number(m[1])))
+  );
+  if (dipMonth && mentioned.some(month => month !== dipMonth)) return null;
+
+  const fixedCuts = cuts.map(lines => attachSolarPeriod(lines, dipMonthText));
+  if (fixedCuts[3] && !fixedCuts[3].some(line => line.includes('양력'))) {
+    fixedCuts[3] = [...fixedCuts[3], `조심할 달은 ${dipMonthText}이야.`];
+  }
+  return { cuts: fixedCuts, memoLines: attachSolarPeriod(memoLines, dipMonthText) };
+}
+
+/**
  * 무료 퍼널 5컷 전체 대사 + 1:1 팩트 메모 4줄을 한 번의 실시간 AI 호출로 생성 (친언니 반말톤)
  */
 export async function generateFreeWebtoonScript(
@@ -351,7 +386,8 @@ export async function generateFreeWebtoonScript(
     const { data, error } = await supabase.functions.invoke('generate-destiny-report', {
       body: {
         action: 'free_webtoon_script',
-        memoFact,
+        // 양력 날짜까지 보내면 AI가 '4월'처럼 다른 달로 바꿔 말하므로 명리 월만 보낸다
+        memoFact: { ...memoFact, dipMonthText: memoFact.dipMonthText.replace(/\(양력 .+\)$/, '') },
       },
     });
     if (
@@ -365,10 +401,11 @@ export async function generateFreeWebtoonScript(
     ) {
       return { ok: false };
     }
+    const script = finalizeScriptMonths(data.cuts as string[][], data.memoLines as string[], memoFact.dipMonthText);
+    if (!script) return { ok: false };
     return {
       ok: true,
-      cuts: data.cuts,
-      memoLines: data.memoLines,
+      ...script,
       modelUsed: typeof data.modelUsed === 'string' ? data.modelUsed : undefined,
     };
   } catch {

@@ -189,7 +189,7 @@ function renderStoryStep4(form: GradeFunnelFormState): string {
         <span>✦</span>
         내 5장 이야기 펼쳐보기
       </button>
-      <p class="gf-footnote">입력하신 정보는 분석 화면 표시 외에 저장·공유되지 않습니다.</p>
+      <p class="gf-footnote">입력하신 정보는 사주 풀이와 결과 다시 보기를 위해 저장됩니다. 이름과 사주는 이야기 문장을 만드는 AI 서비스에도 전달됩니다.</p>
     </section>
   `;
 }
@@ -247,7 +247,7 @@ function renderStoryWebtoonStage(
   const isAdmin = AuthService.isAdmin();
   const packet = buildPaMaDiagnosisPacket(session);
   const pillars = session.fact.four_pillars;
-  const dipText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+  const dipText = packet.dipMonth2027.label;
   const hasAiCuts = Boolean(aiScript?.cuts && aiScript.cuts.length === 5);
 
   const fallbackCuts = [
@@ -280,7 +280,7 @@ function renderStoryWebtoonStage(
     },
     {
       img: '/assets/webtoon/ma-unni-v2-04.jpg',
-      mood: `제4장 · 운명의 세 가지 길 & 2027년 ${packet.dipMonth2027.month}월 경고`,
+      mood: '제4장 · 세 가지 길과 조심할 한 달',
       lines: [
         `"운명을 바꾼다는 건 하늘을 바꾸는 게 아니야. 때를 알고 선택을 바꾸는 거지."`,
         `"지금 네 사주에 딱 맞는 길은 <strong>${escapeHtml(packet.recommendedPath.title)}</strong>이야. ${escapeHtml(packet.recommendedPath.reason)}"`,

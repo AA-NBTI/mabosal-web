@@ -88,7 +88,7 @@ function requestLiveStoryScript(): void {
   cachedAiScript = null;
 
   const packet = buildPaMaDiagnosisPacket(currentSession);
-  const dipMonthText = `2027년 ${packet.dipMonth2027.month}월(${packet.dipMonth2027.ganji}월)`;
+  const dipMonthText = packet.dipMonth2027.label;
 
   void generateFreeWebtoonScript({
     userName: formState.userName.trim() || '당신',

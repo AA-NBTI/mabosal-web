@@ -627,7 +627,7 @@ function renderWebtoonStage(
   ];
 
   const pamaPacket = buildPaMaDiagnosisPacket(session);
-  const dipMonthLabel = `2027년 ${pamaPacket.dipMonth2027.month}월(${pamaPacket.dipMonth2027.ganji}월)`;
+  const dipMonthLabel = pamaPacket.dipMonth2027.label;
 
   const focusMetaMap: Record<
     GradeFocusTopic,
@@ -640,7 +640,7 @@ function renderWebtoonStage(
     }
   > = {
     year2027: {
-      cut4Mood: `${pamaPacket.primarySinsalName} 경고 · ${pamaPacket.dipMonth2027.month}월 주의`,
+      cut4Mood: `${pamaPacket.primarySinsalName} 경고 · 조심할 한 달`,
       cut4Lines: [
         `그런데 솔직히 하나만 꼭 짚고 넘어갈게요. ${name}님의 ${escapeHtml(profile.dayPillarText)}에는 <strong>${escapeHtml(pamaPacket.strengthHeadline)}</strong>이라는 좋은 힘이 있는데, 원국 <strong>${escapeHtml(pamaPacket.primarySinsalLocationKor)}</strong>의 <strong>${escapeHtml(pamaPacket.primarySinsalName)}(${escapeHtml(pamaPacket.primarySinsalHanja)})</strong>이 발목을 잡고 있어요.`,
         `이 기운이 건드려지면 <strong>${escapeHtml(pamaPacket.naturalMaPhrase)}</strong>가 낀 상황으로 번지기 쉬워요. 특히 <strong>${escapeHtml(dipMonthLabel)}</strong>은 ${escapeHtml(pamaPacket.dipMonth2027.reason)}이니 큰 결정만큼은 꼭 피하셔야 해요.`,

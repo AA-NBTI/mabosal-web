@@ -7,6 +7,10 @@
  */
 
 import type { MabosalSessionState } from '../../../modules/phase13/phase13-types.js';
+import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
+import { appState } from '../../state/app-state.js';
+import { buildDynamicMonthlyScores } from '../../components/tier-templates.js';
+import type { MonthlyScorePoint } from '../../components/VisualCharts.js';
 import { SinsalCoreEngine } from '../../../modules/sinsal/sinsal-core-engine.js';
 import { SINSAL_DEFINITIONS } from '../../../modules/sinsal/sinsal-db.js';
 import type { PillarLocation, SinsalCalculationResult } from '../../../modules/sinsal/sinsal-types.js';
@@ -38,12 +42,15 @@ export interface PaMaDiagnosisPacket {
   dipMonth2027: {
     month: number;
     ganji: string;
+    /** 양력 기간을 붙인 이름. 예: '2027년 3월(양력 4월 5일~5월 5일)' */
+    label: string;
     reason: string;
   };
   /** 2027년 최고 승부월 (유료 예고용) */
   peakMonth2027: {
     month: number;
     ganji: string;
+    label: string;
   };
   /** 제4장 '세 가지 길' 중 원국·2027 흐름에 가장 맞는 추천 길 */
   recommendedPath: {
@@ -160,21 +167,6 @@ const CAUTION_PRIORITY_ORDER = [
   'ji_sal',
 ];
 
-const MONTHS_2027: Array<{ month: number; stem: string; branch: string; ganji: string; el: '목' | '화' | '토' | '금' | '수' }> = [
-  { month: 1, stem: '임', branch: '인', ganji: '壬寅', el: '목' },
-  { month: 2, stem: '계', branch: '묘', ganji: '癸卯', el: '목' },
-  { month: 3, stem: '갑', branch: '진', ganji: '甲辰', el: '토' },
-  { month: 4, stem: '을', branch: '사', ganji: '乙巳', el: '화' },
-  { month: 5, stem: '병', branch: '오', ganji: '丙午', el: '화' },
-  { month: 6, stem: '정', branch: '미', ganji: '丁未', el: '토' },
-  { month: 7, stem: '무', branch: '신', ganji: '戊申', el: '금' },
-  { month: 8, stem: '기', branch: '유', ganji: '己酉', el: '금' },
-  { month: 9, stem: '경', branch: '술', ganji: '庚戌', el: '토' },
-  { month: 10, stem: '신', branch: '해', ganji: '辛亥', el: '수' },
-  { month: 11, stem: '임', branch: '자', ganji: '壬子', el: '수' },
-  { month: 12, stem: '계', branch: '축', ganji: '癸丑', el: '토' },
-];
-
 const CLASH_PAIRS: Record<string, string> = {
   자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인',
   묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
@@ -184,14 +176,6 @@ const HARMONY_PAIRS: Record<string, string> = {
   자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘',
   진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
 };
-
-function toKoreanEl(raw: string): '목' | '화' | '토' | '금' | '수' {
-  if (raw === '목' || raw === 'wood') return '목';
-  if (raw === '화' || raw === 'fire') return '화';
-  if (raw === '토' || raw === 'earth') return '토';
-  if (raw === '금' || raw === 'metal') return '금';
-  return '수';
-}
 
 /** 무작위 생년월일시 3,000건에서 잰 10%~90% 지점 값 (신살 정의가 바뀌면 다시 재야 한다) */
 const RISK_DECILES = {
@@ -215,69 +199,46 @@ function rankToScore(rank: number): number {
   return Math.round(50 + rank * 45);
 }
 
-function compute2027PeakAndDip(session: MabosalSessionState): {
-  dip: { month: number; ganji: string; reason: string };
-  peak: { month: number; ganji: string; score: number };
-} {
-  const pillars = session.fact.four_pillars;
-  const dayBranch = pillars.day.branch;
-  const monthBranch = pillars.month.branch;
-  const rawFive = session.fact.five_elements as any;
-  const distObj: Record<string, number> =
-    rawFive && typeof rawFive === 'object' && rawFive.distribution && typeof rawFive.distribution === 'object'
-      ? rawFive.distribution
-      : rawFive || {};
-  const FIVE_KEYS: Array<'목' | '화' | '토' | '금' | '수'> = ['목', '화', '토', '금', '수'];
-  const countsMap: Record<'목' | '화' | '토' | '금' | '수', number> = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
-  for (const [k, v] of Object.entries(distObj)) {
-    const key = toKoreanEl(k);
-    if (FIVE_KEYS.includes(key) && typeof v === 'number' && Number.isFinite(v)) {
-      countsMap[key] = v;
-    }
+interface FreeMonth {
+  month: number;
+  ganji: string;
+  score: number;
+  label: string;
+}
+
+const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
+
+/** 조심할 달이 왜 낮은 점수를 받았는지 원국과의 관계로 설명한다 */
+function describeDipReason(session: MabosalSessionState, month: number): string {
+  const { day, month: natalMonth, year, hour } = session.fact.four_pillars;
+  const branch = MONTH_BRANCHES[month - 1];
+  if (CLASH_PAIRS[day.branch] === branch) {
+    return `내 중심 자리인 일지(${day.branch})와 그달의 지지(${branch})가 정면으로 부딪혀(충) 계획과 관계가 흔들리기 쉬운 달`;
   }
-  const entries = FIVE_KEYS
-    .map(k => [k, countsMap[k]] as ['목' | '화' | '토' | '금' | '수', number])
-    .sort((a, b) => b[1] - a[1]);
-  const dominantEl = entries[0]?.[0] || '토';
-  const defCand = entries[entries.length - 1]?.[0];
-  const deficientEl = defCand && defCand !== dominantEl ? defCand : (FIVE_KEYS.find(k => k !== dominantEl) || '수');
-
-  let bestMonth = MONTHS_2027[8];
-  let bestScore = -999;
-  let worstMonth = MONTHS_2027[1];
-  let worstScore = 999;
-  let worstReason = '원국 기운이 과열되며 판단이 흔들리기 쉬운 달';
-
-  for (const m of MONTHS_2027) {
-    let score = 70;
-    let reason = `원국의 과열된 ${dominantEl} 기운이 자극받아 소모가 커지는 달`;
-    if (CLASH_PAIRS[dayBranch] === m.branch) {
-      score -= 22;
-      reason = `내 중심 자리인 일지(${dayBranch})와 월지(${m.branch})가 정면으로 부딪혀(충) 계획과 관계가 흔들리기 쉬운 달`;
-    } else if (CLASH_PAIRS[monthBranch] === m.branch) {
-      score -= 15;
-      reason = `사회·일 자리인 월지(${monthBranch})와 월지(${m.branch})가 부딪혀 일터와 거래에서 변수가 생기기 쉬운 달`;
-    }
-    if (HARMONY_PAIRS[dayBranch] === m.branch) score += 16;
-    if (HARMONY_PAIRS[monthBranch] === m.branch) score += 10;
-    if (m.el === deficientEl) score += 12;
-    if (m.el === dominantEl) score -= 9;
-
-    if (score > bestScore) {
-      bestScore = score;
-      bestMonth = m;
-    }
-    if (score < worstScore) {
-      worstScore = score;
-      worstMonth = m;
-      worstReason = reason;
-    }
+  if (CLASH_PAIRS[natalMonth.branch] === branch) {
+    return `사회·일 자리인 월지(${natalMonth.branch})와 그달의 지지(${branch})가 부딪혀 일터와 거래에서 변수가 생기기 쉬운 달`;
   }
+  if ([year.branch, hour?.branch].some(b => b && CLASH_PAIRS[b] === branch)) {
+    return `원국의 지지와 그달의 지지(${branch})가 부딪혀 주변 환경에 변수가 생기기 쉬운 달`;
+  }
+  return '나에게 필요한 기운이 가장 적게 들어와 힘이 덜 실리는 달';
+}
 
-  return {
-    dip: { month: worstMonth.month, ganji: worstMonth.ganji, reason: worstReason },
-    peak: { month: bestMonth.month, ganji: bestMonth.ganji, score: bestScore },
-  };
+/** 유료 보고서와 같은 월별 점수에서 가장 좋은 달과 가장 약한 달을 고른다 */
+function resolve2027PeakAndDip(session: MabosalSessionState): { dip: FreeMonth; peak: FreeMonth } {
+  const scores = buildDynamicMonthlyScores(
+    { ...appState.getState(), sessionState: session, productOutputSet: null },
+    2027
+  );
+  const toFreeMonth = (point: MonthlyScorePoint): FreeMonth => ({
+    month: point.month,
+    ganji: point.stemBranch || '',
+    score: point.score,
+    label: `2027년 ${point.month}월(${getSolarPeriodLabel(2027, point.month)})`,
+  });
+  const peak = scores.find(p => p.isPeak) || scores[0];
+  const dip = scores.find(p => p.isDip) || scores[scores.length - 1];
+  return { dip: toFreeMonth(dip), peak: toFreeMonth(peak) };
 }
 
 export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiagnosisPacket {
@@ -330,7 +291,7 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
     '애쓴 만큼 풀리지 않고 결정적 문턱에서 자꾸 막히는 마(魔)';
 
   // 2027년 개인별 최대 방비월 1달 & 최고 승부월
-  const { dip, peak } = compute2027PeakAndDip(session);
+  const { dip, peak } = resolve2027PeakAndDip(session);
 
   // 검출된 신살의 위험도 합계를 무작위 사주 3,000건 분포와 비교해 상대 위치로 점수를 낸다
   const sumDomains = (domains: string[]): number =>
@@ -362,7 +323,7 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
   const fallbackFactMemoLines: [string, string, string, string] = [
     innerMindHook,
     `${dayPillarText}에 ${primarySinsalLocationKor} ${primarySinsalName}이 걸려서, ${moneyLeakScene}`,
-    `다른 달은 몰라도 2027년 ${dip.month}월(${dip.ganji}월)엔 큰 지출·계약·투자 무조건 멈춰.`,
+    `다른 달은 몰라도 ${dip.label}엔 큰 지출·계약·투자 무조건 멈춰.`,
     `네 탓이 아니야. 구멍만 막으면 확 뒤집히는 사주니까, 이제 네 방식대로 가보자.`,
   ];
 
@@ -387,20 +348,20 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
             id: 'challenge',
             title: '도전의 길',
             subtitle: '주도권을 쥐고 새로운 기회와 수익원을 여는 선택',
-            reason: `${dayPillarText}의 추진력이 단단해서, ${dip.month}월만 피하면 2027년 ${peak.month}월 전후로 크게 치고 나갈 수 있어.`,
+            reason: `${dayPillarText}의 추진력이 단단해서, 조심할 달만 피하면 ${peak.label} 전후로 크게 치고 나갈 수 있어.`,
           }
         : isWeak
           ? {
               id: 'wait',
               title: '기다림의 길',
               subtitle: '지금 가진 자산을 지키며 힘을 비축해 때를 잡는 선택',
-              reason: `무리하게 벌리면 기운이 분산돼. 2027년 상반기에 내실과 기준부터 다져두면 ${peak.month}월에 기회가 알아서 찾아와.`,
+              reason: `무리하게 벌리면 기운이 분산돼. 내실과 기준부터 다져두면 ${peak.label}에 힘이 실려.`,
             }
           : {
               id: 'challenge',
               title: '도전의 길',
               subtitle: '균형을 지키며 검증된 기회에 한 발 내딛는 선택',
-              reason: `원국 균형이 안정적이라, ${dip.month}월 방비만 챙기면 2027년 ${peak.month}월에 확실한 반등이 열려.`,
+              reason: `원국 균형이 안정적이라, 조심할 달만 챙기면 ${peak.label}에 가장 힘이 실려.`,
             };
 
   return {
@@ -417,8 +378,8 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
     realWorldEvent,
     naturalMaPhrase,
     reversalBenefit,
-    dipMonth2027: dip,
-    peakMonth2027: { month: peak.month, ganji: peak.ganji },
+    dipMonth2027: { month: dip.month, ganji: dip.ganji, label: dip.label, reason: describeDipReason(session, dip.month) },
+    peakMonth2027: { month: peak.month, ganji: peak.ganji, label: peak.label },
     recommendedPath,
     interferenceScore,
     urgencyBadge,
