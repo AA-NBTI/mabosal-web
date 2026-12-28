@@ -81,3 +81,21 @@ export const MA: Record<EnergyGroup, MaText> = {
     answer: '한 번만 부탁해 보자.',
   },
 };
+
+/** 가장 좋은 달에 들어오는 기운 */
+export const GOOD_MONTH: Record<EnergyGroup, string> = {
+  self: '내 편이 생기고, 내 목소리에 힘이 붙기 쉬운 때예요.',
+  express: '말이 잘 나오고, 해 온 일이 눈에 보이기 쉬운 때예요.',
+  reward: '애쓴 일이 제값으로 매겨지기 쉬운 때예요.',
+  position: '이름이 불리고, 자리가 생기기 쉬운 때예요.',
+  rest: '내 말을 받아 주고, 뒤를 봐주는 사람이 나타나기 쉬운 때예요.',
+};
+
+/** 가장 조심할 달에 들어오는 기운 */
+export const CAREFUL_MONTH: Record<EnergyGroup, string> = {
+  self: '고집이 세지고, 가까운 사람과 부딪히기 쉬워요.',
+  express: '말이 앞서고, 일을 크게 벌이기 쉬워요.',
+  reward: '챙길 일과 나갈 돈이 한꺼번에 몰리기 쉬워요.',
+  position: '해야 할 일과 눈치 볼 일이 늘어나기 쉬워요.',
+  rest: '생각이 많아져서 시작도 전에 돌아서기 쉬워요.',
+};

@@ -174,9 +174,9 @@ export function renderIntroSectorMabosalCard(
     },
     almanac2027: {
       image: '/assets/chapters/ch-27.jpg',
-      badge: '2027 열두 달 월력',
+      badge: '2027 열두 달 길 안내',
       tone: 'gold',
-      line: `2027년 정미년(丁未年) 열두 달 가운데 과감히 움직일 달과 꼭 버텨야 할 달을 한 달도 빠짐없이 짚어두었습니다.`,
+      line: `언제 걷고 언제 쉬면 되는지, 마가 언제 다시 말을 거는지. 열두 달을 하나도 빠짐없이 적어 뒀어요.`,
     },
     seals: {
       image: '/assets/chapters/ch-19.jpg',

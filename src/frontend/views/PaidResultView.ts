@@ -180,7 +180,7 @@ export function renderPaidResultView(state: AppStateData): string {
 
     <!-- ══ PART 04: 2027 정미년 12개월 완전 월력 (2027 곡선 + 4분기 월력 직결) ══ -->
     <section id="pr-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
-      ${renderActDivider('04', '2027 정미년(丁未年) 12개월 월력', '1월~12월 에너지 파동과 승부월·방비월 행동 달력')}
+      ${renderActDivider('04', '2027년 열두 달 길 안내', '열리기 쉬운 때와 조심할 때, 달마다 한 걸음')}
       ${renderIntroSectorMabosalCard('almanac2027', userName)}
       ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
         yearTitle: '2027 정미년(丁未年) 세운',

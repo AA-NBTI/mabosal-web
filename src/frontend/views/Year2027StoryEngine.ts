@@ -24,6 +24,7 @@ import {
   YEAR_OUTLOOK_TEXT,
   type ReportMetaContext,
 } from '../components/tier-templates.js';
+import { buildTwelveMonthsStory, renderMonthStoryCard, renderTwelveMonthsSection } from '../modules/story-packs/months-view.js';
 import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
@@ -757,145 +758,13 @@ function renderSealRevealCard(sealId: string, label: string, title: string, hint
   `;
 }
 
-function renderMonthCard(m: Year2027MonthDetail): string {
-  const tonePalette = {
-    gold: { border: 'rgba(242,202,80,0.65)', bg: 'rgba(242,202,80,0.08)', badgeBg: 'rgba(242,202,80,0.22)', badgeColor: '#f2ca50', scoreColor: '#f2ca50' },
-    green: { border: 'rgba(52,211,153,0.42)', bg: 'rgba(16,185,129,0.05)', badgeBg: 'rgba(52,211,153,0.16)', badgeColor: '#6ee7b7', scoreColor: '#34d399' },
-    blue: { border: 'rgba(148,163,184,0.26)', bg: 'rgba(15,23,42,0.72)', badgeBg: 'rgba(148,163,184,0.16)', badgeColor: '#cbd5e1', scoreColor: '#e2e8f0' },
-    amber: { border: 'rgba(251,146,60,0.48)', bg: 'rgba(249,115,22,0.06)', badgeBg: 'rgba(251,146,60,0.18)', badgeColor: '#fdba74', scoreColor: '#fb923c' },
-  }[m.roleTone];
-
-  return `
-    <article class="y27-month-card" style="background:${tonePalette.bg}; border:1px solid ${tonePalette.border}; border-radius:14px; padding:1.1rem 1.15rem; display:flex; flex-direction:column; gap:0.75rem;">
-      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.65rem; flex-wrap:wrap; padding-bottom:0.65rem; border-bottom:1px solid rgba(255,255,255,0.07);">
-        <div>
-          <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
-            <h4 style="margin:0; font-size:1.06rem; font-weight:800; color:#ffffff;">${m.month}월 (${m.ganjiHanja}월)</h4>
-            <span style="padding:0.15rem 0.55rem; border-radius:999px; background:${tonePalette.badgeBg}; color:${tonePalette.badgeColor}; font-size:0.73rem; font-weight:800;">
-              ${escapeHtml(m.roleBadge)}
-            </span>
-          </div>
-          <div style="font-size:0.78rem; color:#94a3b8; margin-top:0.2rem;">
-            <strong style="color:#cbd5e1;">${escapeHtml(m.periodLabel)}</strong> · ${escapeHtml(m.solarTerm)} · 천간 <strong>${m.stemKor}(${m.stemTenGod})</strong> / 지지 <strong>${m.branchKor}(${m.branchTenGod})</strong>
-          </div>
-        </div>
-        <div style="text-align:right;">
-          <span style="font-size:1.35rem; font-weight:900; color:${tonePalette.scoreColor}; font-variant-numeric:tabular-nums;">${m.score}</span>
-          <span style="font-size:0.76rem; color:#94a3b8; font-weight:700;">점</span>
-        </div>
-      </div>
-
-      <div style="font-size:0.82rem; color:#fde68a; background:rgba(0,0,0,0.24); border-radius:8px; padding:0.5rem 0.7rem; line-height:1.5;">
-        <strong>원국 작용:</strong> ${escapeHtml(m.natalNote)}
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr; gap:0.5rem; font-size:0.86rem; line-height:1.62; color:#e2e8f0;">
-        <div><strong style="color:#f2ca50;">✦ 재물·현금:</strong> ${escapeHtml(m.wealthNote)}</div>
-        <div><strong style="color:#93c5fd;">✦ 직장·사업:</strong> ${escapeHtml(m.careerNote)}</div>
-        <div><strong style="color:#f9a8d4;">✦ 인연·관계:</strong> ${escapeHtml(m.loveNote)}</div>
-      </div>
-
-      <div style="display:grid; gap:0.4rem; font-size:0.8rem; line-height:1.55; padding-top:0.55rem; border-top:1px dashed rgba(255,255,255,0.08);">
-        ${m.luckyDays
-          .map(d => `<div style="color:#cbd5e1;"><strong style="color:#6ee7b7;">길일 ${escapeHtml(d.label)}</strong> ${escapeHtml(d.ganji)}일 · ${escapeHtml(d.reasons.join(', '))}</div>`)
-          .join('')}
-        ${m.cautionDays
-          .map(d => `<div style="color:#cbd5e1;"><strong style="color:#fdba74;">주의일 ${escapeHtml(d.label)}</strong> ${escapeHtml(d.ganji)}일 · ${escapeHtml(d.reasons.join(', '))}</div>`)
-          .join('')}
-      </div>
-
-      <div style="background:rgba(242,202,80,0.07); border-left:2.5px solid var(--primary); padding:0.55rem 0.75rem; border-radius:0 8px 8px 0; font-size:0.84rem; color:#f8fafc; line-height:1.58;">
-        <strong>마보살 당부:</strong> ${escapeHtml(m.oneLineAction)}
-      </div>
-    </article>
-  `;
-}
-
+/** 유료 보고서의 열두 달. 문장은 이야기 팩(story-packs/months-pack)에서 만든다 */
 export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): string {
-  const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
   if (!pillars) return '';
   const reportCtx = extractReportContext(state);
-  const monthly2027 = buildDynamicMonthlyScores(state, 2027);
-  const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
-
-  const renderMonthWithHighlightCut = (item: Year2027MonthDetail): string => {
-    let highlightCut = '';
-    if (item.isPeak) {
-      highlightCut = `
-        <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-gold no-print" style="margin:0.4rem 0 0.35rem;">
-          <div class="msb-mobile-media-frame">
-            <img src="/assets/webtoon/scene-wealth.jpg" alt="2027 최고 승부월 ${item.month}월 마보살" class="msb-portrait-img" loading="lazy" decoding="async" />
-            <div class="msb-mobile-media-top">
-              <span class="msb-act-pill">2027 최고 승부월 · ${item.month}월(${escapeHtml(item.ganjiHanja)}월)</span>
-            </div>
-          </div>
-          <div class="msb-mobile-dialogue-stack">
-            <div class="gf-speech-bubble">
-              <span class="gf-speaker-tag">마보살</span>
-              <p>"올해 열두 달 가운데 기운이 가장 크게 열리는 정점이 바로 <strong>${item.month}월(${escapeHtml(item.ganjiHanja)}월)</strong>입니다. 미뤄두었던 계약·승부·도약을 이 달에 집중하십시오."</p>
-            </div>
-          </div>
-        </div>
-      `;
-    } else if (item.isDip) {
-      highlightCut = `
-        <div class="msb-mobile-chapter-stage msb-sector-webtoon-stage tone-crimson no-print" style="margin:0.4rem 0 0.35rem;">
-          <div class="msb-mobile-media-frame">
-            <img src="/assets/webtoon/cut-04-warning.jpg" alt="2027 최대 방비월 ${item.month}월 마보살" class="msb-portrait-img" loading="lazy" decoding="async" />
-            <div class="msb-mobile-media-top">
-              <span class="msb-act-pill">2027 최대 방비월 · ${item.month}월(${escapeHtml(item.ganjiHanja)}월)</span>
-            </div>
-          </div>
-          <div class="msb-mobile-dialogue-stack">
-            <div class="gf-speech-bubble">
-              <span class="gf-speaker-tag">마보살</span>
-              <p>"반드시 기억해 두십시오. <strong>${item.month}월(${escapeHtml(item.ganjiHanja)}월)</strong>은 성급한 확장보다 내 것을 지키는 방비가 최선인 달입니다. 이 한 달만 차분히 넘기면 흐름이 다시 열립니다."</p>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-    return `${highlightCut}${renderMonthCard(item)}`;
-  };
-
-  const quarters = [
-    { label: '1분기 · 1~3월 (봄 · 판을 여는 시기)', slice: monthDetails.slice(0, 3) },
-    { label: '2분기 · 4~6월 (여름 · 흐름을 키우는 시기)', slice: monthDetails.slice(3, 6) },
-    { label: '3분기 · 7~9월 (가을 · 결실을 거두는 시기)', slice: monthDetails.slice(6, 9) },
-    { label: '4분기 · 10~12월 (겨울 · 자산을 굳히는 시기)', slice: monthDetails.slice(9, 12) },
-  ];
-
-  return `
-    <section id="pr-almanac-2027" class="paid-almanac-2027-section" style="scroll-margin-top:112px; margin:2rem 0;">
-      <div style="background:linear-gradient(155deg, rgba(242,202,80,0.12), rgba(13,17,28,0.96)); border:1.5px solid rgba(242,202,80,0.38); border-radius:18px; padding:1.35rem 1.25rem; margin-bottom:1.15rem;">
-        <span style="display:inline-block; padding:0.2rem 0.65rem; border-radius:999px; background:rgba(242,202,80,0.18); border:1px solid rgba(242,202,80,0.5); color:#f2ca50; font-size:0.74rem; font-weight:800; margin-bottom:0.4rem;">
-          ✦ 2027 정미년(丁未年) 12절기 정밀 월력
-        </span>
-        <h3 style="margin:0; font-family:var(--font-serif); font-size:1.25rem; font-weight:800; color:#ffffff; line-height:1.35;">
-          1월(壬寅월)부터 12월(癸丑월)까지 매달의 재물·일·인연·황금 길일
-        </h3>
-        <p style="margin:0.35rem 0 0; font-size:0.85rem; color:#cbd5e1; line-height:1.55;">
-          ${escapeHtml(reportCtx.dayPillar)} 일주와 용신(${escapeHtml(reportCtx.yongshin)}) 기준의 2027년 4분기 행동 달력입니다. 특히 개인별 고점(승부월)과 저점(방비월) 앞의 마보살 지침을 꼭 챙겨보십시오.
-        </p>
-      </div>
-
-      ${quarters
-        .map(
-          q => `
-        <div style="margin-bottom:1.45rem;">
-          <div style="font-size:0.84rem; font-weight:800; color:#f2ca50; margin-bottom:0.65rem; padding:0.45rem 0.75rem; border-radius:10px; background:rgba(242,202,80,0.08); border-left:3px solid #f2ca50;">
-            ✦ ${q.label}
-          </div>
-          <div style="display:flex; flex-direction:column; gap:0.85rem;">
-            ${q.slice.map(renderMonthWithHighlightCut).join('')}
-          </div>
-        </div>
-      `
-        )
-        .join('')}
-    </section>
-  `;
+  const monthDetails = buildYear2027MonthDetails(state, reportCtx, buildDynamicMonthlyScores(state, 2027));
+  return renderTwelveMonthsSection(buildTwelveMonthsStory(state, reportCtx, monthDetails));
 }
 
 export function renderYear2027MasterpieceView(state: AppStateData): string {
@@ -945,6 +814,9 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const miRel = analyzeMiEarthInteraction(natalBranches, dayBranch, reportCtx.yongshin);
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
+  const monthCards = buildTwelveMonthsStory(state, reportCtx, monthDetails)
+    .seasons.flatMap(season => season.months)
+    .map(renderMonthStoryCard);
   const daewunProps = buildDynamicDaewunProps(state);
 
   const avgScore2027 = Math.round(monthly2027.reduce((s, m) => s + m.score, 0) / monthly2027.length);
@@ -1294,7 +1166,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
       })}
       <p style="margin:0 0 0.9rem; padding:0.6rem 0.8rem; border-radius:10px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.28); font-size:0.82rem; line-height:1.6; color:#cbd5e1; word-break:keep-all;">${MONTH_BASIS_NOTE}</p>
       <div style="display:flex; flex-direction:column; gap:0.9rem;">
-        ${monthDetails.slice(0, 6).map(renderMonthCard).join('')}
+        ${monthCards.slice(0, 6).join('')}
       </div>
     </section>
 
@@ -1312,7 +1184,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
       })}
       <p style="margin:0 0 0.9rem; padding:0.6rem 0.8rem; border-radius:10px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.28); font-size:0.82rem; line-height:1.6; color:#cbd5e1; word-break:keep-all;">${MONTH_BASIS_NOTE}</p>
       <div style="display:flex; flex-direction:column; gap:0.9rem;">
-        ${monthDetails.slice(6, 12).map(renderMonthCard).join('')}
+        ${monthCards.slice(6, 12).join('')}
       </div>
     </section>
 

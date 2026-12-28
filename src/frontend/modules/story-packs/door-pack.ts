@@ -13,7 +13,7 @@ import {
   type StoryPack,
 } from '../../../modules/story-engine/index.js';
 import { appState } from '../../state/app-state.js';
-import { CONCERN_WEAK_ORDER, MA, type StoryConcern } from './ma-world.js';
+import { CAREFUL_MONTH, CONCERN_WEAK_ORDER, GOOD_MONTH, MA, type StoryConcern } from './ma-world.js';
 import { readSajuMeaning } from './saju-meaning.js';
 
 type ConcernText = Record<StoryConcern, readonly [string, string]>;
@@ -181,24 +181,6 @@ const STRENGTHS: Record<EnergyGroup, { label: string; lines: readonly [string, s
     lines: ['남들이 "이 정도면 됐지" 할 때, 혼자 틀린 글자를 찾아내는 사람이에요.', '한 번 볼 걸 세 번 보고요. 그래서 실수가 적어요.'],
     praise: '꼼꼼하게 준비하는 그 힘, 틀린 적 없어요.',
   },
-};
-
-/** 가장 좋은 달에 들어오는 기운 */
-const GOOD_MONTH: Record<EnergyGroup, string> = {
-  self: '내 편이 생기고, 내 목소리에 힘이 붙기 쉬운 때예요.',
-  express: '말이 잘 나오고, 해 온 일이 눈에 보이기 쉬운 때예요.',
-  reward: '애쓴 일이 제값으로 매겨지기 쉬운 때예요.',
-  position: '이름이 불리고, 자리가 생기기 쉬운 때예요.',
-  rest: '내 말을 받아 주고, 뒤를 봐주는 사람이 나타나기 쉬운 때예요.',
-};
-
-/** 가장 조심할 달에 들어오는 기운 */
-const CAREFUL_MONTH: Record<EnergyGroup, string> = {
-  self: '고집이 세지고, 가까운 사람과 부딪히기 쉬워요.',
-  express: '말이 앞서고, 일을 크게 벌이기 쉬워요.',
-  reward: '챙길 일과 나갈 돈이 한꺼번에 몰리기 쉬워요.',
-  position: '해야 할 일과 눈치 볼 일이 늘어나기 쉬워요.',
-  rest: '생각이 많아져서 시작도 전에 돌아서기 쉬워요.',
 };
 
 export interface DoorStory {

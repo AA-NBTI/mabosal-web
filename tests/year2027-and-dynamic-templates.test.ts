@@ -100,8 +100,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     // 3. 1월(壬寅월) ~ 12월(癸丑월) 전월 12개월 카드 완비
     const expectedGanji12 = ['壬寅', '癸卯', '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑'];
     expectedGanji12.forEach((gj, idx) => {
-      expect(html).toContain(`${idx + 1}월 (${gj}월)`);
+      expect(html).toMatch(new RegExp(`명리의 ${idx + 1}월 [가-힣]{2}월\\(${gj}\\)`));
     });
+    expect(html.match(/<article class="sm-card/g)).toHaveLength(12);
 
     // 4. 4대 터치형 봉인 해제 비책 + 호신 개운패 + AI 생성 버튼이 없는지 확인
     expect(html).toContain('data-y27-seal="wealth-vault"');
@@ -248,19 +249,20 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       const chapterImgs = [...paidHtml.matchAll(/class="msb-mobile-chapter-stage[\s\S]*?<img src="([^"]+)"/g)].map(
         m => m[1]
       );
-      // 5대단원 통합 레이아웃(중복 일주/아코디언 제거) 기준 26장 100% 비중복 검증
-      expect(chapterImgs).toHaveLength(26);
-      expect(new Set(chapterImgs).size).toBe(26);
+      // 5대단원 통합 레이아웃(중복 일주/아코디언 제거) 기준 24장 100% 비중복 검증
+      expect(chapterImgs).toHaveLength(24);
+      expect(new Set(chapterImgs).size).toBe(24);
       expect(paidHtml).toContain('PART 01');
       expect(paidHtml).toContain('PART 05');
       expect(paidHtml).not.toContain('암호화 ZIP');
       expect(paidHtml).not.toContain('소장용 TXT');
       expect(paidHtml).not.toContain('TXT 전문 저장');
-      expect(paidHtml).toContain('2027 최고 승부월');
-      expect(paidHtml).toContain('2027 최대 방비월');
+      expect(paidHtml).toContain('가장 열리기 쉬운 달');
+      expect(paidHtml).toContain('마를 조심할 달');
       expect(paidHtml).toContain('id="pr-almanac-2027"');
-      expect(paidHtml).toContain('1월 (壬寅월)');
-      expect(paidHtml).toContain('12월 (癸丑월)');
+      expect(paidHtml.match(/<article class="sm-card/g)).toHaveLength(12);
+      expect(paidHtml).toContain('임인월(壬寅)');
+      expect(paidHtml).toContain('계축월(癸丑)');
       expect(paidHtml).toContain('마보살 완결 정본');
     } finally {
       adminSpy.mockRestore();

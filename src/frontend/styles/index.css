@@ -4576,3 +4576,55 @@ html, body {
   cursor: pointer;
 }
 .ds-step-btn[aria-pressed='true'] { background: rgba(242, 202, 80, 0.18); color: #ffffff; }
+
+/* ───── 유료 보고서: 열두 달 길 안내 ───── */
+.sm-section { margin: 2rem 0; scroll-margin-top: 112px; }
+.sm-intro {
+  padding: 1.3rem 1.2rem;
+  border: 1px solid rgba(242, 202, 80, 0.4);
+  border-radius: 18px;
+  background: #111a2e;
+  word-break: keep-all;
+}
+.sm-intro h3 { margin: 0; font-family: var(--font-serif, serif); font-size: 1.3rem; color: #ffffff; }
+.sm-intro p { margin: 0.5rem 0 1rem; line-height: 1.6; color: #cbd5e1; }
+.sm-intro dl { margin: 0; }
+.sm-intro dl > div { padding: 0.6rem 0; border-top: 1px solid rgba(255, 255, 255, 0.09); }
+.sm-intro dt { font-size: 0.84rem; color: #a9b6cc; }
+.sm-intro dd { margin: 0.1rem 0 0; font-weight: 700; color: #ffffff; }
+.sm-season { margin: 1.7rem 0 0.8rem; font-size: 1.1rem; color: var(--primary, #f2ca50); }
+.sm-season span { margin-left: 0.35rem; font-size: 0.86rem; font-weight: 500; color: #a9b6cc; }
+.sm-list { display: flex; flex-direction: column; gap: 1rem; }
+.sm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.15rem;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 16px;
+  background: #0f1728;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #d7deea;
+  word-break: keep-all;
+}
+.sm-card.is-best { border: 2px solid rgba(242, 202, 80, 0.75); }
+.sm-card.is-careful { border: 2px solid rgba(155, 122, 214, 0.75); }
+.sm-card p, .sm-card ul, .sm-card dl, .sm-card dd { margin: 0; }
+.sm-flow { font-size: 0.84rem; font-weight: 700; color: var(--primary, #f2ca50); }
+.sm-card.is-careful .sm-flow, .sm-card.is-slow .sm-flow { color: #c3a9f5; }
+.sm-head h4 { margin: 0.15rem 0; font-family: var(--font-serif, serif); font-size: 1.2rem; color: #ffffff; }
+.sm-period { font-size: 0.9rem; color: #a9b6cc; }
+.sm-ma { padding: 0.75rem 0.9rem; border-radius: 12px; background: rgba(155, 122, 214, 0.16); color: #ece5fb; }
+.sm-card.is-best .sm-ma { background: rgba(242, 202, 80, 0.12); color: #fdf3cf; }
+.sm-lines > div { display: flex; gap: 0.8rem; padding: 0.3rem 0; }
+.sm-lines dt { flex: 0 0 2.3rem; font-weight: 700; color: var(--primary, #f2ca50); }
+.sm-act { padding: 0.75rem 0.9rem; border-radius: 12px; background: rgba(242, 202, 80, 0.1); color: #ffffff; }
+.sm-act strong { display: block; font-size: 0.84rem; color: var(--primary, #f2ca50); }
+.sm-days > strong { display: block; font-size: 0.84rem; color: #a9b6cc; }
+.sm-days ul { padding: 0; list-style: none; }
+.sm-days ul + strong { margin-top: 0.5rem; }
+.sm-days b { color: #ffffff; }
+.sm-evidence { font-size: 0.86rem; color: #a9b6cc; }
+.sm-evidence summary { min-height: 32px; cursor: pointer; }
+.sm-evidence ul { padding-left: 1.1rem; }

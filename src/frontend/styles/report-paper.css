@@ -420,7 +420,8 @@
 .result-view-container.result-view-container .paid-kpi-board,
 .result-view-container.result-view-container .spline-chart-card,
 .result-view-container.result-view-container .daewun-chart-card,
-.result-view-container.result-view-container .y27-month-card,
+.result-view-container.result-view-container .sm-card,
+.result-view-container.result-view-container .sm-intro,
 .result-view-container.result-view-container .y27-seal-card,
 .result-view-container.result-view-container .y27-evidence-box,
 .result-view-container.result-view-container .y27-talisman-card {
@@ -476,87 +477,131 @@
   break-before: avoid !important;
 }
 
-/* ── 12개월 월력: 왼쪽 행동 지침, 오른쪽 길일·주의일 ── */
+/* ── 열두 달 길 안내: 왼쪽 일·돈·사람, 오른쪽 좋은 날·피할 날 ── */
 .result-view-container.result-view-container .paid-almanac-2027-section {
   margin: 0 !important;
 }
 
-.result-view-container.result-view-container .paid-almanac-2027-section > div,
-.result-view-container.result-view-container .paid-almanac-2027-section > div > div:has(> .y27-month-card) {
-  display: block !important;
-}
-
-.result-view-container.result-view-container .paid-almanac-2027-section > div > div:first-child:not(:last-child) {
+.result-view-container.result-view-container .sm-season {
+  margin: 4mm 0 2.5mm !important;
   break-after: avoid !important;
 }
 
-.result-view-container.result-view-container .y27-month-card {
-  display: grid !important;
-  grid-template-columns: 1.22fr 1fr !important;
-  grid-template-rows: auto auto auto auto !important;
-  gap: 1.2mm 4mm !important;
-  margin-bottom: 3mm !important;
-  padding: 2mm 4.5mm 2.6mm !important;
+.result-view-container.result-view-container .sm-list {
+  display: block !important;
+}
+
+.result-view-container.result-view-container .sm-card,
+.result-view-container.result-view-container .sm-intro {
   background: #ffffff !important;
   border: 0.3mm solid #d6c594 !important;
   border-top: 1mm solid #c5a244 !important;
   border-radius: 1.5mm !important;
 }
 
-.result-view-container.result-view-container .y27-month-card > :nth-child(1) {
+.result-view-container.result-view-container .sm-card {
+  display: grid !important;
+  grid-template-columns: 1.25fr 1fr !important;
+  gap: 1.2mm 4mm !important;
+  margin-bottom: 3mm !important;
+  padding: 2.5mm 4.5mm !important;
+}
+
+.result-view-container.result-view-container .sm-card > * {
   grid-column: 1 / -1 !important;
-  flex-wrap: nowrap !important;
-  padding-bottom: 1.6mm !important;
+  margin: 0 !important;
+  font-size: 9pt !important;
+  line-height: 1.5 !important;
 }
 
-.result-view-container.result-view-container .y27-month-card > :nth-child(1) > :last-child {
-  white-space: nowrap !important;
-}
-
-.result-view-container.result-view-container .y27-month-card > :nth-child(3) {
+.result-view-container.result-view-container .sm-card > .sm-lines {
   grid-column: 1 !important;
 }
 
-.result-view-container.result-view-container .y27-month-card > :nth-child(2),
-.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
-  grid-column: 1 / -1 !important;
-}
-
-.result-view-container.result-view-container .y27-month-card > :nth-child(2),
-.result-view-container.result-view-container .y27-month-card > :nth-child(3),
-.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
-  font-size: 8.9pt !important;
-  line-height: 1.44 !important;
-}
-
-.result-view-container.result-view-container .y27-month-card > :nth-child(2),
-.result-view-container.result-view-container .y27-month-card > :nth-child(5) {
-  padding: 0.9mm 2.5mm !important;
-}
-
-.result-view-container.result-view-container .y27-month-card > :nth-child(3) {
-  gap: 1mm !important;
-  align-content: start !important;
-}
-
-.result-view-container.result-view-container .y27-month-card > :nth-child(4) {
+.result-view-container.result-view-container .sm-card > .sm-days {
   grid-column: 2 !important;
-  align-content: start !important;
-  gap: 0.3mm !important;
   padding: 0 0 0 4mm !important;
-  border-top: 0 !important;
+  border: 0 !important;
   border-left: 0.25mm dashed #d6c594 !important;
-  font-size: 8.2pt !important;
+}
+
+.result-view-container.result-view-container .sm-card > .sm-act,
+.result-view-container.result-view-container .sm-card > .sm-evidence {
+  order: 1 !important;
+}
+
+.result-view-container.result-view-container .sm-ma,
+.result-view-container.result-view-container .sm-act {
+  background: #fdf8ea !important;
+  border-color: #c5a244 !important;
+}
+
+.result-view-container.result-view-container .sm-flow,
+.result-view-container.result-view-container .sm-act strong,
+.result-view-container.result-view-container .sm-lines dt,
+.result-view-container.result-view-container .sm-days strong {
+  color: #8a6508 !important;
+}
+
+/* 접어 둔 사주 근거도 종이에는 펼쳐서 싣는다 */
+.result-view-container.result-view-container .sm-evidence::details-content {
+  display: block !important;
+  content-visibility: visible !important;
+  block-size: auto !important;
+}
+
+.result-view-container.result-view-container .sm-evidence summary {
+  display: none !important;
+}
+
+.result-view-container.result-view-container .sm-evidence ul {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 7.6pt !important;
   line-height: 1.4 !important;
 }
 
-.result-view-container.result-view-container .paid-almanac-2027-section > div:has(.y27-month-card) {
-  margin-bottom: 4mm !important;
+.result-view-container.result-view-container .sm-head {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 4mm !important;
 }
 
-.result-view-container.result-view-container .paid-almanac-2027-section > div:has(.y27-month-card) > div:first-child {
-  margin-bottom: 2.5mm !important;
+.result-view-container.result-view-container .sm-head h4 {
+  margin: 0 !important;
+  font-size: 12pt !important;
+}
+
+.result-view-container.result-view-container .sm-head .sm-period {
+  margin: 0 0 0 auto !important;
+}
+
+.result-view-container.result-view-container .sm-lines > div {
+  padding: 0 0 0.8mm !important;
+}
+
+.result-view-container.result-view-container .sm-ma,
+.result-view-container.result-view-container .sm-act {
   padding: 1.2mm 3mm !important;
+}
+
+.result-view-container.result-view-container .sm-act strong {
+  display: inline !important;
+  margin-right: 3mm !important;
+}
+
+.result-view-container.result-view-container .sm-intro dl {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+}
+
+.result-view-container.result-view-container .sm-evidence li {
+  display: inline !important;
+  font-size: 7.6pt !important;
+}
+
+.result-view-container.result-view-container .sm-evidence li + li::before {
+  content: ' / ';
 }
 
 /* ── 봉인 비책 ── */
