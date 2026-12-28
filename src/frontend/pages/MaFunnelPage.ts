@@ -239,9 +239,8 @@ function bindEvents(container: HTMLElement): void {
 
   container.querySelectorAll('.gf-sijin-card[data-sijin-time]').forEach(btn => {
     btn.addEventListener('click', () => {
-      formState.birthTime = btn.getAttribute('data-sijin-time') || '12:30';
+      formState.birthTime = btn.getAttribute('data-sijin-time') || '12:00';
       formState.isUnknownTime = false;
-      currentStage = 'step3';
       rerender(container);
     });
   });

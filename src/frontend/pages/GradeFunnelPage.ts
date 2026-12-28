@@ -374,13 +374,12 @@ function bindEvents(container: HTMLElement): void {
     }
   });
 
-  // Step 2: 12시진 원클릭 카드 선택 -> 즉시 시간 반영 후 다음 단계로
+  // Step 2: 시진 카드 선택 -> 선택 상태·조자시/야자시 안내 즉시 반영 (오클릭 방지를 위해 확인 후 [다음으로] 진행)
   container.querySelectorAll('.gf-sijin-card[data-sijin-time]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const sample = btn.getAttribute('data-sijin-time') || '12:30';
+      const sample = btn.getAttribute('data-sijin-time') || '12:00';
       formState.birthTime = sample;
       formState.isUnknownTime = false;
-      currentStage = 'step3';
       rerender(container);
     });
   });

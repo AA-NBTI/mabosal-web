@@ -349,28 +349,31 @@ function formatBirthDigitsDisplay(y: string, m: string, d: string): string {
   return `${digits.slice(0, 4)} . ${digits.slice(4, 6)} . ${digits.slice(6, 8)}`;
 }
 
-const SIJIN_OPTIONS: { code: string; name: string; hanja: string; range: string; sampleTime: string; startMin: number; endMin: number }[] = [
-  { code: 'ja', name: '자시', hanja: '子時', range: '23:30 ~ 01:29', sampleTime: '00:30', startMin: 23 * 60 + 30, endMin: 1 * 60 + 29 },
-  { code: 'chuk', name: '축시', hanja: '丑時', range: '01:30 ~ 03:29', sampleTime: '02:30', startMin: 1 * 60 + 30, endMin: 3 * 60 + 29 },
-  { code: 'in', name: '인시', hanja: '寅時', range: '03:30 ~ 05:29', sampleTime: '04:30', startMin: 3 * 60 + 30, endMin: 5 * 60 + 29 },
-  { code: 'myo', name: '묘시', hanja: '卯時', range: '05:30 ~ 07:29', sampleTime: '06:30', startMin: 5 * 60 + 30, endMin: 7 * 60 + 29 },
-  { code: 'jin', name: '진시', hanja: '辰時', range: '07:30 ~ 09:29', sampleTime: '08:30', startMin: 7 * 60 + 30, endMin: 9 * 60 + 29 },
-  { code: 'sa', name: '사시', hanja: '巳時', range: '09:30 ~ 11:29', sampleTime: '10:30', startMin: 9 * 60 + 30, endMin: 11 * 60 + 29 },
-  { code: 'o', name: '오시', hanja: '午時', range: '11:30 ~ 13:29', sampleTime: '12:30', startMin: 11 * 60 + 30, endMin: 13 * 60 + 29 },
-  { code: 'mi', name: '미시', hanja: '未時', range: '13:30 ~ 15:29', sampleTime: '14:30', startMin: 13 * 60 + 30, endMin: 15 * 60 + 29 },
-  { code: 'sin', name: '신시', hanja: '申時', range: '15:30 ~ 17:29', sampleTime: '16:30', startMin: 15 * 60 + 30, endMin: 17 * 60 + 29 },
-  { code: 'yu', name: '유시', hanja: '酉時', range: '17:30 ~ 19:29', sampleTime: '18:30', startMin: 17 * 60 + 30, endMin: 19 * 60 + 29 },
-  { code: 'sul', name: '술시', hanja: '戌時', range: '19:30 ~ 21:29', sampleTime: '20:30', startMin: 19 * 60 + 30, endMin: 21 * 60 + 29 },
-  { code: 'hae', name: '해시', hanja: '亥時', range: '21:30 ~ 23:29', sampleTime: '22:30', startMin: 21 * 60 + 30, endMin: 23 * 60 + 29 },
+const SIJIN_OPTIONS: { code: string; name: string; hanja: string; range: string; sampleTime: string; startMin: number; endMin: number; note?: string }[] = [
+  { code: 'joja', name: '조자시', hanja: '早子時', range: '새벽 00:00~00:59', sampleTime: '00:30', startMin: 0, endMin: 59, note: '입력하신 당일 일주로 계산됩니다.' },
+  { code: 'chuk', name: '축시', hanja: '丑時', range: '01:00 ~ 02:59', sampleTime: '02:00', startMin: 1 * 60, endMin: 2 * 60 + 59 },
+  { code: 'in', name: '인시', hanja: '寅時', range: '03:00 ~ 04:59', sampleTime: '04:00', startMin: 3 * 60, endMin: 4 * 60 + 59 },
+  { code: 'myo', name: '묘시', hanja: '卯時', range: '05:00 ~ 06:59', sampleTime: '06:00', startMin: 5 * 60, endMin: 6 * 60 + 59 },
+  { code: 'jin', name: '진시', hanja: '辰時', range: '07:00 ~ 08:59', sampleTime: '08:00', startMin: 7 * 60, endMin: 8 * 60 + 59 },
+  { code: 'sa', name: '사시', hanja: '巳時', range: '09:00 ~ 10:59', sampleTime: '10:00', startMin: 9 * 60, endMin: 10 * 60 + 59 },
+  { code: 'o', name: '오시', hanja: '午時', range: '11:00 ~ 12:59', sampleTime: '12:00', startMin: 11 * 60, endMin: 12 * 60 + 59 },
+  { code: 'mi', name: '미시', hanja: '未時', range: '13:00 ~ 14:59', sampleTime: '14:00', startMin: 13 * 60, endMin: 14 * 60 + 59 },
+  { code: 'sin', name: '신시', hanja: '申時', range: '15:00 ~ 16:59', sampleTime: '16:00', startMin: 15 * 60, endMin: 16 * 60 + 59 },
+  { code: 'yu', name: '유시', hanja: '酉時', range: '17:00 ~ 18:59', sampleTime: '18:00', startMin: 17 * 60, endMin: 18 * 60 + 59 },
+  { code: 'sul', name: '술시', hanja: '戌時', range: '19:00 ~ 20:59', sampleTime: '20:00', startMin: 19 * 60, endMin: 20 * 60 + 59 },
+  { code: 'hae', name: '해시', hanja: '亥時', range: '21:00 ~ 22:59', sampleTime: '22:00', startMin: 21 * 60, endMin: 22 * 60 + 59 },
+  { code: 'yaja', name: '야자시', hanja: '夜子時', range: '밤 23:00~23:59', sampleTime: '23:30', startMin: 23 * 60, endMin: 23 * 60 + 59, note: '정통 만세력 기준 다음 날 일주로 전환됩니다.' },
 ];
 
-function detectActiveSijinCode(timeStr: string, isUnknown: boolean): string {
-  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return '';
+function detectActiveSijin(timeStr: string, isUnknown: boolean) {
+  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
   const [hh, mm] = timeStr.split(':').map(Number);
   const mins = hh * 60 + mm;
-  if (mins >= 23 * 60 + 30 || mins <= 1 * 60 + 29) return 'ja';
-  const found = SIJIN_OPTIONS.find(s => s.code !== 'ja' && mins >= s.startMin && mins <= s.endMin);
-  return found?.code || '';
+  return SIJIN_OPTIONS.find(s => mins >= s.startMin && mins <= s.endMin) || null;
+}
+
+function detectActiveSijinCode(timeStr: string, isUnknown: boolean): string {
+  return detectActiveSijin(timeStr, isUnknown)?.code || '';
 }
 
 function renderStep1(form: GradeFunnelFormState): string {
@@ -417,23 +420,30 @@ function renderStep1(form: GradeFunnelFormState): string {
 }
 
 function renderStep2(form: GradeFunnelFormState): string {
-  const activeSijin = detectActiveSijinCode(form.birthTime, form.isUnknownTime);
+  const activeObj = detectActiveSijin(form.birthTime, form.isUnknownTime);
+  const activeSijin = activeObj?.code || '';
   const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
+  const statusNote = form.isUnknownTime
+    ? '시간 미상 선택됨 · 삼주(년·월·일주) 기준으로 정밀 판독합니다.'
+    : activeObj
+      ? `선택됨: ${activeObj.name}(${activeObj.hanja} · ${activeObj.range})${activeObj.note ? ` — ${activeObj.note}` : ''}`
+      : '자시는 새벽(조자시 00시)과 밤(야자시 23시)에 따라 일주가 달라지므로 구분해 선택해 주세요.';
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(2, '태어난 시간대를 눌러주세요', '12시진 중 하나를 고르거나, 정확한 시각 4자리(예: 1430)를 입력할 수 있습니다.')}
+      ${renderStepHeader(2, '태어난 시간대를 선택해 주세요', '정확한 시각 4자리(예: 0030, 2330)를 적거나 아래 시진 버튼을 누른 뒤 [다음으로]를 눌러주세요.')}
 
       <div class="gf-time-inline">
-        <label for="gf-time-digits" class="gf-field-label">정확한 시각 직접 입력 (선택 · 24시간 4자리)</label>
+        <label for="gf-time-digits" class="gf-field-label">정확한 시각 직접 입력 (24시간 4자리)</label>
         <input
           id="gf-time-digits"
           type="text"
           inputmode="numeric"
           maxlength="5"
           class="gf-time-digit-input"
-          placeholder="예: 14:30 (1430 입력)"
+          placeholder="예: 00:30 (새벽 자시) 또는 23:30 (밤 야자시)"
           value="${escapeHtml(timeDisplay)}"
         />
+        <span class="gf-input-hint" id="gf-time-status-hint" style="display:block; margin-top:0.35rem; color:${activeObj ? '#f2ca50' : '#94a3b8'};">${escapeHtml(statusNote)}</span>
       </div>
 
       <div class="gf-sijin-grid">

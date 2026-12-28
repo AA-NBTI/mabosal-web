@@ -268,37 +268,52 @@ function renderMaStep1(form: GradeFunnelFormState): string {
 }
 
 const SIJIN_LIST = [
-  { label: '자시', hanja: '子時', range: '23:30 ~ 01:29', sample: '00:30' },
-  { label: '축시', hanja: '丑時', range: '01:30 ~ 03:29', sample: '02:30' },
-  { label: '인시', hanja: '寅時', range: '03:30 ~ 05:29', sample: '04:30' },
-  { label: '묘시', hanja: '卯時', range: '05:30 ~ 07:29', sample: '06:30' },
-  { label: '진시', hanja: '辰時', range: '07:30 ~ 09:29', sample: '08:30' },
-  { label: '사시', hanja: '巳時', range: '09:30 ~ 11:29', sample: '10:30' },
-  { label: '오시', hanja: '午時', range: '11:30 ~ 13:29', sample: '12:30' },
-  { label: '미시', hanja: '未時', range: '13:30 ~ 15:29', sample: '14:30' },
-  { label: '신시', hanja: '申時', range: '15:30 ~ 17:29', sample: '16:30' },
-  { label: '유시', hanja: '酉時', range: '17:30 ~ 19:29', sample: '18:30' },
-  { label: '술시', hanja: '戌時', range: '19:30 ~ 21:29', sample: '20:30' },
-  { label: '해시', hanja: '亥時', range: '21:30 ~ 23:29', sample: '22:30' },
+  { label: '조자시', hanja: '早子時', range: '새벽 00:00~00:59', sample: '00:30', startMin: 0, endMin: 59, note: '입력하신 당일 일주로 계산됩니다.' },
+  { label: '축시', hanja: '丑時', range: '01:00 ~ 02:59', sample: '02:00', startMin: 1 * 60, endMin: 2 * 60 + 59 },
+  { label: '인시', hanja: '寅時', range: '03:00 ~ 04:59', sample: '04:00', startMin: 3 * 60, endMin: 4 * 60 + 59 },
+  { label: '묘시', hanja: '卯時', range: '05:00 ~ 06:59', sample: '06:00', startMin: 5 * 60, endMin: 6 * 60 + 59 },
+  { label: '진시', hanja: '辰時', range: '07:00 ~ 08:59', sample: '08:00', startMin: 7 * 60, endMin: 8 * 60 + 59 },
+  { label: '사시', hanja: '巳時', range: '09:00 ~ 10:59', sample: '10:00', startMin: 9 * 60, endMin: 10 * 60 + 59 },
+  { label: '오시', hanja: '午時', range: '11:00 ~ 12:59', sample: '12:00', startMin: 11 * 60, endMin: 12 * 60 + 59 },
+  { label: '미시', hanja: '未時', range: '13:00 ~ 14:59', sample: '14:00', startMin: 13 * 60, endMin: 14 * 60 + 59 },
+  { label: '신시', hanja: '申時', range: '15:00 ~ 16:59', sample: '16:00', startMin: 15 * 60, endMin: 16 * 60 + 59 },
+  { label: '유시', hanja: '酉時', range: '17:00 ~ 18:59', sample: '18:00', startMin: 17 * 60, endMin: 18 * 60 + 59 },
+  { label: '술시', hanja: '戌時', range: '19:00 ~ 20:59', sample: '20:00', startMin: 19 * 60, endMin: 20 * 60 + 59 },
+  { label: '해시', hanja: '亥時', range: '21:00 ~ 22:59', sample: '22:00', startMin: 21 * 60, endMin: 22 * 60 + 59 },
+  { label: '야자시', hanja: '夜子時', range: '밤 23:00~23:59', sample: '23:30', startMin: 23 * 60, endMin: 23 * 60 + 59, note: '정통 만세력 기준 다음 날 일주로 전환됩니다.' },
 ];
 
+function detectMaSijin(timeStr: string, isUnknown: boolean) {
+  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const mins = hh * 60 + mm;
+  return SIJIN_LIST.find(s => mins >= s.startMin && mins <= s.endMin) || null;
+}
+
 function renderMaStep2(form: GradeFunnelFormState): string {
+  const activeObj = detectMaSijin(form.birthTime, form.isUnknownTime);
   const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
+  const statusNote = form.isUnknownTime
+    ? '시간 미상 선택됨 · 삼주(년·월·일주) 기준으로 정밀 진단합니다.'
+    : activeObj
+      ? `선택됨: ${activeObj.label}(${activeObj.hanja} · ${activeObj.range})${activeObj.note ? ` — ${activeObj.note}` : ''}`
+      : '자시는 새벽(조자시 00시)과 밤(야자시 23시)에 따라 일주가 달라지므로 구분해 선택해 주세요.';
   return `
     <section class="gf-stage gf-step-card">
-      ${renderMaStepHeader(2, '태어난 시간대를 눌러주세요', '12시진 중 하나를 고르거나, 정확한 시각 4자리(예: 1430)를 입력할 수 있습니다.')}
+      ${renderMaStepHeader(2, '태어난 시간대를 선택해 주세요', '정확한 시각 4자리(예: 0030, 2330)를 적거나 아래 시진 버튼을 누른 뒤 [다음으로]를 눌러주세요.')}
 
       <div class="gf-time-inline">
-        <label for="ma-time-digits" class="gf-field-label">정확한 시각 직접 입력 (선택 · 24시간 4자리)</label>
+        <label for="ma-time-digits" class="gf-field-label">정확한 시각 직접 입력 (24시간 4자리)</label>
         <input
           id="ma-time-digits"
           type="text"
           inputmode="numeric"
           maxlength="5"
           class="gf-time-digit-input"
-          placeholder="예: 14:30 (1430 입력)"
+          placeholder="예: 00:30 (새벽 자시) 또는 23:30 (밤 야자시)"
           value="${escapeHtml(timeDisplay)}"
         />
+        <span class="gf-input-hint" style="display:block; margin-top:0.35rem; color:${activeObj ? '#f2ca50' : '#94a3b8'};">${escapeHtml(statusNote)}</span>
       </div>
 
       <div class="gf-sijin-grid">
@@ -306,7 +321,7 @@ function renderMaStep2(form: GradeFunnelFormState): string {
           s => `
           <button
             type="button"
-            class="gf-sijin-card ${!form.isUnknownTime && form.birthTime === s.sample ? 'active' : ''}"
+            class="gf-sijin-card ${activeObj?.sample === s.sample ? 'active' : ''}"
             data-sijin-time="${s.sample}"
           >
             <div class="gf-sijin-head">
