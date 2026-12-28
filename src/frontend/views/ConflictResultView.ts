@@ -96,7 +96,7 @@ export function renderConflictResultView(state: AppStateData): string {
   );
 
   return `
-  <div class="result-view-container paid-result-view conflict-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
+  <div class="result-view-container paid-result-view conflict-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
     ${renderPdfReportCover({
       tierLabel: '마보살 파마(破魔) 완전 해법서 · 20 CHAPTERS',
       reportTitle: '마보살 파마(破魔) 완전 해법서',

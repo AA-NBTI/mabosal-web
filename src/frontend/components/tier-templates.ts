@@ -1747,12 +1747,8 @@ export function renderNarrativeReport(md: string): string {
     if (!currentSectionTitle && currentSectionLines.length === 0) return;
 
     if (currentSectionNo === 0 && !currentSectionTitle) {
-      // 상단 프리뷰/헤더 영역
-      headerHtml = `
-        <div class="narrative-meta-banner" style="background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.25); border-radius: 14px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3);">
-          ${renderBlockLines(currentSectionLines)}
-        </div>
-      `;
+      // 최상단 출생정보·제목 배너는 히어로 배너와 중복되므로 화면에서는 생략해 첫 장부터 깔끔하게 시작
+      headerHtml = '';
     } else {
       const iconName = getSectionIcon(currentSectionNo);
       const chapterCutHtml = renderChapterMabosalCut(currentSectionNo, currentSectionTitle);
@@ -1934,14 +1930,63 @@ function formatInline(text: string): string {
     .replace(/\*(.*?)\*/g, '<em class="msb-prose-em">$1</em>');
 }
 
+function renderFiveElementCompactGrid(items: Array<{ el: string; count: number }>): string {
+  const META: Record<string, { hanja: string; color: string; bg: string }> = {
+    목: { hanja: '木', color: '#34d399', bg: 'rgba(52, 211, 153, 0.14)' },
+    화: { hanja: '火', color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' },
+    토: { hanja: '土', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)' },
+    금: { hanja: '金', color: '#e2e8f0', bg: 'rgba(226, 232, 240, 0.14)' },
+    수: { hanja: '水', color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.14)' },
+  };
+  const maxCount = Math.max(1, ...items.map(i => i.count));
+  return `
+    <div class="msb-five-el-grid">
+      ${items
+        .map(it => {
+          const m = META[it.el] || META['토'];
+          const pct = Math.round((it.count / maxCount) * 100);
+          const isZero = it.count === 0;
+          return `
+            <div class="msb-five-el-cell ${isZero ? 'is-zero' : ''}" style="--el-color:${m.color}; --el-bg:${m.bg};">
+              <span class="msb-five-el-hanja">${m.hanja}</span>
+              <span class="msb-five-el-name">${it.el}</span>
+              <strong class="msb-five-el-num">${it.count}<span>개</span></strong>
+              <div class="msb-five-el-bar"><div style="width:${Math.max(isZero ? 0 : 18, pct)}%;"></div></div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
 function renderBlockLines(lines: string[]): string {
   let html = '';
-  let inList = false;
+  let listBuffer: string[] = [];
   let inOrderedList = false;
   let inTable = false;
   let inQuote = false;
   let quoteBuffer: string[] = [];
   let tableBuffer: string[] = [];
+
+  const flushList = () => {
+    if (listBuffer.length === 0) return;
+    // 오행 5개 요약 리스트(- 목 2, - 화 2 ...)는 세로 5층 카드 대신 세련된 가로 5열 미니 대시보드로 변환
+    if (listBuffer.length === 5) {
+      const parsed = listBuffer.map(rawItem => {
+        const clean = rawItem.replace(/\*\*/g, '').trim();
+        const m = clean.match(/^(목|화|토|금|수)(?:\([木火土金水]\))?\s*[:·]?\s*(\d+)\s*개?$/);
+        return m ? { el: m[1], count: Number(m[2]) } : null;
+      });
+      if (parsed.every(Boolean)) {
+        html += renderFiveElementCompactGrid(parsed as Array<{ el: string; count: number }>);
+        listBuffer = [];
+        return;
+      }
+    }
+    html += `<ul class="msb-prose-list">${listBuffer.map(item => `<li>${formatInline(item)}</li>`).join('')}</ul>`;
+    listBuffer = [];
+  };
 
   const flushTable = () => {
     if (!inTable || tableBuffer.length === 0) return;
@@ -1967,7 +2012,7 @@ function renderBlockLines(lines: string[]): string {
     const line = raw.trim();
 
     if (!line) {
-      if (inList) { html += '</ul>'; inList = false; }
+      flushList();
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       flushQuote();
       flushTable();
@@ -1976,7 +2021,7 @@ function renderBlockLines(lines: string[]): string {
 
     // 헤더 레벨 1 (#)
     if (line.startsWith('# ')) {
-      flushQuote(); flushTable();
+      flushList(); flushQuote(); flushTable();
       const title = line.replace(/^#\s*/, '');
       html += `<h2 class="msb-prose-h1">${formatInline(title)}</h2>`;
       continue;
@@ -1984,8 +2029,7 @@ function renderBlockLines(lines: string[]): string {
 
     // 헤더 레벨 3 (###)
     if (line.startsWith('### ')) {
-      flushQuote(); flushTable();
-      if (inList) { html += '</ul>'; inList = false; }
+      flushList(); flushQuote(); flushTable();
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       const sub = line.replace(/^###\s*/, '');
       html += `<h4 class="msb-prose-sub">${formatInline(sub)}</h4>`;
@@ -1994,14 +2038,14 @@ function renderBlockLines(lines: string[]): string {
 
     // 구분선 (---)
     if (line === '---') {
-      flushQuote(); flushTable();
+      flushList(); flushQuote(); flushTable();
       html += `<hr class="msb-prose-hr" />`;
       continue;
     }
 
     // 인용구 (>)
     if (line.startsWith('>')) {
-      if (inList) { html += '</ul>'; inList = false; }
+      flushList();
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       flushTable();
       inQuote = true;
@@ -2014,7 +2058,7 @@ function renderBlockLines(lines: string[]): string {
 
     // 표 (|)
     if (line.startsWith('|') && line.endsWith('|')) {
-      if (inList) { html += '</ul>'; inList = false; }
+      flushList();
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
       inTable = true;
       tableBuffer.push(line);
@@ -2023,22 +2067,18 @@ function renderBlockLines(lines: string[]): string {
       flushTable();
     }
 
-    // 불릿 리스트 (- 또는 • 또는 *) -> 마보살 체크 카드 리스트
+    // 불릿 리스트 (- 또는 • 또는 *)
     if (line.startsWith('- ') || line.startsWith('• ') || line.startsWith('* ')) {
       if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
-      if (!inList) {
-        html += '<ul class="msb-prose-list">';
-        inList = true;
-      }
       const item = line.replace(/^[-•*]\s*/, '');
-      html += `<li>${formatInline(item)}</li>`;
+      listBuffer.push(item);
       continue;
     }
 
     // 번호 리스트 (1. 2. 3.)
     const numMatch = line.match(/^(\d+)\.\s*(.+)$/);
     if (numMatch) {
-      if (inList) { html += '</ul>'; inList = false; }
+      flushList();
       if (!inOrderedList) {
         html += '<ol class="msb-prose-olist">';
         inOrderedList = true;
@@ -2047,14 +2087,14 @@ function renderBlockLines(lines: string[]): string {
       continue;
     }
 
-    if (inList) { html += '</ul>'; inList = false; }
+    flushList();
     if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
 
     // 일반 문단 (신규 모던 산세리프 통일)
     html += `<p class="msb-prose-p">${formatInline(line)}</p>`;
   }
 
-  if (inList) html += '</ul>';
+  flushList();
   if (inOrderedList) html += '</ol>';
   flushQuote();
   flushTable();

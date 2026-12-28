@@ -85,7 +85,7 @@ export function renderPaidResultView(state: AppStateData): string {
  const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 
  return `
- <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 1.25rem 1rem 4rem; box-sizing: border-box;">
+ <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
  ${renderPdfReportCover({
    tierLabel: '단일 올인원 완결판 · 평생 원국 & 2027 12절기',
    reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',

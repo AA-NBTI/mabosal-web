@@ -455,6 +455,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(paidHtml).toContain('마보살 2줄 핵심 요약');
     expect(paidHtml).toContain('핵심 진단');
     expect(paidHtml).toContain('행동 포인트');
+    expect(paidHtml).toContain('class="msb-five-el-grid"');
     expect(paidHtml).not.toContain('명리학적 근거 —');
   });
 });
