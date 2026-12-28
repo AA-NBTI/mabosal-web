@@ -1,3 +1,5 @@
+@import "./report-paper.css" print;
+
 /* ==========================================================================
    MABOSAL AUTHENTIC DARK/GOLD DESIGN SYSTEM & UNIFIED WIDE LAYOUT
    ========================================================================== */
@@ -1388,186 +1390,6 @@ html, body {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
 }
 
-.pdf-preview-sheet .pdf-print-only {
-  display: block !important;
-}
-
-.pdf-preview-sheet .no-print,
-.pdf-preview-sheet .btn-download-pdf,
-.pdf-preview-sheet .btn-download-txt,
-.pdf-preview-sheet .btn-select-product,
-.pdf-preview-sheet .affiliate-promo-banner {
-  display: none !important;
-}
-
-.pdf-preview-sheet .pdf-cover-page {
-  min-height: 255mm;
-  padding: 8mm;
-  margin-bottom: 14mm;
-  background: #fdfbf5 !important;
-  border: 2px solid #8a6608 !important;
-  display: flex !important;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-.pdf-preview-sheet .pdf-cover-inner {
-  flex: 1;
-  border: 1px solid #d6c594 !important;
-  padding: 16mm 12mm;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: #ffffff !important;
-}
-
-.pdf-preview-sheet .pdf-cover-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1.5px solid #8a6608;
-  padding-bottom: 5mm;
-}
-
-.pdf-preview-sheet .pdf-cover-emblem {
-  font-family: var(--font-display), sans-serif;
-  font-size: 10pt;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #8a6608 !important;
-}
-
-.pdf-preview-sheet .pdf-cover-meta-line {
-  display: flex;
-  gap: 10px;
-  font-size: 8.5pt;
-  color: #6b7280 !important;
-}
-
-.pdf-preview-sheet .pdf-cover-center {
-  text-align: center;
-  padding: 14mm 0;
-}
-
-.pdf-preview-sheet .pdf-cover-tier-pill {
-  display: inline-block;
-  padding: 4px 14px;
-  border: 1px solid #8a6608;
-  border-radius: 999px;
-  background: #fbf5e4 !important;
-  color: #7c5b06 !important;
-  font-size: 9.5pt;
-  font-weight: 700;
-  margin-bottom: 7mm;
-}
-
-.pdf-preview-sheet .pdf-cover-title {
-  font-family: var(--font-serif), serif;
-  font-size: 24pt !important;
-  line-height: 1.3 !important;
-  font-weight: 800 !important;
-  color: #111827 !important;
-  margin: 0 0 5mm 0 !important;
-}
-
-.pdf-preview-sheet .pdf-cover-divider {
-  width: 44mm;
-  height: 2px;
-  background: #8a6608 !important;
-  margin: 0 auto 5mm auto;
-}
-
-.pdf-preview-sheet .pdf-cover-subtitle {
-  font-size: 10.5pt !important;
-  line-height: 1.65 !important;
-  color: #374151 !important;
-  max-width: 145mm;
-  margin: 0 auto;
-}
-
-.pdf-preview-sheet .pdf-cover-client-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 7mm;
-  border-top: 1.5px solid #8a6608;
-  border-bottom: 1.5px solid #8a6608;
-}
-
-.pdf-preview-sheet .pdf-cover-client-table th,
-.pdf-preview-sheet .pdf-cover-client-table td {
-  padding: 3mm 4mm;
-  font-size: 9.5pt;
-  text-align: left;
-  border-bottom: 1px solid #e5e0cf;
-  color: #1f2937 !important;
-}
-
-.pdf-preview-sheet .pdf-cover-client-table th {
-  width: 32%;
-  font-weight: 700;
-  color: #6b5211 !important;
-  background: #faf6ea !important;
-}
-
-.pdf-preview-sheet .pdf-cover-gender {
-  font-size: 8.5pt;
-  color: #6b7280 !important;
-}
-
-.pdf-preview-sheet .pdf-cover-footer-note {
-  text-align: center;
-  font-size: 8pt;
-  line-height: 1.5;
-  color: #6b7280 !important;
-}
-
-.pdf-preview-sheet .result-view-container {
-  max-width: 100% !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: #ffffff !important;
-  color: #1a1d24 !important;
-}
-
-.pdf-preview-sheet .result-view-container section,
-.pdf-preview-sheet .result-view-container .result-section-box,
-.pdf-preview-sheet .result-view-container .narrative-meta-banner,
-.pdf-preview-sheet .result-view-container .narrative-section-card,
-.pdf-preview-sheet .result-view-container .cheonmyeongwon-editorial-card {
-  background: #ffffff !important;
-  border-color: #d9cfa9 !important;
-  box-shadow: none !important;
-  color: #1a1d24 !important;
-}
-
-.pdf-preview-sheet .result-view-container h1,
-.pdf-preview-sheet .result-view-container h2,
-.pdf-preview-sheet .result-view-container h3,
-.pdf-preview-sheet .result-view-container h4,
-.pdf-preview-sheet .result-view-container .section-heading {
-  color: #111827 !important;
-}
-
-.pdf-preview-sheet .result-view-container p,
-.pdf-preview-sheet .result-view-container li,
-.pdf-preview-sheet .result-view-container td,
-.pdf-preview-sheet .result-view-container th,
-.pdf-preview-sheet .result-view-container .section-narrative-body {
-  color: #1f2937 !important;
-}
-
-.pdf-preview-sheet .result-view-container strong {
-  color: #111827 !important;
-}
-
-.pdf-preview-sheet .aspect-accordion-body,
-.pdf-preview-sheet [data-accordion-body] {
-  display: block !important;
-  max-height: none !important;
-  opacity: 1 !important;
-}
-
 /* ==========================================================================
    PRINT MEDIA QUERIES & A4 PDF REPORT FORMAT
    ========================================================================== */
@@ -1578,29 +1400,31 @@ html, body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm 10mm 12mm 10mm;
+    margin: 14mm 13mm 14mm;
+    background: #fffdf7;
     @top-left {
-      content: "MABOSAL · 천명원 정본 사주 감정서";
+      content: "MABOSAL · 천명원 사주 감정서";
       font-size: 7.5pt;
       color: #8a6608;
     }
-    @top-right {
-      content: "개인 맞춤 명리 슬라이드 리포트";
-      font-size: 7.5pt;
-      color: #6b7280;
-    }
     @bottom-center {
-      content: "- " counter(page) " / " counter(pages) " -";
+      content: counter(page) " / " counter(pages);
       font-size: 8pt;
-      color: #4b5563;
+      color: #6b5211;
     }
   }
 
-  @page :first {
-    margin: 12mm;
+  /* 표지는 여백 없이 지면 끝까지 */
+  @page cover {
+    margin: 0;
+    background: #0b0f19;
     @top-left { content: none; }
-    @top-right { content: none; }
     @bottom-center { content: none; }
+  }
+
+  .pdf-cover-page {
+    page: cover;
+    break-after: page;
   }
 
   * {
@@ -1608,486 +1432,48 @@ html, body {
     print-color-adjust: exact !important;
   }
 
+  /* 화면용 전체 높이·flex 틀은 쪽 나눔을 방해하므로 일반 흐름으로 되돌린다 */
   html,
-  body {
-    background: #ffffff !important;
-    color: #1a1d24 !important;
-    font-size: 10pt !important;
-    line-height: 1.6 !important;
-  }
-
-  /* 웹 전용 내비게이션/버튼/광고/배너 숨김 */
-  .mabosal-header,
-  .mabosal-site-footer,
-  .floating-bottom-dock,
-  #btn-download-pdf,
-  .btn-download-pdf,
-  .btn-download-txt,
-  .btn-select-product,
-  .affiliate-promo-banner,
-  .no-print {
-    display: none !important;
-  }
-
-  /* PDF 전용 표지 활성화 */
-  .pdf-print-only {
+  body,
+  #app,
+  main {
     display: block !important;
-  }
-
-  .pdf-cover-page {
-    min-height: 266mm;
-    box-sizing: border-box;
-    padding: 8mm;
-    background: #fdfbf5 !important;
-    border: 2px solid #8a6608 !important;
-    break-after: page;
-    page-break-after: always;
-    display: flex !important;
-    flex-direction: column;
-  }
-
-  .pdf-cover-inner {
-    flex: 1;
-    border: 1px solid #d6c594 !important;
-    padding: 18mm 14mm;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: #ffffff !important;
-  }
-
-  .pdf-cover-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1.5px solid #8a6608;
-    padding-bottom: 6mm;
-  }
-
-  .pdf-cover-emblem {
-    font-family: var(--font-display), sans-serif;
-    font-size: 10pt;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: #8a6608 !important;
-  }
-
-  .pdf-cover-meta-line {
-    display: flex;
-    gap: 10px;
-    font-size: 8.5pt;
-    color: #6b7280 !important;
-  }
-
-  .pdf-cover-center {
-    text-align: center;
-    padding: 16mm 0;
-  }
-
-  .pdf-cover-tier-pill {
-    display: inline-block;
-    padding: 4px 14px;
-    border: 1px solid #8a6608;
-    border-radius: 999px;
-    background: #fbf5e4 !important;
-    color: #7c5b06 !important;
-    font-size: 9.5pt;
-    font-weight: 700;
-    margin-bottom: 8mm;
-  }
-
-  .pdf-cover-title {
-    font-family: var(--font-serif), serif;
-    font-size: 26pt !important;
-    line-height: 1.3 !important;
-    font-weight: 800 !important;
-    color: #111827 !important;
-    margin: 0 0 6mm 0 !important;
-  }
-
-  .pdf-cover-divider {
-    width: 44mm;
-    height: 2px;
-    background: #8a6608 !important;
-    margin: 0 auto 6mm auto;
-  }
-
-  .pdf-cover-subtitle {
-    font-size: 11pt !important;
-    line-height: 1.65 !important;
-    color: #374151 !important;
-    max-width: 145mm;
-    margin: 0 auto;
-  }
-
-  .pdf-cover-client-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 8mm;
-    border-top: 1.5px solid #8a6608;
-    border-bottom: 1.5px solid #8a6608;
-  }
-
-  .pdf-cover-client-table th,
-  .pdf-cover-client-table td {
-    padding: 3.5mm 4mm;
-    font-size: 9.5pt;
-    text-align: left;
-    border-bottom: 1px solid #e5e0cf;
-    color: #1f2937 !important;
-  }
-
-  .pdf-cover-client-table th {
-    width: 32%;
-    font-weight: 700;
-    color: #6b5211 !important;
-    background: #faf6ea !important;
-  }
-
-  .pdf-cover-gender {
-    font-size: 8.5pt;
-    color: #6b7280 !important;
-    font-weight: 500;
-  }
-
-  .pdf-cover-footer-note {
-    text-align: center;
-    font-size: 8pt;
-    line-height: 1.5;
-    color: #6b7280 !important;
-  }
-
-  /* 결과 본문 A4 전폭 확장 및 한지 라이트 톤 변환 */
-  .result-view-container {
-    max-width: 100% !important;
-    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: none !important;
     margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    color: #1a1d24 !important;
-  }
-
-  .result-view-container section,
-  .result-view-container .result-section-box,
-  .result-view-container .narrative-meta-banner,
-  .result-view-container .narrative-section-card,
-  .result-view-container .cheonmyeongwon-editorial-card {
-    background: #ffffff !important;
-    border-color: #d9cfa9 !important;
-    box-shadow: none !important;
-    color: #1a1d24 !important;
-  }
-
-  .result-view-container h1,
-  .result-view-container h2,
-  .result-view-container h3,
-  .result-view-container h4,
-  .result-view-container .section-heading {
-    color: #111827 !important;
-  }
-
-  .result-view-container p,
-  .result-view-container li,
-  .result-view-container td,
-  .result-view-container th,
-  .result-view-container .section-narrative-body {
-    color: #1f2937 !important;
-  }
-
-  .result-view-container strong {
-    color: #111827 !important;
-  }
-
-  .result-view-container .card-badge,
-  .result-view-container .gold-badge {
-    background: #fbf5e4 !important;
-    color: #7c5b06 !important;
-    border-color: #c5a244 !important;
-  }
-
-  /* 챕터 카드 및 SVG 페이지 절단 방지 */
-  .narrative-section-card {
-    break-inside: auto;
-    page-break-inside: auto;
-    margin-bottom: 10mm !important;
-    padding: 5mm 6mm !important;
-  }
-
-  .narrative-section-card .section-step-indicator {
-    break-after: avoid;
-    page-break-after: avoid;
-    border-bottom-color: #e5e0cf !important;
-  }
-
-  .narrative-section-card p,
-  .narrative-section-card blockquote,
-  .narrative-section-card table,
-  .narrative-section-card tr,
-  .product-showcase-card,
-  .advisor-card,
-  .pdf-avoid-break,
-  svg {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  /* 접혀 있는 아코디언 및 봉인 비책 인쇄 시 자동 펼침 */
-  .aspect-accordion-body,
-  [data-accordion-body],
-  .y27-seal-body {
-    display: block !important;
-    max-height: none !important;
-    opacity: 1 !important;
-    background: #fcfaf4 !important;
-    color: #1f2937 !important;
-  }
-
-  /* 표지 캐릭터 원화 프레임 */
-  .pdf-cover-portrait-wrap {
-    width: 56mm;
-    height: 74mm;
-    margin: 0 auto 7mm;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 2px solid #b58d24;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
-  }
-
-  .pdf-cover-portrait-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    display: block;
-  }
-
-  /* 한 섹터(챕터 · 대단원)씩 새 A4 페이지에서 캐릭터와 함께 깔끔하게 시작 */
-  .paid-act-divider {
-    break-before: page;
-    page-break-before: always;
-    break-after: avoid;
-    page-break-after: avoid;
-    background: #fbf6e8 !important;
-    border: 1.5px solid #c5a244 !important;
-    margin: 0 0 6mm !important;
-    padding: 4.5mm 6mm !important;
-  }
-
-  .paid-act-num {
-    background: #8a6608 !important;
-    color: #ffffff !important;
-  }
-
-  .paid-act-title {
-    color: #111827 !important;
-  }
-
-  .paid-act-sub {
-    color: #4b5563 !important;
-  }
-
-  /* ══ 구조적 A4 1장 단위 슬라이드 프레임 (콘텐츠가 바뀌어도 자동 적용) ══ */
-  .narrative-section-card,
-  #pr-sec-seals,
-  #pr-sec-talisman {
-    break-before: page !important;
-    page-break-before: always !important;
-    min-height: 264mm !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    background: #fffdf8 !important;
-    border: 1.5px solid #c5a244 !important;
-    border-radius: 6px !important;
-    padding: 7mm 8mm 8mm !important;
-    margin: 0 !important;
-    position: relative !important;
-  }
-
-  /* 2027 12개월 월력도 분기(1~4분기) 단위로 깔끔하게 슬라이드 분절 */
-  .y27-quarter-group {
-    break-before: page !important;
-    page-break-before: always !important;
-    min-height: 260mm !important;
-    box-sizing: border-box !important;
-    background: #fffdf8 !important;
-    border: 1.5px solid #c5a244 !important;
-    border-radius: 6px !important;
-    padding: 6mm 7mm !important;
-    margin: 0 !important;
-  }
-
-  /* 슬라이드 1장 안에 넉넉히 들어오도록 인쇄 전용 컴팩트 타이포 */
-  .narrative-section-card .section-narrative-body {
-    gap: 2.4mm !important;
-  }
-
-  .narrative-section-card .msb-prose-p,
-  .narrative-section-card .msb-prose-list li,
-  .narrative-section-card .msb-prose-olist li {
-    font-size: 9pt !important;
-    line-height: 1.52 !important;
-    margin: 1mm 0 !important;
-  }
-
-  .narrative-section-card .msb-prose-sub {
-    font-size: 10pt !important;
-    margin: 3mm 0 1.2mm !important;
-    color: #7c5b06 !important;
-    border-left-color: #b58d24 !important;
-  }
-
-  .narrative-section-card .msb-prose-list li {
-    padding: 2mm 3mm 2mm 6.5mm !important;
-    background: #faf6eb !important;
-    border-color: #e6dbb8 !important;
-  }
-
-  /* A4 인쇄 전용 2단 캐릭터 매거진 헤더 (왼쪽 3:4 원화 + 오른쪽 말풍선) */
-  .msb-story-banner,
-  .msb-mobile-chapter-stage {
-    display: grid !important;
-    grid-template-columns: 35mm 1fr !important;
-    gap: 5mm !important;
-    align-items: stretch !important;
-    margin: 0 0 4.5mm !important;
-    padding: 3.5mm !important;
-    border-radius: 8px !important;
-    background: #faf6ea !important;
-    border: 1px solid #d6c594 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .msb-story-media,
-  .msb-mobile-media-frame {
-    width: 35mm !important;
-    height: 46.5mm !important;
-    aspect-ratio: 3 / 4 !important;
-    border-radius: 6px !important;
-    overflow: hidden !important;
-    border: 1px solid #c5a244 !important;
-    position: relative !important;
-  }
-
-  .msb-story-media img,
-  .msb-mobile-media-frame img {
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    object-position: center top !important;
-  }
-
-  .msb-story-grad {
-    padding: 2.5mm !important;
-    background: linear-gradient(to top, rgba(11, 15, 25, 0.88), transparent 65%) !important;
-  }
-
-  .msb-story-title {
-    font-size: 9pt !important;
-    color: #ffffff !important;
-  }
-
-  .msb-story-badge,
-  .msb-act-pill {
-    font-size: 7pt !important;
-    background: rgba(11, 15, 25, 0.82) !important;
-    color: #f2ca50 !important;
-  }
-
-  .msb-story-dialogue,
-  .msb-mobile-dialogue-stack {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
-    gap: 3mm !important;
     padding: 0 !important;
     background: transparent !important;
+    overflow: visible !important;
   }
 
-  .msb-mobile-dialogue-stack .gf-speech-bubble,
-  .msb-story-dialogue {
-    background: #ffffff !important;
-    border: 1px solid #e2d8ba !important;
-    border-left: 3px solid #9a7410 !important;
-    border-radius: 8px !important;
-    padding: 3mm 4mm !important;
-  }
-
-  .msb-mobile-dialogue-stack .gf-speech-bubble p,
-  .msb-story-dialogue p {
-    color: #1f2937 !important;
-    font-size: 9.2pt !important;
-    line-height: 1.55 !important;
-    margin: 1mm 0 0 !important;
-  }
-
-  .gf-speaker-tag {
-    background: #8a6608 !important;
-    color: #ffffff !important;
-    font-size: 7.2pt !important;
-  }
-
-  /* 2줄 핵심 요약 박스 & 5열 오행 카드 A4 고대비 인쇄 */
-  .msb-chapter-tldr-box {
-    background: #fcf8ec !important;
-    border: 1px solid #d6c594 !important;
-    border-left: 3.5px solid #8a6608 !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .msb-tldr-head {
-    color: #8a6608 !important;
-  }
-
-  .msb-tldr-tag.is-diag {
-    background: #efe3be !important;
-    color: #6b4e04 !important;
-    border-color: #c5a244 !important;
-  }
-
-  .msb-tldr-tag.is-act {
-    background: #dcfce7 !important;
-    color: #166534 !important;
-    border-color: #86efac !important;
-  }
-
-  .msb-tldr-row p {
-    color: #111827 !important;
-  }
-
-  .msb-five-el-grid {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .msb-five-el-cell {
-    background: #f9fafb !important;
-    border: 1px solid #d1d5db !important;
-  }
-
-  .msb-five-el-num,
-  .msb-five-el-name {
-    color: #111827 !important;
-  }
-
-  .y27-seal-card,
-  .paid-talisman-card,
-  .paid-kpi-board {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    background: #ffffff !important;
-    border: 1px solid #d6c594 !important;
-  }
-
-  .y27-seal-trigger strong,
-  .y27-seal-trigger span {
-    color: #111827 !important;
-  }
-
-  .y27-seal-cta-pill {
+  .mabosal-header,
+  .mabosal-site-footer,
+  .floating-bottom-dock {
     display: none !important;
+  }
+
+  /* 관리자 PDF 미리보기에서 인쇄할 때는 미리보기 속 보고서만 남긴다 */
+  body:has(.pdf-preview-sheet) *:not(:has(.pdf-preview-sheet)):not(.pdf-preview-sheet):not(.pdf-preview-sheet *) {
+    display: none !important;
+  }
+
+  body:has(.pdf-preview-sheet) *:has(.pdf-preview-sheet),
+  .pdf-preview-sheet {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    backdrop-filter: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 }
 
@@ -4694,6 +4080,87 @@ html, body {
   font-size: 1.04rem !important;
   font-weight: 800 !important;
   border-radius: 14px !important;
+}
+
+/* 제4장 운명의 세 가지 길 (기다림 / 도전 / 전환) 카드 */
+.ma-three-paths-card {
+  margin: 0.25rem 0 1.45rem;
+  padding: 1.05rem;
+  border-radius: 18px;
+  background: rgba(15, 21, 35, 0.92);
+  border: 1px solid rgba(242, 202, 80, 0.3);
+}
+
+.ma-three-paths-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.ma-three-paths-head strong {
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.ma-three-paths-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.ma-path-tile {
+  padding: 0.78rem 0.72rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0.65;
+}
+
+.ma-path-tile.is-recommended {
+  opacity: 1;
+  background: linear-gradient(155deg, rgba(242, 202, 80, 0.16), rgba(15, 22, 38, 0.94));
+  border-color: rgba(242, 202, 80, 0.62);
+  box-shadow: 0 8px 20px rgba(242, 202, 80, 0.14);
+}
+
+.ma-path-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 0.35rem;
+}
+
+.ma-path-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  background: #f2ca50;
+  color: #1a1300;
+}
+
+.ma-path-tile p {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.48;
+  color: #cbd5e1;
+  word-break: keep-all;
+}
+
+@media (max-width: 520px) {
+  .ma-three-paths-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 

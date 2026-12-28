@@ -10,6 +10,7 @@ import type { MabosalSessionState } from '../../../modules/phase13/phase13-types
 import { SinsalCoreEngine } from '../../../modules/sinsal/sinsal-core-engine.js';
 import { SINSAL_DEFINITIONS } from '../../../modules/sinsal/sinsal-db.js';
 import type { PillarLocation, SinsalCalculationResult } from '../../../modules/sinsal/sinsal-types.js';
+import type { MaCategory } from '../../../modules/ma/ma-types.js';
 
 export interface PaMaDiagnosisPacket {
   dayPillarText: string;
@@ -43,6 +44,13 @@ export interface PaMaDiagnosisPacket {
   peakMonth2027: {
     month: number;
     ganji: string;
+  };
+  /** 제4장 '세 가지 길' 중 원국·2027 흐름에 가장 맞는 추천 길 */
+  recommendedPath: {
+    id: 'wait' | 'challenge' | 'pivot';
+    title: string;
+    subtitle: string;
+    reason: string;
   };
   interferenceScore: number;
   urgencyBadge: string;
@@ -185,9 +193,31 @@ function toKoreanEl(raw: string): '목' | '화' | '토' | '금' | '수' {
   return '수';
 }
 
+/** 무작위 생년월일시 3,000건에서 잰 10%~90% 지점 값 (신살 정의가 바뀌면 다시 재야 한다) */
+const RISK_DECILES = {
+  total: [120, 145, 164, 180, 198, 214, 234, 258, 289],
+  money: [25, 40, 50, 60, 70, 80, 95, 105, 125],
+  people: [225, 290, 340, 380, 420, 465, 510, 560, 625],
+};
+
+/** 값이 전체 사주 가운데 어디쯤인지 0~1로 돌려준다 */
+function toPercentile(value: number, deciles: number[]): number {
+  if (value < deciles[0]) return (0.1 * Math.max(0, value)) / deciles[0];
+  for (let i = 1; i < deciles.length; i++) {
+    if (value < deciles[i]) {
+      return 0.1 * i + (0.1 * (value - deciles[i - 1])) / (deciles[i] - deciles[i - 1]);
+    }
+  }
+  return 0.95;
+}
+
+function rankToScore(rank: number): number {
+  return Math.round(50 + rank * 45);
+}
+
 function compute2027PeakAndDip(session: MabosalSessionState): {
   dip: { month: number; ganji: string; reason: string };
-  peak: { month: number; ganji: string };
+  peak: { month: number; ganji: string; score: number };
 } {
   const pillars = session.fact.four_pillars;
   const dayBranch = pillars.day.branch;
@@ -246,7 +276,7 @@ function compute2027PeakAndDip(session: MabosalSessionState): {
 
   return {
     dip: { month: worstMonth.month, ganji: worstMonth.ganji, reason: worstReason },
-    peak: { month: bestMonth.month, ganji: bestMonth.ganji },
+    peak: { month: bestMonth.month, ganji: bestMonth.ganji, score: bestScore },
   };
 }
 
@@ -302,16 +332,24 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
   // 2027년 개인별 최대 방비월 1달 & 최고 승부월
   const { dip, peak } = compute2027PeakAndDip(session);
 
-  const interferenceScore = Math.min(
-    94,
-    Math.max(66, Math.round(68 + cautionHits.length * 4 + (picked?.riskScore ? picked.riskScore * 0.15 : 8)))
-  );
+  // 검출된 신살의 위험도 합계를 무작위 사주 3,000건 분포와 비교해 상대 위치로 점수를 낸다
+  const sumDomains = (domains: string[]): number =>
+    cautionHits.reduce(
+      (total, hit) =>
+        total + domains.reduce((sum, d) => sum + (SINSAL_DEFINITIONS[hit.sinsalId]?.domainMapping?.[d] || 0), 0),
+      0
+    );
+  const totalRank = toPercentile(cautionHits.reduce((t, h) => t + (h.riskScore || 0), 0), RISK_DECILES.total);
+  const moneyRank = toPercentile(sumDomains(['재물마', '사업마']), RISK_DECILES.money);
+  const peopleRank = toPercentile(sumDomains(['인마', '분쟁마', '연애마', '결혼마']), RISK_DECILES.people);
+
+  const interferenceScore = rankToScore(totalRank);
   const urgencyBadge =
-    interferenceScore >= 82
-      ? '긴급 파마(破魔) 권고'
-      : interferenceScore >= 74
-        ? '주의 · 선제 차단 필요'
-        : '잠재 마(魔) 예방 권고';
+    totalRank >= 0.85
+      ? '집중해서 살필 신호'
+      : totalRank >= 0.4
+        ? '미리 알면 줄일 신호'
+        : '비교적 안정된 흐름';
 
   const clamp = (n: number) => Math.max(58, Math.min(96, Math.round(n)));
   const dayPillarText = `${dayStem}${dayBranch} 일주`;
@@ -325,8 +363,45 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
     innerMindHook,
     `${dayPillarText}에 ${primarySinsalLocationKor} ${primarySinsalName}이 걸려서, ${moneyLeakScene}`,
     `다른 달은 몰라도 2027년 ${dip.month}월(${dip.ganji}월)엔 큰 지출·계약·투자 무조건 멈춰.`,
-    `돈 못 버는 팔자가 아니라 구멍만 막으면 되는 사주야. 이번엔 진짜 내 편 하나 생겼다고 생각해.`,
+    `네 탓이 아니야. 구멍만 막으면 확 뒤집히는 사주니까, 이제 네 방식대로 가보자.`,
   ];
+
+  // 제4장 '세 가지 길(기다림 / 도전 / 전환)' 원국 기반 동적 판정
+  const strengthRaw = String(
+    session.userReport?.basicStructure?.dayMasterStrength?.classification ||
+      (session.fact.day_master_strength as any)?.classification ||
+      ''
+  );
+  const isStrong = strengthRaw.includes('강') || strengthRaw.includes('STRONG');
+  const isWeak = strengthRaw.includes('약') || strengthRaw.includes('WEAK');
+  const recommendedPath: PaMaDiagnosisPacket['recommendedPath'] =
+    interferenceScore >= 82 || ['yeok_ma', 'ji_sal', 'won_jin', 'mang_sin'].includes(primarySinsalId)
+      ? {
+          id: 'pivot',
+          title: '전환의 길',
+          subtitle: '기존 방식을 내려놓고 나에게 맞는 새 판으로 옮기는 선택',
+          reason: `${primarySinsalName} 기운이 강해서 예전 방식대로 버티면 소모만 커져. 2027년엔 기준과 무대를 갈아타야 풀려.`,
+        }
+      : isStrong
+        ? {
+            id: 'challenge',
+            title: '도전의 길',
+            subtitle: '주도권을 쥐고 새로운 기회와 수익원을 여는 선택',
+            reason: `${dayPillarText}의 추진력이 단단해서, ${dip.month}월만 피하면 2027년 ${peak.month}월 전후로 크게 치고 나갈 수 있어.`,
+          }
+        : isWeak
+          ? {
+              id: 'wait',
+              title: '기다림의 길',
+              subtitle: '지금 가진 자산을 지키며 힘을 비축해 때를 잡는 선택',
+              reason: `무리하게 벌리면 기운이 분산돼. 2027년 상반기에 내실과 기준부터 다져두면 ${peak.month}월에 기회가 알아서 찾아와.`,
+            }
+          : {
+              id: 'challenge',
+              title: '도전의 길',
+              subtitle: '균형을 지키며 검증된 기회에 한 발 내딛는 선택',
+              reason: `원국 균형이 안정적이라, ${dip.month}월 방비만 챙기면 2027년 ${peak.month}월에 확실한 반등이 열려.`,
+            };
 
   return {
     dayPillarText,
@@ -343,14 +418,15 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
     naturalMaPhrase,
     reversalBenefit,
     dipMonth2027: dip,
-    peakMonth2027: peak,
+    peakMonth2027: { month: peak.month, ganji: peak.ganji },
+    recommendedPath,
     interferenceScore,
     urgencyBadge,
     metrics: [
       { label: `${primarySinsalName} 작용 강도`, score: interferenceScore, color: '#f87171' },
-      { label: '재물·계약 누수 경계', score: clamp(interferenceScore - 3), color: '#fbbf24' },
-      { label: '인간관계·구설 민감도', score: clamp(interferenceScore - 5), color: '#c084fc' },
-      { label: '파마(破魔) 시 반등 잠재력', score: clamp(84 + Math.min(10, cautionHits.length * 2)), color: '#34d399' },
+      { label: '재물·계약 누수 경계', score: rankToScore(moneyRank), color: '#fbbf24' },
+      { label: '인간관계·구설 민감도', score: rankToScore(peopleRank), color: '#c084fc' },
+      { label: `2027년 ${peak.month}월 상승 기운`, score: clamp(peak.score), color: '#34d399' },
     ],
   };
 }
