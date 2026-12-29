@@ -170,7 +170,7 @@ describe('E2E 결함 수정 회귀 테스트', () => {
   it('7. portone-payment Edge Function이 payment_method 및 refund_requested 덮어쓰기 경합을 방지한다', () => {
     const fnCode = readFileSync(resolve(process.cwd(), 'supabase/functions/portone-payment/index.ts'), 'utf8');
     expect(fnCode).toContain('resolvePortOnePaymentMethod');
-    expect(fnCode).toContain("select('payment_method, status, refund_requested, refund_reason, refunded_at')");
+    expect(fnCode).toContain("select('user_id, payment_method, status, refund_requested, refund_reason, refunded_at')");
     expect(fnCode).toContain('snap.paymentMethod');
     expect(fnCode).not.toContain("payment_method: 'toss_card'");
   });

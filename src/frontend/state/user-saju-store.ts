@@ -289,7 +289,7 @@ export class UserSajuStore {
    * 특정 주문(Order)에 귀속된 고객 사주 스냅샷을 기반으로 맞춤 리포트를 즉시 조립
    */
   public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false): void {
-    if (getIdentity().isGuest && !guestReceiptVerified) return; // 비로그인은 이 브라우저의 결제 영수증이 있을 때만 복원
+    if (getIdentity().isGuest && !guestReceiptVerified) return; // 비회원은 서버가 확인한 주문일 때만 복원
 
     // 1) 결제 완료(completed)되지 않은 주문은 리포트 생성 차단 (입금 대기 보호)
     if (order.status && order.status !== 'completed') return;
@@ -439,7 +439,7 @@ export class UserSajuStore {
    */
   public static restoreLastActiveAnalysis(orderIdParam?: string | null, tierParam?: string | null): void {
     const me = getIdentity();
-    // 비로그인은 이 브라우저에서 직접 결제한 주문만 다시 열 수 있다
+    // 비회원은 서버가 결제 완료를 확인한 주문만 열 수 있다
     if (me.isGuest) {
       const receiptOrder = findGuestReceiptOrder({ orderId: orderIdParam, tier: tierParam });
       if (receiptOrder) {

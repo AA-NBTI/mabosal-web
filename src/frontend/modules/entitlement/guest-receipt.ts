@@ -1,67 +1,98 @@
 /**
- * [guest-receipt] 비로그인 결제 고객의 열람 영수증
+ * [guest-receipt] 비회원 주문 열람
  *
- * 서버는 로그인한 회원의 주문만 돌려주므로, 비로그인 고객은 새로고침하면 자기 주문을 다시 읽을 수 없다.
- * 결제가 끝난 순간의 주문을 이 브라우저에 남겨 두고, 같은 브라우저에서만 다시 열 수 있게 한다.
+ * 브라우저에는 주문번호와 서버가 준 열람 열쇠만 남긴다.
+ * 결과를 열 수 있는지는 이번 접속에서 서버가 '결제 완료'라고 답한 주문만으로 판단한다.
  */
+import { requestGuestOrder, type GuestOrderResponse, type GuestServerOrder } from '../payment/guest-order-api.js';
+import { ReportRouterMapper } from '../checkout/report-router-mapper.js';
 import { getIdentity } from '../identity/index.js';
-import type { UserSajuProfile } from '../../state/user-saju-store.js';
 
 const GUEST_RECEIPT_KEY = 'mabosal_guest_paid_receipts_v1';
 const MAX_RECEIPTS = 10;
-
-/** 결과를 다시 여는 데 필요한 주문 정보만 남긴다 (연락처·이메일은 저장하지 않는다) */
-export interface GuestReceiptOrder {
-  orderId: string;
-  productId: string;
-  status: string;
-  category?: string;
-  deliveryType?: string;
-  reportTier?: string;
-  buyerName?: string;
-  sajuInput?: Partial<UserSajuProfile>;
-}
 
 interface GuestReceipt {
   orderId: string;
   tier: string;
   grantedAt: string;
-  order?: GuestReceiptOrder;
+  token?: string;
+  /** 3.2.67에서 남긴 기록. 열쇠가 없어 이 정보로 서버에 한 번 등록한다 */
+  order?: Pick<GuestServerOrder, 'productId' | 'buyerName' | 'sajuInput'>;
 }
+
+/** 결과 화면이 서버 확인을 기다리거나 확인에 실패했을 때의 상태 */
+export type GuestCheckState = 'idle' | 'checking' | 'unreachable' | 'pending' | 'refunded';
+
+const verifiedOrders = new Map<string, GuestServerOrder>();
+let checkState: GuestCheckState = 'idle';
+
+export const getGuestCheckState = (): GuestCheckState => checkState;
+export const setGuestCheckState = (state: GuestCheckState): void => { checkState = state; };
+
+const tierOf = (order: GuestServerOrder): string => ReportRouterMapper.resolveTier(order.productId, order.reportTier);
 
 function loadReceipts(): GuestReceipt[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
   try {
     const list: unknown = JSON.parse(window.localStorage.getItem(GUEST_RECEIPT_KEY) || '[]');
-    return Array.isArray(list) ? (list as GuestReceipt[]) : [];
+    return Array.isArray(list) ? list.filter((r): r is GuestReceipt => Boolean(r?.orderId)) : [];
   } catch {
     return [];
   }
 }
 
-/** 비로그인 결제가 완료된 주문만 기록한다. 회원 주문은 계정으로 확인하므로 남기지 않는다 */
-export function recordGuestCompletedReceipt(order: GuestReceiptOrder, tier: string): void {
-  if (!getIdentity().isGuest || order.status !== 'completed') return;
+function saveReceipts(list: GuestReceipt[]): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
-  const list = loadReceipts().filter(r => r.orderId !== order.orderId);
-  const { orderId, productId, status, category, deliveryType, reportTier, buyerName, sajuInput } = order;
-  list.push({
-    orderId,
-    tier,
-    grantedAt: new Date().toISOString(),
-    order: { orderId, productId, status, category, deliveryType, reportTier, buyerName, sajuInput },
-  });
   try {
     window.localStorage.setItem(GUEST_RECEIPT_KEY, JSON.stringify(list.slice(-MAX_RECEIPTS)));
   } catch {
-    // 저장 공간이 가득 차면 이번 화면에서만 볼 수 있다
+    // 저장 공간이 없으면 이번 접속에서만 볼 수 있다. 주문번호와 전화번호로 다시 찾을 수 있다
   }
 }
 
-/** 이 브라우저에서 결제한 주문을 찾는다. 주문번호가 있으면 그 주문만, 없으면 상품에 맞는 가장 최근 주문 */
-export function findGuestReceiptOrder(query: { orderId?: string | null; tier?: string | null }): GuestReceiptOrder | null {
-  const hit = loadReceipts()
-    .reverse()
-    .find(r => r.order?.status === 'completed' && (query.orderId ? r.orderId === query.orderId : r.tier === query.tier));
-  return hit?.order ?? null;
+/** 서버 답을 받아들인다. 완료된 주문만 열람 목록에 넣고, 열쇠는 다음 방문을 위해 남긴다 */
+export function acceptGuestOrder(response: GuestOrderResponse): GuestServerOrder | null {
+  if (!response.ok) return null;
+  const { order, token, saved } = response;
+  if (order.status === 'completed') verifiedOrders.set(order.orderId, order);
+  else verifiedOrders.delete(order.orderId);
+  // 서버에 아직 저장되지 않았다면 다음 방문 때 저장을 다시 요청할 수 있게 재료를 함께 남긴다
+  const { productId, buyerName, sajuInput } = order;
+  saveReceipts([
+    ...loadReceipts().filter(r => r.orderId !== order.orderId),
+    { orderId: order.orderId, tier: tierOf(order), grantedAt: new Date().toISOString(), token, ...(saved ? {} : { order: { productId, buyerName, sajuInput } }) },
+  ]);
+  return order;
+}
+
+const matches = (r: { orderId: string; tier: string }, q: { orderId?: string | null; tier?: string | null }): boolean =>
+  q.orderId ? r.orderId === q.orderId : r.tier === q.tier;
+
+export function hasGuestReceipt(query: { orderId?: string | null; tier?: string | null }): boolean {
+  return loadReceipts().some(r => matches(r, query));
+}
+
+/** 이 브라우저에 남은 주문을 서버에 다시 확인한다. 조건을 주면 그 주문만 확인한다 */
+export async function refreshGuestOrders(query?: { orderId?: string | null; tier?: string | null }): Promise<GuestCheckState> {
+  if (!getIdentity().isGuest) return 'idle';
+  const targets = loadReceipts().filter(r => !query || matches(r, query));
+  let state: GuestCheckState = 'idle';
+  for (const receipt of targets) {
+    const response = await requestGuestOrder(
+      receipt.order
+        ? { action: 'guest_confirm', orderId: receipt.orderId, token: receipt.token, ...receipt.order }
+        : { action: 'guest_lookup', orderId: receipt.orderId, token: receipt.token }
+    );
+    const order = acceptGuestOrder(response);
+    if (order?.status === 'pending') state = 'pending';
+    else if (order && order.status !== 'completed') state = 'refunded';
+    else if (!response.ok && response.code === 'UNREACHABLE') return 'unreachable';
+  }
+  // 볼 수 있는 주문이 하나라도 있으면 막지 않는다
+  return query && findGuestReceiptOrder(query) ? 'idle' : state;
+}
+
+/** 이번 접속에서 서버가 확인해 준 주문을 찾는다. 주문번호가 있으면 그 주문만, 없으면 상품에 맞는 가장 최근 주문 */
+export function findGuestReceiptOrder(query: { orderId?: string | null; tier?: string | null }): GuestServerOrder | null {
+  return [...verifiedOrders.values()].reverse().find(o => matches({ orderId: o.orderId, tier: tierOf(o) }, query)) ?? null;
 }

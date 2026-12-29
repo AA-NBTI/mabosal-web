@@ -1,7 +1,7 @@
 /**
  * 유료 결과가 무료 진단·기준서와 같은 말을 하는지 지키는 테스트
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 
 vi.mock('../src/frontend/modules/entitlement/index.js', async importOriginal => ({
@@ -15,7 +15,6 @@ import { buildPaMaDiagnosisPacket, pickJosa } from '../src/frontend/modules/pama
 import { fixHanjaJosa } from '../src/frontend/modules/text/josa.js';
 import { SINSAL_GUIDES } from '../src/frontend/modules/pama-bridge/sinsal-guide.js';
 import { SINSAL_DEFINITIONS } from '../src/modules/sinsal/sinsal-db.js';
-import { findGuestReceiptOrder, recordGuestCompletedReceipt } from '../src/frontend/modules/entitlement/guest-receipt.js';
 import { appState, type PartnerInfo, type ProductTierTab } from '../src/frontend/state/app-state.js';
 import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
 
@@ -122,36 +121,6 @@ describe('궁합은 실제 상대로만 본다', () => {
     UserSajuStore.ensureAnalysisReady('CHEMISTRY');
     expect(appState.getState().partnerInfo).toEqual(PARTNER);
     expect(first).toContain('하늘님');
-  });
-});
-
-describe('비로그인 결제 영수증', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const order = { orderId: 'MBS-T1', productId: 'prod-paid-saju-premium', status: 'completed', category: 'report', deliveryType: 'saju_report', buyerName: '스카이' };
-  function stubStorage(): Map<string, string> {
-    const map = new Map<string, string>();
-    vi.stubGlobal('window', {
-      localStorage: { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) },
-    });
-    return map;
-  }
-
-  it('결제한 상품만 다시 열린다', () => {
-    stubStorage();
-    recordGuestCompletedReceipt(order, 'PAID');
-    expect(findGuestReceiptOrder({ tier: 'PAID' })?.orderId).toBe('MBS-T1');
-    expect(findGuestReceiptOrder({ orderId: 'MBS-T1' })?.orderId).toBe('MBS-T1');
-    expect(findGuestReceiptOrder({ tier: 'PREMIUM' })).toBeNull();
-    expect(findGuestReceiptOrder({})).toBeNull();
-  });
-
-  it('입금 전 주문은 기록하지 않고, 연락처는 남기지 않는다', () => {
-    const map = stubStorage();
-    recordGuestCompletedReceipt({ ...order, status: 'pending' }, 'PAID');
-    expect(findGuestReceiptOrder({ tier: 'PAID' })).toBeNull();
-    const withContact = { ...order, buyerPhone: '010-1234-5678', buyerEmail: 'a@b.c' };
-    recordGuestCompletedReceipt(withContact, 'PAID');
-    expect([...map.values()].join()).not.toMatch(/1234|a@b/);
   });
 });
 

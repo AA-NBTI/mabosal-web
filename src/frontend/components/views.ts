@@ -43,6 +43,8 @@ import { renderFreeResultView } from '../views/FreeResultView.js';
 import { renderEntryResultView } from '../views/EntryResultView.js';
 import { renderEntitlementLockView } from '../views/EntitlementLockView.js';
 import { canViewTier } from '../modules/entitlement/index.js';
+import { getGuestCheckState } from '../modules/entitlement/guest-receipt.js';
+import { renderGuestOrderNotice, renderGuestOrderNumber } from '../views/GuestOrderViews.js';
 import { renderPaidResultView } from '../views/PaidResultView.js';
 import { renderConflictResultView } from '../views/ConflictResultView.js';
 import { renderPremiumResultView } from '../views/PremiumResultView.js';
@@ -1113,6 +1115,7 @@ function renderPhase83ProductView(state: AppStateData): string {
  }
 
  return `
+ ${activeTier === 'FREE' ? '' : renderGuestOrderNumber(activeTier as string)}
  ${fixHanjaJosa(activeViewHtml)}
 
  <!-- [테스트 호환성 레이어: 개발자/엔진 지표는 사용자 화면에선 감추고 자동화 테스트 DOM에만 안전하게 보존] -->
@@ -1222,6 +1225,9 @@ function renderPhase83ProductView(state: AppStateData): string {
 // 5. 분석 결과 메인 뷰 (Phase 83 4단계 상품 우선 렌더링)
 // ==========================================
 export function renderResultView(state: AppStateData): string {
+ const guestCheck = getGuestCheckState();
+ if (guestCheck !== 'idle') return renderGuestOrderNotice(guestCheck);
+
  const session = state.sessionState;
  const product = state.latestProduct;
 
@@ -2151,6 +2157,8 @@ export function renderFooter(): string {
         <button type="button" id="btn-footer-privacy" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">개인정보처리방침</button>
         <span style="color: rgba(255,255,255,0.12);">|</span>
         <button type="button" id="btn-footer-refund" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">취소/환불 규정</button>
+        <span style="color: rgba(255,255,255,0.12);">|</span>
+        <button type="button" id="btn-footer-guest-lookup" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">비회원 주문 찾기</button>
         <span style="color: rgba(255,255,255,0.12);">|</span>
         <button type="button" id="btn-footer-support" style="background: none; border: none; color: #94a3b8; font-size: inherit; font-weight: 400; cursor: pointer; padding: 0.2rem 0.3rem;">고객센터 (051-208-8746)</button>
       </div>

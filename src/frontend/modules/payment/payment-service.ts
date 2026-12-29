@@ -16,6 +16,10 @@ import {
   updateStoreOrder,
 } from '../../extensions/commerce-store/store-service.js';
 import type { StoreOrder } from '../../extensions/commerce-store/types.js';
+import { getIdentity } from '../identity/index.js';
+import { acceptGuestOrder } from '../entitlement/guest-receipt.js';
+import { requestGuestOrder } from './guest-order-api.js';
+import { UserSajuStore, type UserSajuProfile } from '../../state/user-saju-store.js';
 
 export interface CheckoutInput {
   userId?: string;
@@ -43,7 +47,12 @@ interface PaymentDraft {
   buyerPhone: string;
   buyerEmail: string;
   createdAt: string;
+  /** 비회원 주문이면 결제 뒤 창이 닫혀도 다음 방문 때 이어서 확인한다 */
+  guest?: boolean;
+  sajuInput?: Partial<UserSajuProfile>;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DRAFT_KEY = 'mabosal_payment_drafts_v2';
 
@@ -65,8 +74,11 @@ function removeDraft(orderId: string): void {
   localStorage.setItem(DRAFT_KEY, JSON.stringify(all));
 }
 
-function generateOrderId(): string {
-  return 'MBS-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+/** 남이 짐작할 수 없는 주문번호. 받아 적기 쉽도록 헷갈리는 글자(0·O·1·I)는 뺀다 */
+export function generateOrderId(): string {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const random = crypto.getRandomValues(new Uint8Array(8));
+  return 'MBS-' + Date.now().toString(36).toUpperCase() + Array.from(random, n => letters[n % letters.length]).join('');
 }
 
 /** 포트원(PortOne V2) SDK 브라우저 어댑터 */
@@ -179,6 +191,7 @@ export class PaymentService {
         buyerPhone: input.buyerPhone,
         buyerEmail: input.buyerEmail,
         createdAt: new Date().toISOString(),
+        ...(getIdentity().isGuest ? { guest: true, sajuInput: UserSajuStore.getProfile() || undefined } : {}),
       };
       saveDraft(draft);
 
@@ -199,6 +212,8 @@ export class PaymentService {
           }
           return { kind: 'error', message: response.message || `결제 실패 (${response.code})` };
         }
+
+        if (draft.guest) return await PaymentService.confirmGuestDraft(draft);
 
         const paymentKey = response?.paymentId || orderId;
         // 결제 성공 처리
@@ -239,12 +254,19 @@ export class PaymentService {
       return { kind: 'error', message: `결제가 완료되지 않았습니다. (${reason})` };
     }
     if (status !== 'success') return { kind: 'none' };
+    // 결제창에서 취소하거나 실패하면 같은 주소에 오류 코드가 붙어 돌아온다
+    if (params.get('code')) {
+      if (orderId) removeDraft(orderId);
+      return { kind: 'error', message: params.get('message') || '결제가 완료되지 않았습니다.' };
+    }
 
     const existing = getAllStoreOrders().find(o => o.orderId === orderId);
     if (existing) return { kind: 'order', order: existing };
 
+    // 다시 들어온 비회원 주문은 결과 화면이 서버에 확인한다
     const draft = loadDrafts()[orderId];
     if (!draft) return { kind: 'error', message: '주문 정보를 찾을 수 없어 결제 처리를 중단했습니다.' };
+    if (draft.guest) return PaymentService.confirmGuestDraft(draft);
 
     const order = createStoreOrder({
       productId: draft.productId,
@@ -262,6 +284,69 @@ export class PaymentService {
 
     removeDraft(orderId);
     return { kind: 'order', order };
+  }
+
+  /** 비회원 결제는 서버가 결제사에 확인하고 저장한 뒤에만 완료로 본다 */
+  private static async confirmGuestDraft(draft: PaymentDraft): Promise<CheckoutResult> {
+    const response = await requestGuestOrder({
+      action: 'guest_confirm',
+      orderId: draft.orderId,
+      phone: draft.buyerPhone,
+      productId: draft.productId,
+      buyerName: draft.buyerName,
+      sajuInput: draft.sajuInput,
+    });
+    if (!response.ok) {
+      if (response.code === 'UNREACHABLE') {
+        // 결제는 됐을 수 있으므로 기록을 지우지 않는다
+        return {
+          kind: 'error',
+          message: `결제 확인이 늦어지고 있습니다. 두 번 결제되지 않도록 다시 결제하지 마시고, 잠시 뒤 화면 아래 [비회원 주문 찾기]에서 확인해 주세요.\n주문번호: ${draft.orderId}`,
+        };
+      }
+      removeDraft(draft.orderId);
+      return { kind: 'error', message: response.code === 'NOT_PAID' ? response.error : `${response.error}\n주문번호: ${draft.orderId}` };
+    }
+    acceptGuestOrder(response);
+    removeDraft(draft.orderId);
+    if (response.order.status !== 'completed') {
+      return { kind: 'error', message: `아직 볼 수 없는 주문입니다. 고객센터로 연락해 주세요.\n주문번호: ${draft.orderId}` };
+    }
+    const order = createStoreOrder({
+      productId: draft.productId,
+      buyerName: draft.buyerName,
+      buyerPhone: draft.buyerPhone,
+      buyerEmail: draft.buyerEmail,
+      paymentMethod: 'portone_card',
+      orderId: draft.orderId,
+      status: 'completed',
+      paymentKey: draft.orderId,
+      amount: draft.amount,
+    });
+    return { kind: 'order', order };
+  }
+
+  static hasGuestDrafts(): boolean {
+    return Object.values(loadDrafts()).some(d => d.guest);
+  }
+
+  /** 결제 뒤 창이 닫혀 확인하지 못한 비회원 결제를 다음 방문 때 이어서 저장한다 */
+  static async resumeGuestDrafts(): Promise<void> {
+    if (!getIdentity().isGuest) return;
+    for (const draft of Object.values(loadDrafts()).filter(d => d.guest)) {
+      const age = Date.now() - new Date(draft.createdAt).getTime();
+      const response = await requestGuestOrder({
+        action: 'guest_confirm',
+        orderId: draft.orderId,
+        phone: draft.buyerPhone,
+        productId: draft.productId,
+        buyerName: draft.buyerName,
+        sajuInput: draft.sajuInput,
+      });
+      if (response.ok) acceptGuestOrder(response);
+      // 다른 창에서 결제 중일 수 있어 하루가 지난 미결제 기록만 지운다
+      if (response.ok || (response.code !== 'UNREACHABLE' && age > DAY_MS)) removeDraft(draft.orderId);
+    }
   }
 
   /** 포트원 서버 사후 검증 Edge Function 및 Supabase 주문 동기화 */

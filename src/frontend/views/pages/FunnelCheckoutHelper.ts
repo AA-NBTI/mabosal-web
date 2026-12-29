@@ -18,8 +18,9 @@ import { frontendAdapter } from '../../adapter/engine-adapter.js';
 import { AbTestService } from '../../modules/ab-test/ab-test-service.js';
 import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 import { PaymentConfigStore } from '../../modules/payment/payment-config.js';
-import { PaymentService } from '../../modules/payment/payment-service.js';
-import { recordGuestCompletedReceipt } from '../../modules/entitlement/index.js';
+import { generateOrderId, PaymentService } from '../../modules/payment/payment-service.js';
+import { requestGuestOrder } from '../../modules/payment/guest-order-api.js';
+import { acceptGuestOrder } from '../../modules/entitlement/guest-receipt.js';
 
 export type FunnelPayMethod = 'card' | 'easy_pay' | 'bank_transfer';
 
@@ -286,7 +287,6 @@ export class FunnelCheckoutHelper {
       });
 
       if (result.kind === 'order') {
-        recordGuestCompletedReceipt(result.order, prod.tier);
         await frontendAdapter.upgradeTier(prod.upgradeCode as any);
         UserSajuStore.ensureAnalysisReady(prod.tier);
         appState.setActiveTierTab(prod.tier);
@@ -315,7 +315,23 @@ export class FunnelCheckoutHelper {
 
     // 2) 무통장 입금 접수 (입금 확인 전까지 pending 유지)
     try {
+      const isGuest = currentUser.role === 'guest';
+      const orderId = generateOrderId();
+      if (isGuest) {
+        const saved = await requestGuestOrder({
+          action: 'guest_bank_order',
+          orderId,
+          phone: buyerPhone,
+          productId: prod.id,
+          buyerName: userName,
+          sajuInput: sajuSnap || undefined,
+        });
+        // 저장되지 않은 신청에 입금하면 확인할 수 없으므로 계좌를 안내하지 않는다
+        if (!saved.ok) return { success: false, message: saved.error };
+        acceptGuestOrder(saved);
+      }
       const order = createStoreOrder({
+        orderId,
         productId: prod.id,
         buyerName: userName,
         buyerPhone,
@@ -325,20 +341,22 @@ export class FunnelCheckoutHelper {
         amount: prod.price,
       });
 
-      VoucherStore.createBankTransferRequest(
-        order.buyerName,
-        order.amount,
-        order.productTitle,
-        order.buyerEmail,
-        order.orderId
-      );
+      if (!isGuest) {
+        VoucherStore.createBankTransferRequest(
+          order.buyerName,
+          order.amount,
+          order.productTitle,
+          order.buyerEmail,
+          order.orderId
+        );
+      }
 
       AbTestService.trackEvent('purchase', prod.price);
 
       return {
         success: true,
         orderId: order.orderId,
-        message: `[무통장 입금 신청 완료]\n주문번호: #${order.orderId.slice(-8)}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n입금 확인 즉시 ${prod.title}가 정상 제공됩니다.`,
+        message: `[무통장 입금 신청 완료]\n주문번호: ${order.orderId}\n입금계좌: ${OFFICIAL_BANK_ACCOUNT.bankName} ${OFFICIAL_BANK_ACCOUNT.accountNumber} (${OFFICIAL_BANK_ACCOUNT.holder})\n${isGuest ? '입금이 확인되면 이 브라우저에서 바로 볼 수 있습니다. 다른 기기에서는 화면 아래 [비회원 주문 찾기]에 주문번호와 전화번호를 넣어 주세요.' : `입금이 확인되면 ${prod.title}를 볼 수 있습니다.`}`,
       };
     } catch (err: any) {
       console.error('[FunnelCheckout] execution error:', err);

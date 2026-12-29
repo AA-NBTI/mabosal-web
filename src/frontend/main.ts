@@ -174,7 +174,10 @@ import { CatalogStore } from './state/catalog-store.js';
 import { AuthService } from './state/auth-service.js';
 import { YeopjeonTrackerState } from './state/yeopjeon-tracker-state.js';
 import { requireLogin } from './modules/identity/index.js';
-import { resolveMyOrderForView, recordGuestCompletedReceipt } from './modules/entitlement/index.js';
+import { resolveMyOrderForView } from './modules/entitlement/index.js';
+import { acceptGuestOrder, getGuestCheckState, hasGuestReceipt, refreshGuestOrders, setGuestCheckState } from './modules/entitlement/guest-receipt.js';
+import { requestGuestOrder } from './modules/payment/guest-order-api.js';
+import { renderGuestLookupModal } from './views/GuestOrderViews.js';
 import { UserSajuStore } from './state/user-saju-store.js';
 import { IntelligentSajuRouter } from './modules/router/intelligent-saju-router.js';
 import { CartStore } from './state/cart-store.js';
@@ -666,7 +669,13 @@ class MabosalApp {
           appState.setView('admin');
         }
       } else if (initialView === 'result' || initialView === 'report') {
-        UserSajuStore.restoreLastActiveAnalysis(urlParams.get('orderId'), urlParams.get('tier'));
+        const wanted = { orderId: urlParams.get('orderId'), tier: urlParams.get('tier') };
+        if (AuthService.getCurrentUser().role === 'guest' && (hasGuestReceipt(wanted) || PaymentService.hasGuestDrafts())) {
+          setGuestCheckState('checking');
+          void this.openGuestResult(wanted);
+        } else {
+          UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier);
+        }
         appState.setView('result');
       } else if (initialView === 'study') {
         const articleSlug = parsed.params.article || urlParams.get('article');
@@ -696,6 +705,10 @@ class MabosalApp {
         appState.setView(initialView);
       }
       updateSeoForView(appState.getState().currentView);
+      // 결제 뒤 창이 닫혀 저장하지 못한 비회원 결제가 있으면 조용히 이어서 저장한다
+      if (!urlParams.get('payment') && initialView !== 'result' && initialView !== 'report') {
+        void PaymentService.resumeGuestDrafts().then(() => refreshGuestOrders());
+      }
     }
 
  let isNavigatingBack = false;
@@ -1233,6 +1246,47 @@ ${content}
 
   }
 
+  /** 비회원이 산 결과를 다시 열기 전에 서버에서 주문 상태를 확인한다 */
+  private async openGuestResult(wanted: { orderId?: string | null; tier?: string | null }): Promise<void> {
+    await PaymentService.resumeGuestDrafts();
+    setGuestCheckState(await refreshGuestOrders(wanted));
+    if (appState.getState().currentView !== 'result') {
+      setGuestCheckState('idle');
+      return;
+    }
+    UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier);
+    this.render(appState.getState());
+  }
+
+  /** 다른 기기에서 주문번호와 전화번호로 비회원 주문을 찾는다 */
+  private async submitGuestLookup(): Promise<void> {
+    const value = (id: string): string => (document.getElementById(id) as HTMLInputElement | null)?.value.trim() || '';
+    const message = document.getElementById('guest-lookup-message');
+    const button = document.getElementById('btn-guest-lookup-submit') as HTMLButtonElement | null;
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+    if (message) message.textContent = '';
+    const response = await requestGuestOrder({ action: 'guest_lookup', orderId: value('guest-lookup-order'), phone: value('guest-lookup-phone') });
+    if (button) button.disabled = false;
+    const order = acceptGuestOrder(response);
+    if (!order || order.status !== 'completed') {
+      if (message) {
+        message.textContent = !response.ok
+          ? response.error
+          : order?.status === 'pending'
+            ? '입금을 확인하고 있는 주문입니다. 확인되면 이 브라우저에서 바로 볼 수 있습니다.'
+            : '취소되었거나 환불된 주문입니다. 고객센터로 연락해 주세요.';
+      }
+      return;
+    }
+    const slot = document.getElementById('funnel-checkout-modal-slot');
+    if (slot) slot.innerHTML = '';
+    const tier = ReportRouterMapper.resolveTier(order.productId, order.reportTier);
+    setGuestCheckState('idle');
+    UserSajuStore.restoreLastActiveAnalysis(order.orderId, tier);
+    navigateTo('/result', { query: { tier } });
+  }
+
  /** 토스페이먼츠 결제창에서 돌아왔을 때(successUrl/failUrl) 처리 */
   private async handlePaymentReturn(params: URLSearchParams) {
     const result = await PaymentService.handleReturn(params);
@@ -1243,7 +1297,6 @@ ${content}
         const paidOrder = result.order;
         if (ReportRouterMapper.isSajuReportProduct(paidOrder.productId, paidOrder.category, paidOrder.deliveryType)) {
           const tier = ReportRouterMapper.resolveTier(paidOrder.productId, paidOrder.reportTier);
-          recordGuestCompletedReceipt(paidOrder, tier);
           UserSajuStore.ensureAnalysisReady(tier);
           appState.setActiveTierTab(tier);
           navigateTo('/result', { query: { tier } });
@@ -1342,6 +1395,8 @@ ${content}
  }
 
  private render(state: AppStateData) {
+    // 주문 확인 안내는 결과 화면을 떠나면 끝난다
+    if (state.currentView !== 'result' && getGuestCheckState() !== 'checking') setGuestCheckState('idle');
  this.ensureLayoutShell(state);
 
     const isReader = state.currentView === 'ebook-reader';
@@ -2398,6 +2453,24 @@ ${content}
       e.preventDefault();
       const modal = document.getElementById('modal-privacy-container');
       if (modal) modal.style.display = 'flex';
+      return;
+    }
+    if (target.closest('#btn-footer-guest-lookup')) {
+      e.preventDefault();
+      if (AuthService.getCurrentUser().role !== 'guest') {
+        alert('회원 주문은 마이페이지에서 볼 수 있습니다. 비회원으로 결제한 주문은 로그아웃한 뒤 찾아 주세요.');
+        return;
+      }
+      const slot = document.getElementById('funnel-checkout-modal-slot');
+      if (slot) slot.innerHTML = renderGuestLookupModal();
+      document.getElementById('guest-lookup-order')?.focus();
+      return;
+    }
+    if (target.closest('.btn-guest-order-retry')) {
+      const params = new URLSearchParams(window.location.search);
+      setGuestCheckState('checking');
+      this.render(appState.getState());
+      void this.openGuestResult({ orderId: params.get('orderId'), tier: params.get('tier') });
       return;
     }
     if (target.closest('#btn-footer-refund') || target.closest('.btn-open-legal-refund')) {
@@ -6442,6 +6515,11 @@ ${content}
     if (slot) slot.innerHTML = '';
     alert(`[등록 완료] 주문번호: ${newSub.orderId} (${newSub.buyerName})`);
     this.render(appState.getState());
+    return;
+  }
+
+  if (form.id === 'form-guest-lookup') {
+    await this.submitGuestLookup();
     return;
   }
 

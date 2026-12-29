@@ -17,7 +17,6 @@ import {
 import { findGuestReceiptOrder } from './guest-receipt.js';
 
 export * from './entitlement-core.js';
-export { recordGuestCompletedReceipt } from './guest-receipt.js';
 
 type StoreOrderLike = ReturnType<typeof getAllStoreOrders>[number];
 
@@ -42,21 +41,17 @@ export function hasMyEntitlementForTier(tier: string): boolean {
   );
 }
 
-/** 비로그인 결제 고객이 이 브라우저에서 산 리포트인지 */
+/** 비회원이 산 리포트인지. 이번 접속에서 서버가 결제 완료를 확인한 주문만 인정한다 */
 function hasGuestReceiptForTier(tier: string): boolean {
   if (!getIdentity().isGuest) return false;
-  const order = findGuestReceiptOrder({ tier });
-  if (!order) return false;
-  // 같은 주문이 목록에 있고 환불·취소되었다면 닫는다
-  const listed = getAllStoreOrders().find(o => o.orderId === order.orderId);
-  return !listed || listed.status === 'completed';
+  return findGuestReceiptOrder({ tier }) !== null;
 }
 
 /**
  * 결과 화면 진입 단일 판정.
  * - FREE(무료 체험)는 누구나, 관리자는 미리보기 허용
  * - 로그인 회원은 본인 결제 완료 주문 확인
- * - 비로그인 원클릭 결제 완료 고객은 결제 완료 때 이 브라우저에 남긴 영수증 확인
+ * - 비회원은 서버가 결제 완료라고 답한 주문 확인
  */
 export function canViewTier(tier: string): boolean {
   if (tier === 'FREE') return true;

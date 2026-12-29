@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { handleGuestOrder, isGuestAction, type GuestOrderBody, type GuestOrderRow } from './guest-order.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -55,6 +56,17 @@ function resolvePortOnePaymentMethod(
   return 'card';
 }
 
+const GUEST_ORDER_COLUMNS =
+  'id, user_id, product_id, product_title, category, amount, buyer_name, buyer_email, buyer_phone, payment_method, payment_key, status, delivery_type, report_tier, saju_input, paid_at';
+
+/** 주문번호마다 다른 열람 열쇠. 서버 비밀값으로 만들어 고객이 지어낼 수 없다 */
+async function signGuestOrder(orderId: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`guest-order:${orderId}`));
+  return Array.from(new Uint8Array(sig), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 function jsonResponse(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -83,6 +95,59 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const body = (await req.json()) as PortOneActionPayload;
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    // 비회원 주문은 로그인 없이 받되, 결제사 확인·열람 열쇠·전화번호로 검사한다
+    if (isGuestAction(body.action)) {
+      const result = await handleGuestOrder(body as unknown as GuestOrderBody, {
+        findOrder: async id => {
+          const { data, error } = await adminClient.from('orders').select(GUEST_ORDER_COLUMNS).eq('id', id).maybeSingle();
+          if (error) throw new Error('order lookup failed');
+          return data as GuestOrderRow | null;
+        },
+        insertOrder: async row => {
+          const { error } = await adminClient.from('orders').insert(row);
+          if (error) console.error('[guest-order] insert failed:', error.code, error.message);
+          return !error;
+        },
+        insertBankTransfer: async row => {
+          const { error } = await adminClient.from('bank_transfers').insert({
+            order_id: row.id,
+            user_id: null,
+            depositor_name: row.buyer_name,
+            requested_amount: row.amount,
+            target_product: row.product_title,
+            status: 'pending',
+            memo: `비회원 주문 ${row.id} 입금 확인 대기`,
+          });
+          if (error) console.error('[guest-order] transfer insert failed:', error.code, error.message);
+          return !error;
+        },
+        countRecentPending: async phone => {
+          const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+          const { count } = await adminClient
+            .from('orders')
+            .select('id', { count: 'exact', head: true })
+            .eq('buyer_phone', phone)
+            .eq('status', 'pending')
+            .gte('created_at', since);
+          return count ?? 0;
+        },
+        fetchPayment: async id => {
+          const res = await fetch(`https://api.portone.io/payments/${encodeURIComponent(id)}`, {
+            headers: { Authorization: `PortOne ${portoneSecret}` },
+          });
+          if (res.status === 404) return null;
+          if (!res.ok) throw new Error(`PortOne lookup failed (${res.status})`);
+          return await res.json();
+        },
+        sign: id => signGuestOrder(id, serviceRoleKey),
+        now: () => new Date().toISOString(),
+      });
+      return jsonResponse(result);
+    }
+
     const authHeader = req.headers.get('Authorization') || '';
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
@@ -92,9 +157,6 @@ Deno.serve(async (req: Request) => {
     if (authErr || !caller) {
       return jsonResponse({ ok: false, error: 'Unauthorized' }, 401);
     }
-
-    const body = (await req.json()) as PortOneActionPayload;
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     if (body.action === 'list_payments') {
       const { data: callerProfile } = await adminClient
@@ -152,9 +214,13 @@ Deno.serve(async (req: Request) => {
         const orderId = (body.orderId || paymentId).trim();
         const { data: existingOrder } = await adminClient
           .from('orders')
-          .select('payment_method, status, refund_requested, refund_reason, refunded_at')
+          .select('user_id, payment_method, status, refund_requested, refund_reason, refunded_at')
           .eq('id', orderId)
           .maybeSingle();
+        // 다른 회원이나 비회원의 주문을 자기 것으로 바꾸지 못하게 한다
+        if (existingOrder && existingOrder.user_id !== caller.id) {
+          return jsonResponse({ ok: false, error: '본인 주문이 아닙니다.' }, 403);
+        }
         const resolvedPaymentMethod = resolvePortOnePaymentMethod(
           existingOrder?.payment_method,
           snap.paymentMethod,
