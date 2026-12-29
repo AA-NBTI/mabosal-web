@@ -97,7 +97,7 @@ describe('보고서 개인화', () => {
       const paid = buildDynamicMonthlyScores(state, 2027);
       expect(packet.dipMonth2027.month).toBe(paid.find(p => p.isDip)?.month);
       expect(packet.peakMonth2027.month).toBe(paid.find(p => p.isPeak)?.month);
-      expect(packet.dipMonth2027.label).toMatch(/^2027년 \d{1,2}월\(양력 .+~.+\)$/);
+      expect(packet.dipMonth2027.label).toMatch(/^202[78]년 \d{1,2}월 \d{1,2}일~.*\d{1,2}월 \d{1,2}일$/);
     }
   });
 

@@ -286,7 +286,7 @@ export class FunnelCheckoutHelper {
       });
 
       if (result.kind === 'order') {
-        recordGuestCompletedReceipt(result.order.orderId, prod.tier);
+        recordGuestCompletedReceipt(result.order, prod.tier);
         await frontendAdapter.upgradeTier(prod.upgradeCode as any);
         UserSajuStore.ensureAnalysisReady(prod.tier);
         appState.setActiveTierTab(prod.tier);

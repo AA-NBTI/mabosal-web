@@ -10,6 +10,7 @@
 
 import { calculateLuckyCodex } from '../../modules/prescription/lucky-codex.js';
 import { CatalogStore } from '../state/catalog-store.js';
+import { formatLuckMonth } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
 import { ModuleRegistry } from '../state/module-registry.js';
 
@@ -17,6 +18,8 @@ export interface MonthlyScorePoint {
  month: number;
  stemBranch: string;
  score: number;
+ /** 이 달의 실제 양력 기간. 예: '양력 6월 6일~7월 6일' */
+ periodLabel?: string;
  isDip?: boolean;
  isPeak?: boolean;
 }
@@ -100,8 +103,15 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
  const dipPt = coords[dipIdx];
  const badgeX = Math.max(24, Math.min(506, Number((peakPt.x - 25).toFixed(1))));
  const badgeY = Math.max(4, Number((peakPt.y - 30).toFixed(1)));
+ const monthName = (p: { month: number; stemBranch: string; periodLabel?: string }): string =>
+  p.periodLabel ? formatLuckMonth(p.periodLabel, p.stemBranch) : `${p.month}월(${p.stemBranch})`;
+ // 명리의 달은 절기에 시작하므로 축에는 시작하는 양력 날짜를 적는다. 예: '6/6~'
+ const axisLabel = (p: { month: number; periodLabel?: string }): string => {
+  const start = p.periodLabel?.match(/(\d+)월 (\d+)일/);
+  return start ? `${start[1]}/${start[2]}~` : `${p.month}월`;
+ };
  const summaryHtml = options?.summaryText
-  || `<strong>${peakPt.month}월(${peakPt.stemBranch}, ${peakPt.score}점)</strong>에 연간 최고 도약 타이밍이 도래하며, <strong>${dipPt.month}월(${dipPt.score}점)</strong>은 내실 점검 구간입니다.`;
+  || `<strong>${monthName(peakPt)} ${peakPt.score}점</strong>, 올해 가장 수월한 때입니다. <strong>${monthName(dipPt)} ${dipPt.score}점</strong>, 새로 벌이기보다 챙기고 쉬어 갈 때입니다.`;
 
  return `
  <div class="spline-chart-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
@@ -183,13 +193,13 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
   return `<circle cx="${c.x}" cy="${c.y}" r="2.2" fill="#0b0f19" stroke="#d4af37" stroke-width="1.1" vector-effect="non-scaling-stroke" />`;
  }).join('')}
 
- <!-- 하단 월 & 간지 라벨 (1월 ~ 12월) -->
+ <!-- 하단 시작 날짜 & 간지 라벨 -->
  ${coords.map((c, idx) => {
   const color = idx === peakIdx ? '#f5df8b' : (idx === dipIdx ? '#fca5a5' : '#cbd5e1');
   const weight = (idx === peakIdx || idx === dipIdx) ? '700' : '500';
   const ganjiColor = idx === peakIdx ? '#e8c455' : (idx === dipIdx ? '#f87171' : '#64748b');
   return `
-   <text x="${c.x}" y="202" fill="${color}" font-size="10.5" font-weight="${weight}" text-anchor="middle">${c.month}월</text>
+   <text x="${c.x}" y="202" fill="${color}" font-size="10.5" font-weight="${weight}" text-anchor="middle">${axisLabel(c)}</text>
    <text x="${c.x}" y="217" fill="${ganjiColor}" font-size="9" font-family="'Noto Serif KR', serif" text-anchor="middle">${c.stemBranch}</text>
   `;
  }).join('')}
@@ -198,7 +208,7 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
 
  <!-- 월운 요약 바텀 콜아웃 -->
  <div style="margin-top: 0.9rem; padding: 0.72rem 0.95rem; background: rgba(255, 255, 255, 0.025); border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.18); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
- <span style="font-size: 0.81rem; color: #e2e8f0; line-height: 1.5;">
+ <span style="font-size: 0.81rem; color: #e2e8f0; line-height: 1.5; word-break: keep-all;">
  ${summaryHtml}
  </span>
  <span style="font-size: 0.71rem; color: var(--text-gold); font-weight: 700; white-space: nowrap;">실전 타이밍</span>

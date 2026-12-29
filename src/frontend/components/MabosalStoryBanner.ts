@@ -88,6 +88,8 @@ export function renderChapterMabosalCut(sectionNo: number, sectionTitle: string)
   const hasVisual = Boolean(cfg.showVisualByDefault && (cfg.imageUrl?.trim() || hasVideo));
 
   if (!hasVisual) {
+    // 할 말이 없는 장은 빈 안내를 붙이지 않고 바로 본문으로 들어간다
+    if (!cfg.dialogueLines.some(Boolean)) return '';
     return `
       <div class="msb-chapter-text-cue tone-${cfg.tone}">
         <div class="msb-cue-top">
@@ -152,7 +154,7 @@ export function renderIntroSectorMabosalCard(
       image: '/assets/chapters/ch-28.jpg',
       badge: '천명 원국표',
       tone: 'gold',
-      line: `${who}먼저 여덟 글자 원국표부터 펼쳐보겠습니다. 괜히 돌아가지 않고, 타고난 판의 뼈대부터 솔직하게 짚어드릴게요.`,
+      line: `${who}먼저 사주 원국표부터 펼쳐보겠습니다. 괜히 돌아가지 않고, 타고난 판의 뼈대부터 솔직하게 짚어드릴게요.`,
     },
     elements: {
       image: '/assets/chapters/ch-24.jpg',
@@ -194,7 +196,7 @@ export function renderIntroSectorMabosalCard(
       image: '/assets/chapters/ch-29.jpg',
       badge: '운명 완결 & 새 출발',
       tone: 'gold',
-      line: `이제 여덟 글자의 지도를 손에 쥐셨습니다. 중요한 갈림길이 올 때마다 다시 펼쳐보며 당당하게 걸어가십시오.`,
+      line: `이제 내 사주의 지도를 손에 쥐셨습니다. 중요한 갈림길이 올 때마다 다시 펼쳐보며 당당하게 걸어가십시오.`,
     },
   };
 

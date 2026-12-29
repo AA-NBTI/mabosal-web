@@ -421,7 +421,8 @@ export class FrontendEngineAdapter {
     const partnerState = currentState.partnerInfo;
     const partnerName = partnerInput?.name || partnerState?.name || '상대방 (인연)';
     const partnerGender = (partnerInput?.gender || partnerState?.gender || (myGender === 'male' ? 'female' : 'male')) as 'male' | 'female';
-    const partnerBirthDate = partnerInput?.birthDate || partnerState?.birthDate || '1993-08-20';
+    const partnerBirthDate = partnerInput?.birthDate || partnerState?.birthDate;
+    if (!partnerBirthDate) throw new Error('궁합을 보려면 상대방의 생년월일이 필요합니다.');
     const partnerBirthTime = partnerInput?.birthTime || (partnerState?.isHourUnknown ? null : partnerState?.birthTime) || null;
 
     const personB: PersonBirthInput = {

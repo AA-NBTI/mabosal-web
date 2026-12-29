@@ -33,7 +33,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
-      '이제 본격적으로 여덟 글자의 봉인을 열어보겠습니다. 타고난 판의 뼈대부터 차분히 마주해 보시지요.',
+      '이제 본격적으로 타고난 사주를 펼쳐보겠습니다. 타고난 판의 뼈대부터 차분히 마주해 보시지요.',
       '겉으로 드러난 이미지가 아니라, 원국 깊숙이 자리한 본래의 기운을 정확히 짚어드리겠습니다.',
     ],
     tone: 'gold',
@@ -397,7 +397,7 @@ export const DEFAULT_CHAPTER_MEDIA: ChapterMediaConfig[] = [
     videoUrl: '',
     showVisualByDefault: true,
     dialogueLines: [
-      '여덟 글자의 비밀을 모두 열어보았습니다. 이제 지나치게 염려하거나 망설이실 필요 없습니다.',
+      '타고난 사주를 모두 펼쳐보았습니다. 이제 지나치게 염려하거나 망설이실 필요 없습니다.',
       '운명의 주인은 정해진 팔자가 아니라, 이를 읽고 당당히 걸어가시는 의뢰인님 자신입니다.',
     ],
     tone: 'gold',
@@ -449,9 +449,9 @@ export function getChapterMediaByNo(sectionNo: number): ChapterMediaConfig {
 /**
  * 리포트 장 제목 → 레지스트리 주제 번호 연결표 (위에서부터 먼저 맞는 규칙 적용)
  * - 레지스트리는 29장 VIP 순서라서, 13·18·20장 상품에 번호로 연결하면 소개와 본문이 어긋난다.
- *   반드시 "장의 주제"로 연결하고, 맞는 주제가 없으면 장 제목을 그대로 쓰는 중립 안내로 표시한다.
+ *   반드시 "장의 주제"로 연결하고, 맞는 주제가 없으면 대사 없이 본문으로 바로 들어간다.
  */
-const SECTION_TOPIC_RULES: { pattern: RegExp; chapterNo: number; label?: string }[] = [
+const SECTION_TOPIC_RULES: { pattern: RegExp; chapterNo: number; label?: string; dialogue?: [string, string] }[] = [
   { pattern: /반복되는 마찰|원국 핵심 역동 ①/, chapterNo: 10, label: '반복되는 균열의 신호' },
   { pattern: /사람과 속도 차이|원국 핵심 역동 ②/, chapterNo: 11, label: '관계에서 오는 피로' },
   { pattern: /집중 해석|직접 연결되는 신살/, chapterNo: 20 },
@@ -465,7 +465,7 @@ const SECTION_TOPIC_RULES: { pattern: RegExp; chapterNo: number; label?: string 
   { pattern: /다음 대운/, chapterNo: 14 },
   { pattern: /2026년/, chapterNo: 15 },
   { pattern: /2027년.*월별/, chapterNo: 16 },
-  { pattern: /^2027년/, chapterNo: 3, label: '2027 정미년 세운 천명' },
+  { pattern: /^2027년/, chapterNo: 3, label: '2027 정미년 세운 천명', dialogue: ['2027년은 불과 흙의 기운이 함께 들어오는 해입니다.', '이 해가 내 사주의 어느 자리를 건드리는지부터 보겠습니다.'] },
   { pattern: /2028년/, chapterNo: 17 },
   { pattern: /4주/, chapterNo: 23 },
   { pattern: /가장 먼저 (할 일|바꿀)/, chapterNo: 24 },
@@ -494,7 +494,7 @@ export function getChapterMediaForSection(sectionNo: number, sectionTitle: strin
   if (rule) {
     const base = getChapterMediaByNo(rule.chapterNo);
     const label = rule.label || base.actTag.replace(/^제\s*\d+막\s*·\s*/, '');
-    return { ...base, actTag: `${actNo} · ${label}` };
+    return { ...base, actTag: `${actNo} · ${label}`, dialogueLines: rule.dialogue || base.dialogueLines };
   }
 
   const shortTitle = title.split('—')[0].trim() || title;
@@ -505,7 +505,7 @@ export function getChapterMediaForSection(sectionNo: number, sectionTitle: strin
     imageUrl: '',
     videoUrl: '',
     showVisualByDefault: false,
-    dialogueLines: [`이어서 '${shortTitle}' 부분을 차분히 짚어드리겠습니다.`, ''],
+    dialogueLines: ['', ''],
     tone: 'gold',
   };
 }

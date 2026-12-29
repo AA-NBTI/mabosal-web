@@ -7,7 +7,7 @@ import { toDailyFortuneInput, toDashboardOptions } from '../src/frontend/modules
 import { appState } from '../src/frontend/state/app-state.js';
 import { LifeAnalysisWarehouseBuilder } from '../src/modules/life-analysis/life-analysis-warehouse.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
-import { resolveYongshin } from '../src/modules/saju-core/yongshin-resolver.js';
+import { resolveYongshin, resolveYongshinFromFact } from '../src/modules/saju-core/yongshin-resolver.js';
 
 const engine = new MabosalSessionEngine();
 
@@ -34,7 +34,7 @@ const reportYongshin = (session: ReturnType<typeof createSession>) => {
   return {
     yongshin: resolvePrimaryYongshinEl(ctx.yongshin, ctx.dayMasterElement),
     heeshin: resolvePrimaryYongshinEl(ctx.heeshin, ctx.dayMasterElement),
-    self: ctx.dayMasterElement,
+    gishin: resolveYongshinFromFact(session.fact).gishin,
   };
 };
 
@@ -57,8 +57,8 @@ describe('용신·희신은 모든 화면에서 같다', () => {
     '%s 사주의 리포트 대운 점수가 리포트에 적힌 용신으로 계산된다',
     (label, birthDate) => {
       const session = createSession(birthDate, label.startsWith('시간 미상') ? null : '10:15');
-      const { yongshin, heeshin, self } = reportYongshin(session);
-      const points = (el: string): number => (el === yongshin ? 25 : el === heeshin ? 15 : el === self ? -15 : 0);
+      const { yongshin, heeshin, gishin } = reportYongshin(session);
+      const points = (el: string): number => (el === yongshin ? 25 : el === heeshin ? 15 : el === gishin ? -15 : 0);
 
       const props = buildDynamicDaewunProps({ ...appState.getState(), gender: 'male', calendarType: 'solar', sessionState: session });
       expect(props.nodes?.length).toBeGreaterThan(0);

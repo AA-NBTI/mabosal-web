@@ -8,7 +8,7 @@
  */
 
 import { toSolarBirthDate } from '../modules/birth-date/convert.js';
-import { appState, ProductTierTab } from './app-state.js';
+import { appState, type PartnerInfo, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
 import { generateAllProductOutputs, CommonCaseInput } from '../../modules/product-output/index.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
@@ -17,6 +17,7 @@ import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js'
 import { getStorage, readJson, writeJson, removeKey, PersistenceKeys } from '../modules/persistence/index.js';
 import { getIdentity } from '../modules/identity/index.js';
 import { profileStorageKey, resolveProfileOwnerId, normalizeBirthDate, normalizeBirthTime } from '../modules/saju-profile/profile-core.js';
+import { findGuestReceiptOrder } from '../modules/entitlement/guest-receipt.js';
 import { resolveOrderForView, getViewableReportOrders, hasEntitlement } from '../modules/entitlement/entitlement-core.js';
 
 export interface UserSajuProfile {
@@ -34,6 +35,8 @@ export interface UserSajuProfile {
   birthRegion: string;
   userTroubleText: string;
   desiredQuestion: string;
+  /** 궁합에서 입력한 상대방. 저장해 두어야 다시 열었을 때 같은 사람으로 풀이한다 */
+  partner?: PartnerInfo;
   updatedAt: string;
 }
 
@@ -285,8 +288,8 @@ export class UserSajuStore {
   /**
    * 특정 주문(Order)에 귀속된 고객 사주 스냅샷을 기반으로 맞춤 리포트를 즉시 조립
    */
-  public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }): void {
-    if (getIdentity().isGuest) return; // 비로그인은 주문 기반 복원 불가
+  public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false): void {
+    if (getIdentity().isGuest && !guestReceiptVerified) return; // 비로그인은 이 브라우저의 결제 영수증이 있을 때만 복원
 
     // 1) 결제 완료(completed)되지 않은 주문은 리포트 생성 차단 (입금 대기 보호)
     if (order.status && order.status !== 'completed') return;
@@ -323,9 +326,11 @@ export class UserSajuStore {
     if (profile.calendarType) appState.setCalendarType(profile.calendarType);
     if (profile.isLeapMonth !== undefined) appState.setLeapMonth(profile.isLeapMonth);
     if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
+    appState.setPartnerInfo(profile.partner);
+    appState.setGunghapResult(null);
 
     const paidOrders = readJson<any[]>(PersistenceKeys.orders, []);
-    const entitled = targetTier === 'FREE' ? false : hasEntitlement(paidOrders, getIdentity(), (o: any) =>
+    const entitled = targetTier === 'FREE' ? false : guestReceiptVerified || hasEntitlement(paidOrders, getIdentity(), (o: any) =>
       ReportRouterMapper.resolveTier(o.productId, o.reportTier) === targetTier);
     appState.setPaidUser(entitled);
     appState.setActiveTierTab(targetTier);
@@ -380,6 +385,7 @@ export class UserSajuStore {
     if (profile.calendarType) appState.setCalendarType(profile.calendarType);
     if (profile.isLeapMonth !== undefined) appState.setLeapMonth(profile.isLeapMonth);
     if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
+    if (!state.partnerInfo && profile.partner) appState.setPartnerInfo(profile.partner);
 
     // 유료 열람 권한 및 티어 탭 설정
     appState.setPaidUser(true);
@@ -433,8 +439,13 @@ export class UserSajuStore {
    */
   public static restoreLastActiveAnalysis(orderIdParam?: string | null, tierParam?: string | null): void {
     const me = getIdentity();
-    // 비로그인은 어떤 경우에도 타인/과거 주문을 복원하지 않는다
+    // 비로그인은 이 브라우저에서 직접 결제한 주문만 다시 열 수 있다
     if (me.isGuest) {
+      const receiptOrder = findGuestReceiptOrder({ orderId: orderIdParam, tier: tierParam });
+      if (receiptOrder) {
+        this.ensureAnalysisReadyFromOrder(receiptOrder, true);
+        return;
+      }
       this.ensureAnalysisReady('FREE');
       return;
     }

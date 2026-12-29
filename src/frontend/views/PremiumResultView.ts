@@ -181,7 +181,7 @@ export function renderPremiumResultView(state: AppStateData): string {
       ${renderVipActDivider('04', '2027 월별 파동과 신살·A/B 전략', '2027 세운 차트와 19~25장 정밀 결단 가이드')}
       ${renderSplineMonthlyChart({
         yearTitle: '2027 정미년(丁未年) 세운',
-        subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 에너지 파동',
+        subTitle: '2월 초부터 이듬해 2월 초까지 열두 달의 흐름',
         data: buildDynamicMonthlyScores(state, 2027),
       })}
       <div class="product-sections-container premium-sections-body">

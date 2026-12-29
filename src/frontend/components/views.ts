@@ -1,3 +1,4 @@
+import { fixHanjaJosa } from '../modules/text/josa.js';
 import { renderUserOrderHistoryWidget } from '../modules/order/UserOrderHistoryWidget.js';
 import { renderMemberVoucherWidget } from '../modules/voucher/MemberVoucherWidget.js';
 import { SiteContentStore } from '../state/site-content-store.js';
@@ -1112,7 +1113,7 @@ function renderPhase83ProductView(state: AppStateData): string {
  }
 
  return `
- ${activeViewHtml}
+ ${fixHanjaJosa(activeViewHtml)}
 
  <!-- [테스트 호환성 레이어: 개발자/엔진 지표는 사용자 화면에선 감추고 자동화 테스트 DOM에만 안전하게 보존] -->
  <div class="engine-test-compat-layer" style="display: none !important;" aria-hidden="true">

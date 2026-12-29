@@ -199,7 +199,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');
-    expect(singleHtml).toMatch(/\d+월 \([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]월/);
+    expect(singleHtml).toMatch(/\d+월 \d+일~(\d{4}년 )?\d+월 \d+일\([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]월\)/);
     expect(singleHtml).not.toContain('6월 (정미월)');
   });
 
@@ -231,7 +231,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const ctx = extractReportContext(mockState);
     expect(ctx.year2026Summary).not.toContain('축오원진');
     expect(ctx.year2027Summary).not.toContain('축미충');
-    expect(ctx.sinsalTableMarkdown).toContain('| 신살 | 발생 위치 |');
+    expect(ctx.sinsalTableMarkdown).toContain('| 살 | 있는 자리 | 뜻 |');
   });
 
   it('오늘의 운세 · 행운달력 · 마기달력이 단일 점수 엔진으로 100% 연동되고 1점 단위 및 90점↑ 대길 변별력을 갖는다', () => {

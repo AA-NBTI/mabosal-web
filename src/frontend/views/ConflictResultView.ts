@@ -180,7 +180,7 @@ export function renderConflictResultView(state: AppStateData): string {
       ${renderIntroSectorMabosalCard('almanac2027', userName)}
       ${renderSplineMonthlyChart({
         yearTitle: '2027 정미년(丁未年) 파마·승부 파동',
-        subTitle: '1월(壬寅)~12월(癸丑) 12절기 월별 기운 추이',
+        subTitle: '2월 초부터 이듬해 2월 초까지 열두 달의 흐름',
         data: m2027,
       })}
       ${renderYear2027TwelveMonthAlmanacSection(state)}

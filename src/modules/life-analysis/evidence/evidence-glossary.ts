@@ -27,7 +27,7 @@ export const EVIDENCE_CODE_GLOSSARY: Record<EvidenceCode, GlossaryEntry> = {
   STAGE_WEAK: { label: '12운성 쇠약지', keywords: ['에너지 침체', '내실·휴식', '정리 국면'], technical: '일간 기준 사·묘·절 지지. 일간 기세가 약해짐.', defaultDomains: ['GENERAL', 'HEALTH'] },
   YONGSHIN_IN: { label: '주용신 유입', keywords: ['균형 회복', '순풍', '기회 확대'], technical: '억부 주용신 오행이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
   HEESHIN_IN: { label: '희신 유입', keywords: ['보조 순풍', '조력', '협력'], technical: '억부 희신(용신을 돕는 오행)이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
-  GISHIN_IN: { label: '기신 유입', keywords: ['과열', '경쟁 격화', '분탈 압력'], technical: '일간과 같은 오행(비겁 기신)이 운에서 들어와 과다해짐.', defaultDomains: ['GENERAL', 'WEALTH'] },
+  GISHIN_IN: { label: '기신 유입', keywords: ['과열', '부담 증가', '속도 조절'], technical: '경계할 오행(신강은 인성, 신약은 관성, 중화는 가장 많은 오행)이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
   TENGOD_SUPPORT: { label: '길성 십신', keywords: ['안정', '정당한 보상', '체계'], technical: '정관·정재·식신·정인이 운의 천간에 옴.', defaultDomains: ['GENERAL'] },
   TENGOD_PRESSURE: { label: '압박 십신', keywords: ['압박', '돌발 변수', '경쟁'], technical: '편관·상관·겁재가 운의 천간에 옴.', defaultDomains: ['GENERAL'] },
   SINSAL_GUIIN: { label: '천을귀인', hanja: '天乙貴人', keywords: ['조력자', '위기 완충', '도움'], technical: '일간 기준 천을귀인 지지 도래.', defaultDomains: ['RELATIONSHIP', 'GENERAL'] },

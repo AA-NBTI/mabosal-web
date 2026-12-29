@@ -126,6 +126,11 @@ export function getSolarPeriodLabel(year: number, month: number): string {
   return `양력 ${formatDate(period.startMs, year, false)}~${formatDate(period.endMs, year, false)}`;
 }
 
+/** 손님에게 보이는 달 이름. 명리의 달 번호는 양력과 달라 실제 기간으로 적는다. 예: '6월 6일~7월 6일(丙午월)' */
+export function formatLuckMonth(periodLabel: string, ganjiHanja: string): string {
+  return `${periodLabel.replace(/^양력 /, '').replace(' ~ ', '~')}(${ganjiHanja}월)`;
+}
+
 const isTripleHarmony = (a: EarthlyBranch, b: EarthlyBranch): boolean =>
   a !== b && TRIPLE_HARMONIES.some(t => [t.birth, t.peak, t.grave].includes(a) && [t.birth, t.peak, t.grave].includes(b));
 

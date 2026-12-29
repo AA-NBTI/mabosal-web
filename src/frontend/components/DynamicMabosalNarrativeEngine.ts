@@ -7,6 +7,7 @@
  * - 전 구간 품격 있는 마보살 도사 경어체(~입니다 / ~하십시오 / ~짚어드리겠습니다)로 통일합니다.
  */
 
+import { pickJosa } from '../modules/text/josa.js';
 import type { ReportMetaContext } from './tier-templates.js';
 
 export type TenGodKey = '비겁' | '식상' | '재성' | '관성' | '인성';
@@ -267,6 +268,22 @@ const ELEMENT_HEALTH_GUIDE: Record<
   },
 };
 
+/** 입문 결과용 짧은 풀이. 정밀 결과와 같은 표를 써서 두 상품의 말이 어긋나지 않게 한다 */
+export function buildBriefCareer(ctx: ReportMetaContext): string {
+  const c = CAREER_BY_TENGOD[resolveTenGodKey(ctx.dominantTenGodGroup)];
+  return `가장 실력이 빛나는 자리는 **${c.stage}**입니다.\n\n${c.strength}\n\n${c.pitfall}\n\n**어울리는 일:** ${c.fields}`;
+}
+
+export function buildBriefWealth(ctx: ReportMetaContext): string {
+  const w = WEALTH_BY_TENGOD[resolveTenGodKey(ctx.dominantTenGodGroup)];
+  return `${w.flow}\n\n${w.leakage}\n\n> **${w.rule}**`;
+}
+
+export function buildBriefLove(ctx: ReportMetaContext): string {
+  const lv = LOVE_BY_TENGOD[resolveTenGodKey(ctx.dominantTenGodGroup)];
+  return `${lv.pattern}\n\n${lv.friction}\n\n${lv.advice}`;
+}
+
 export function buildCareerNarrative(ctx: ReportMetaContext): string {
   const tg = resolveTenGodKey(ctx.dominantTenGodGroup);
   const dm = resolveDayMasterEssence(ctx.dayMaster);
@@ -287,7 +304,7 @@ export function buildCareerNarrative(ctx: ReportMetaContext): string {
 
 ${c.strength}
 
-특히 **${dm.coreDrive}**이(가) 현장에서 제대로 쓰이기 시작하면, 억지로 애쓰지 않아도 주변에서 먼저 찾는 독보적인 자리가 자연스럽게 열립니다.
+특히 **${dm.coreDrive}**${pickJosa(dm.coreDrive, '이', '가')} 현장에서 제대로 쓰이기 시작하면, 억지로 애쓰지 않아도 주변에서 먼저 찾는 독보적인 자리가 자연스럽게 열립니다.
 
 ### 여기서만큼은 꼭 조심해야 할 함정
 
@@ -379,7 +396,7 @@ ${ctx.primaryNatalRelDesc ? `> **원국 핵심 신호:** ${ctx.primaryNatalRelDe
 
 ### 귀인을 부르고 악연을 거르는 기준
 
-- **가까이해야 할 귀인:** 부족한 **${ctx.yongshin}(${yongEl})**과 **${ctx.deficientElement}(${defEl})**의 기운을 채워주며, 말과 행동이 같고 감정 기복이 적은 사람입니다.
+- **가까이해야 할 귀인:** ${yongEl === defEl ? `부족한 **${ctx.yongshin}**` : `필요한 **${ctx.yongshin}**${pickJosa(ctx.yongshin, '과', '와')} 부족한 **${ctx.deficientElement}**`}의 기운을 채워주며, 말과 행동이 같고 감정 기복이 적은 사람입니다.
 - **거리를 두어야 할 인연:** 일방적으로 감정과 책임을 떠넘기거나, 급하게 결정을 재촉하며 내 선을 넘는 사람과는 정중하되 분명하게 선을 그으십시오.
 
 모두에게 좋은 사람으로 남으려 애쓰지 마십시오. **내 기운을 지켜주는 소수의 귀인에게 마음을 쓰는 것**이 결국 운의 격을 지키는 가장 빠른 길입니다.`;

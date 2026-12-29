@@ -1239,18 +1239,14 @@ ${content}
     if (result.kind === 'order') {
       setLastStoreOrder(result.order);
       if (result.order.status === 'completed') {
-        if (result.order.productId === 'prod-paid-saju-premium') {
-          recordGuestCompletedReceipt(result.order.orderId, 'PAID');
-          UserSajuStore.ensureAnalysisReady('PAID');
-          appState.setActiveTierTab('PAID');
-          navigateTo('/result', { query: { tier: 'PAID' } });
-          return;
-        }
-        if (result.order.productId === 'prod-saju-conflict') {
-          recordGuestCompletedReceipt(result.order.orderId, 'CONFLICT_MALSAL');
-          UserSajuStore.ensureAnalysisReady('CONFLICT_MALSAL');
-          appState.setActiveTierTab('CONFLICT_MALSAL');
-          navigateTo('/result', { query: { tier: 'CONFLICT_MALSAL' } });
+        // 모바일 결제창에서 돌아오면 어떤 사주 상품이든 방금 산 결과를 바로 연다
+        const paidOrder = result.order;
+        if (ReportRouterMapper.isSajuReportProduct(paidOrder.productId, paidOrder.category, paidOrder.deliveryType)) {
+          const tier = ReportRouterMapper.resolveTier(paidOrder.productId, paidOrder.reportTier);
+          recordGuestCompletedReceipt(paidOrder, tier);
+          UserSajuStore.ensureAnalysisReady(tier);
+          appState.setActiveTierTab(tier);
+          navigateTo('/result', { query: { tier } });
           return;
         }
       }
@@ -6293,7 +6289,7 @@ ${content}
  const tier = tierTabBtn.dataset.tier as any;
  if (tier) {
  appState.setActiveTierTab(tier);
- if (tier === 'CHEMISTRY' && !appState.getState().gunghapResult) {
+ if (tier === 'CHEMISTRY' && !appState.getState().gunghapResult && appState.getState().partnerInfo) {
  frontendAdapter.analyzeGunghap();
  }
  }
@@ -6882,6 +6878,7 @@ ${content}
  };
 
  appState.setPartnerInfo(partnerInfo);
+ UserSajuStore.saveProfile({ partner: partnerInfo });
  await frontendAdapter.analyzeGunghap(partnerInfo);
  }
  }

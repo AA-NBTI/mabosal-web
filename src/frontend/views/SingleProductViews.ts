@@ -32,7 +32,7 @@ import { gunghapEngine, GunghapAnalysisResult } from '../../modules/chemistry/gu
  */
 
 import { AppStateData } from '../state/app-state.js';
-import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView } from '../components/common-components.js';
+import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
 import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
@@ -55,24 +55,21 @@ export function renderYear2027SingleProductView(state: AppStateData): string {
  */
 export function renderChemistrySingleProductView(state: AppStateData): string {
  // 실제 분석 결과가 없으면 즉시 동적 산출하여 안전 보장
- let result: GunghapAnalysisResult = state.gunghapResult!;
+ let result = state.gunghapResult;
  if (!result) {
+ // 두 사람의 생년월일을 모두 알아야 풀이한다. 없는 상대를 지어내지 않는다
+ const partner = state.partnerInfo;
  const myName = state.userName || '나 (본인)';
  const myGender = state.gender || 'male';
  const myBirthDate = state.sessionState?.request?.birthDate || 
- state.integratedResult?.standardBirthDate?.solar_date_string || 
- '1992-05-15';
+ state.integratedResult?.standardBirthDate?.solar_date_string;
+ if (!myBirthDate) return renderEmptySajuGuideView('두 사람의 궁합');
+ if (!partner?.birthDate) return renderPartnerGuideView();
  const myBirthTime = state.sessionState?.request?.birthTime || null;
-
- const pName = state.partnerInfo?.name || '상대방 (인연)';
- const pGender = state.partnerInfo?.gender || (myGender === 'male' ? 'female' : 'male');
- const pBirthDate = state.partnerInfo?.birthDate || '1993-08-20';
- const pBirthTime = state.partnerInfo?.isHourUnknown ? null : (state.partnerInfo?.birthTime || null);
- const pRelation = state.partnerInfo?.relation || '연인';
 
  result = gunghapEngine.calculate(
  { name: myName, gender: myGender, birthDate: myBirthDate, birthTime: myBirthTime },
- { name: pName, gender: pGender as any, birthDate: pBirthDate, birthTime: pBirthTime, calendarType: state.partnerInfo?.calendarType, relation: pRelation }
+ { name: partner.name, gender: partner.gender, birthDate: partner.birthDate, birthTime: partner.isHourUnknown ? null : partner.birthTime || null, calendarType: partner.calendarType, relation: partner.relation }
  );
  }
 

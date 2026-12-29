@@ -261,8 +261,8 @@ function buildSewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
     } else if (sElem === ctx.secondary || bElem === ctx.secondary) {
       col.add({ code: 'HEESHIN_IN', key: ctx.secondary, polarity: 'up', weight: 15, inScore: true, participants: elemParticipants(ctx.secondary), legacyLabel: `희신 ${ctx.secondary} 유입` });
     }
-    if (sElem === ctx.dayElement && bElem === ctx.dayElement) {
-      col.add({ code: 'GISHIN_IN', key: ctx.dayElement, polarity: 'down', weight: -15, inScore: true, participants: elemParticipants(ctx.dayElement), legacyLabel: '비겁 기신 과다' });
+    if (sElem === ctx.gishin && bElem === ctx.gishin) {
+      col.add({ code: 'GISHIN_IN', key: ctx.gishin, polarity: 'down', weight: -15, inScore: true, participants: elemParticipants(ctx.gishin), legacyLabel: `기신 ${ctx.gishin} 중첩` });
     }
 
     // 5) 신살 (천을귀인 = 점수 반영, 나머지 = 배경)
@@ -328,7 +328,7 @@ function buildDaewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
       const where = slot === 'stem' ? '천간' : '지지';
       if (el === ctx.primary) col.add({ code: 'YONGSHIN_IN', key: el, polarity: 'up', weight: 25, inScore: true, participants: [p], legacyLabel: `${where} 주용신 ${el}` });
       else if (el === ctx.secondary) col.add({ code: 'HEESHIN_IN', key: el, polarity: 'up', weight: 15, inScore: true, participants: [p], legacyLabel: `${where} 희신 ${el}` });
-      else if (el === ctx.dayElement) col.add({ code: 'GISHIN_IN', key: el, polarity: 'down', weight: -15, inScore: true, participants: [p], legacyLabel: `${where} 비겁 기신 ${el}` });
+      else if (el === ctx.gishin) col.add({ code: 'GISHIN_IN', key: el, polarity: 'down', weight: -15, inScore: true, participants: [p], legacyLabel: `${where} 기신 ${el}` });
     };
     scoreSlot('stem');
     scoreSlot('branch');

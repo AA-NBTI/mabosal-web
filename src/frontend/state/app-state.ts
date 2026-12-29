@@ -63,6 +63,18 @@ export interface ActiveTraceData {
 
 export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION';
 
+/** 궁합에서 함께 보는 상대방의 출생 정보 */
+export interface PartnerInfo {
+  name: string;
+  gender: 'male' | 'female';
+  calendarType: 'solar' | 'lunar';
+  isLeapMonth: boolean;
+  birthDate: string;
+  birthTime: string;
+  isHourUnknown: boolean;
+  relation: string;
+}
+
 export interface AppStateData {
   currentView: AppViewType;
   sessionState: MabosalSessionState | null;
@@ -94,16 +106,7 @@ export interface AppStateData {
   calcResult?: any;
   gunghapResult?: GunghapAnalysisResult | null;
   // 8번 요구사항: 2인 궁합(CHEMISTRY) 상대방 사주 정보
-  partnerInfo?: {
-    name: string;
-    gender: 'male' | 'female';
-    calendarType: 'solar' | 'lunar';
-    isLeapMonth: boolean;
-    birthDate: string;
-    birthTime: string;
-    isHourUnknown: boolean;
-    relation: string;
-  };
+  partnerInfo?: PartnerInfo;
   isOnboarding?: boolean;
 }
 
@@ -271,7 +274,7 @@ class AppStateManager {
     this.notify();
   }
 
-  public setPartnerInfo(info: any) {
+  public setPartnerInfo(info: PartnerInfo | undefined) {
     this.state.partnerInfo = info;
     this.notify();
   }
@@ -292,6 +295,7 @@ class AppStateManager {
 
   public clearSession() {
     this.state.sessionState = null;
+    this.state.gunghapResult = null; // 내 사주가 바뀌면 궁합도 다시 계산한다
     this.state.calcResult = null;
     this.state.integratedResult = null;
     this.state.latestProduct = null;

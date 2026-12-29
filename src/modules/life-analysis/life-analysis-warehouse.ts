@@ -490,11 +490,11 @@ export class LifeAnalysisWarehouseBuilder {
       let score = 0;
       if (sElem === yElemPrimary) score += 25;
       else if (sElem === yElemSecondary) score += 15;
-      else if (sElem === dmInfo.element) score -= 15;
+      else if (sElem === yElemGishin) score -= 15;
 
       if (bElem === yElemPrimary) score += 25;
       else if (bElem === yElemSecondary) score += 15;
-      else if (bElem === dmInfo.element) score -= 15;
+      else if (bElem === yElemGishin) score -= 15;
 
       let level: '대길' | '호운' | '평운' | '주의' | '위험' = '평운';
       if (score >= 30) level = '대길';
@@ -635,13 +635,13 @@ export class LifeAnalysisWarehouseBuilder {
         });
       }
 
-      if (sElem === dmInfo.element && bElem === dmInfo.element) {
+      if (sElem === yElemGishin && bElem === yElemGishin) {
         downwardFactors.push({
           category: '기신',
-          name: `비겁 기신 과다`,
+          name: `기신 ${yElemGishin} 중첩`,
           impact: 'down',
           weight: -15,
-          description: `동일 오행 과열로 인한 경쟁 격화 및 군겁쟁재 마찰 주의`,
+          description: `경계할 기운이 하늘과 땅에서 함께 들어와 부담이 커지기 쉬운 구간`,
         });
       }
 

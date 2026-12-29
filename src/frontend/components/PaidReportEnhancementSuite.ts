@@ -17,6 +17,8 @@ import {
   buildDynamicMonthlyScores,
   type ReportMetaContext,
 } from './tier-templates.js';
+import { formatLuckMonth } from '../../modules/daily-fortune/auspicious-day-engine.js';
+import { pickJosa } from '../modules/text/josa.js';
 import {
   createDestinySnapshot,
   getDestinySnapshot,
@@ -289,8 +291,8 @@ export function renderPaidSealSecretsSuite(
           '이직·계약처럼 큰 결정을 꺼낼 때와 미룰 때',
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
-              <div><strong style="color:#34d399;">✦ 가장 수월한 달 (${peakM.month}월 · ${peakM.stemBranch}월 · ${peakM.score}점):</strong> ${ctx.outlook2027 === 'caution' ? '지키는 해 가운데 그나마 움직이기 수월한 달입니다. 꼭 필요한 일 하나만 이때 하십시오.' : '필요한 기운이 가장 많이 들어오는 달입니다. 연봉·단가 이야기나 중요한 계약은 이 시기에 꺼내 보십시오.'}</div>
-              <div><strong style="color:#fb923c;">✦ 집중 방비월 (${dipM.month}월 · ${dipM.stemBranch}월 · ${dipM.score}점):</strong> 감정적 퇴사 선언이나 성급한 현금 집행을 멈추고, 기존 기반 점검과 체력 회복에 집중해야 손실을 피합니다.</div>
+              <div><strong style="color:#34d399;">✦ 가장 수월한 달 · ${formatLuckMonth(peakM.periodLabel, peakM.stemBranch)} · ${peakM.score}점:</strong> ${ctx.outlook2027 === 'caution' ? '지키는 해 가운데 그나마 움직이기 수월한 달입니다. 꼭 필요한 일 하나만 이때 하십시오.' : '필요한 기운이 가장 많이 들어오는 달입니다. 연봉·단가 이야기나 중요한 계약은 이 시기에 꺼내 보십시오.'}</div>
+              <div><strong style="color:#fb923c;">✦ 집중 방비월 · ${formatLuckMonth(dipM.periodLabel, dipM.stemBranch)} · ${dipM.score}점:</strong> 감정적 퇴사 선언이나 성급한 현금 집행을 멈추고, 기존 기반 점검과 체력 회복에 집중해야 손실을 피합니다.</div>
               <div><strong style="color:#93c5fd;">✦ 다음 10년 대운 예고:</strong> ${ctx.nextDaewunSummary.replace(/\*\*/g, '')}</div>
             </div>
           `
@@ -304,7 +306,7 @@ export function renderPaidSealSecretsSuite(
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
               <div><strong style="color:#f2ca50;">✦ 평생 가까이할 귀인:</strong> <strong>${escapeHtml(guide.nobleTrait)}</strong>입니다.</div>
               <div><strong style="color:#f472b6;">✦ ${escapeHtml(ctx.primarySinsalName)} 방비 수칙:</strong> 중요한 의사결정일수록 즉답 대신 "하루 검토 후 서면 회신" 원칙을 세우면 구설과 마찰이 오히려 신뢰와 권위로 바뀝니다.</div>
-              <div><strong style="color:#6ee7b7;">✦ 일상 개운 아이템:</strong> ${escapeHtml(guide.spaceItem)}을(를) 생활 공간에 배치해 ${escapeHtml(ctx.yongshin)} 순환을 깨우십시오.</div>
+              <div><strong style="color:#6ee7b7;">✦ 일상 개운 아이템:</strong> ${escapeHtml(guide.spaceItem)}${pickJosa(guide.spaceItem, '을', '를')} 생활 공간에 배치해 ${escapeHtml(ctx.yongshin)} 순환을 깨우십시오.</div>
             </div>
           `
         )}
@@ -425,8 +427,8 @@ export function renderPaidLifetimeTalismanCard(params: {
 
         <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.7rem; margin-bottom:1.1rem;">
           <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0.8rem;">
-            <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">평생 수호 용신 · 희신</div>
-            <div style="font-size:0.92rem; font-weight:800; color:#f2ca50;">${escapeHtml(ctx.yongshin)}</div>
+            <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">평생 수호 용신 (돕는 기운)</div>
+            <div style="font-size:0.92rem; font-weight:800; color:#f2ca50;">${escapeHtml(ctx.yongshin)} <span style="font-size:0.78rem; font-weight:600; color:#cbd5e1;">(${escapeHtml(ctx.heeshin)})</span></div>
           </div>
           <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0.8rem;">
             <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">수호 색상</div>
@@ -441,10 +443,9 @@ export function renderPaidLifetimeTalismanCard(params: {
           </div>
           <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0.8rem;">
             <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">2027 승부월 / 방비월</div>
-            <div style="font-size:0.88rem; font-weight:800;">
-              <span style="color:#34d399;">${peakM.month}월(${peakM.stemBranch})</span>
-              <span style="color:#64748b;"> / </span>
-              <span style="color:#fb923c;">${dipM.month}월(${dipM.stemBranch})</span>
+            <div style="font-size:0.82rem; font-weight:800; line-height:1.5; word-break:keep-all;">
+              <div style="color:#34d399;">${formatLuckMonth(peakM.periodLabel, peakM.stemBranch)}</div>
+              <div style="color:#fb923c;">${formatLuckMonth(dipM.periodLabel, dipM.stemBranch)}</div>
             </div>
           </div>
         </div>

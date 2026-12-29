@@ -11,10 +11,13 @@ import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-d
 import { appState } from '../../state/app-state.js';
 import { buildDynamicMonthlyScores } from '../../components/tier-templates.js';
 import type { MonthlyScorePoint } from '../../components/VisualCharts.js';
-import { SinsalCoreEngine } from '../../../modules/sinsal/sinsal-core-engine.js';
+import { rankNatalSinsals } from './natal-sinsal-ranking.js';
+import { pickJosa } from '../text/josa.js';
 import { SINSAL_DEFINITIONS } from '../../../modules/sinsal/sinsal-db.js';
-import type { PillarLocation, SinsalCalculationResult } from '../../../modules/sinsal/sinsal-types.js';
+import type { PillarLocation } from '../../../modules/sinsal/sinsal-types.js';
 import type { MaCategory } from '../../../modules/ma/ma-types.js';
+
+export { pickJosa };
 
 export interface PaMaDiagnosisPacket {
   dayPillarText: string;
@@ -112,9 +115,9 @@ const SINSAL_MONEY_LEAK_SCENE: Record<string, string> = {
   cheon_sal: '네 힘으로 어쩌지 못하는 주변 환경 변수 때문에, 공들인 계획이 중간에 틀어지기 쉽거든.',
   yeok_ma: '가만히 있으면 답답해서 자꾸 판을 옮기다 보니, 돈이 쌓일 틈 없이 여기저기 흩어지거든.',
   gong_mang: '분명 네 손에 잡혔던 돈이랑 기회가, 막판에 허무하게 비어버리는 느낌이 반복되거든.',
-  dohwa: '사람은 잘 꼬이는데, 정작 실속 챙겨주는 귀인보다 네 시간과 돈만 빼가는 인연이 섞여 있거든.',
+  dohwa_major: '사람은 잘 꼬이는데, 정작 실속 챙겨주는 귀인보다 네 시간과 돈만 빼가는 인연이 섞여 있거든.',
   nyeon_sal: '분위기나 감정에 휩쓸려 충동적으로 지출하거나, 확인 없이 약속을 덜컥 잡기 쉽거든.',
-  goegang: '자존심이 세서 손해 보는 줄 알면서도 끝까지 혼자 떠안고 버티다가 체력이랑 돈이 같이 빠지거든.',
+  goe_gang: '자존심이 세서 손해 보는 줄 알면서도 끝까지 혼자 떠안고 버티다가 체력이랑 돈이 같이 빠지거든.',
   hong_yeom: '겉보기에 화려하거나 마음이 끌리는 제안에 약해서, 실속 없는 곳에 지갑이 열리기 쉽거든.',
   hyeon_chim: '말 한마디나 사소한 계약 문구 때문에, 다 된 거래가 막판에 깨지는 틈이 숨어 있거든.',
   hwa_gae: '혼자 파고드는 힘은 대단한데, 돈으로 연결하는 타이밍을 놓쳐 재능만 썩히기 쉽거든.',
@@ -134,38 +137,6 @@ const NATURAL_MA_BY_DOMAIN: Record<string, string> = {
   생활마: '별일 아닌데 기운이 빠지고 일상의 리듬이 자꾸 꺾이는 마(魔)',
   가족마: '가까운 식구와 터전 문제로 마음이 편치 않은 마(魔)',
 };
-
-/** 흉신/주의 살 우선순위 (길신인 천을·문창·천덕·월덕·반안 등은 제외하고 문제성 살을 우선 적출) */
-const BENEVOLENT_SINSAL_IDS = new Set([
-  'cheoneul_guiin',
-  'munchang_guiin',
-  'cheondeok_guiin',
-  'woldeok_guiin',
-  'ban_an',
-  'jang_seong',
-]);
-
-const CAUTION_PRIORITY_ORDER = [
-  'mang_sin',
-  'geob_sal',
-  'won_jin',
-  'gwi_mun',
-  'baek_ho',
-  'jae_sal',
-  'yuk_hae',
-  'yang_in',
-  'wol_sal',
-  'cheon_sal',
-  'yeok_ma',
-  'gong_mang',
-  'dohwa_major',
-  'nyeon_sal',
-  'goe_gang',
-  'hong_yeom',
-  'hyeon_chim',
-  'hwa_gae',
-  'ji_sal',
-];
 
 const CLASH_PAIRS: Record<string, string> = {
   자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인',
@@ -234,21 +205,12 @@ function resolve2027PeakAndDip(session: MabosalSessionState): { dip: FreeMonth; 
     month: point.month,
     ganji: point.stemBranch || '',
     score: point.score,
-    label: `2027년 ${point.month}월(${getSolarPeriodLabel(2027, point.month)})`,
+    // 마지막 달은 해를 넘겨 '2028년 1월…'로 시작하므로 연도를 겹쳐 적지 않는다
+    label: getSolarPeriodLabel(2027, point.month).replace('양력 ', '').replace(/^(?!\d{4}년)/, '2027년 '),
   });
   const peak = scores.find(p => p.isPeak) || scores[0];
   const dip = scores.find(p => p.isDip) || scores[scores.length - 1];
   return { dip: toFreeMonth(dip), peak: toFreeMonth(peak) };
-}
-
-/** 앞말의 받침에 맞는 조사를 고른다. 끝의 괄호 설명은 읽지 않는다. 예: pickJosa('백호', '은', '는') → '는' */
-export function pickJosa(word: string, withFinal: string, withoutFinal: string): string {
-  const core = word.replace(/\s*\([^)]*\)\s*$/, '').replace(/[^가-힣]+$/, '');
-  if (!core) return withoutFinal;
-  const final = (core.charCodeAt(core.length - 1) - 0xac00) % 28;
-  // '으로/로'는 ㄹ 받침 뒤에서도 '로'를 쓴다
-  if (withFinal === '으로' && final === 8) return withoutFinal;
-  return final > 0 ? withFinal : withoutFinal;
 }
 
 export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiagnosisPacket {
@@ -256,22 +218,8 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
   const dayStem = pillars.day.stem;
   const dayBranch = pillars.day.branch;
 
-  // 1. 실제 25종 정통 신살 엔진 실행
-  const sinsalEngine = new SinsalCoreEngine();
-  const natalSinsals: SinsalCalculationResult[] = sinsalEngine.calculateNatalSinsals(pillars);
-  const cautionHits = natalSinsals.filter(
-    s => s.presentInNatal && !BENEVOLENT_SINSAL_IDS.has(s.sinsalId)
-  );
-
-  // 우선순위 정렬: 흉신 우선순위 + riskScore
-  cautionHits.sort((a, b) => {
-    const idxA = CAUTION_PRIORITY_ORDER.indexOf(a.sinsalId);
-    const idxB = CAUTION_PRIORITY_ORDER.indexOf(b.sinsalId);
-    const rankA = idxA === -1 ? 99 : idxA;
-    const rankB = idxB === -1 ? 99 : idxB;
-    if (rankA !== rankB) return rankA - rankB;
-    return (b.riskScore || 0) - (a.riskScore || 0);
-  });
+  // 1. 실제 25종 정통 신살 (유료 보고서와 같은 순서)
+  const cautionHits = rankNatalSinsals(pillars).caution;
 
   const picked = cautionHits[0];
   const def = picked ? SINSAL_DEFINITIONS[picked.sinsalId] : undefined;
@@ -397,7 +345,7 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
       { label: `${primarySinsalName} 작용 강도`, score: interferenceScore, color: '#f87171' },
       { label: '재물·계약 누수 경계', score: rankToScore(moneyRank), color: '#fbbf24' },
       { label: '인간관계·구설 민감도', score: rankToScore(peopleRank), color: '#c084fc' },
-      { label: `2027년 ${peak.month}월 상승 기운`, score: clamp(peak.score), color: '#34d399' },
+      { label: `${peak.label} 상승 기운`, score: clamp(peak.score), color: '#34d399' },
     ],
   };
 }

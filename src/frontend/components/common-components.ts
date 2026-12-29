@@ -1,4 +1,5 @@
 import { ModuleRegistry } from '../state/module-registry.js';
+import { pickJosa } from '../modules/text/josa.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
 import type { EarthlyBranch, HeavenlyStem, TenGod } from '../../core/types.js';
 /**
@@ -397,20 +398,37 @@ export function renderAffiliatePromoBanner(): string {
  * 4. 사주 분석 세션 미존재 시 임의 샘플 폴백 대신 출력하는 사주 입력 안내 카드
  */
 export function renderEmptySajuGuideView(reportLabel: string): string {
+  return renderInputGuideView({
+    title: `${reportLabel}${pickJosa(reportLabel, '을', '를')} 보려면 사주 입력이 필요합니다`,
+    body: '아직 입력한 생년월일시가 없습니다. 정확한 풀이를 위해 사주 정보를 먼저 입력해 주세요.',
+    button: '사주 정보 입력하기',
+  });
+}
+
+/** 궁합 상대의 생년월일이 없을 때 보여 주는 안내 */
+export function renderPartnerGuideView(): string {
+  return renderInputGuideView({
+    title: '함께 볼 상대방을 알려 주세요',
+    body: '궁합은 두 사람의 생년월일이 모두 있어야 볼 수 있습니다. 상대방의 생년월일을 입력하면 바로 풀이해 드립니다.',
+    button: '상대방 정보 입력하기',
+  });
+}
+
+function renderInputGuideView(guide: { title: string; body: string; button: string }): string {
   return `
     <div class="result-view-container empty-saju-guide-view" style="max-width: 580px; margin: 3rem auto; padding: 2rem 1.5rem; text-align: center;">
       <div style="background: rgba(14, 18, 28, 0.88); border: 1.5px solid rgba(242, 202, 80, 0.32); border-radius: 18px; padding: 2.75rem 1.5rem; box-shadow: 0 12px 40px rgba(0,0,0,0.55);">
         <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(242, 202, 80, 0.12); border: 1px solid var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; color: var(--primary);">
           <span class="material-symbols-outlined" style="font-size: 28px;">calendar_month</span>
         </div>
-        <h2 style="font-size: 1.35rem; font-weight: 800; color: #fff; margin: 0 0 0.6rem 0;">
-          ${reportLabel}을(를) 확인하려면 사주 입력이 필요합니다
+        <h2 style="font-size: 1.35rem; font-weight: 800; color: #fff; margin: 0 0 0.6rem 0; word-break: keep-all;">
+          ${guide.title}
         </h2>
         <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.6; margin: 0 0 1.75rem 0;">
-          아직 분석된 생년월일시 데이터가 없습니다. 정확한 만세력 원국 산출을 위해 사주 정보를 먼저 입력해 주세요.
+          ${guide.body}
         </p>
         <button type="button" class="btn-cta-primary" data-nav="analyze" style="width: 100%; max-width: 280px; padding: 0.9rem 1.25rem; border-radius: 10px; background: var(--primary); color: #1c1500; font-size: 1rem; font-weight: 800; border: none; cursor: pointer;">
-          사주 정보 입력하기
+          ${guide.button}
         </button>
       </div>
     </div>
