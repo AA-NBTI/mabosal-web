@@ -26,7 +26,8 @@ describe('《당기시오》 문 판정', () => {
     expect([s.door, s.strength]).toEqual(['express', 'reward']);
     // 용신이 화(火)라 두 글자가 모두 화인 병오월이 가장 좋다
     expect(s.goodPeriod).toBe('2027년 6월 6일부터 7월 6일까지');
-    expect(s.carefulPeriod).toBe('2027년 12월 7일부터 2028년 1월 5일까지');
+    // 무진일이라 개의 달(술월)이 태어난 날과 정면으로 부딪힌다. 점수가 더 낮은 자월은 부딪히는 글자가 없어 마기달이 아니다
+    expect(s.carefulPeriod).toBe('2027년 10월 8일부터 11월 7일까지');
     expect(s.chapters.when.join()).not.toContain('마침');
   });
 

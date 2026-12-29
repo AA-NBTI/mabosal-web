@@ -83,6 +83,11 @@ export const WONJIN_PAIRS: Record<string, { partner: EarthlyBranch; name: string
   술: { partner: '사', name: '사술 원진', desc: '화토 건조열, 갑작스러운 분노와 갈등' },
 };
 
+// 귀문관살 (鬼門關煞) 6쌍
+export const GWIMUN_PAIRS: Array<[EarthlyBranch, EarthlyBranch]> = [
+  ['묘', '신'], ['인', '미'], ['자', '유'], ['축', '오'], ['진', '해'], ['사', '술'],
+];
+
 /**
  * 1. 파(破) 전용 독립 계산 엔진
  */

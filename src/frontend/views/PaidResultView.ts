@@ -17,6 +17,7 @@ import { UserOrderService } from '../modules/order/user-order-service.js';
 import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
+  buildYearMonthKinds,
   buildDynamicVisualChartProps,
   YEAR_OUTLOOK_TEXT,
   extractReportContext,
@@ -39,7 +40,7 @@ import {
 import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
   renderDaewunLifeCycleChart,
-  renderSplineMonthlyChart,
+  renderMonthKindChart,
   renderGoldProgressRing,
   renderCheonmyeongwonFiveElementsMultiBar,
 } from '../components/VisualCharts.js';
@@ -184,9 +185,9 @@ export function renderPaidResultView(state: AppStateData): string {
     <section id="pr-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
       ${renderActDivider('04', '2027년 열두 달 길 안내', '열리기 쉬운 때와 조심할 때, 달마다 한 걸음')}
       ${renderIntroSectorMabosalCard('almanac2027', userName)}
-      ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderSplineMonthlyChart({
-        yearTitle: '2027 정미년(丁未年) 세운',
-        subTitle: '2월 초부터 이듬해 2월 초까지 열두 달의 흐름',
+      ${ModuleRegistry.isEnabled('spline_monthly_chart') ? renderMonthKindChart({
+        yearTitle: '2027 정미년(丁未年)',
+        kinds: buildYearMonthKinds(state),
         data: m2027,
       }) : ''}
       ${renderYear2027TwelveMonthAlmanacSection(state)}

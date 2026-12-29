@@ -238,11 +238,11 @@ export const INITIAL_MODULES: SystemModuleItem[] = [
   },
   {
     id: 'spline_monthly_chart',
-    name: '12개월 월운 스플라인 에너지 곡선 차트',
+    name: '열두 달 행운달·마기달 그림',
     category: 'visual_dashboard',
     status: 'ready',
     enabled: true,
-    description: '1~12월 고저 흐름 SVG 스플라인 시각화 (유료 전용)',
+    description: '열두 달을 행운달·마기달·평달로 나눈 그림 (유료 전용)',
     tags: ['12개월월운', 'SVG차트'],
   },
   {

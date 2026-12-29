@@ -20,6 +20,7 @@ import { fixHanjaJosa, pickJosa } from '../modules/text/josa.js';
 import { NO_SINSAL_GUIDE, SINSAL_GUIDES, type SinsalGuide } from '../modules/pama-bridge/sinsal-guide.js';
 import { resolveYongshin, resolveYongshinFromFact } from '../../modules/saju-core/yongshin-resolver.js';
 import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
+import { classifyLuckMonths, type MonthKind, type YearMonthKinds } from '../../modules/luck/month-kind-engine.js';
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
 import { getYear2027FullReportMarkdown } from '../views/Year2027StoryEngine.js';
@@ -906,11 +907,21 @@ const HARMONY_PAIRS: Record<string, string> = {
   진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
 };
 
+/** 열두 달을 행운달·마기달·평달로 나눈다. 해가 달라도 달의 아랫글자는 같아 결과가 같다 */
+export function buildYearMonthKinds(state: AppStateData): YearMonthKinds | null {
+  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  if (!pillars) return null;
+  const fact = state.sessionState?.fact;
+  const { yongshin, gishin } = fact?.four_pillars ? resolveYongshinFromFact(fact) : resolveYongshin({ pillars });
+  return classifyLuckMonths({ pillars, yongshin, gishin });
+}
+
 /**
  * 사주 원국 + 대상 연도(targetYear) 기반 12개월 월운 간지(오호둔월법) 및 동적 점수 산출
  * - 한 해 판정과 같은 기준을 쓴다: 용신 +9, 희신 +5, 이미 넘치는 오행 -5 (글자마다 하나만)
  * - 일지 육합 +8, 일지 충 -11, 그 밖의 지지 충 -6, 육합 +4
  * - 그해 판정이 좋으면 열두 달이 함께 오르고, 나쁘면 함께 내려간다
+ * - 점수는 순서를 정하는 데만 쓴다. 가장 좋은 달은 행운달 안에서, 가장 조심할 달은 마기달 안에서 고른다
  */
 export function buildDynamicMonthlyScores(state: AppStateData, targetYear: number): Array<MonthlyScorePoint & { periodLabel: string }> {
   const ctx = extractReportContext(state);
@@ -952,16 +963,17 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     };
   });
 
-  // 최고점과 최저점 표시
-  let peakIdx = 0;
-  let dipIdx = 0;
-  rawPoints.forEach((p, i) => {
-    const peak = rawPoints[peakIdx];
-    const dip = rawPoints[dipIdx];
-    // 합계가 같으면 그달의 바탕인 지지의 힘으로 가린다
-    if (p.raw > peak.raw || (p.raw === peak.raw && p.branchPoints > peak.branchPoints)) peakIdx = i;
-    if (p.raw < dip.raw || (p.raw === dip.raw && p.branchPoints < dip.branchPoints)) dipIdx = i;
-  });
+  const kinds = buildYearMonthKinds(state)?.months.map(m => m.kind) ?? [];
+  const everyMonth = rawPoints.map((_, i) => i);
+  const monthsOf = (kind: MonthKind): number[] => {
+    const found = everyMonth.filter(i => kinds[i] === kind);
+    return found.length > 0 ? found : everyMonth;
+  };
+  // 합계가 같으면 그달의 바탕인 지지의 힘으로 가린다
+  const compare = (a: number, b: number): number =>
+    rawPoints[a].raw - rawPoints[b].raw || rawPoints[a].branchPoints - rawPoints[b].branchPoints;
+  const peakIdx = monthsOf('lucky').reduce((best, i) => (compare(i, best) > 0 ? i : best));
+  const dipIdx = monthsOf('magi').reduce((worst, i) => (compare(i, worst) < 0 ? i : worst));
 
   return rawPoints.map((p, i) => ({
     month: p.month,
@@ -969,6 +981,7 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     score: p.score,
     isPeak: i === peakIdx,
     isDip: i === dipIdx && i !== peakIdx,
+    kind: kinds[i],
     periodLabel: getSolarPeriodLabel(targetYear, p.month),
   }));
 }

@@ -258,7 +258,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       expect(paidHtml).not.toContain('소장용 TXT');
       expect(paidHtml).not.toContain('TXT 전문 저장');
       expect(paidHtml).toContain('가장 열리기 쉬운 달');
-      expect(paidHtml).toContain('마를 조심할 달');
+      expect(paidHtml).toContain('가장 조심할 달');
       expect(paidHtml).toContain('id="pr-almanac-2027"');
       expect(paidHtml.match(/<article class="sm-card/g)).toHaveLength(12);
       expect(paidHtml).toContain('임인월(壬寅)');

@@ -15,6 +15,7 @@ import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { AuthService } from '../state/auth-service.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
+import type { MonthKind } from '../../modules/luck/month-kind-engine.js';
 import { WONJIN_PAIRS } from '../../modules/relationship/branch-harm-destruction.js';
 import { fixHanjaJosa, pickJosa } from '../modules/text/josa.js';
 import { formatLuckMonth, getYearlyDayPicks, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
@@ -22,6 +23,7 @@ import type { EarthlyBranch, FiveElement, HeavenlyStem, TenGod } from '../../cor
 import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
+  buildYearMonthKinds,
   extractReportContext,
   YEAR_OUTLOOK_TEXT,
   type ReportMetaContext,
@@ -30,7 +32,7 @@ import { buildYearGuide } from '../modules/year-2027/year-guide.js';
 import { buildTwelveMonthsStory, renderMonthStoryCard, renderTwelveMonthsSection } from '../modules/story-packs/months-view.js';
 import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
-import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
+import { formatKindCounts, renderMonthKindChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner } from '../components/common-components.js';
 import { resolvePrimaryYongshinEl } from '../components/PaidReportEnhancementSuite.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
@@ -190,6 +192,8 @@ export interface Year2027MonthDetail {
   score: number;
   isPeak?: boolean;
   isDip?: boolean;
+  /** 행운달·마기달·평달 (month-kind-engine) */
+  kind?: MonthKind;
   stemTenGod: TenGod;
   branchTenGod: TenGod;
   roleBadge: string;
@@ -316,19 +320,19 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     }
     if (alsoNotes.length > 0) natalNote = `${natalNote.replace('에 안정적으로 유입', '에 들어옴')}. ${alsoNotes.join('. ')}`;
 
-    let roleBadge = '내실·균형 유지월';
+    let roleBadge = '평달';
     let roleTone: 'gold' | 'green' | 'blue' | 'amber' = 'blue';
     if (pt.isPeak) {
       roleBadge = ctx.outlook2027 === 'caution' ? '★ 2027 가장 수월한 달' : '★ 2027 가장 힘이 실리는 달';
       roleTone = 'gold';
     } else if (pt.isDip) {
-      roleBadge = '! 리스크 집중 방비월';
+      roleBadge = '! 2027 가장 조심할 달';
       roleTone = 'amber';
-    } else if (pt.score >= 82) {
-      roleBadge = '도약·수확 길월';
+    } else if (pt.kind === 'lucky') {
+      roleBadge = '행운달';
       roleTone = 'green';
-    } else if (pt.score <= 66) {
-      roleBadge = '완급·점검 조정월';
+    } else if (pt.kind === 'magi') {
+      roleBadge = '마기달';
       roleTone = 'amber';
     }
 
@@ -352,6 +356,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       score: pt.score,
       isPeak: pt.isPeak,
       isDip: pt.isDip,
+      kind: pt.kind,
       stemTenGod,
       branchTenGod,
       roleBadge,
@@ -461,7 +466,7 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     .slice(0, 6)
     .map(
       m =>
-        `### ${formatLuckMonth(m.periodLabel, m.ganjiHanja)} · ${m.solarTerm} — ${m.score}점 [${m.roleBadge}]\n` +
+        `### ${formatLuckMonth(m.periodLabel, m.ganjiHanja)} · ${m.solarTerm} — ${m.roleBadge}\n` +
         `- **해당 기간:** ${m.periodLabel}\n` +
         `- **명리 근거:** 천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod}) / ${m.natalNote}\n` +
         `- **재물·현금:** ${m.wealthNote}\n` +
@@ -477,7 +482,7 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     .slice(6, 12)
     .map(
       m =>
-        `### ${formatLuckMonth(m.periodLabel, m.ganjiHanja)} · ${m.solarTerm} — ${m.score}점 [${m.roleBadge}]\n` +
+        `### ${formatLuckMonth(m.periodLabel, m.ganjiHanja)} · ${m.solarTerm} — ${m.roleBadge}\n` +
         `- **해당 기간:** ${m.periodLabel}\n` +
         `- **명리 근거:** 천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod}) / ${m.natalNote}\n` +
         `- **재물·현금:** ${m.wealthNote}\n` +
@@ -509,8 +514,8 @@ ${miRel.mechanism} ${miRel.remedyAction}
 
 ${guide.wealthDeep}
 
-- **수익 극대화 달:** ${formatLuckMonth(peakM.periodLabel, peakM.ganjiHanja)} ${peakM.score}점 전후로 핵심 가치 회수 및 조건 협상 추진
-- **현금 방어 달:** ${formatLuckMonth(dipM.periodLabel, dipM.ganjiHanja)} ${dipM.score}점에는 신규 레버리지·구두 대여·충동 계약 보류
+- **수익 극대화 달:** ${formatLuckMonth(peakM.periodLabel, peakM.ganjiHanja)} 전후로 핵심 가치 회수 및 조건 협상 추진
+- **현금 방어 달:** ${formatLuckMonth(dipM.periodLabel, dipM.ganjiHanja)}에는 신규 레버리지·구두 대여·충동 계약 보류
 - **용신(${ctx.yongshin}) 자산 원칙:** 내 에너지가 과열되기 쉬운 ${ctx.dominantElement}식 무리수를 줄이고 ${ctx.yongshin} 기반의 문서·숫자 검증을 거친 뒤 집행하십시오.
 
 ## 3. 제3막 · 2027 직장 · 이직 · 사업 확장 승부처
@@ -698,6 +703,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
 
   const guide = buildYearGuide(jeongTenGod, reportCtx);
   const miRel = analyzeMiEarthInteraction(natalBranches, dayBranch, reportCtx.yongshin);
+  const yearKinds = buildYearMonthKinds(state);
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
   const monthCards = buildTwelveMonthsStory(state, reportCtx, monthDetails)
@@ -708,7 +714,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const avgScore2027 = Math.round(monthly2027.reduce((s, m) => s + m.score, 0) / monthly2027.length);
   const peakM = monthDetails.find(m => m.isPeak) || monthDetails[5];
   const dipM = monthDetails.find(m => m.isDip) || monthDetails[3];
-  const secondBestM = [...monthDetails].filter(m => m.month !== peakM.month).sort((a, b) => b.score - a.score)[0] || monthDetails[8];
+  const secondBestM = [...monthDetails].filter(m => m.month !== peakM.month && m.kind === peakM.kind).sort((a, b) => b.score - a.score)[0] || monthDetails[8];
 
   const yongEl = resolvePrimaryYongshinEl(reportCtx.yongshin, reportCtx.dayMasterElement);
   const talisman = ELEMENT_TALISMAN_GUIDE[yongEl];
@@ -854,9 +860,9 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         </div>
       </div>
 
-      ${renderSplineMonthlyChart({
+      ${renderMonthKindChart({
         yearTitle: '2027 정미년(丁未年)',
-        subTitle: '2월 초부터 이듬해 2월 초까지 열두 달의 흐름',
+        kinds: yearKinds,
         data: monthly2027,
       })}
     </section>
@@ -894,8 +900,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.95rem 1.05rem;">
           <div style="font-size:0.84rem; font-weight:800; color:#f2ca50; margin-bottom:0.45rem;">✦ 제1막 핵심 행동 강령</div>
           <div style="font-size:0.88rem; line-height:1.72; color:#e2e8f0;">
-            <div>✦ <strong>올해 가장 수월한 때:</strong> <strong>${formatLuckMonth(peakM.periodLabel, peakM.ganjiHanja)} ${peakM.score}점</strong>과 그다음으로 수월한 <strong>${formatLuckMonth(secondBestM.periodLabel, secondBestM.ganjiHanja)} ${secondBestM.score}점</strong>${isCautionYear ? '에 꼭 해야 할 일 하나만 움직이십시오.' : '에 중요한 결정을 배치하십시오.'}</div>
-            <div>✦ <strong>최우선 수비 구간:</strong> <strong>${formatLuckMonth(dipM.periodLabel, dipM.ganjiHanja)} ${dipM.score}점</strong>에는 무리한 확장 대신 기존 성과를 잠그고 컨디션을 정비하십시오.</div>
+            <div>✦ <strong>올해 가장 수월한 때:</strong> <strong>${formatLuckMonth(peakM.periodLabel, peakM.ganjiHanja)}</strong>과 그다음으로 수월한 <strong>${formatLuckMonth(secondBestM.periodLabel, secondBestM.ganjiHanja)}</strong>${isCautionYear ? '에 꼭 해야 할 일 하나만 움직이십시오.' : '에 중요한 결정을 배치하십시오.'}</div>
+            <div>✦ <strong>최우선 수비 구간:</strong> <strong>${formatLuckMonth(dipM.periodLabel, dipM.ganjiHanja)}</strong>에는 무리한 확장 대신 기존 성과를 잠그고 컨디션을 정비하십시오.</div>
           </div>
         </div>
 
@@ -1144,7 +1150,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
             ${escapeHtml(userName)}님 (${escapeHtml(dayPillarKor)})
           </h3>
           <div style="font-size:0.82rem; color:#cbd5e1; margin-top:0.25rem;">
-            2027 핵심 기류: <strong style="color:#f2ca50;">${escapeHtml(guide.keyword)}</strong> · 열두 달 평균 ${avgScore2027}점
+            2027 핵심 기류: <strong style="color:#f2ca50;">${escapeHtml(guide.keyword)}</strong>${yearKinds ? ` · ${formatKindCounts(yearKinds)}` : ''}
           </div>
         </div>
 

@@ -33,7 +33,7 @@ const MONTH_START_TERMS: { term: SolarTermName; branch: EarthlyBranch }[] = [
 ];
 
 /** 일간별 천을귀인 지지 (sinsal-core-engine의 조견표와 동일) */
-const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
+export const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
   갑: ['축', '미'], 무: ['축', '미'], 경: ['축', '미'],
   을: ['자', '신'], 기: ['자', '신'],
   병: ['해', '유'], 정: ['해', '유'],
@@ -42,7 +42,7 @@ const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
 };
 
 /** 일지와 형(刑)이 되는 지지 */
-const PUNISHMENTS: Partial<Record<EarthlyBranch, EarthlyBranch[]>> = {
+export const PUNISHMENTS: Partial<Record<EarthlyBranch, EarthlyBranch[]>> = {
   인: ['사', '신'], 사: ['인', '신'], 신: ['인', '사'],
   축: ['술', '미'], 술: ['축', '미'], 미: ['축', '술'],
   자: ['묘'], 묘: ['자'],

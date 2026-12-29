@@ -72,7 +72,7 @@ export function toMeaningMonth(m: Year2027MonthDetail): MeaningMonth {
     goodDays: m.luckyDays.map(toDay),
     avoidDays: m.cautionDays.map(toDay),
     evidence: [
-      `명리의 ${m.month}월 ${m.stemKor}${m.branchKor}월(${m.ganjiHanja}) · ${m.solarTerm} · 흐름 점수 ${m.score}점`,
+      `명리의 ${m.month}월 ${m.stemKor}${m.branchKor}월(${m.ganjiHanja}) · ${m.solarTerm} · ${m.roleBadge.replace(/^[★!]\s*/, '')}`,
       `천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod})`,
       m.natalNote,
     ],

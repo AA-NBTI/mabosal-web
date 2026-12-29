@@ -2,7 +2,7 @@
  * VisualCharts.ts
  * 천명원(天命院) 정통 오리엔탈 비주얼 차트 및 인터랙티브 시각화 컴포넌트 모음
  * - 순수 경량 SVG + 모던 CSS 기반 (외부 무거운 라이브러리 의존성 0%)
- * - 12개월 월운 스플라인 에너지 추이 SVG 차트
+ * - 열두 달의 행운달·마기달·평달 그림
  * - 대운(大運) 10년 주기 라이프사이클 곡선 SVG 차트
  * - 골드 프로그레스 링 (성취 지수 / RSI 안정도)
  * - 당일 2대 길시(吉時) 실시간 타임라인 위젯
@@ -10,9 +10,10 @@
 
 import { calculateLuckyCodex } from '../../modules/prescription/lucky-codex.js';
 import { CatalogStore } from '../state/catalog-store.js';
-import { formatLuckMonth } from '../../modules/daily-fortune/auspicious-day-engine.js';
+import { pickJosa } from '../modules/text/josa.js';
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
 import { ModuleRegistry } from '../state/module-registry.js';
+import { BRANCH_ANIMAL, type MonthHit, type MonthKind, type MonthKindResult, type YearMonthKinds } from '../../modules/luck/month-kind-engine.js';
 
 export interface MonthlyScorePoint {
  month: number;
@@ -22,178 +23,115 @@ export interface MonthlyScorePoint {
  periodLabel?: string;
  isDip?: boolean;
  isPeak?: boolean;
+ /** 행운달·마기달·평달. 사주가 없으면 비어 있다 */
+ kind?: MonthKind;
 }
 
-export interface MonthlyChartOptions {
+export interface MonthKindChartOptions {
  yearTitle?: string;
- subTitle?: string;
- summaryText?: string;
- data?: MonthlyScorePoint[];
+ kinds: YearMonthKinds | null;
+ data: MonthlyScorePoint[];
 }
 
-const DEFAULT_MONTHLY_DATA: MonthlyScorePoint[] = [
- { month: 1, stemBranch: '壬寅', score: 78 },
- { month: 2, stemBranch: '癸卯', score: 82 },
- { month: 3, stemBranch: '甲辰', score: 85 },
- { month: 4, stemBranch: '乙巳', score: 65, isDip: true },
- { month: 5, stemBranch: '丙午', score: 91 },
- { month: 6, stemBranch: '丁未', score: 88 },
- { month: 7, stemBranch: '戊申', score: 86 },
- { month: 8, stemBranch: '己酉', score: 80 },
- { month: 9, stemBranch: '庚戌', score: 76 },
- { month: 10, stemBranch: '辛亥', score: 95, isPeak: true },
- { month: 11, stemBranch: '壬子', score: 84 },
- { month: 12, stemBranch: '癸丑', score: 89 },
-];
+const KIND_LABEL: Record<MonthKind, string> = { lucky: '행운달', magi: '마기달', plain: '평달' };
+const COUNT_WORDS = ['없음', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘'];
+const HIT_LABEL: Record<MonthHit['type'], string> = {
+ clash: '충', gwimun: '귀문관살', wonjin: '원진', punishment: '형', harm: '해',
+};
+
+/** 예: '행운달 다섯, 마기달 다섯' */
+export function formatKindCounts({ counts }: YearMonthKinds): string {
+ return `행운달 ${COUNT_WORDS[counts.lucky]}, 마기달 ${COUNT_WORDS[counts.magi]}`;
+}
+
+const animalWith = (branch: MonthHit['branch']): string => BRANCH_ANIMAL[branch] + pickJosa(BRANCH_ANIMAL[branch], '과', '와');
+const describeHit = (hit: MonthHit): string => `${animalWith(hit.branch)} ${HIT_LABEL[hit.type]}`;
+
+/** 그 달이 왜 행운달·마기달인지 한 줄로 적는다 */
+function describeMonthReason(m: MonthKindResult, sharedTargets: YearMonthKinds['sharedTargets']): string {
+ if (m.kind === 'magi') {
+  // 위에서 "모두 이 동물을 건드린다"고 했으면, 그 까닭이 이 줄에도 보여야 한다
+  const shared = sharedTargets.includes(m.hits[0].branch)
+   ? undefined
+   : m.hits.find(h => h.branch !== m.branch && sharedTargets.includes(h.branch));
+  return [m.hits[0], ...(shared ? [shared] : [])].map(describeHit).join(', ');
+ }
+ const main = m.helps.find(h => h.type !== 'harmony') ? m.helps.filter(h => h.type !== 'harmony') : m.helps.slice(0, 1);
+ const reasons = main.map(h =>
+  h.type === 'yongshin' ? '나에게 필요한 기운(용신)' : h.type === 'noble' ? '천을귀인' : `${animalWith(h.branch!)} 합`);
+ // 행운달에도 남아 있는 마는 숨기지 않는다
+ const left = m.hits.find(h => h.type === 'clash' || h.type === 'gwimun' || h.type === 'wonjin');
+ return reasons.join(', ') + (left ? `. 다만 ${describeHit(left)}이 함께 온다` : '');
+}
+
+function describeYearBalance({ counts, spotlight, sharedTargets }: YearMonthKinds): string {
+ const balance = spotlight === 'magi'
+  ? '행운달이 더 많은 해입니다. 그래서 몇 안 되는 마기달을 알아 두는 편이 더 쓸모 있습니다.'
+  : spotlight === 'lucky'
+   ? '마기달이 더 많은 해입니다. 그만큼 몇 안 되는 행운달을 놓치지 않는 것이 중요합니다.'
+   : counts.magi === 0
+    ? '올해는 내 글자와 크게 부딪히는 마기달이 없습니다. 행운달에 할 일을 먼저 정해 두세요.'
+    : '행운달과 마기달의 수가 같은 해입니다. 많고 적음보다 언제 오는지가 중요합니다.';
+ if (sharedTargets.length === 0) return balance;
+ const names = sharedTargets.map(b => BRANCH_ANIMAL[b]);
+ const joined = names.length === 2 ? `${names[0]}${pickJosa(names[0], '이나', '나')} ${names[1]}` : names[0];
+ return `${balance} 마기달은 모두 내 사주의 <strong>${joined}</strong>${pickJosa(joined, '을', '를')} 건드립니다.`;
+}
 
 /**
- * 1. 12개월 월운 스플라인 추이 SVG 차트
- * 천명원 고유의 골드 글로우 스플라인 곡선과 주의/피크 자동 하이라이트 시스템
+ * 1. 열두 달 그림: 행운달은 위, 평달은 가운데, 마기달은 아래
+ * 점수를 그리지 않는다. 구분과 까닭은 month-kind-engine 이 정한 것을 그대로 옮긴다
+ * (클래스 이름 spline-chart-card 는 결과지·PDF 스타일이 함께 쓰므로 그대로 둔다)
  */
-export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string {
- const yearTitle = options?.yearTitle || '2027 정미년(丁未年)';
- const subTitle = options?.subTitle || '12개월 에너지 스플라인 추이';
- const points = (options?.data && options.data.length === 12) ? options.data : DEFAULT_MONTHLY_DATA;
+export function renderMonthKindChart({ yearTitle = '2027 정미년(丁未年)', kinds, data }: MonthKindChartOptions): string {
+ if (!kinds || data.length !== 12) return '';
+ const COLORS: Record<MonthKind, string> = { lucky: '#f5df8b', plain: '#94a3b8', magi: '#fca5a5' };
+ const ROW_Y: Record<MonthKind, number> = { lucky: 40, plain: 88, magi: 136 };
+ const COL = 400 / 12;
 
- let peakIdx = points.findIndex(p => p.isPeak);
- if (peakIdx < 0) {
-  peakIdx = points.reduce((best, p, idx) => (p.score > points[best].score ? idx : best), 0);
- }
- let dipIdx = points.findIndex(p => p.isDip);
- if (dipIdx < 0) {
-  dipIdx = points.reduce((worst, p, idx) => (p.score < points[worst].score ? idx : worst), 0);
- }
- if (dipIdx === peakIdx) {
-  dipIdx = (peakIdx + 6) % 12;
- }
-
- // 점과 눈금선이 같은 식을 써야 그래프에서 읽은 점수가 실제 점수와 맞는다
- const scoreToY = (score: number): number =>
-  Number((176 - ((Math.max(30, Math.min(100, score)) - 30) / 70) * 134).toFixed(1));
-
- const coords = points.map((p, i) => {
-  const x = Number((34 + i * ((536 - 34) / 11)).toFixed(1));
-  return { ...p, x, y: scoreToY(p.score), idx: i };
- });
-
- const buildSmoothPath = (pts: { x: number; y: number }[]) => {
-  if (pts.length === 0) return '';
-  let d = `M ${pts[0].x},${pts[0].y}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-   const p0 = pts[Math.max(0, i - 1)];
-   const p1 = pts[i];
-   const p2 = pts[i + 1];
-   const p3 = pts[Math.min(pts.length - 1, i + 2)];
-   const cp1x = Number((p1.x + (p2.x - p0.x) / 6).toFixed(1));
-   const cp1y = Number((p1.y + (p2.y - p0.y) / 6).toFixed(1));
-   const cp2x = Number((p2.x - (p3.x - p1.x) / 6).toFixed(1));
-   const cp2y = Number((p2.y - (p3.y - p1.y) / 6).toFixed(1));
-   d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
-  }
-  return d;
+ // 명리의 달은 절기에 시작하므로 축에는 시작하는 양력 날짜를 적는다. 예: '6/6'
+ const startOf = (label?: string): string => {
+  const start = label?.match(/(\d+)월 (\d+)일/);
+  return start ? `${start[1]}/${start[2]}` : '';
  };
+ const pts = kinds.months.map((m, i) => ({
+  ...m,
+  x: Number((COL * (i + 0.5)).toFixed(1)),
+  y: ROW_Y[m.kind],
+  animal: BRANCH_ANIMAL[m.branch],
+  start: startOf(data[i].periodLabel),
+  period: (data[i].periodLabel ?? '').replace(/^양력\s*/, '').replace(/\s*~\s*/, '~').replace(/^(\d{4}년)(.*~)\1 /, '$1$2'),
+ }));
 
- const mainPath = buildSmoothPath(coords);
- const areaPath = `${mainPath} L ${coords[coords.length - 1].x},184 L ${coords[0].x},184 Z`;
- const peakPt = coords[peakIdx];
- const dipPt = coords[dipIdx];
- const badgeX = Math.max(24, Math.min(506, Number((peakPt.x - 25).toFixed(1))));
- const badgeY = Math.max(4, Number((peakPt.y - 30).toFixed(1)));
- const monthName = (p: { month: number; stemBranch: string; periodLabel?: string }): string =>
-  p.periodLabel ? formatLuckMonth(p.periodLabel, p.stemBranch) : `${p.month}월(${p.stemBranch})`;
- // 명리의 달은 절기에 시작하므로 축에는 시작하는 양력 날짜를 적는다. 예: '6/6~'
- const axisLabel = (p: { month: number; periodLabel?: string }): string => {
-  const start = p.periodLabel?.match(/(\d+)월 (\d+)일/);
-  return start ? `${start[1]}/${start[2]}~` : `${p.month}월`;
+ const renderGroup = (kind: 'lucky' | 'magi'): string => {
+  const months = pts.filter(m => m.kind === kind);
+  if (months.length === 0) return '';
+  return `
+  <div style="margin-top: 0.85rem;">
+   <strong style="display: block; font-size: 0.86rem; color: ${COLORS[kind]}; margin-bottom: 0.3rem;">${KIND_LABEL[kind]} ${COUNT_WORDS[months.length]}</strong>
+   ${months.map(m => `<div style="font-size: 0.8rem; color: #e2e8f0; line-height: 1.6; word-break: keep-all;"><strong style="color: #f8fafc;">${m.period}</strong> ${m.animal}의 달 · ${describeMonthReason(m, kinds.sharedTargets)}</div>`).join('')}
+  </div>`;
  };
- const summaryHtml = options?.summaryText
-  || `<strong>${monthName(peakPt)} ${peakPt.score}점</strong>, 올해 가장 수월한 때입니다. <strong>${monthName(dipPt)} ${dipPt.score}점</strong>, 새로 벌이기보다 챙기고 쉬어 갈 때입니다.`;
+ // 적은 쪽이 주인공이므로 먼저 보여 준다
+ const groups: Array<'lucky' | 'magi'> = kinds.spotlight === 'lucky' ? ['lucky', 'magi'] : ['magi', 'lucky'];
 
  return `
- <div class="spline-chart-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
- <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem;">
- <div>
- <span style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">MONTHLY ENERGY WAVE</span>
- <h3 style="font-size: 1.02rem; font-weight: 700; color: #f8fafc; margin: 0; letter-spacing: -0.01em;">${yearTitle} ${subTitle}</h3>
- </div>
- </div>
+ <div class="spline-chart-card month-kind-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
+ <span style="font-size: 0.76rem; font-weight: 700; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">${yearTitle}</span>
+ <h3 style="font-size: 1.12rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.45rem;">${formatKindCounts(kinds)}</h3>
+ <p style="font-size: 0.84rem; color: #e2e8f0; line-height: 1.6; margin: 0 0 0.6rem; word-break: keep-all;">${describeYearBalance(kinds)}</p>
 
- <!-- 고해상도 슬림 헤어라인 SVG 차트 뷰포트 -->
- <div style="width: 100%; overflow-x: auto; padding-top: 0.25rem;">
- <svg class="spline-chart-svg" viewBox="0 0 560 226" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: auto; display: block; overflow: visible;">
- <defs>
- <linearGradient id="splineAreaGrad" x1="0" x2="0" y1="0" y2="1">
- <stop offset="0%" stop-color="#e8c455" stop-opacity="0.14" />
- <stop offset="72%" stop-color="#e8c455" stop-opacity="0.02" />
- <stop offset="100%" stop-color="#e8c455" stop-opacity="0.0" />
- </linearGradient>
- <linearGradient id="splineStrokeGrad" x1="0" x2="1" y1="0" y2="0">
- <stop offset="0%" stop-color="#c9a441" />
- <stop offset="50%" stop-color="#f5df8b" />
- <stop offset="100%" stop-color="#d4af37" />
- </linearGradient>
- </defs>
-
- <!-- 미세 수평 헤어라인 가이드 (95점, 75점, 50점) -->
- ${[95, 75, 50].map(score => {
-  const y = scoreToY(score);
-  return `
- <line x1="26" y1="${y}" x2="544" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
- <text x="18" y="${Number((y + 3).toFixed(1))}" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">${score}</text>`;
- }).join('')}
-
- <line x1="26" y1="184" x2="544" y2="184" stroke="rgba(255,255,255,0.1)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
-
- <!-- 주의월 & 최고 승부월 수직 헤어라인 인디케이터 -->
- <line x1="${dipPt.x}" y1="${dipPt.y}" x2="${dipPt.x}" y2="184" stroke="rgba(248, 113, 113, 0.35)" stroke-width="0.85" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
- <text x="${dipPt.x}" y="${Math.max(18, Number((dipPt.y - 10).toFixed(1)))}" fill="#fca5a5" font-size="9.5" font-weight="600" text-anchor="middle">방비</text>
-
- <line x1="${peakPt.x}" y1="${peakPt.y}" x2="${peakPt.x}" y2="184" stroke="rgba(242, 202, 80, 0.45)" stroke-width="0.9" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
-
- <!-- 은은한 면적 그라데이션 -->
- <path d="${areaPath}" fill="url(#splineAreaGrad)" />
-
- <!-- 메인 스플라인 파인 골드 곡선 (얇고 예리한 1.5px 헤어라인) -->
- <path d="${mainPath}" fill="none" stroke="url(#splineStrokeGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-
- <!-- 월별 세밀 노드 포인트 (1월 ~ 12월) -->
- ${coords.map((c, idx) => {
-  if (idx === peakIdx) {
-   return `
-    <circle cx="${c.x}" cy="${c.y}" r="7" fill="none" stroke="rgba(242, 202, 80, 0.42)" stroke-width="0.9" vector-effect="non-scaling-stroke" />
-    <circle cx="${c.x}" cy="${c.y}" r="3.2" fill="#f5df8b" stroke="#0b0f19" stroke-width="1.1" vector-effect="non-scaling-stroke" />
-    <g transform="translate(${badgeX}, ${badgeY})">
-     <rect width="50" height="19" rx="9.5" fill="rgba(15, 20, 34, 0.94)" stroke="rgba(242, 202, 80, 0.7)" stroke-width="0.9" />
-     <text x="25" y="13" fill="#f5df8b" font-size="10" font-weight="700" text-anchor="middle">${c.score}점</text>
-    </g>
-   `;
-  }
-  if (idx === dipIdx) {
-   return `<circle cx="${c.x}" cy="${c.y}" r="2.7" fill="#0b0f19" stroke="#fca5a5" stroke-width="1.2" vector-effect="non-scaling-stroke" />`;
-  }
-  return `<circle cx="${c.x}" cy="${c.y}" r="2.2" fill="#0b0f19" stroke="#d4af37" stroke-width="1.1" vector-effect="non-scaling-stroke" />`;
- }).join('')}
-
- <!-- 하단 시작 날짜 & 간지 라벨 -->
- ${coords.map((c, idx) => {
-  const color = idx === peakIdx ? '#f5df8b' : (idx === dipIdx ? '#fca5a5' : '#cbd5e1');
-  const weight = (idx === peakIdx || idx === dipIdx) ? '700' : '500';
-  const ganjiColor = idx === peakIdx ? '#e8c455' : (idx === dipIdx ? '#f87171' : '#64748b');
-  return `
-   <text x="${c.x}" y="202" fill="${color}" font-size="10.5" font-weight="${weight}" text-anchor="middle">${axisLabel(c)}</text>
-   <text x="${c.x}" y="217" fill="${ganjiColor}" font-size="9" font-family="'Noto Serif KR', serif" text-anchor="middle">${c.stemBranch}</text>
-  `;
- }).join('')}
+ <svg class="spline-chart-svg" viewBox="0 0 400 184" role="img" aria-label="열두 달의 행운달, 평달, 마기달" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+ ${(['lucky', 'plain', 'magi'] as const).map(kind => `
+ <line x1="0" y1="${ROW_Y[kind]}" x2="400" y2="${ROW_Y[kind]}" stroke="rgba(255,255,255,0.09)" stroke-width="0.8" />
+ <text x="1" y="${ROW_Y[kind] - 15}" fill="${COLORS[kind]}" font-size="9.5" font-weight="700">${KIND_LABEL[kind]}</text>`).join('')}
+ <polyline points="${pts.map(m => `${m.x},${m.y}`).join(' ')}" fill="none" stroke="rgba(203,213,225,0.35)" stroke-width="1.1" stroke-linejoin="round" />
+ ${pts.map(m => `
+ <rect x="${Number((m.x - 16).toFixed(1))}" y="${m.y - 10}" width="32" height="20" rx="6" fill="#0f1526" stroke="${COLORS[m.kind]}" stroke-width="1" />
+ <text x="${m.x}" y="${m.y + 3.8}" fill="${COLORS[m.kind]}" font-size="10" font-weight="700" text-anchor="middle">${m.animal}</text>
+ <text x="${m.x}" y="174" fill="#cbd5e1" font-size="9.5" text-anchor="middle">${m.start}</text>`).join('')}
  </svg>
- </div>
-
- <!-- 월운 요약 바텀 콜아웃 -->
- <div style="margin-top: 0.9rem; padding: 0.72rem 0.95rem; background: rgba(255, 255, 255, 0.025); border-radius: 10px; border: 1px solid rgba(242, 202, 80, 0.18); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
- <span style="font-size: 0.81rem; color: #e2e8f0; line-height: 1.5; word-break: keep-all;">
- ${summaryHtml}
- </span>
- <span style="font-size: 0.71rem; color: var(--text-gold); font-weight: 700; white-space: nowrap;">실전 타이밍</span>
- </div>
+ ${groups.map(renderGroup).join('')}
  </div>
  `;
 }

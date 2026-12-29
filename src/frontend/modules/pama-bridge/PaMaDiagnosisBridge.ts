@@ -9,7 +9,7 @@
 import type { MabosalSessionState } from '../../../modules/phase13/phase13-types.js';
 import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
 import { appState } from '../../state/app-state.js';
-import { buildDynamicMonthlyScores } from '../../components/tier-templates.js';
+import { buildDynamicMonthlyScores, buildYearMonthKinds } from '../../components/tier-templates.js';
 import type { MonthlyScorePoint } from '../../components/VisualCharts.js';
 import { rankNatalSinsals } from './natal-sinsal-ranking.js';
 import { pickJosa } from '../text/josa.js';
@@ -191,6 +191,11 @@ function describeDipReason(session: MabosalSessionState, month: number): string 
   }
   if ([year.branch, hour?.branch].some(b => b && CLASH_PAIRS[b] === branch)) {
     return `원국의 지지와 그달의 지지(${branch})가 부딪혀 주변 환경에 변수가 생기기 쉬운 달`;
+  }
+  const hit = buildYearMonthKinds({ ...appState.getState(), sessionState: session, productOutputSet: null })
+    ?.months[month - 1].hits.find(h => h.type === 'gwimun' || h.type === 'wonjin');
+  if (hit) {
+    return `타고난 글자(${hit.branch})와 그달의 지지(${branch})가 ${hit.type === 'gwimun' ? '귀문관살이 되어 생각이 많아지고 결정이 늦어지기' : '원진이 되어 가까운 사람에게 서운해지기'} 쉬운 달`;
   }
   return '나에게 필요한 기운이 가장 적게 들어와 힘이 덜 실리는 달';
 }

@@ -62,7 +62,6 @@ import {
  renderAffiliatePromoBanner,
 } from './common-components.js';
 import {
- renderSplineMonthlyChart,
  renderDaewunLifeCycleChart,
  renderGoldProgressRing,
  renderDailyAuspiciousHoursWidget,

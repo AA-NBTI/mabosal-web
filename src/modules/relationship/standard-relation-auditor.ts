@@ -28,6 +28,7 @@
  */
 
 import { EarthlyBranch, FourPillars, HeavenlyStem } from '../../core/types.js';
+import { GWIMUN_PAIRS } from './branch-harm-destruction.js';
 
 // ============================================================================
 // 1. 관계 판정 표준 데이터 구조 (지시서 4절)
@@ -393,10 +394,7 @@ export class StandardRelationAuditor {
     // H. 귀문관살 (GWIMUN) - 6쌍 (독립 판정: 원진과 별개의 relationType)
     // 묘신, 인미, 자유, 축오, 진해, 사술
     // ------------------------------------------------------------------------
-    const validGwimuns: [EarthlyBranch, EarthlyBranch][] = [
-      ['묘', '신'], ['인', '미'], ['자', '유'], ['축', '오'], ['진', '해'], ['사', '술']
-    ];
-    for (const [g1, g2] of validGwimuns) {
+    for (const [g1, g2] of GWIMUN_PAIRS) {
       const [ng1, ng2] = this.normalizeBranchPair(g1, g2);
       const pair = pairCounts.get(`${ng1}-${ng2}`);
       if (pair && pair.count > 0) {

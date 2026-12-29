@@ -108,11 +108,11 @@ const MONTH_TEXT: Record<EnergyGroup, Record<Energy['side'], EnergyMonthText>> =
 };
 
 const FLOW_LABEL: Record<MonthFlow, string> = {
-  best: '가장 열리기 쉬운 달',
-  careful: '마를 조심할 달',
-  push: '밀고 나가기 좋은 달',
-  slow: '천천히 갈 달',
-  steady: '차분히 다지는 달',
+  best: '행운달 · 가장 열리기 쉬운 달',
+  careful: '마기달 · 가장 조심할 달',
+  push: '행운달 · 밀고 나가기 좋은 달',
+  slow: '마기달 · 천천히 갈 달',
+  steady: '평달 · 차분히 다지는 달',
 };
 
 const TOUCH_TEXT: Record<Exclude<MonthTouch, 'none'>, string> = {

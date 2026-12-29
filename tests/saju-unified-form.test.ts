@@ -4,8 +4,8 @@ import { renderBirthInputView } from '../src/frontend/components/views.js';
 import { renderUnifiedSajuGrid } from '../src/frontend/components/UnifiedSajuForm.js';
 import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderYear2027SingleProductView } from '../src/frontend/views/SingleProductViews.js';
-import { renderDaewunLifeCycleChart, renderSplineMonthlyChart } from '../src/frontend/components/VisualCharts.js';
-import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
+import { renderDaewunLifeCycleChart, renderMonthKindChart } from '../src/frontend/components/VisualCharts.js';
+import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildYearMonthKinds, extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { dailyZodiacMagiEngine } from '../src/frontend/services/DailyZodiacMagiEngine.js';
 import { appState } from '../src/frontend/state/app-state.js';
 
@@ -193,16 +193,14 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const monthly2027 = buildDynamicMonthlyScores(mockState, 2027);
     expect(monthly2027).toHaveLength(12);
     expect(monthly2027[0].stemBranch).toBe('壬寅'); // 2027 정미년(丁) 오호둔월법 1월=임인
-    const monthlyHtml = renderSplineMonthlyChart({ yearTitle: '2027 정미년(丁未年)', data: monthly2027 });
+    const monthlyHtml = renderMonthKindChart({ kinds: buildYearMonthKinds(mockState), data: monthly2027 });
     expect(monthlyHtml).toContain('2027 정미년(丁未年)');
-    expect(monthlyHtml).toContain('壬寅');
-    // 계산하지 않은 선을 재물운처럼 보여 주지 않는다
+    expect(monthlyHtml).toMatch(/행운달 \S+, 마기달 \S+/);
+    expect(monthlyHtml).toContain('호랑이');
+    expect(monthlyHtml).toContain('2028년 1월 6일~2월 3일');
+    // 점수와 계산하지 않은 선은 보여 주지 않는다
     expect(monthlyHtml).not.toContain('재물·문서');
-    // 75점인 점은 75 눈금선 위에 있어야 한다
-    const flat = renderSplineMonthlyChart({ data: monthly2027.map((m, i) => ({ ...m, score: i === 5 ? 80 : i === 0 ? 60 : 75 })) });
-    const gridY = flat.match(/<line x1="26" y1="([\d.]+)"[^>]*>\s*<text[^>]*>75<\/text>/)?.[1];
-    expect(gridY).toBeDefined();
-    expect(flat).toContain(`cy="${gridY}"`);
+    expect(monthlyHtml).not.toMatch(/\d+점/);
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');
