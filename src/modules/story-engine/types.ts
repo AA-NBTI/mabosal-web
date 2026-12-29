@@ -30,6 +30,8 @@ export interface MeaningMonth {
   /** 양력 기간. 예: { from: '2027년 6월 6일', to: '7월 6일' } */
   period: { from: string; to: string };
   flow: MonthFlow;
+  /** 왜 좋은 달인지, 조심할 달인지 한두 문장 */
+  why?: string;
   /** 겉으로 드러나는 기운 */
   lead: Energy;
   /** 바탕에 깔리는 기운 */

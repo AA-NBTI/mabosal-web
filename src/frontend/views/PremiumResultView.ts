@@ -18,7 +18,6 @@ import { appState } from '../state/app-state.js';
 import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
-  buildYearMonthKinds,
   buildDynamicVisualChartProps,
   extractReportContext,
   getPremiumReportMarkdown,
@@ -31,7 +30,7 @@ import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../compo
 import {
   renderCheonmyeongwonFiveElementsMultiBar,
   renderDaewunLifeCycleChart,
-  renderMonthKindChart,
+  renderYearFlowChart,
 } from '../components/VisualCharts.js';
 import {
   ensurePaidReportSnapshot,
@@ -180,9 +179,8 @@ export function renderPremiumResultView(state: AppStateData): string {
     <!-- PART 04: 2027 월별 파동 & 신살·A/B 결단 (19~25장) -->
     <section id="vip-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
       ${renderVipActDivider('04', '2027 월별 파동과 신살·A/B 전략', '2027 세운 차트와 19~25장 정밀 결단 가이드')}
-      ${renderMonthKindChart({
+      ${renderYearFlowChart({
         yearTitle: '2027 정미년(丁未年)',
-        kinds: buildYearMonthKinds(state),
         data: buildDynamicMonthlyScores(state, 2027),
       })}
       <div class="product-sections-container premium-sections-body">

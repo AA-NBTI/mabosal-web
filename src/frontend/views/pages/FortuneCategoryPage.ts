@@ -31,7 +31,7 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
           </p>
           <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: #a1a1aa; line-height: 1.7;">
             <li>2027년 내 사주에 들어오는 핵심 운과 천간·지지 충합 분석</li>
-            <li>열두 달의 행운달과 마기달 그림</li>
+            <li>언제 풀리고 언제 꺾이는지 보는 1년 흐름 그래프</li>
             <li>이사, 이직, 시험, 계약에 가장 유리한 신년 골든타임 월</li>
             <li>소장용 TXT 및 인쇄용 PDF 리포트 다운로드 제공</li>
           </ul>

@@ -195,6 +195,7 @@ export const MONTHS_PACK: StoryPack<StoryConcern, TwelveMonthsStory> = {
         headline: m.flow === 'careful' ? '하나만 붙들고 쉬어 가는 달' : lead.headline,
         ...(maText ? { ma: maText } : {}),
         notes: [
+          ...(m.why ? [m.why] : []),
           ...(m.flow === 'best' ? [GOOD_MONTH[reading.bestEnergy]] : []),
           ...(m.flow === 'careful' ? [CAREFUL_MONTH[m.base.group]] : []),
           ...(isFilled && m.flow !== 'careful' && m.flow !== 'slow' ? ['약하던 자리에 힘이 들어오는 달이에요.'] : []),

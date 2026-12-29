@@ -14,7 +14,6 @@ import { canViewTier } from '../modules/entitlement/index.js';
 import {
   buildDynamicDaewunProps,
   buildDynamicMonthlyScores,
-  buildYearMonthKinds,
   buildDynamicVisualChartProps,
   extractReportContext,
   getConflictMalSalReportMarkdown,
@@ -27,7 +26,7 @@ import { renderMabosalStoryBanner, renderIntroSectorMabosalCard } from '../compo
 import {
   renderCheonmyeongwonFiveElementsMultiBar,
   renderDaewunLifeCycleChart,
-  renderMonthKindChart,
+  renderYearFlowChart,
 } from '../components/VisualCharts.js';
 import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
@@ -179,9 +178,8 @@ export function renderConflictResultView(state: AppStateData): string {
     <section id="cf-act-4" class="paid-act-section" style="scroll-margin-top:68px;">
       ${renderConflictActDivider('04', '2027 정미년 12개월 방비·승부 월력', '월별 에너지 파동 차트와 4분기 12개월 행동 달력')}
       ${renderIntroSectorMabosalCard('almanac2027', userName)}
-      ${renderMonthKindChart({
+      ${renderYearFlowChart({
         yearTitle: '2027 정미년(丁未年)',
-        kinds: buildYearMonthKinds(state),
         data: m2027,
       })}
       ${renderYear2027TwelveMonthAlmanacSection(state)}

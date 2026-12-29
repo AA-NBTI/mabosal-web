@@ -11,6 +11,8 @@ import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-anal
 import { prescriptionEngine } from '../src/modules/prescription/prescription-engine.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
+import { describeYearFlow } from '../src/frontend/modules/month-flow/index.js';
+import { buildYearFlow } from '../src/modules/luck/month-flow-engine.js';
 import { classifyLuckMonths } from '../src/modules/luck/month-kind-engine.js';
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 
@@ -73,6 +75,16 @@ describe('마보살 사주 기준서', () => {
       const session = new MabosalSessionEngine().createSession({ birthDate: date, birthTime: time, gender: 'male', region: '서울', depthMode: 'STANDARD' } as Parameters<MabosalSessionEngine['createSession']>[0]).data;
       const months = buildDynamicMonthlyScores({ ...appState.getState(), sessionState: session, productOutputSet: null } as AppStateData, 2027);
       expect(months.map(m => m.kind)).toEqual(year.months.map(m => m.kind));
+      // 그래프: 행운달은 위, 마기달은 아래. 가장 높은 점과 낮은 점이 글에서 말하는 달과 같다
+      const flow = buildYearFlow(months.map(m => ({ ...m, kind: m.kind! })))!;
+      flow.heights.forEach((h, i) => {
+        if (months[i].kind === 'lucky') expect(h).toBeGreaterThanOrEqual(20);
+        if (months[i].kind === 'magi') expect(h).toBeLessThanOrEqual(-20);
+      });
+      expect(flow.heights[flow.peak]).toBe(Math.max(...flow.heights));
+      if (flow.dip !== null) expect(flow.heights[flow.dip]).toBe(Math.min(...flow.heights));
+      const story = describeYearFlow(flow, months.map(m => m.periodLabel), 2027);
+      expect(story).not.toMatch(/undefined|NaN|null| {2}|^부터|\. 부터/);
       expect(months.find(m => m.isPeak)?.kind).toBe('lucky');
       if (year.counts.magi > 0) expect(months.find(m => m.isDip)?.kind).toBe('magi');
     }

@@ -32,7 +32,8 @@ import { buildYearGuide } from '../modules/year-2027/year-guide.js';
 import { buildTwelveMonthsStory, renderMonthStoryCard, renderTwelveMonthsSection } from '../modules/story-packs/months-view.js';
 import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
-import { formatKindCounts, renderMonthKindChart, renderGoldProgressRing } from '../components/VisualCharts.js';
+import { citeMonthKind, explainMonthKind, formatKindCounts } from '../modules/month-flow/index.js';
+import { renderYearFlowChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner } from '../components/common-components.js';
 import { resolvePrimaryYongshinEl } from '../components/PaidReportEnhancementSuite.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
@@ -194,6 +195,9 @@ export interface Year2027MonthDetail {
   isDip?: boolean;
   /** 행운달·마기달·평달 (month-kind-engine) */
   kind?: MonthKind;
+  /** 왜 행운달·마기달인지: 손님이 읽는 문장과 근거 칸에 적는 용어 */
+  kindWhy?: string;
+  kindEvidence?: string;
   stemTenGod: TenGod;
   branchTenGod: TenGod;
   roleBadge: string;
@@ -275,7 +279,10 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     heeshin: resolvePrimaryYongshinEl(ctx.heeshin, ctx.dayMasterElement),
   });
 
+  const yearKinds = buildYearMonthKinds(state);
+
   return monthlyScores.map((pt, idx) => {
+    const kindMonth = yearKinds?.months[idx];
     const stemKor = MONTH_KOR_STEMS[idx];
     const branchKor = MONTH_KOR_BRANCHES[idx];
     let stemTenGod: TenGod = '비견';
@@ -357,6 +364,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       isPeak: pt.isPeak,
       isDip: pt.isDip,
       kind: pt.kind,
+      ...(kindMonth ? { kindWhy: explainMonthKind(kindMonth), kindEvidence: citeMonthKind(kindMonth) } : {}),
       stemTenGod,
       branchTenGod,
       roleBadge,
@@ -860,9 +868,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         </div>
       </div>
 
-      ${renderMonthKindChart({
+      ${renderYearFlowChart({
         yearTitle: '2027 정미년(丁未年)',
-        kinds: yearKinds,
         data: monthly2027,
       })}
     </section>

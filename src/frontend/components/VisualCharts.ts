@@ -2,7 +2,7 @@
  * VisualCharts.ts
  * 천명원(天命院) 정통 오리엔탈 비주얼 차트 및 인터랙티브 시각화 컴포넌트 모음
  * - 순수 경량 SVG + 모던 CSS 기반 (외부 무거운 라이브러리 의존성 0%)
- * - 열두 달의 행운달·마기달·평달 그림
+ * - 한 해의 흐름 그래프
  * - 대운(大運) 10년 주기 라이프사이클 곡선 SVG 차트
  * - 골드 프로그레스 링 (성취 지수 / RSI 안정도)
  * - 당일 2대 길시(吉時) 실시간 타임라인 위젯
@@ -10,10 +10,11 @@
 
 import { calculateLuckyCodex } from '../../modules/prescription/lucky-codex.js';
 import { CatalogStore } from '../state/catalog-store.js';
-import { pickJosa } from '../modules/text/josa.js';
+import { describeYearFlow, splitPeriod, titleYearFlow } from '../modules/month-flow/index.js';
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
 import { ModuleRegistry } from '../state/module-registry.js';
-import { BRANCH_ANIMAL, type MonthHit, type MonthKind, type MonthKindResult, type YearMonthKinds } from '../../modules/luck/month-kind-engine.js';
+import { buildYearFlow } from '../../modules/luck/month-flow-engine.js';
+import type { MonthKind } from '../../modules/luck/month-kind-engine.js';
 
 export interface MonthlyScorePoint {
  month: number;
@@ -27,111 +28,88 @@ export interface MonthlyScorePoint {
  kind?: MonthKind;
 }
 
-export interface MonthKindChartOptions {
+export interface YearFlowChartOptions {
  yearTitle?: string;
- kinds: YearMonthKinds | null;
  data: MonthlyScorePoint[];
 }
 
-const KIND_LABEL: Record<MonthKind, string> = { lucky: '행운달', magi: '마기달', plain: '평달' };
-const COUNT_WORDS = ['없음', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘'];
-const HIT_LABEL: Record<MonthHit['type'], string> = {
- clash: '충', gwimun: '귀문관살', wonjin: '원진', punishment: '형', harm: '해',
-};
+const RUN_LABEL: Record<MonthKind, string> = { lucky: '열리는 때', magi: '버티는 때', plain: '고르는 때' };
 
-/** 예: '행운달 다섯, 마기달 다섯' */
-export function formatKindCounts({ counts }: YearMonthKinds): string {
- return `행운달 ${COUNT_WORDS[counts.lucky]}, 마기달 ${COUNT_WORDS[counts.magi]}`;
-}
-
-const animalWith = (branch: MonthHit['branch']): string => BRANCH_ANIMAL[branch] + pickJosa(BRANCH_ANIMAL[branch], '과', '와');
-const describeHit = (hit: MonthHit): string => `${animalWith(hit.branch)} ${HIT_LABEL[hit.type]}`;
-
-/** 그 달이 왜 행운달·마기달인지 한 줄로 적는다 */
-function describeMonthReason(m: MonthKindResult, sharedTargets: YearMonthKinds['sharedTargets']): string {
- if (m.kind === 'magi') {
-  // 위에서 "모두 이 동물을 건드린다"고 했으면, 그 까닭이 이 줄에도 보여야 한다
-  const shared = sharedTargets.includes(m.hits[0].branch)
-   ? undefined
-   : m.hits.find(h => h.branch !== m.branch && sharedTargets.includes(h.branch));
-  return [m.hits[0], ...(shared ? [shared] : [])].map(describeHit).join(', ');
- }
- const main = m.helps.find(h => h.type !== 'harmony') ? m.helps.filter(h => h.type !== 'harmony') : m.helps.slice(0, 1);
- const reasons = main.map(h =>
-  h.type === 'yongshin' ? '나에게 필요한 기운(용신)' : h.type === 'noble' ? '천을귀인' : `${animalWith(h.branch!)} 합`);
- // 행운달에도 남아 있는 마는 숨기지 않는다
- const left = m.hits.find(h => h.type === 'clash' || h.type === 'gwimun' || h.type === 'wonjin');
- return reasons.join(', ') + (left ? `. 다만 ${describeHit(left)}이 함께 온다` : '');
-}
-
-function describeYearBalance({ counts, spotlight, sharedTargets }: YearMonthKinds): string {
- const balance = spotlight === 'magi'
-  ? '행운달이 더 많은 해입니다. 그래서 몇 안 되는 마기달을 알아 두는 편이 더 쓸모 있습니다.'
-  : spotlight === 'lucky'
-   ? '마기달이 더 많은 해입니다. 그만큼 몇 안 되는 행운달을 놓치지 않는 것이 중요합니다.'
-   : counts.magi === 0
-    ? '올해는 내 글자와 크게 부딪히는 마기달이 없습니다. 행운달에 할 일을 먼저 정해 두세요.'
-    : '행운달과 마기달의 수가 같은 해입니다. 많고 적음보다 언제 오는지가 중요합니다.';
- if (sharedTargets.length === 0) return balance;
- const names = sharedTargets.map(b => BRANCH_ANIMAL[b]);
- const joined = names.length === 2 ? `${names[0]}${pickJosa(names[0], '이나', '나')} ${names[1]}` : names[0];
- return `${balance} 마기달은 모두 내 사주의 <strong>${joined}</strong>${pickJosa(joined, '을', '를')} 건드립니다.`;
+/** 점을 지나되 점보다 더 튀어 오르지 않는 부드러운 곡선 (단조 3차 보간) */
+function smoothPath(pts: Array<{ x: number; y: number }>): string {
+ const slopes = pts.slice(1).map((p, i) => (p.y - pts[i].y) / (p.x - pts[i].x));
+ const tangents = pts.map((_, i) => {
+  if (i === 0) return slopes[0];
+  if (i === pts.length - 1) return slopes[i - 1];
+  const [before, after] = [slopes[i - 1], slopes[i]];
+  return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+ });
+ return pts.slice(1).reduce((path, p, i) => {
+  const third = (p.x - pts[i].x) / 3;
+  const c1 = `${(pts[i].x + third).toFixed(1)} ${(pts[i].y + tangents[i] * third).toFixed(1)}`;
+  const c2 = `${(p.x - third).toFixed(1)} ${(p.y - tangents[i + 1] * third).toFixed(1)}`;
+  return `${path} C ${c1}, ${c2}, ${p.x} ${p.y}`;
+ }, `M ${pts[0].x} ${pts[0].y}`);
 }
 
 /**
- * 1. 열두 달 그림: 행운달은 위, 평달은 가운데, 마기달은 아래
- * 점수를 그리지 않는다. 구분과 까닭은 month-kind-engine 이 정한 것을 그대로 옮긴다
+ * 1. 한 해의 흐름: 언제 풀리고 언제 꺾이는지 한눈에 본다
+ * 가운데 선 위는 행운달, 아래는 마기달. 점수와 까닭은 적지 않는다 (까닭은 열두 달 글이 맡는다)
  * (클래스 이름 spline-chart-card 는 결과지·PDF 스타일이 함께 쓰므로 그대로 둔다)
  */
-export function renderMonthKindChart({ yearTitle = '2027 정미년(丁未年)', kinds, data }: MonthKindChartOptions): string {
- if (!kinds || data.length !== 12) return '';
- const COLORS: Record<MonthKind, string> = { lucky: '#f5df8b', plain: '#94a3b8', magi: '#fca5a5' };
- const ROW_Y: Record<MonthKind, number> = { lucky: 40, plain: 88, magi: 136 };
- const COL = 400 / 12;
+export function renderYearFlowChart({ yearTitle = '2027 정미년(丁未年)', data }: YearFlowChartOptions): string {
+ const flow = buildYearFlow(data.flatMap(m => (m.kind ? [{ ...m, kind: m.kind }] : [])));
+ if (!flow) return '';
+ const year = Number(yearTitle.match(/\d{4}/)?.[0] ?? 2027);
+ const labels = data.map(m => m.periodLabel);
+ const GOLD = '#f5df8b';
+ const ROSE = '#e39a9a';
+ const RUN_COLOR: Record<MonthKind, string> = { lucky: GOLD, magi: ROSE, plain: '#94a3b8' };
+ const MID = 98;
+ const STEP = 33;
 
- // 명리의 달은 절기에 시작하므로 축에는 시작하는 양력 날짜를 적는다. 예: '6/6'
- const startOf = (label?: string): string => {
-  const start = label?.match(/(\d+)월 (\d+)일/);
-  return start ? `${start[1]}/${start[2]}` : '';
- };
- const pts = kinds.months.map((m, i) => ({
-  ...m,
-  x: Number((COL * (i + 0.5)).toFixed(1)),
-  y: ROW_Y[m.kind],
-  animal: BRANCH_ANIMAL[m.branch],
-  start: startOf(data[i].periodLabel),
-  period: (data[i].periodLabel ?? '').replace(/^양력\s*/, '').replace(/\s*~\s*/, '~').replace(/^(\d{4}년)(.*~)\1 /, '$1$2'),
- }));
+ const pts = flow.heights.map((h, i) => ({ x: 18.5 + STEP * i, y: Number((MID - h * 0.56).toFixed(1)) }));
+ const last = pts[pts.length - 1];
+ const curve = smoothPath(pts);
+ const area = `${curve} L ${last.x} ${MID} L ${pts[0].x} ${MID} Z`;
+ // 한 달짜리 구간은 자리가 좁아 이름을 붙이지 않는다
+ const namedRuns = flow.runs.filter(r => r.to > r.from);
+ const axisDate = (label?: string): string => splitPeriod(label, year)[0].replace(/^\d{4}년 /, '').replace(/(\d+)월 (\d+)일/, '$1/$2');
 
- const renderGroup = (kind: 'lucky' | 'magi'): string => {
-  const months = pts.filter(m => m.kind === kind);
-  if (months.length === 0) return '';
+ const marker = (i: number, color: string, text: string, dy: number): string => {
+  const { x, y } = pts[i];
+  const anchor = i <= 1 ? 'start' : i >= 10 ? 'end' : 'middle';
+  const textX = anchor === 'start' ? x - 10 : anchor === 'end' ? x + 10 : x;
   return `
-  <div style="margin-top: 0.85rem;">
-   <strong style="display: block; font-size: 0.86rem; color: ${COLORS[kind]}; margin-bottom: 0.3rem;">${KIND_LABEL[kind]} ${COUNT_WORDS[months.length]}</strong>
-   ${months.map(m => `<div style="font-size: 0.8rem; color: #e2e8f0; line-height: 1.6; word-break: keep-all;"><strong style="color: #f8fafc;">${m.period}</strong> ${m.animal}의 달 · ${describeMonthReason(m, kinds.sharedTargets)}</div>`).join('')}
-  </div>`;
+ <line x1="${x}" y1="${y}" x2="${x}" y2="${MID}" stroke="${color}" stroke-opacity="0.45" stroke-width="0.85" stroke-dasharray="2 3" />
+ <circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${color}" stroke-opacity="0.42" stroke-width="0.9" />
+ <circle cx="${x}" cy="${y}" r="3.4" fill="${color}" stroke="#0b0f19" stroke-width="1.15" />
+ <text x="${textX}" y="${(y + dy).toFixed(1)}" fill="${color}" font-size="13" font-weight="700" text-anchor="${anchor}">${text}</text>`;
  };
- // 적은 쪽이 주인공이므로 먼저 보여 준다
- const groups: Array<'lucky' | 'magi'> = kinds.spotlight === 'lucky' ? ['lucky', 'magi'] : ['magi', 'lucky'];
 
  return `
- <div class="spline-chart-card month-kind-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.15rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
+ <div class="spline-chart-card year-flow-card" style="background: linear-gradient(180deg, rgba(14, 19, 32, 0.96), rgba(10, 14, 24, 0.98)); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 16px; padding: 1.25rem 1.25rem 1.1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.42); margin-bottom: 1.5rem;">
  <span style="font-size: 0.76rem; font-weight: 700; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">${yearTitle}</span>
- <h3 style="font-size: 1.12rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.45rem;">${formatKindCounts(kinds)}</h3>
- <p style="font-size: 0.84rem; color: #e2e8f0; line-height: 1.6; margin: 0 0 0.6rem; word-break: keep-all;">${describeYearBalance(kinds)}</p>
+ <h3 style="font-size: 1.12rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.45rem;">${titleYearFlow(flow)}</h3>
+ <p style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.65; margin: 0 0 0.75rem; word-break: keep-all;">${describeYearFlow(flow, labels, year)}</p>
 
- <svg class="spline-chart-svg" viewBox="0 0 400 184" role="img" aria-label="열두 달의 행운달, 평달, 마기달" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
- ${(['lucky', 'plain', 'magi'] as const).map(kind => `
- <line x1="0" y1="${ROW_Y[kind]}" x2="400" y2="${ROW_Y[kind]}" stroke="rgba(255,255,255,0.09)" stroke-width="0.8" />
- <text x="1" y="${ROW_Y[kind] - 15}" fill="${COLORS[kind]}" font-size="9.5" font-weight="700">${KIND_LABEL[kind]}</text>`).join('')}
- <polyline points="${pts.map(m => `${m.x},${m.y}`).join(' ')}" fill="none" stroke="rgba(203,213,225,0.35)" stroke-width="1.1" stroke-linejoin="round" />
- ${pts.map(m => `
- <rect x="${Number((m.x - 16).toFixed(1))}" y="${m.y - 10}" width="32" height="20" rx="6" fill="#0f1526" stroke="${COLORS[m.kind]}" stroke-width="1" />
- <text x="${m.x}" y="${m.y + 3.8}" fill="${COLORS[m.kind]}" font-size="10" font-weight="700" text-anchor="middle">${m.animal}</text>
- <text x="${m.x}" y="174" fill="#cbd5e1" font-size="9.5" text-anchor="middle">${m.start}</text>`).join('')}
+ <svg class="spline-chart-svg" viewBox="0 0 400 200" role="img" aria-label="${year}년 열두 달의 흐름" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 500px; height: auto; display: block; margin: 0 auto;">
+ <defs>
+ <clipPath id="yearFlowUp"><rect x="0" y="0" width="400" height="${MID}" /></clipPath>
+ <clipPath id="yearFlowDown"><rect x="0" y="${MID}" width="400" height="${200 - MID}" /></clipPath>
+ </defs>
+ ${flow.runs.slice(1).map(r => `<line x1="${2 + STEP * r.from}" y1="24" x2="${2 + STEP * r.from}" y2="166" stroke="rgba(255,255,255,0.05)" stroke-width="0.75" />`).join('')}
+ <path d="${area}" fill="#e8c455" fill-opacity="0.13" clip-path="url(#yearFlowUp)" />
+ <path d="${area}" fill="${ROSE}" fill-opacity="0.11" clip-path="url(#yearFlowDown)" />
+ <line x1="2" y1="${MID}" x2="398" y2="${MID}" stroke="rgba(255,255,255,0.18)" stroke-width="0.8" />
+ <path d="${curve}" fill="none" stroke="${GOLD}" stroke-width="1.7" stroke-linecap="round" clip-path="url(#yearFlowUp)" />
+ <path d="${curve}" fill="none" stroke="${ROSE}" stroke-width="1.7" stroke-linecap="round" clip-path="url(#yearFlowDown)" />
+ ${namedRuns.map(r => `<text x="${(pts[r.from].x + pts[r.to].x) / 2}" y="13" fill="${RUN_COLOR[r.kind]}" font-size="13" font-weight="600" text-anchor="middle">${RUN_LABEL[r.kind]}</text>`).join('')}
+ ${marker(flow.peak, GOLD, '가장 높은 달', -13)}
+ ${flow.dip === null ? '' : marker(flow.dip, ROSE, '가장 조심할 달', 21)}
+ ${pts.map((p, i) => `<text x="${p.x}" y="195" fill="${i === flow.peak ? GOLD : i === flow.dip ? ROSE : '#94a3b8'}" font-size="12.5" text-anchor="middle">${axisDate(labels[i])}</text>`).join('')}
  </svg>
- ${groups.map(renderGroup).join('')}
+ <p style="font-size: 0.74rem; color: #94a3b8; line-height: 1.5; margin: 0.45rem 0 0; text-align: center; word-break: keep-all;">선 위는 행운달, 아래는 마기달, 선에 붙은 달은 평달입니다. 날짜는 그달이 시작하는 날입니다.</p>
  </div>
  `;
 }

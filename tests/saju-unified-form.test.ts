@@ -4,8 +4,8 @@ import { renderBirthInputView } from '../src/frontend/components/views.js';
 import { renderUnifiedSajuGrid } from '../src/frontend/components/UnifiedSajuForm.js';
 import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderYear2027SingleProductView } from '../src/frontend/views/SingleProductViews.js';
-import { renderDaewunLifeCycleChart, renderMonthKindChart } from '../src/frontend/components/VisualCharts.js';
-import { buildDynamicDaewunProps, buildDynamicMonthlyScores, buildYearMonthKinds, extractReportContext } from '../src/frontend/components/tier-templates.js';
+import { renderDaewunLifeCycleChart, renderYearFlowChart } from '../src/frontend/components/VisualCharts.js';
+import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { dailyZodiacMagiEngine } from '../src/frontend/services/DailyZodiacMagiEngine.js';
 import { appState } from '../src/frontend/state/app-state.js';
 
@@ -193,14 +193,15 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const monthly2027 = buildDynamicMonthlyScores(mockState, 2027);
     expect(monthly2027).toHaveLength(12);
     expect(monthly2027[0].stemBranch).toBe('壬寅'); // 2027 정미년(丁) 오호둔월법 1월=임인
-    const monthlyHtml = renderMonthKindChart({ kinds: buildYearMonthKinds(mockState), data: monthly2027 });
+    const monthlyHtml = renderYearFlowChart({ data: monthly2027 });
     expect(monthlyHtml).toContain('2027 정미년(丁未年)');
-    expect(monthlyHtml).toMatch(/행운달 \S+, 마기달 \S+/);
-    expect(monthlyHtml).toContain('호랑이');
-    expect(monthlyHtml).toContain('2028년 1월 6일~2월 3일');
+    expect(monthlyHtml).toContain('가장 높은 달');
     // 점수와 계산하지 않은 선은 보여 주지 않는다
     expect(monthlyHtml).not.toContain('재물·문서');
     expect(monthlyHtml).not.toMatch(/\d+점/);
+    expect(monthlyHtml).not.toMatch(/undefined|NaN/);
+    // 까닭은 그래프가 아니라 열두 달 글이 맡는다
+    expect(renderYear2027SingleProductView(mockState)).toContain('호랑이의 달.');
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');

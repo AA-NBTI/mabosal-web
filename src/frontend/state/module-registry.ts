@@ -238,11 +238,11 @@ export const INITIAL_MODULES: SystemModuleItem[] = [
   },
   {
     id: 'spline_monthly_chart',
-    name: '열두 달 행운달·마기달 그림',
+    name: '한 해의 흐름 그래프',
     category: 'visual_dashboard',
     status: 'ready',
     enabled: true,
-    description: '열두 달을 행운달·마기달·평달로 나눈 그림 (유료 전용)',
+    description: '언제 풀리고 언제 꺾이는지 보는 1년 곡선 (유료 전용)',
     tags: ['12개월월운', 'SVG차트'],
   },
   {

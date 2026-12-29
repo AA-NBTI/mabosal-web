@@ -66,6 +66,7 @@ export function toMeaningMonth(m: Year2027MonthDetail): MeaningMonth {
   return {
     period: toPeriod(m.periodLabel),
     flow: toFlow(m),
+    ...(m.kindWhy ? { why: m.kindWhy } : {}),
     lead: TEN_GOD_ENERGY[m.stemTenGod],
     base: TEN_GOD_ENERGY[m.branchTenGod],
     touch: m.natalTouch,
@@ -75,6 +76,7 @@ export function toMeaningMonth(m: Year2027MonthDetail): MeaningMonth {
       `명리의 ${m.month}월 ${m.stemKor}${m.branchKor}월(${m.ganjiHanja}) · ${m.solarTerm} · ${m.roleBadge.replace(/^[★!]\s*/, '')}`,
       `천간 ${m.stemKor}(${m.stemTenGod}) · 지지 ${m.branchKor}(${m.branchTenGod})`,
       m.natalNote,
+      ...(m.kindEvidence ? [m.kindEvidence] : []),
     ],
   };
 }
