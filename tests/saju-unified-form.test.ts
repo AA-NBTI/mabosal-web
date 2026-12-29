@@ -196,6 +196,13 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const monthlyHtml = renderSplineMonthlyChart({ yearTitle: '2027 정미년(丁未年)', data: monthly2027 });
     expect(monthlyHtml).toContain('2027 정미년(丁未年)');
     expect(monthlyHtml).toContain('壬寅');
+    // 계산하지 않은 선을 재물운처럼 보여 주지 않는다
+    expect(monthlyHtml).not.toContain('재물·문서');
+    // 75점인 점은 75 눈금선 위에 있어야 한다
+    const flat = renderSplineMonthlyChart({ data: monthly2027.map((m, i) => ({ ...m, score: i === 5 ? 80 : i === 0 ? 60 : 75 })) });
+    const gridY = flat.match(/<line x1="26" y1="([\d.]+)"[^>]*>\s*<text[^>]*>75<\/text>/)?.[1];
+    expect(gridY).toBeDefined();
+    expect(flat).toContain(`cy="${gridY}"`);
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');

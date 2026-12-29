@@ -67,11 +67,13 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
   dipIdx = (peakIdx + 6) % 12;
  }
 
+ // 점과 눈금선이 같은 식을 써야 그래프에서 읽은 점수가 실제 점수와 맞는다
+ const scoreToY = (score: number): number =>
+  Number((176 - ((Math.max(30, Math.min(100, score)) - 30) / 70) * 134).toFixed(1));
+
  const coords = points.map((p, i) => {
-  const clamped = Math.max(30, Math.min(100, p.score));
   const x = Number((34 + i * ((536 - 34) / 11)).toFixed(1));
-  const y = Number((176 - ((clamped - 30) / 70) * 134).toFixed(1));
-  return { ...p, x, y, idx: i };
+  return { ...p, x, y: scoreToY(p.score), idx: i };
  });
 
  const buildSmoothPath = (pts: { x: number; y: number }[]) => {
@@ -93,12 +95,6 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
 
  const mainPath = buildSmoothPath(coords);
  const areaPath = `${mainPath} L ${coords[coords.length - 1].x},184 L ${coords[0].x},184 Z`;
- const subCoords = coords.map((c, i) => ({
-  x: c.x,
-  y: Number(Math.max(30, Math.min(174, c.y + (i % 2 === 0 ? 9 : -8))).toFixed(1)),
- }));
- const subPath = buildSmoothPath(subCoords);
-
  const peakPt = coords[peakIdx];
  const dipPt = coords[dipIdx];
  const badgeX = Math.max(24, Math.min(506, Number((peakPt.x - 25).toFixed(1))));
@@ -120,16 +116,6 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
  <span style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: rgba(242, 202, 80, 0.85); display: block; margin-bottom: 0.15rem;">MONTHLY ENERGY WAVE</span>
  <h3 style="font-size: 1.02rem; font-weight: 700; color: #f8fafc; margin: 0; letter-spacing: -0.01em;">${yearTitle} ${subTitle}</h3>
  </div>
- <div style="display: flex; align-items: center; gap: 0.85rem; font-size: 0.72rem; padding-top: 0.15rem;">
- <div style="display: flex; align-items: center; gap: 0.35rem;">
- <span style="width: 14px; height: 1.5px; background: #e8c455; display: inline-block;"></span>
- <span style="color: #cbd5e1;">종합 파동</span>
- </div>
- <div style="display: flex; align-items: center; gap: 0.35rem;">
- <span style="width: 14px; height: 0; border-top: 1px dashed rgba(147, 197, 253, 0.7); display: inline-block;"></span>
- <span style="color: #94a3b8;">재물·문서</span>
- </div>
- </div>
  </div>
 
  <!-- 고해상도 슬림 헤어라인 SVG 차트 뷰포트 -->
@@ -149,14 +135,12 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
  </defs>
 
  <!-- 미세 수평 헤어라인 가이드 (95점, 75점, 50점) -->
- <line x1="26" y1="50" x2="544" y2="50" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
- <text x="18" y="53" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">95</text>
-
- <line x1="26" y1="96" x2="544" y2="96" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
- <text x="18" y="99" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">75</text>
-
- <line x1="26" y1="146" x2="544" y2="146" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
- <text x="18" y="149" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">50</text>
+ ${[95, 75, 50].map(score => {
+  const y = scoreToY(score);
+  return `
+ <line x1="26" y1="${y}" x2="544" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <text x="18" y="${Number((y + 3).toFixed(1))}" fill="#64748b" font-size="9.5" font-family="'Pretendard', sans-serif" text-anchor="end">${score}</text>`;
+ }).join('')}
 
  <line x1="26" y1="184" x2="544" y2="184" stroke="rgba(255,255,255,0.1)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
 
@@ -165,9 +149,6 @@ export function renderSplineMonthlyChart(options?: MonthlyChartOptions): string 
  <text x="${dipPt.x}" y="${Math.max(18, Number((dipPt.y - 10).toFixed(1)))}" fill="#fca5a5" font-size="9.5" font-weight="600" text-anchor="middle">방비</text>
 
  <line x1="${peakPt.x}" y1="${peakPt.y}" x2="${peakPt.x}" y2="184" stroke="rgba(242, 202, 80, 0.45)" stroke-width="0.9" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
-
- <!-- 보조선 (재물·문서 가는 점선) -->
- <path d="${subPath}" fill="none" stroke="rgba(147, 197, 253, 0.42)" stroke-width="0.95" stroke-dasharray="3 3.5" vector-effect="non-scaling-stroke" />
 
  <!-- 은은한 면적 그라데이션 -->
  <path d="${areaPath}" fill="url(#splineAreaGrad)" />
