@@ -81,10 +81,10 @@ export function renderYearFlowChart({ yearTitle = '2027 정미년(丁未年)', d
   const anchor = i <= 1 ? 'start' : i >= 10 ? 'end' : 'middle';
   const textX = anchor === 'start' ? x - 10 : anchor === 'end' ? x + 10 : x;
   return `
- <line x1="${x}" y1="${y}" x2="${x}" y2="${MID}" stroke="${color}" stroke-opacity="0.45" stroke-width="0.85" stroke-dasharray="2 3" />
- <circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${color}" stroke-opacity="0.42" stroke-width="0.9" />
- <circle cx="${x}" cy="${y}" r="3.4" fill="${color}" stroke="#0b0f19" stroke-width="1.15" />
- <text x="${textX}" y="${(y + dy).toFixed(1)}" fill="${color}" font-size="13" font-weight="700" text-anchor="${anchor}">${text}</text>`;
+ <line x1="${x}" y1="${y}" x2="${x}" y2="${MID}" stroke="${color}" stroke-opacity="0.4" stroke-width="0.75" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
+ <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${color}" stroke-opacity="0.4" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <circle cx="${x}" cy="${y}" r="2.2" fill="${color}" />
+ <text x="${textX}" y="${(y + dy).toFixed(1)}" fill="${color}" font-size="12.5" font-weight="600" text-anchor="${anchor}">${text}</text>`;
  };
 
  return `
@@ -99,15 +99,15 @@ export function renderYearFlowChart({ yearTitle = '2027 정미년(丁未年)', d
  <clipPath id="yearFlowDown"><rect x="0" y="${MID}" width="400" height="${200 - MID}" /></clipPath>
  </defs>
  ${flow.runs.slice(1).map(r => `<line x1="${2 + STEP * r.from}" y1="24" x2="${2 + STEP * r.from}" y2="166" stroke="rgba(255,255,255,0.05)" stroke-width="0.75" />`).join('')}
- <path d="${area}" fill="#e8c455" fill-opacity="0.13" clip-path="url(#yearFlowUp)" />
- <path d="${area}" fill="${ROSE}" fill-opacity="0.11" clip-path="url(#yearFlowDown)" />
- <line x1="2" y1="${MID}" x2="398" y2="${MID}" stroke="rgba(255,255,255,0.18)" stroke-width="0.8" />
- <path d="${curve}" fill="none" stroke="${GOLD}" stroke-width="1.7" stroke-linecap="round" clip-path="url(#yearFlowUp)" />
- <path d="${curve}" fill="none" stroke="${ROSE}" stroke-width="1.7" stroke-linecap="round" clip-path="url(#yearFlowDown)" />
- ${namedRuns.map(r => `<text x="${(pts[r.from].x + pts[r.to].x) / 2}" y="13" fill="${RUN_COLOR[r.kind]}" font-size="13" font-weight="600" text-anchor="middle">${RUN_LABEL[r.kind]}</text>`).join('')}
+ <path d="${area}" fill="#e8c455" fill-opacity="0.08" clip-path="url(#yearFlowUp)" />
+ <path d="${area}" fill="${ROSE}" fill-opacity="0.07" clip-path="url(#yearFlowDown)" />
+ <line x1="2" y1="${MID}" x2="398" y2="${MID}" stroke="rgba(255,255,255,0.16)" stroke-width="0.75" vector-effect="non-scaling-stroke" />
+ <path d="${curve}" fill="none" stroke="${GOLD}" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#yearFlowUp)" />
+ <path d="${curve}" fill="none" stroke="${ROSE}" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke" clip-path="url(#yearFlowDown)" />
+ ${namedRuns.map(r => `<text x="${(pts[r.from].x + pts[r.to].x) / 2}" y="13" fill="${RUN_COLOR[r.kind]}" font-size="12.5" font-weight="500" text-anchor="middle">${RUN_LABEL[r.kind]}</text>`).join('')}
  ${marker(flow.peak, GOLD, '가장 높은 달', -13)}
  ${flow.dip === null ? '' : marker(flow.dip, ROSE, '가장 조심할 달', 21)}
- ${pts.map((p, i) => `<text x="${p.x}" y="195" fill="${i === flow.peak ? GOLD : i === flow.dip ? ROSE : '#94a3b8'}" font-size="12.5" text-anchor="middle">${axisDate(labels[i])}</text>`).join('')}
+ ${pts.map((p, i) => `<text x="${p.x}" y="195" fill="${i === flow.peak ? GOLD : i === flow.dip ? ROSE : '#94a3b8'}" font-size="12" text-anchor="middle">${axisDate(labels[i])}</text>`).join('')}
  </svg>
  <p style="font-size: 0.74rem; color: #94a3b8; line-height: 1.5; margin: 0.45rem 0 0; text-align: center; word-break: keep-all;">선 위는 행운달, 아래는 마기달, 선에 붙은 달은 평달입니다. 날짜는 그달이 시작하는 날입니다.</p>
  </div>
