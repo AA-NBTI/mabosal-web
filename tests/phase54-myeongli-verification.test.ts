@@ -166,8 +166,8 @@ describe('Phase 54: CASE 01 P1 명리 판정 재검증 및 정밀 엔진 검증 
 
     // STANDARD: 격국 조건, 억부용신 토/금, 조후용신 화, 대운수 7세
     expect(standardText).toContain('정재격');
-    expect(standardText).toContain('토 (인성) / 희신(喜神): 금 (비겁)');
-    expect(standardText).toContain('원국 조후 용신: 화');
+    expect(standardText).toContain('토 / 희신(喜神): 금');
+    expect(standardText).toContain('계절을 고르는 생활 기운: 화');
     expect(standardText).toContain('대운수 및 교운기: 만 7세 주기');
     expect(standardText).toContain('비겁 3개, 식상 2개, 재성 2개, 관성 0개, 인성 1개');
 

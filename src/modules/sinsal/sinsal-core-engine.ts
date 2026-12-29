@@ -95,6 +95,11 @@ export class SinsalCoreEngine {
     return 'FIRE';
   }
 
+  /** 도화 글자: 태어난 해(년지) 삼합의 목욕지 */
+  public getDohwaBranch(yearBranch: string): string {
+    return { FIRE: '묘', WATER: '유', METAL: '오', WOOD: '자' }[this.getSamhapGroup(yearBranch)];
+  }
+
   /**
    * 60갑자 순중공망 지지 2개 반환
    */
@@ -225,14 +230,12 @@ export class SinsalCoreEngine {
     // (13) 도화 (dohwa_major)
     {
       const def = SINSAL_DEFINITIONS['dohwa_major'];
-      // 일지 삼합 목욕지 또는 자오묘유
-      const daySamhap = this.getSamhapGroup(dayBranch);
-      const bathBranchMap: Record<string, string> = { FIRE: '묘', WATER: '유', METAL: '오', WOOD: '자' };
-      const targetBathBranch = bathBranchMap[daySamhap];
+      // 태어난 해(년지) 삼합의 목욕지. 자오묘유 전체로 잡으면 열에 여덟이 걸려 특징이 되지 않는다
+      const targetBathBranch = this.getDohwaBranch(yearBranch);
       const matchingLocations: PillarLocation[] = [];
 
       for (const pb of pillarBranches) {
-        if (pb.branch === targetBathBranch || ['자', '오', '묘', '유'].includes(pb.branch)) {
+        if (pb.branch === targetBathBranch) {
           if (!matchingLocations.includes(pb.loc)) {
             matchingLocations.push(pb.loc);
           }
@@ -255,7 +258,7 @@ export class SinsalCoreEngine {
         name: def.name,
         aliases: def.aliases,
         category: def.category,
-        calculationBasis: 'day_branch',
+        calculationBasis: 'year_branch',
         presentInNatal,
         natalLocations: matchingLocations,
         activationByDaeun: false,
@@ -269,9 +272,9 @@ export class SinsalCoreEngine {
         triggerRelations: [],
         ruleIds: [def.ruleId, ...(presentInNatal ? ['RULE_NATAL_PRESENT'] : [])],
         calculationEvidence: {
-          basis: `일지(${dayBranch}) 삼합 목욕지(${targetBathBranch}) 및 자오묘유 탐지`,
+          basis: `년지(${yearBranch}) 삼합 목욕지(${targetBathBranch}) 탐지`,
           matchedTarget: matchingLocations.map(l => `${l}:${fourPillars[l]?.branch}`).join(', ') || '없음',
-          referenceValue: dayBranch,
+          referenceValue: yearBranch,
           scoreBreakdown,
         },
         reliabilityLevel: def.reliabilityLevel,
@@ -850,7 +853,8 @@ export class SinsalCoreEngine {
         }
       }
 
-      const presentInNatal = matchingLocations.length > 0;
+      // 한두 글자는 열에 아홉이 갖고 있어 특징이 아니다. 세 글자부터 부른다
+      const presentInNatal = matchedCharacters.length >= 3;
       const count = matchedCharacters.length;
       const baseScore = presentInNatal ? Math.min(85, 40 + count * 15) : 0;
       const scoreBreakdown = this.createScoreBreakdown(baseScore, []);
@@ -862,7 +866,7 @@ export class SinsalCoreEngine {
         category: def.category,
         calculationBasis: 'fixed_stem_branch',
         presentInNatal,
-        natalLocations: matchingLocations,
+        natalLocations: presentInNatal ? matchingLocations : [],
         activationByDaeun: false,
         activationBySeun: false,
         activationByMonth: false,

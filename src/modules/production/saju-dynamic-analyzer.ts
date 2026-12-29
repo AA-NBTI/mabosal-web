@@ -12,6 +12,7 @@ import {
   PURE_HIDDEN_STEMS,
   MYEONGLI_RULE_VERSIONS 
 } from '../../core/myeongli-rule-spec.js';
+import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { BranchClashEngine } from '../relationship/branch-clash.js';
 import { 
   BranchSixHarmonyEngine, 
@@ -255,8 +256,10 @@ export class SajuDynamicAnalyzer {
     const pYear = { stem: yearStr[0] || '임', branch: yearStr[1] || '신', ganji: yearStr };
     const pMonth = { stem: monthStr[0] || '계', branch: monthStr[1] || '묘', ganji: monthStr };
     const pDay = { stem: dayStr[0] || '경', branch: dayStr[1] || '인', ganji: dayStr };
-    // 연·월·일주 셋만 들어오면 태어난 시간을 모르는 사주다. 시주를 지어내지 않고 세 기둥으로만 분석한다.
-    const pHour = rawTokens.length === 3 ? null : { stem: hourStr[0] || '경', branch: hourStr[1] || '진', ganji: hourStr };
+    // 연·월·일주 셋만 들어오거나 시주 자리에 간지가 아닌 글자(미상 등)가 오면 태어난 시간을 모르는 사주다.
+    // 시주를 지어내지 않고 세 기둥으로만 분석한다.
+    const isHourUnknown = rawTokens.length === 3 || !STEM_INFO[hourStr[0]] || !BRANCH_ELEM[hourStr[1]];
+    const pHour = isHourUnknown ? null : { stem: hourStr[0] || '경', branch: hourStr[1] || '진', ganji: hourStr };
     const pillarList = [pYear, pMonth, pDay, ...(pHour ? [pHour] : [])];
 
     const dayStem = pDay.stem;
@@ -337,27 +340,25 @@ export class SajuDynamicAnalyzer {
     const geokgukDesc = canonicalGeokguk.description;
 
     // 4. 용신 판정 (억부와 조후 완전 분리 및 V1 규칙 태깅)
-    let eokbuPrimary: '목' | '화' | '토' | '금' | '수' = '토';
-    let eokbuSecondary: '목' | '화' | '토' | '금' | '수' = '금';
-    let eokbuTertiary: '목' | '화' | '토' | '금' | '수' = '수'; // 기신
-    let eokbuReason = '';
-
+    // 억부 용신은 보고서·달력과 같은 공용 규칙으로만 정한다
     const myElem = stemMeta.element;
-    if (status === '신강' || status === '극강' || status === '중화신강') {
-      if (myElem === '금') { eokbuPrimary = '화'; eokbuSecondary = '수'; eokbuTertiary = '토'; }
-      else if (myElem === '목') { eokbuPrimary = '화'; eokbuSecondary = '금'; eokbuTertiary = '수'; }
-      else if (myElem === '화') { eokbuPrimary = '토'; eokbuSecondary = '금'; eokbuTertiary = '목'; }
-      else if (myElem === '토') { eokbuPrimary = '금'; eokbuSecondary = '수'; eokbuTertiary = '화'; }
-      else { eokbuPrimary = '목'; eokbuSecondary = '화'; eokbuTertiary = '금'; }
-      eokbuReason = `신강한 일간의 기운을 조율하기 위해 극제하는 관성 또는 설기하는 식상을 억부 용신으로 삼습니다.`;
-    } else {
-      if (myElem === '금') { eokbuPrimary = '토'; eokbuSecondary = '금'; eokbuTertiary = '화'; }
-      else if (myElem === '목') { eokbuPrimary = '수'; eokbuSecondary = '목'; eokbuTertiary = '금'; }
-      else if (myElem === '화') { eokbuPrimary = '목'; eokbuSecondary = '화'; eokbuTertiary = '수'; }
-      else if (myElem === '토') { eokbuPrimary = '화'; eokbuSecondary = '토'; eokbuTertiary = '목'; }
-      else { eokbuPrimary = '금'; eokbuSecondary = '수'; eokbuTertiary = '토'; }
-      eokbuReason = `신약한 일간을 생조하고 태왕한 설기와 재성을 다스리기 위해 인성(${elemK[eokbuPrimary]})을 용신으로, 비겁(${elemK[eokbuSecondary]})을 희신으로 삼습니다.`;
-    }
+    const toPillar = (p: { stem: string; branch: string }) => ({
+      stem: p.stem as HeavenlyStem,
+      branch: p.branch as EarthlyBranch,
+      name: `${p.stem}${p.branch}`,
+    });
+    const yongshinRule = resolveYongshinFromPillars({
+      year: toPillar(pYear),
+      month: toPillar(pMonth),
+      day: toPillar(pDay),
+      hour: pHour ? toPillar(pHour) : null,
+    });
+    const { yongshin: eokbuPrimary, heeshin: eokbuSecondary, gishin: eokbuTertiary } = yongshinRule;
+    const eokbuReason = {
+      strong: `신강한 일간의 기운을 덜어내는 식상(${elemK[eokbuPrimary]})을 용신으로, 다스리는 관성(${elemK[eokbuSecondary]})을 희신으로 삼습니다.`,
+      weak: `신약한 일간을 생조하는 인성(${elemK[eokbuPrimary]})을 용신으로, 같은 편인 비겁(${elemK[eokbuSecondary]})을 희신으로 삼습니다.`,
+      balanced: `강약이 고른 사주라 가장 적은 ${elemK[eokbuPrimary]}을 용신으로, 가장 많은 기운을 다스리는 ${elemK[eokbuSecondary]}을 희신으로 삼습니다.`,
+    }[yongshinRule.strength];
 
     // 조후 용신 (계절적 한난조습 및 일간 특성)
     let johuSeason = '춘절(봄)';
@@ -384,14 +385,14 @@ export class SajuDynamicAnalyzer {
       johuPrimary = '수';
       johuSecondary = '금';
       johuTertiary = '화';
-      johuReason = '여름철의 극심한 화열과 조열함을 식히기 위해 수(水)의 윤택함이 가장 시급한 조후 용신입니다.';
+      johuReason = '여름철의 극심한 화열과 조열함을 식히기 위해 수(水)의 윤택함이 가장 도움이 되는 생활 기운입니다.';
       johuLuckNote = '수기운이 들어올 때 정서적 안정과 문제 해결의 실마리가 열립니다.';
     } else if (['해', '자', '축'].includes(pMonth.branch)) {
       johuSeason = '동절(겨울)';
       johuPrimary = '화';
       johuSecondary = '목';
       johuTertiary = '수';
-      johuReason = '겨울철의 한습하고 얼어붙은 대지를 녹이기 위해 화(火)의 따뜻한 온기가 절대적인 조후 용신입니다.';
+      johuReason = '겨울철의 한습하고 얼어붙은 대지를 녹이기 위해 화(火)의 따뜻한 온기가 가장 도움이 되는 생활 기운입니다.';
       johuLuckNote = '화기운이 동반될 때 얼어붙었던 운세의 물꼬가 풀립니다.';
     } else {
       johuSeason = '추절(가을)';
@@ -627,7 +628,7 @@ export class SajuDynamicAnalyzer {
           reason: johuReason,
           luckNote: johuLuckNote
         },
-        reason: `[억부 용신] ${elemK[eokbuPrimary]}(용신) / ${elemK[eokbuSecondary]}(희신) / ${elemK[eokbuTertiary]}(기신) — ${eokbuReason} | [조후 용신] ${(johuPrimary as string) === '중화' ? '중화' : elemK[johuPrimary]} — ${johuReason}`
+        reason: `[억부 용신] ${elemK[eokbuPrimary]}(용신) / ${elemK[eokbuSecondary]}(희신) / ${elemK[eokbuTertiary]}(기신) — ${eokbuReason} | [계절을 고르는 생활 기운] ${(johuPrimary as string) === '중화' ? '중화' : elemK[johuPrimary]} — ${johuReason}`
       },
       clashesAndHarmonies: {
         clashes,

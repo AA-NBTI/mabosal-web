@@ -27,6 +27,7 @@ import { environmentPrescriptionGenerator } from './environment-prescription.js'
 import { behaviorPrescriptionGenerator } from './behavior-prescription.js';
 import { remedyItemGenerator } from './remedy-item-generator.js';
 import { prescriptionPriorityEngine } from './prescription-priority.js';
+import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { prescriptionSafetyGuard } from './safety-guard.js';
 import { MagaDiagnosisResultItem } from '../ma/maga-diagnosis-engine.js';
 
@@ -50,20 +51,18 @@ export class PrescriptionEngine {
     // 2. 명리 원천 분석 데이터 추출 (재계산 없음)
     const moduleResults = input.moduleResults || input.integratedAnalysis?.moduleResults || {};
     const eokbuMod = moduleResults['EOKBU'];
-    const johuMod = moduleResults['JOHU'];
     const coreMod = moduleResults['CORE_ORIGINAL'];
     const relationMod = moduleResults['RELATION'];
     const sinsalMod = moduleResults['SINSAL'];
     const daewunMod = moduleResults['DAEWUN'];
     const seunMod = moduleResults['SEUN'];
 
-    // 용신 / 희신 추출 (기존 결과 승계)
+    // 용신: 보고서와 같은 공용 규칙. 사주가 있으면 그 사주로, 없으면 억부 모듈 결과를 쓴다
+    const rule = input.pillars ? resolveYongshinFromPillars(input.pillars) : undefined;
     const yongsinElement: FiveElement =
-      (eokbuMod?.data?.yongsin?.element as FiveElement) ||
-      (johuMod?.data?.johuElement as FiveElement) ||
-      '수';
+      rule?.yongshin ?? (eokbuMod?.data?.yongsin as FiveElement | undefined) ?? '수';
     const heesinElement: FiveElement =
-      (eokbuMod?.data?.heesin?.element as FiveElement) || '금';
+      rule?.heeshin ?? (eokbuMod?.data?.heesin as FiveElement | undefined) ?? '금';
 
     // 충·형·파·해·원진 추출
     const clashes: string[] = relationMod?.data?.clashes || [];

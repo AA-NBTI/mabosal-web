@@ -93,7 +93,7 @@ export class SinsalActivationEngine {
 
       // B. 주요 신살 개별 활성화 평가
       if (item.sinsalId === 'dohwa_major') {
-        const checkDohwa = (b: string | null) => b && ['자', '오', '묘', '유'].includes(b);
+        const checkDohwa = (b: string | null) => b !== null && b === this.coreEngine.getDohwaBranch(yearBranch);
         if (checkDohwa(dBranch)) { actDaeun = true; actModifiers.push({ ruleId: 'ACT_DAEUN_DOHWA', reason: `대운 지지(${dBranch}) 도화 활성`, delta: 20 }); }
         if (checkDohwa(sBranch)) { actSeun = true; actModifiers.push({ ruleId: 'ACT_SEUN_DOHWA', reason: `세운 지지(${sBranch}) 도화 활성`, delta: 15 }); }
         if (checkDohwa(mBranch)) { actMonth = true; actModifiers.push({ ruleId: 'ACT_MONTH_DOHWA', reason: `월운 지지(${mBranch}) 도화 활성`, delta: 15 }); }

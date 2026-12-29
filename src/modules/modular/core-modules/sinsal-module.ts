@@ -46,7 +46,7 @@ export class SinsalModule extends BaseModularEngine {
         challenging,
       },
       basis: [
-        `년지 및 일지 기준 12신살 체계 연산`,
+        `년지 기준 12신살 체계 연산`,
         `천을귀인·문창·백호·괴강·현침·원진·귀문관 등 25종 신살 전수 검출`,
       ],
       ruleId: this.version,

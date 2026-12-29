@@ -325,7 +325,7 @@ describe('Phase 5 STEP 2: 21 Ma Activation Rules & Interaction Tests', () => {
 
     it('연애마: 도화+식상+일지합으로 DOMINANT 조건을 만족하더라도 PROVISIONAL이므로 TRIGGERED로 차단', () => {
       const fact = createBaseFact();
-      fact.four_pillars.year.branch = '자'; // 도화
+      fact.four_pillars.month.branch = '유'; // 띠(子) 기준 도화
       fact.ten_gods.year.stemTenGod = '상관';
       fact.spouse_facts.palaceHarmonies = [{ detected: true, category: 'BRANCH', type: 'six_harmony', name: '진유합', branches: ['진', '유'], positions: ['day', 'month'], priority: 'PRIMARY', baseScore: 80, intensity: 80, interaction: { status: 'ACTIVE', isMitigated: false } } as any];
 

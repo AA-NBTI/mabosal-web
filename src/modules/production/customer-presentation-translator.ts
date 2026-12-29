@@ -288,16 +288,16 @@ ${weaknessAdvice}
 ${saju.geokguk.description}
 격국은 개인이 사회와 맺는 근본적인 계약이자 무대입니다. 타고난 그릇의 형태를 명확히 이해하고 순응할 때 최소의 마찰로 최대의 사회적 성취를 거둘 수 있습니다.
 
-3. 신강(身强) / 신약(身弱) 및 억부·조후 용신(用神) 체계
+3. 신강(身强) / 신약(身弱) 및 용신(用神) 체계
 --------------------------------------------------------------------------------
 * 억부(抑扶) 분석:
   ${saju.strength.description}
 * 억부 용신(抑扶用神):
-  - 주용신(主用神): ${saju.yongshin.eokbu.primary} (인성) / 희신(喜神): ${saju.yongshin.eokbu.secondary} (비겁)
+  - 주용신(主用神): ${saju.yongshin.eokbu.primary} / 희신(喜神): ${saju.yongshin.eokbu.secondary}
   - 채택 근거: ${saju.yongshin.eokbu.reason}
 * 조후(調候) 분석:
   - 계절적 배경: ${saju.yongshin.johu.season} 출생
-  - 원국 조후 용신: ${saju.yongshin.johu.primary === '중화' ? '중화' : saju.yongshin.johu.primary}
+  - 계절을 고르는 생활 기운: ${saju.yongshin.johu.primary === '중화' ? '중화' : saju.yongshin.johu.primary}
   - 원국 조후 해설: ${saju.yongshin.johu.reason}
   - 운(運)에서의 실전 조후 유의점: ${saju.yongshin.johu.luckNote}
 

@@ -47,7 +47,7 @@ export class ProductCombiner {
         packageName: '정통 명리 심화 사주풀이',
         tier: 'STANDARD',
         price: 39000,
-        description: '격국, 십신, 억부·조후 용신, 10년 대운 및 세운 흐름을 망라하는 정통 명리 분석서',
+        description: '격국, 십신, 용신과 계절 균형, 10년 대운 및 세운 흐름을 망라하는 정통 명리 분석서',
         requiredModuleIds: [
           'CORE_ORIGINAL',
           'TEN_GODS',

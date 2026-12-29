@@ -13,6 +13,7 @@
 
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import { EarthlyBranch, FiveElement, HeavenlyStem, TenGod } from '../../core/types.js';
+import { sinsalCoreEngine } from '../sinsal/sinsal-core-engine.js';
 import { MaFactAdapter } from './fact-adapter.js';
 import {
   createDefaultActivationEvaluation,
@@ -96,16 +97,11 @@ function countSamyoBranches(fact: MaModuleInputFact): number {
   return count;
 }
 
-/** 도화 지지(자, 오, 묘, 유) 개수 */
+/** 도화 지지 개수 (태어난 해 삼합의 목욕지 기준) */
 function countDohwaBranches(fact: MaModuleInputFact): number {
-  const dohwa: EarthlyBranch[] = ['자', '오', '묘', '유'];
   const fp = fact.four_pillars;
-  let count = 0;
-  if (dohwa.includes(fp.year.branch)) count++;
-  if (dohwa.includes(fp.month.branch)) count++;
-  if (dohwa.includes(fp.day.branch)) count++;
-  if (fp.hour && dohwa.includes(fp.hour.branch)) count++;
-  return count;
+  const dohwa = sinsalCoreEngine.getDohwaBranch(fp.year.branch);
+  return [fp.year, fp.month, fp.day, fp.hour].filter(p => p?.branch === dohwa).length;
 }
 
 /** 천을귀인 지지 보유 여부 (일간 기준 고전 천을귀인 지지) */

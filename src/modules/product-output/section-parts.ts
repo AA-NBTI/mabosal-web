@@ -204,9 +204,7 @@ export function yongsinBlocks(cr: CommonResultData): OutputBlock[] {
       '계절 균형 (조후)',
       [
         { label: '태어난 계절', value: j?.season },
-        { label: '도움이 되는 기운', value: j?.yongsin },
-        { label: '보조하는 기운', value: j?.heesin },
-        { label: '경계할 기운', value: j?.gisin },
+        { label: '계절을 고르는 생활 기운', value: j?.yongsin },
       ],
       'JOHU'
     ),

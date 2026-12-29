@@ -31,9 +31,9 @@ export const EVIDENCE_CODE_GLOSSARY: Record<EvidenceCode, GlossaryEntry> = {
   TENGOD_SUPPORT: { label: '길성 십신', keywords: ['안정', '정당한 보상', '체계'], technical: '정관·정재·식신·정인이 운의 천간에 옴.', defaultDomains: ['GENERAL'] },
   TENGOD_PRESSURE: { label: '압박 십신', keywords: ['압박', '돌발 변수', '경쟁'], technical: '편관·상관·겁재가 운의 천간에 옴.', defaultDomains: ['GENERAL'] },
   SINSAL_GUIIN: { label: '천을귀인', hanja: '天乙貴人', keywords: ['조력자', '위기 완충', '도움'], technical: '일간 기준 천을귀인 지지 도래.', defaultDomains: ['RELATIONSHIP', 'GENERAL'] },
-  SINSAL_YEOKMA: { label: '역마', hanja: '驛馬', keywords: ['이동', '변동', '출장·이사·해외'], technical: '일지/년지 삼합 기준 역마 지지 도래.', defaultDomains: ['MOBILITY'] },
-  SINSAL_DOHWA: { label: '도화', hanja: '桃花', keywords: ['매력', '인기', '이성 관계'], technical: '일지/년지 삼합 기준 도화(연살) 지지 도래.', defaultDomains: ['RELATIONSHIP'] },
-  SINSAL_HWAGAE: { label: '화개', hanja: '華蓋', keywords: ['몰입', '학문·예술·종교', '고독'], technical: '일지/년지 삼합 기준 화개 지지 도래.', defaultDomains: ['STUDY_DOCUMENT', 'MENTAL'] },
+  SINSAL_YEOKMA: { label: '역마', hanja: '驛馬', keywords: ['이동', '변동', '출장·이사·해외'], technical: '년지 삼합 기준 역마 지지 도래.', defaultDomains: ['MOBILITY'] },
+  SINSAL_DOHWA: { label: '도화', hanja: '桃花', keywords: ['매력', '인기', '이성 관계'], technical: '년지 삼합 기준 도화(연살) 지지 도래.', defaultDomains: ['RELATIONSHIP'] },
+  SINSAL_HWAGAE: { label: '화개', hanja: '華蓋', keywords: ['몰입', '학문·예술·종교', '고독'], technical: '년지 삼합 기준 화개 지지 도래.', defaultDomains: ['STUDY_DOCUMENT', 'MENTAL'] },
 };
 
 export const PALACE_GLOSSARY: Record<PalaceCode, { label: string; keywords: string[]; lifeStage: string; domains: DomainCode[] }> = {

@@ -137,10 +137,10 @@ const NATURAL_MA_BY_DOMAIN: Record<string, string> = {
 
 /** 흉신/주의 살 우선순위 (길신인 천을·문창·천덕·월덕·반안 등은 제외하고 문제성 살을 우선 적출) */
 const BENEVOLENT_SINSAL_IDS = new Set([
-  'cheon_eul',
-  'mun_chang',
-  'cheon_deok',
-  'wol_deok',
+  'cheoneul_guiin',
+  'munchang_guiin',
+  'cheondeok_guiin',
+  'woldeok_guiin',
   'ban_an',
   'jang_seong',
 ]);
@@ -149,7 +149,7 @@ const CAUTION_PRIORITY_ORDER = [
   'mang_sin',
   'geob_sal',
   'won_jin',
-  'gui_mun',
+  'gwi_mun',
   'baek_ho',
   'jae_sal',
   'yuk_hae',
@@ -158,9 +158,9 @@ const CAUTION_PRIORITY_ORDER = [
   'cheon_sal',
   'yeok_ma',
   'gong_mang',
-  'dohwa',
+  'dohwa_major',
   'nyeon_sal',
-  'goegang',
+  'goe_gang',
   'hong_yeom',
   'hyeon_chim',
   'hwa_gae',
@@ -179,9 +179,9 @@ const HARMONY_PAIRS: Record<string, string> = {
 
 /** 무작위 생년월일시 3,000건에서 잰 10%~90% 지점 값 (신살 정의가 바뀌면 다시 재야 한다) */
 const RISK_DECILES = {
-  total: [120, 145, 164, 180, 198, 214, 234, 258, 289],
-  money: [25, 40, 50, 60, 70, 80, 95, 105, 125],
-  people: [225, 290, 340, 380, 420, 465, 510, 560, 625],
+  total: [102, 125, 145, 164, 180, 197, 219, 241, 268],
+  money: [20, 30, 45, 50, 60, 70, 75, 90, 105],
+  people: [105, 150, 195, 230, 270, 315, 355, 400, 475],
 };
 
 /** 값이 전체 사주 가운데 어디쯤인지 0~1로 돌려준다 */
@@ -258,7 +258,7 @@ export function buildPaMaDiagnosisPacket(session: MabosalSessionState): PaMaDiag
 
   // 1. 실제 25종 정통 신살 엔진 실행
   const sinsalEngine = new SinsalCoreEngine();
-  const natalSinsals: SinsalCalculationResult[] = sinsalEngine.calculateNatalSinsals(pillars, true);
+  const natalSinsals: SinsalCalculationResult[] = sinsalEngine.calculateNatalSinsals(pillars);
   const cautionHits = natalSinsals.filter(
     s => s.presentInNatal && !BENEVOLENT_SINSAL_IDS.has(s.sinsalId)
   );

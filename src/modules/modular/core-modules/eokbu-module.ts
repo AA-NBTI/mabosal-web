@@ -6,9 +6,10 @@
 
 import { BaseModularEngine } from '../base-modular-engine.js';
 import { ModularInput, ModularOutput } from '../types.js';
-import { FourPillars, FiveElement } from '../../../core/types.js';
+import { FourPillars } from '../../../core/types.js';
 import { calculateCanonicalStrength, MYEONGLI_RULE_VERSIONS } from '../../../core/myeongli-rule-spec.js';
 import { STEM_INFO } from '../../../core/constants.js';
+import { resolveYongshinFromPillars } from '../../saju-core/yongshin-resolver.js';
 
 export class EokbuModule extends BaseModularEngine {
   public readonly moduleId = 'EOKBU';
@@ -29,29 +30,14 @@ export class EokbuModule extends BaseModularEngine {
       [pillars.year.branch, ...(pillars.hour ? [pillars.hour.branch] : [])]
     );
 
-    const isWeak = strength.score < 50.0;
-    let yongsin: FiveElement;
-    let heesin: FiveElement;
-    let gisin: FiveElement;
-    let reason = '';
-
-    if (isWeak) {
-      // 신약: 인성(용신) + 비겁(희신), 관성(기신)
-      if (myElem === '목') { yongsin = '수'; heesin = '목'; gisin = '금'; }
-      else if (myElem === '화') { yongsin = '목'; heesin = '화'; gisin = '수'; }
-      else if (myElem === '토') { yongsin = '화'; heesin = '토'; gisin = '목'; }
-      else if (myElem === '금') { yongsin = '토'; heesin = '금'; gisin = '화'; }
-      else { yongsin = '금'; heesin = '수'; gisin = '토'; }
-      reason = `일간이 ${strength.status}(${strength.score}점)으로 유연하여, 나를 돕는 인성(${yongsin})을 주용신으로 삼고 비겁(${heesin})을 희신으로 취합니다.`;
-    } else {
-      // 신강: 식상/재성/관성으로 설기·소모·극제
-      if (myElem === '목') { yongsin = '화'; heesin = '토'; gisin = '수'; }
-      else if (myElem === '화') { yongsin = '토'; heesin = '금'; gisin = '목'; }
-      else if (myElem === '토') { yongsin = '금'; heesin = '수'; gisin = '화'; }
-      else if (myElem === '금') { yongsin = '수'; heesin = '목'; gisin = '토'; }
-      else { yongsin = '목'; heesin = '화'; gisin = '금'; }
-      reason = `일간이 ${strength.status}(${strength.score}점)으로 견고하여, 기운을 원활히 유통하는 식상·재성(${yongsin})을 용신으로 삼습니다.`;
-    }
+    // 용신은 보고서·달력과 같은 공용 규칙으로만 정한다
+    const rule = resolveYongshinFromPillars(pillars);
+    const { yongshin: yongsin, heeshin: heesin, gishin: gisin } = rule;
+    const reason = {
+      strong: `일간이 ${strength.status}(${strength.score}점)으로 견고하여, 기운을 덜어내는 식상(${yongsin})을 용신으로, 다스리는 관성(${heesin})을 희신으로 삼습니다.`,
+      weak: `일간이 ${strength.status}(${strength.score}점)으로 유연하여, 나를 돕는 인성(${yongsin})을 용신으로, 같은 편인 비겁(${heesin})을 희신으로 삼습니다.`,
+      balanced: `일간이 ${strength.status}(${strength.score}점)로 고른 편이라, 가장 적은 ${yongsin}을 용신으로, 가장 많은 기운을 다스리는 ${heesin}을 희신으로 삼습니다.`,
+    }[rule.strength];
 
     return {
       rawMetrics: {

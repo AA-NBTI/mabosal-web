@@ -258,20 +258,20 @@ export function calculateGongmang(stem: string, branch: string): [string, string
 }
 
 /**
- * 지지 신살 발동 판정 (역마·도화·화개: 일지/년지 기준, 천을귀인: 일간 기준)
+ * 지지 신살 발동 판정 (역마·도화·화개: 년지 기준, 천을귀인: 일간 기준)
  * - 창고(LifeAnalysisWarehouseBuilder)와 근거 패킷(Evidence Packet)이 동일 규칙을 공유하기 위한 공용 함수
  */
-export function detectBranchSinsals(b: string, dayStem: string, dayBranch: string, yearBranch: string): string[] {
+export function detectBranchSinsals(b: string, dayStem: string, yearBranch: string): string[] {
   const sins: string[] = [];
 
   const yeokmaMap: Record<string, string> = { '인': '신', '오': '신', '술': '신', '사': '해', '유': '해', '축': '해', '신': '인', '자': '인', '진': '인', '해': '사', '묘': '사', '미': '사' };
-  if (yeokmaMap[dayBranch] === b || yeokmaMap[yearBranch] === b) sins.push('역마살(驛馬)');
+  if (yeokmaMap[yearBranch] === b) sins.push('역마살(驛馬)');
 
   const dohwaMap: Record<string, string> = { '인': '묘', '오': '묘', '술': '묘', '사': '오', '유': '오', '축': '오', '신': '유', '자': '유', '진': '유', '해': '자', '묘': '자', '미': '자' };
-  if (dohwaMap[dayBranch] === b || dohwaMap[yearBranch] === b) sins.push('도화살(桃花)');
+  if (dohwaMap[yearBranch] === b) sins.push('도화살(桃花)');
 
   const hwagaeMap: Record<string, string> = { '인': '술', '오': '술', '술': '술', '사': '축', '유': '축', '축': '축', '신': '진', '자': '진', '진': '진', '해': '미', '묘': '미', '미': '미' };
-  if (hwagaeMap[dayBranch] === b || hwagaeMap[yearBranch] === b) sins.push('화개살(華蓋)');
+  if (hwagaeMap[yearBranch] === b) sins.push('화개살(華蓋)');
 
   const guiinMap: Record<string, string[]> = {
     '갑': ['축', '미'], '무': ['축', '미'], '경': ['축', '미'],
@@ -300,7 +300,7 @@ export class LifeAnalysisWarehouseBuilder {
     birthDay: number;
     birthTimeRaw?: string | number | null; // '0920', '09:20', 9 등 다양한 입력 허용
     /** 리포트가 이미 정한 용신. 없으면 이 창고의 사주로 같은 규칙에 따라 정한다 */
-    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'strength'>;
+    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin' | 'strength'>;
     birthHour?: number | null;
     birthMinute?: number | null;
     gender: 'male' | 'female';
@@ -474,7 +474,7 @@ export class LifeAnalysisWarehouseBuilder {
     });
 
     // 대운·세운 점수의 용신은 리포트에 적힌 용신과 같아야 하므로 공통 규칙으로 정한다 (분석기의 억부 용신은 쓰지 않는다)
-    const { yongshin: yElemPrimary, heeshin: yElemSecondary, strength: yongshinStrength } =
+    const { yongshin: yElemPrimary, heeshin: yElemSecondary, gishin: yElemGishin, strength: yongshinStrength } =
       params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
     const yongshinReason = {
       strong: '신강한 일간의 기운을 덜어내는 식상을 용신으로, 다스리는 관성을 희신으로 삼습니다.',
@@ -848,10 +848,10 @@ export class LifeAnalysisWarehouseBuilder {
         yongshin: {
           yongshin: `${yElemPrimary} (주용신)`,
           heeshin: `${yElemSecondary} (희신)`,
-          gishin: `${dmInfo.element} (기신 비겁)`,
+          gishin: `${yElemGishin} (기신)`,
           johuYongshin: `${yongshinInfo.johu.primary} (조후 용신)`,
           johuSeason: yongshinInfo.johu.season,
-          reason: `[용신] ${yElemPrimary}(용신) / ${yElemSecondary}(희신) — ${yongshinReason} [조후 용신] ${yongshinInfo.johu.primary} — ${yongshinInfo.johu.reason}`,
+          reason: `[용신] ${yElemPrimary}(용신) / ${yElemSecondary}(희신) — ${yongshinReason} [계절을 고르는 생활 기운] ${yongshinInfo.johu.primary} — ${yongshinInfo.johu.reason}`,
         },
         natalRelations: natalRelationsList.length > 0 ? natalRelationsList : ['원국 내 뚜렷한 충돌 없이 안정된 배합'],
         natalSinsals: rawSinsals,
@@ -903,7 +903,7 @@ export class LifeAnalysisWarehouseBuilder {
 
   // 지지 신살 발동 식별 (천을귀인, 역마, 도화, 화개) - 공용 함수 detectBranchSinsals 위임
   private findDaeunSinsals(b: string, fourPillars: FourPillars): string[] {
-    return detectBranchSinsals(b, fourPillars.day.stem, fourPillars.day.branch, fourPillars.year.branch);
+    return detectBranchSinsals(b, fourPillars.day.stem, fourPillars.year.branch);
   }
 
   // 연도별 60갑자 계산기

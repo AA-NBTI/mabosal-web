@@ -8,7 +8,7 @@
 import { BaseModularEngine } from '../base-modular-engine.js';
 import { ModularInput, ModularOutput } from '../types.js';
 import { FourPillars, FiveElement } from '../../../core/types.js';
-import { STEM_INFO } from '../../../core/constants.js';
+import { resolveYongshinFromPillars } from '../../saju-core/yongshin-resolver.js';
 import { prescriptionEngine } from '../../prescription/prescription-engine.js';
 
 export class PrescriptionModule extends BaseModularEngine {
@@ -19,11 +19,8 @@ export class PrescriptionModule extends BaseModularEngine {
   public readonly defaultPrice = 12000;
 
   protected calculate(input: ModularInput, pillars: FourPillars): ModularOutput['calculation'] {
-    const dayStem = pillars.day.stem;
-    const myElem = STEM_INFO[dayStem].element;
-
-    // 결핍 또는 조화 오행 (기본 수/금/토)
-    const remedyElement: FiveElement = (myElem === '화' || myElem === '토') ? '수' : '금';
+    // 채울 기운은 보고서와 같은 공용 용신 규칙으로 정한다
+    const remedyElement: FiveElement = resolveYongshinFromPillars(pillars).yongshin;
 
     // Phase 70 PrescriptionEngine 연동
     const prescriptionResult = prescriptionEngine.generatePrescription({

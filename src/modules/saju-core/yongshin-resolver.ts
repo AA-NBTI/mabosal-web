@@ -7,10 +7,13 @@
  * - 신강(극강·신강·중화신강): 용신 = 식상(기운을 덜어냄), 희신 = 관성(기운을 다스림)
  * - 신약(극약·신약·중화신약): 용신 = 인성(기운을 채움), 희신 = 비겁(같은 편)
  * - 중화: 용신 = 원국에서 가장 적은 오행, 희신 = 가장 많은 오행이 극하는 오행
+ * - 기신(경계할 기운): 신강 = 인성, 신약 = 관성, 중화 = 가장 많은 오행
  */
 
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
-import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
+import type { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem } from '../../core/types.js';
+import { FiveElementsEngine } from './five-elements.js';
+import { StrengthEngine } from './strength-engine.js';
 import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from './ten-gods.js';
 
 const ELEMENTS: FiveElement[] = ['목', '화', '토', '금', '수'];
@@ -38,6 +41,8 @@ export interface YongshinInput {
 export interface YongshinResult {
   yongshin: FiveElement;
   heeshin: FiveElement;
+  /** 경계할 기운 */
+  gishin: FiveElement;
   strength: 'strong' | 'weak' | 'balanced';
   counts: Record<FiveElement, number>;
   /** 원국에서 가장 많은 오행 */
@@ -75,12 +80,12 @@ export function resolveYongshin(input: YongshinInput): YongshinResult {
   const base = { counts, dominant, deficient };
 
   if (classification.includes('강')) {
-    return { ...base, strength: 'strong', yongshin: ELEMENT_PRODUCES[self], heeshin: controllerOf(self) };
+    return { ...base, strength: 'strong', yongshin: ELEMENT_PRODUCES[self], heeshin: controllerOf(self), gishin: producerOf(self) };
   }
   if (classification.includes('약')) {
-    return { ...base, strength: 'weak', yongshin: producerOf(self), heeshin: self };
+    return { ...base, strength: 'weak', yongshin: producerOf(self), heeshin: self, gishin: controllerOf(self) };
   }
-  return { ...base, strength: 'balanced', yongshin: deficient, heeshin: ELEMENT_CONTROLS[dominant] };
+  return { ...base, strength: 'balanced', yongshin: deficient, heeshin: ELEMENT_CONTROLS[dominant], gishin: dominant };
 }
 
 /** 사주 엔진 결과(fact)에서 바로 용신을 정한다 */
@@ -95,4 +100,14 @@ export function resolveYongshinFromFact(fact: {
     dominantElement: fact.five_elements?.dominantElement,
     classification: fact.day_master_strength?.classification,
   });
+}
+
+const fiveElementsEngine = new FiveElementsEngine();
+const strengthEngine = new StrengthEngine();
+
+/** 네 기둥만 있을 때 강약과 오행 분포까지 계산해 용신을 정한다 */
+export function resolveYongshinFromPillars(pillars: FourPillars): YongshinResult {
+  const { distribution, dominantElement } = fiveElementsEngine.calculate(pillars);
+  const { classification } = strengthEngine.calculate(pillars);
+  return resolveYongshin({ pillars, distribution, dominantElement, classification });
 }

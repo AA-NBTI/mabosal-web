@@ -104,12 +104,13 @@ describe('Phase 50 Post-Calibration: 20 Core Verification Suite', () => {
   });
 
   // 7. score normalization
-  it('7. score normalization: 연애마 rawScore 126에 감쇄곡선 정규화가 적용되어 weightedScore 84, finalScore 84가 산출된다', async () => {
+  it('7. score normalization: 연애마 rawScore 60에 감쇄곡선 정규화가 적용되어 weightedScore 55, finalScore 55가 산출된다', async () => {
     const res = await productionPipelineEngine.executePipeline(case01Input);
     const maImpact = res.salDiagnosis?.maImpactSummary['연애마'];
-    expect(maImpact?.rawScore).toBe(126);
-    expect(maImpact?.weightedScore).toBe(84);
-    expect(maImpact?.finalScore).toBe(84);
+    // 띠(申) 기준 도화는 酉, 현침은 세 글자부터라 이 사주에는 둘 다 없다 (docs/saju-standard.md)
+    expect(maImpact?.rawScore).toBe(60);
+    expect(maImpact?.weightedScore).toBe(55);
+    expect(maImpact?.finalScore).toBe(55);
   });
 
   // 8. unknown event date
@@ -216,20 +217,20 @@ describe('Phase 50 Post-Calibration: 20 Core Verification Suite', () => {
   });
 
   // 18. same input -> same score
-  it('18. same input -> same score: 연애마 84점, 인마 68점이 항상 동일하게 산출된다', async () => {
+  it('18. same input -> same score: 연애마 55점, 인마 44점이 항상 동일하게 산출된다', async () => {
     const res = await productionPipelineEngine.executePipeline(case01Input);
-    expect(res.salDiagnosis?.maImpactSummary['연애마'].finalScore).toBe(84);
-    expect(res.salDiagnosis?.maImpactSummary['인마'].finalScore).toBe(68);
+    expect(res.salDiagnosis?.maImpactSummary['연애마'].finalScore).toBe(55);
+    expect(res.salDiagnosis?.maImpactSummary['인마'].finalScore).toBe(44);
   });
 
   // 19. internal score exists / customer score hidden
-  it('19. internal score exists / customer score hidden: 고객 출력에는 "연애마 84점"이 노출되지 않고 내부 데이터에만 존재한다', async () => {
+  it('19. internal score exists / customer score hidden: 고객 출력에는 "연애마 55점"이 노출되지 않고 내부 데이터에만 존재한다', async () => {
     const res = await productionPipelineEngine.executePipeline(case01Input);
     const salCustomer = res.fourTierReports?.sal.customerReport;
-    expect(salCustomer).not.toContain('84점');
-    expect(salCustomer).not.toContain('연애마 84점');
-    expect(salCustomer).not.toContain('인마 68점');
-    expect(res.fourTierReports?.sal.internalData.maImpactSummary['연애마'].finalScore).toBe(84);
+    expect(salCustomer).not.toContain('55점');
+    expect(salCustomer).not.toContain('연애마 55점');
+    expect(salCustomer).not.toContain('인마 44점');
+    expect(res.fourTierReports?.sal.internalData.maImpactSummary['연애마'].finalScore).toBe(55);
   });
 
   // 20. all 4 service layers independently executable

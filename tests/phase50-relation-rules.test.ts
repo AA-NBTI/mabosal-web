@@ -216,7 +216,7 @@ describe('Phase 50 Post-Calibration 2: 9대 개별 관계 규칙 단위 테스�
         year: { stem: '임', branch: '신' },
         month: { stem: '계', branch: '묘' },
         day: { stem: '경', branch: '인' },
-        hour: { stem: '경', branch: '진' },
+        hour: { stem: '을', branch: '유' }, // 띠(申) 기준 도화
       },
       luckContext: {
         daeun: { stem: '병', branch: '오', ganji: '병오' },

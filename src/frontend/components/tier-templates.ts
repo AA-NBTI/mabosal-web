@@ -455,10 +455,11 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     if (CONTROLLED_BY[dayMasterElement] === targetEl) return '편관·정관(책임감·조직신뢰·명예와 원칙)';
     return '편인·정인(사고력·기획·자격과 보호)';
   };
-  const secEl = sortedDesc[1]?.el || defEl;
-  const dominantCount = sortedDesc[0]?.count ?? 0;
-  const secondaryCount = sortedDesc[1]?.count ?? 0;
-  const deficientCount = sortedAsc[0]?.count ?? 0;
+  // 가장 강한 기운은 세기로 고르므로, 개수도 그 기운의 것을 적는다
+  const secEl = sortedDesc.find(e => e.el !== domEl)?.el || defEl;
+  const dominantCount = balance.counts[domEl];
+  const secondaryCount = balance.counts[secEl];
+  const deficientCount = balance.counts[defEl];
   const dominantTenGodGroup = describeTenGodGroup(domEl);
   const secondaryTenGodGroup = describeTenGodGroup(secEl);
   const deficientTenGodGroup = describeTenGodGroup(defEl);
@@ -550,7 +551,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   };
   const sinsalRows: Array<{ name: string; pillar: string; branch: string; meaning: string }> = [];
   for (const slot of pillarSlots) {
-    const found = detectBranchSinsals(slot.branch, pillars.day.stem, pillars.day.branch, pillars.year.branch);
+    const found = detectBranchSinsals(slot.branch, pillars.day.stem, pillars.year.branch);
     for (const sName of found) {
       if (!sinsalRows.some(r => r.name === sName && r.pillar === slot.label)) {
         sinsalRows.push({

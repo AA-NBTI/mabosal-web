@@ -266,7 +266,7 @@ function buildSewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
     }
 
     // 5) 신살 (천을귀인 = 점수 반영, 나머지 = 배경)
-    const sins = detectBranchSinsals(b, ctx.dayStem, ctx.dayBranch, ctx.yearBranch);
+    const sins = detectBranchSinsals(b, ctx.dayStem, ctx.yearBranch);
     for (const sn of sins) {
       if (sn.includes('천을귀인')) {
         col.add({ code: 'SINSAL_GUIIN', key: '천을귀인', polarity: 'up', weight: 22, inScore: true, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: sn });

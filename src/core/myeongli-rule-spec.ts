@@ -8,6 +8,8 @@
  * 
  * 전통 명리학의 학파 차이를 "유일한 정답"이라 호도하지 않으며,
  * "마보살 엔진은 다음 확정 규칙을 채택한다"로 정의하여 일관성을 보장합니다.
+ *
+ * 확정된 기준 전체는 docs/saju-standard.md 에 있다. 기준을 바꾸려면 그 문서부터 고친다.
  */
 
 import { EarthlyBranch, FiveElement, HeavenlyStem, TenGod, YinYang } from './types.js';
@@ -296,24 +298,27 @@ export function calculateCanonicalStrength(
   else if (isHelper(dayBranchElem)) deungJiScore = 80.0;
   const deungji = deungJiScore >= 70.0;
 
-  // 3. 득세 (30%): 년간(1.0), 월간(1.2), 년지(0.8), 시간(1.0), 시지(0.8) 총 4.8
+  // 3. 득세 (30%): 년간(1.0), 월간(1.2), 년지(0.8), 시간(1.0), 시지(0.8)
+  //    시간을 모르면 있는 글자끼리만 비율을 낸다. 빠진 글자를 '도움 없음'으로 세면 약하게 나온다
   const weightsStems = [1.0, 1.2, 1.0]; // 년간, 월간, 시간
   const weightsBranches = [0.8, 0.8];   // 년지, 시지
   let helperPower = 0.0;
-  let totalPower = 4.8;
+  let totalPower = 0.0;
 
   otherStems.forEach((s, idx) => {
-    if (s && STEM_INFO[s] && isHelper(STEM_INFO[s].element)) {
-      helperPower += weightsStems[idx] || 1.0;
-    }
+    if (!s || !STEM_INFO[s]) return;
+    const weight = weightsStems[idx] || 1.0;
+    totalPower += weight;
+    if (isHelper(STEM_INFO[s].element)) helperPower += weight;
   });
   otherBranches.forEach((b, idx) => {
-    if (b && BRANCH_INFO[b] && isHelper(BRANCH_INFO[b].element)) {
-      helperPower += weightsBranches[idx] || 0.8;
-    }
+    if (!b || !BRANCH_INFO[b]) return;
+    const weight = weightsBranches[idx] || 0.8;
+    totalPower += weight;
+    if (isHelper(BRANCH_INFO[b].element)) helperPower += weight;
   });
 
-  const deungSeScore = Math.round((helperPower / totalPower) * 10000) / 100;
+  const deungSeScore = totalPower > 0 ? Math.round((helperPower / totalPower) * 10000) / 100 : 0;
   const deungse = deungSeScore >= 50.0;
 
   // 최종 점수: 득령 40% + 득지 30% + 득세 30%

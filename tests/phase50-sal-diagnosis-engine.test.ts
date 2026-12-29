@@ -83,7 +83,7 @@ describe('Phase 50: Sal Diagnosis Engine Specification Test Suite', () => {
   });
 
   // 3. 원국 존재 테스트
-  it('3. CASE 01 원국에서 괴강(경진), 원진(묘신), 귀문관(묘신), 현침(묘, 신) 등이 정확히 탐지된다', () => {
+  it('3. CASE 01 원국에서 괴강(경진), 원진(묘신), 귀문관(묘신)이 탐지되고, 두 글자뿐인 현침(묘, 신)은 부르지 않는다', () => {
     const results = sinsalCoreEngine.calculateNatalSinsals(case01FourPillars);
 
     // 괴강살 (경진 시주)
@@ -101,9 +101,10 @@ describe('Phase 50: Sal Diagnosis Engine Specification Test Suite', () => {
     const gwimun = results.find(s => s.sinsalId === 'gwi_mun');
     expect(gwimun?.presentInNatal).toBe(true);
 
-    // 현침살 (묘, 신)
+    // 현침살은 세 글자부터 (묘, 신 두 글자뿐)
     const hyeonchim = results.find(s => s.sinsalId === 'hyeon_chim');
-    expect(hyeonchim?.presentInNatal).toBe(true);
+    expect(hyeonchim?.presentInNatal).toBe(false);
+    expect(hyeonchim?.natalLocations).toEqual([]);
   });
 
   // 4. 대운 활성화 테스트
