@@ -3,7 +3,7 @@
 import { BRANCH_INFO } from '../../../core/constants.js';
 import type { FiveElement } from '../../../core/types.js';
 import type { YearFlow } from '../../../modules/luck/month-flow-engine.js';
-import { BRANCH_ANIMAL, type HitType, type MonthHit, type MonthKindResult, type NatalPosition, type YearMonthKinds } from '../../../modules/luck/month-kind-engine.js';
+import { BRANCH_ANIMAL, type HitType, type MonthHit, type MonthKindResult, type YearMonthKinds } from '../../../modules/luck/month-kind-engine.js';
 import { pickJosa } from '../text/josa.js';
 import { ELEMENT_WORD } from './self-intro.js';
 
@@ -71,58 +71,50 @@ function mainHelps({ helps }: MonthKindResult): MonthKindResult['helps'] {
   return strong.length > 0 ? strong : helps.slice(0, 1);
 }
 
-const POSITION_WORD: Record<NatalPosition, string> = { day: '날', month: '달', year: '해', hour: '시간' };
-
-/** '태어난 날의 원숭이'. 같은 동물이 여러 자리에 있으면 '태어난 해와 날의 원숭이' */
-function ownAnimal({ branch, positions }: Pick<MonthHit, 'branch' | 'positions'>): string {
-  const places = (['year', 'month', 'day', 'hour'] as const).filter(p => positions.includes(p)).map(p => POSITION_WORD[p]);
-  const joined = places.reduce((text, place, i) => (i === 0 ? place : `${text}${pickJosa(text, '과', '와')} ${place}`), '');
-  return `태어난 ${joined}의 ${BRANCH_ANIMAL[branch]}`;
-}
-
-/** 충의 까닭은 오행으로 말한다: 쇠와 나무, 물과 불, 흙과 흙 */
-const CLASH_REASON: Partial<Record<FiveElement, string>> = {
-  목: '쇠는 나무를 베는 기운이라 둘이 정면으로 부딪혀요. 뻗으려는 마음과 잘라 내려는 마음이 함께 오기 쉬워요.',
-  화: '물은 불을 끄는 기운이라 둘이 정면으로 부딪혀요. 서두르려는 마음과 멈추려는 마음이 함께 오기 쉬워요.',
-  토: '같은 흙이라도 서로 마주 보는 자리라 정면으로 부딪혀요. 다져 둔 바닥이 들썩이기 쉬워요.',
+/** 충의 까닭: 쇠와 나무, 물과 불, 흙과 흙 */
+const CLASH_REASON: Record<FiveElement, string> = {
+  목: '뻗으려는 힘과 잘라 내려는 힘이 부딪혀요.',
+  금: '뻗으려는 힘과 잘라 내려는 힘이 부딪혀요.',
+  화: '서두르려는 힘과 멈추려는 힘이 부딪혀요.',
+  수: '서두르려는 힘과 멈추려는 힘이 부딪혀요.',
+  토: '다져 둔 바닥이 들썩이기 쉬워요.',
 };
 
 /**
- * 손님이 읽는 까닭. 오행이 까닭이고 동물은 이름이다 (기준서 5장).
- * 귀문관살과 원진은 글자끼리의 짝으로 정해진 것이라 오행으로 지어내지 않는다.
+ * 손님이 읽는 까닭. 오행만 말하고 동물과 글자 이름은 근거 칸으로 보낸다 (기준서 5장).
+ * 귀문관살과 원진은 글자끼리의 짝으로 정해진 것이라 오행으로 까닭을 지어내지 않는다.
  */
 export function explainMonthKind(m: MonthKindResult): string {
   const element = BRANCH_INFO[m.branch].element;
   const word = ELEMENT_WORD[element];
-  const opening = `${BRANCH_ANIMAL[m.branch]}의 달은 ${word} 기운이 강해요.`;
-  const withOwn = (hit: MonthHit): string => ownAnimal(hit) + pickJosa(BRANCH_ANIMAL[hit.branch], '과', '와');
+  const opening = `${word} 기운이 강한 달이에요.`;
+  const ownWord = (hit: MonthHit): string => ELEMENT_WORD[BRANCH_INFO[hit.branch].element];
 
-  if (m.kind === 'plain') return `${opening} 나를 크게 밀어주지도, 내 글자와 크게 부딪히지도 않아요.`;
+  if (m.kind === 'plain') return `${opening} 크게 밀어주는 것도, 크게 부딪히는 것도 없어요.`;
   if (m.kind === 'magi') {
     const hit = m.hits[0];
-    if (hit.type === 'gwimun') return `${opening} ${withOwn(hit)} 만나면 생각이 많아지는 짝으로 봐요.`;
-    if (hit.type === 'wonjin') return `${opening} ${withOwn(hit)} 만나면 가까운 사이에 서운함이 생기기 쉬운 짝으로 봐요.`;
-    const own = BRANCH_INFO[hit.branch].element;
-    const ownWord = ELEMENT_WORD[own];
-    const reason = CLASH_REASON[element] ?? CLASH_REASON[own] ?? '둘이 정면으로 부딪혀요.';
-    return `${opening} ${ownAnimal(hit)}${element === own ? '도' : pickJosa(BRANCH_ANIMAL[hit.branch], '은', '는')} ${ownWord}${pickJosa(ownWord, '이에요', '예요')}. ${reason}`;
+    if (hit.type === 'gwimun') return `${opening} 내 사주와 만나면 생각이 많아지기 쉬운 때로 봐요.`;
+    if (hit.type === 'wonjin') return `${opening} 내 사주와 만나면 가까운 사이에 서운함이 생기기 쉬운 때로 봐요.`;
+    const own = ownWord(hit);
+    const place = own === word ? `내 사주의 ${own}${pickJosa(own, '과', '와')} 마주 보며 부딪혀서`
+      : hit.positions.includes('day') ? `내가 선 자리는 ${own}${pickJosa(own, '이라서', '라서')}`
+        : `내 사주의 ${own}${pickJosa(own, '과', '와')} 정면으로 맞서서`;
+    return `${opening} 그런데 ${place}, ${CLASH_REASON[element]}`;
   }
 
   const helps = mainHelps(m);
   const has = (type: 'yongshin' | 'noble'): boolean => helps.some(h => h.type === type);
-  const helpText = [
-    ...(has('yongshin') ? [`${word}${pickJosa(word, '은', '는')} 지금 나에게 가장 필요한 기운이에요.`] : []),
-    ...(has('noble') ? [has('yongshin') ? '돕는 사람이 들어오는 자리이기도 해요.' : '예부터 나를 돕는 사람이 들어오는 자리로 봐요.'] : []),
-    ...(has('yongshin') || has('noble') ? [] : [`내 사주의 ${animalWith(helps[0].branch!)} 손을 잡는 짝이에요.`]),
-  ].join(' ');
+  const helpText = has('yongshin')
+    ? `나에게 가장 필요한 ${word}${pickJosa(word, '이', '가')} 들어오는 달이에요.${has('noble') ? ' 돕는 사람을 만나기도 쉬워요.' : ''}`
+    : has('noble') ? `${opening} 나를 돕는 사람을 만나기 쉬운 때로 봐요.`
+      : `${opening} 내 사주와 손발이 잘 맞는 때예요.`;
   // 행운달에도 남아 있는 마는 숨기지 않는다
   const left = m.hits.find(isHardHit);
-  const leftName = left ? `${ownAnimal(left)}(${ELEMENT_WORD[BRANCH_INFO[left.branch].element]})` : '';
   const leftText = !left ? ''
-    : left.type === 'clash' ? ` 다만 ${leftName}${pickJosa(leftName, '과', '와')}는 부딪히니 서두르지는 마세요.`
-      : left.type === 'gwimun' ? ` 다만 ${leftName} 때문에 생각이 많아질 수 있어요.`
-        : ` 다만 ${leftName} 때문에 서운한 일이 끼어들 수 있어요.`;
-  return `${opening} ${helpText}${leftText}`;
+    : left.type === 'clash' ? ` 다만 내 사주의 ${ownWord(left)}${pickJosa(ownWord(left), '과', '와')}는 부딪히니 서두르지는 마세요.`
+      : left.type === 'gwimun' ? ' 다만 생각이 많아질 수 있어요.'
+        : ' 다만 서운한 일이 끼어들 수 있어요.';
+  return `${helpText}${leftText}`;
 }
 
 /** 근거 칸에 적는 명리 용어 */
