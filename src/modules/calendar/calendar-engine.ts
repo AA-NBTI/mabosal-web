@@ -28,7 +28,7 @@ export interface CalendarInput {
   country?: string;         // 기본 'KR'
   region?: string;          // 기본 '서울'
   apply_longitude_correction?: boolean; // 진태양시 경도 보정 여부 (SPEC_GAP-02)
-  day_boundary_mode?: 'standard_23' | 'midnight'; // 자시 분기 기준 (SPEC_GAP-04)
+  day_boundary_mode?: 'standard_23' | 'midnight'; // 자시 분기 기준 (SPEC_GAP-04). 서비스 기준은 midnight = 밤 11시대는 태어난 날의 일주
   /** @deprecated 내부 호환성 유지용 - 무시됨 */
   calendar_type?: string;
   /** @deprecated 내부 호환성 유지용 - 무시됨 */
@@ -85,6 +85,7 @@ export interface CalendarOutput {
     isNearBoundary: boolean;
     boundaryDiffMinutes?: number;
     boundaryDirection?: 'after' | 'before';
+    isLateNightJa?: boolean; // 23시대 야자시 여부 (일주는 당일, 시간은 다음 날 일간 기준)
     effectiveTimeFormatted?: string;
   };
   calendar_status: 'normal' | 'missing_hour' | 'near_boundary' | 'near_term_boundary' | 'dst_applied';
@@ -260,7 +261,7 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
     }
 
     // 5. 일주 경계 (자시 분기 - DST 보정 후의 실질 표준시각 기준)
-    const boundaryMode = input.day_boundary_mode ?? 'standard_23';
+    const boundaryMode = input.day_boundary_mode ?? 'midnight';
     const boundaryHour = boundaryMode === 'standard_23' ? 23 : 0;
     let sajuDate = effectiveDateStr;
 
@@ -274,7 +275,13 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
       const ndMonth = String(nextDay.getUTCMonth() + 1).padStart(2, '0');
       const ndDay = String(nextDay.getUTCDate()).padStart(2, '0');
       sajuDate = `${ndYear}-${ndMonth}-${ndDay}`;
-      notes.push(`야자시 적용: 23:00 이후 출생으로 사주 일진 일자가 다음 날(${sajuDate})로 전환됩니다.`);
+      notes.push(`정자시 방식 적용: 23:00 이후 출생으로 사주 일진 일자가 다음 날(${sajuDate})로 전환됩니다.`);
+    }
+
+    // 야자시(夜子時): 일주는 태어난 날 그대로 두고, 시간(時干)만 다음 날 일간에서 뽑는다
+    const isLateNightJa = !isMissingHour && boundaryMode === 'midnight' && effectiveHour >= 23;
+    if (isLateNightJa) {
+      notes.push(`야자시 적용: 23시대 출생으로 일주는 태어난 날(${sajuDate})을 그대로 씁니다.`);
     }
 
     // 6. 시주 경계 (DST 보정 후의 실질 표준시각 기준)
@@ -372,6 +379,7 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
         isNearBoundary,
         boundaryDiffMinutes,
         boundaryDirection,
+        isLateNightJa,
         effectiveTimeFormatted: isMissingHour ? undefined : `${String(effectiveHour).padStart(2, '0')}:${String(effectiveMinute).padStart(2, '0')}`,
       },
       calendar_status: calendarStatus,
@@ -424,7 +432,7 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
       day_boundary: {
         civilDate: input.birth_date,
         sajuDate: input.birth_date,
-        boundaryHour: 23,
+        boundaryHour: 0,
       },
       hour_boundary: {
         branch: null,

@@ -40,10 +40,11 @@ export class CandidateEngine {
     diffMinutes: number = 0,
     hourRange: string | null = null,
     hourDirection?: 'after' | 'before',
-    solarTermOptions?: SolarTermCandidateOptions
+    solarTermOptions?: SolarTermCandidateOptions,
+    isLateNightJa = false
   ): BoundaryAnalysisResult {
     const currentHourPillar = currentHourBranch
-      ? this.hourPillarEngine.calculate(dayPillar.stem, currentHourBranch).hourPillar
+      ? this.hourPillarEngine.calculate(dayPillar.stem, currentHourBranch, null, isLateNightJa).hourPillar
       : null;
 
     const hasHourIssue = Boolean(currentHourBranch && isNearBoundary);
@@ -94,8 +95,10 @@ export class CandidateEngine {
         ? EARTHLY_BRANCHES[prevBranchIdx]
         : EARTHLY_BRANCHES[nextBranchIdx];
 
-      const hourPillarA = this.hourPillarEngine.calculate(dayPillar.stem, branchA).hourPillar;
-      const hourPillarB = this.hourPillarEngine.calculate(dayPillar.stem, branchB).hourPillar;
+      const hourPillarA = this.hourPillarEngine.calculate(dayPillar.stem, branchA, null, isLateNightJa).hourPillar;
+      // 해시 끝(22:45~22:59)의 다음 후보는 같은 날 밤의 야자시다
+      const isBLateNightJa = branchB === '자' && currentHourBranch === '해';
+      const hourPillarB = this.hourPillarEngine.calculate(dayPillar.stem, branchB, null, isBLateNightJa).hourPillar;
 
       const probA = Math.round((50 + (diffMinutes / 15) * 35) * 100) / 100;
       const probB = Math.round((100 - probA) * 100) / 100;

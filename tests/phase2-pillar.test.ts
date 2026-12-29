@@ -48,17 +48,17 @@ describe('Phase 2: Pillar Engine (4주 산출 및 경계/시간미상) Tests', (
     expect(pillarResult.data.four_pillars.day.name).toBe('무오');
   });
 
-  it('23시 이후(자시 시작) 출생 시 사주 일진이 익일로 전환되어야 한다', () => {
-    // 2024-02-05 23:30 출생 -> 사주 일진은 2024-02-06의 경자(庚子)일
+  it('23시대(야자시) 출생은 일주를 태어난 날로 두고 시간만 다음 날 일간에서 뽑는다', () => {
+    // 2024-02-05 23:30 출생 -> 사주 일진은 태어난 날 그대로 기해(己亥)일
     const calResult = calendarEngine.execute({
       birth_date: '2024-02-05',
       birth_time: '23:30',
     });
     const pillarResult = pillarEngine.execute(calResult.data);
 
-    expect(pillarResult.data.day_result.sajuDate).toBe('2024-02-06');
-    expect(pillarResult.data.four_pillars.day.name).toBe('경자');
-    // 경금 일간 + 자시 -> 일상기시법(을경일은 병자시 시작)에 따라 병자(丙子)시
+    expect(pillarResult.data.day_result.sajuDate).toBe('2024-02-05');
+    expect(pillarResult.data.four_pillars.day.name).toBe('기해');
+    // 다음 날 일간 경금 -> 일상기시법(을경일은 병자시 시작)에 따라 병자(丙子)시
     expect(pillarResult.data.four_pillars.hour?.name).toBe('병자');
   });
 

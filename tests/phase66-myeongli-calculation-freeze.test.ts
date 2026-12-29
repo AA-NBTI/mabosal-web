@@ -433,8 +433,8 @@ describe('Phase 66: 명리 계산 정확성 최종 검증 Test Suite', () => {
   // ==========================================================================
   // CALC-12: 경계시간 계산 (23:00 야자시 및 12개 시진 경계)
   // ==========================================================================
-  it('CALC-12: 12대 경계시간대 시진 분기 및 23:00 야자시 일진 전환 검증', () => {
-    const testTimes: { time: string; expectedBranch: EarthlyBranch; expectNextDay?: boolean }[] = [
+  it('CALC-12: 12대 경계시간대 시진 분기 및 23:00 야자시 당일 일진 유지 검증', () => {
+    const testTimes: { time: string; expectedBranch: EarthlyBranch }[] = [
       { time: '00:00', expectedBranch: '자' },
       { time: '00:59', expectedBranch: '자' },
       { time: '01:00', expectedBranch: '축' },
@@ -445,8 +445,8 @@ describe('Phase 66: 명리 계산 정확성 최종 검증 Test Suite', () => {
       { time: '11:59', expectedBranch: '오' },
       { time: '12:00', expectedBranch: '오' },
       { time: '22:59', expectedBranch: '해' },
-      { time: '23:00', expectedBranch: '자', expectNextDay: true },
-      { time: '23:59', expectedBranch: '자', expectNextDay: true },
+      { time: '23:00', expectedBranch: '자' },
+      { time: '23:59', expectedBranch: '자' },
     ];
 
     for (const t of testTimes) {
@@ -461,11 +461,7 @@ describe('Phase 66: 명리 계산 정확성 최종 검증 Test Suite', () => {
 
       expect(pil.data.four_pillars.hour?.branch).toBe(t.expectedBranch);
 
-      if (t.expectNextDay) {
-        expect(cal.data.day_boundary.sajuDate).toBe('2026-05-16');
-      } else {
-        expect(cal.data.day_boundary.sajuDate).toBe('2026-05-15');
-      }
+      expect(cal.data.day_boundary.sajuDate).toBe('2026-05-15');
     }
   });
 

@@ -5,6 +5,7 @@
  * - 무료 5컷 모두 파마/해독/결계 전용 고유 원화(ch-19, ch-20, ch-10, ch-21, ch-26) 사용
  */
 
+import { DAY_BOUNDARY_NOTICE, SIJIN_OPTIONS, detectSijin } from '../components/sijin.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
 import { AuthService } from '../state/auth-service.js';
@@ -273,37 +274,14 @@ function renderMaStep1(form: GradeFunnelFormState): string {
   `;
 }
 
-const SIJIN_LIST = [
-  { label: '조자시', hanja: '早子時', range: '새벽 00:00~00:59', sample: '00:30', startMin: 0, endMin: 59, note: '입력하신 당일 일주로 계산됩니다.' },
-  { label: '축시', hanja: '丑時', range: '01:00 ~ 02:59', sample: '02:00', startMin: 1 * 60, endMin: 2 * 60 + 59 },
-  { label: '인시', hanja: '寅時', range: '03:00 ~ 04:59', sample: '04:00', startMin: 3 * 60, endMin: 4 * 60 + 59 },
-  { label: '묘시', hanja: '卯時', range: '05:00 ~ 06:59', sample: '06:00', startMin: 5 * 60, endMin: 6 * 60 + 59 },
-  { label: '진시', hanja: '辰時', range: '07:00 ~ 08:59', sample: '08:00', startMin: 7 * 60, endMin: 8 * 60 + 59 },
-  { label: '사시', hanja: '巳時', range: '09:00 ~ 10:59', sample: '10:00', startMin: 9 * 60, endMin: 10 * 60 + 59 },
-  { label: '오시', hanja: '午時', range: '11:00 ~ 12:59', sample: '12:00', startMin: 11 * 60, endMin: 12 * 60 + 59 },
-  { label: '미시', hanja: '未時', range: '13:00 ~ 14:59', sample: '14:00', startMin: 13 * 60, endMin: 14 * 60 + 59 },
-  { label: '신시', hanja: '申時', range: '15:00 ~ 16:59', sample: '16:00', startMin: 15 * 60, endMin: 16 * 60 + 59 },
-  { label: '유시', hanja: '酉時', range: '17:00 ~ 18:59', sample: '18:00', startMin: 17 * 60, endMin: 18 * 60 + 59 },
-  { label: '술시', hanja: '戌時', range: '19:00 ~ 20:59', sample: '20:00', startMin: 19 * 60, endMin: 20 * 60 + 59 },
-  { label: '해시', hanja: '亥時', range: '21:00 ~ 22:59', sample: '22:00', startMin: 21 * 60, endMin: 22 * 60 + 59 },
-  { label: '야자시', hanja: '夜子時', range: '밤 23:00~23:59', sample: '23:30', startMin: 23 * 60, endMin: 23 * 60 + 59, note: '정통 만세력 기준 다음 날 일주로 전환됩니다.' },
-];
-
-function detectMaSijin(timeStr: string, isUnknown: boolean) {
-  if (isUnknown || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
-  const [hh, mm] = timeStr.split(':').map(Number);
-  const mins = hh * 60 + mm;
-  return SIJIN_LIST.find(s => mins >= s.startMin && mins <= s.endMin) || null;
-}
-
 function renderMaStep2(form: GradeFunnelFormState): string {
-  const activeObj = detectMaSijin(form.birthTime, form.isUnknownTime);
+  const activeObj = detectSijin(form.birthTime, form.isUnknownTime);
   const timeDisplay = form.isUnknownTime ? '' : (form.birthTime || '');
   const statusNote = form.isUnknownTime
     ? '시간 미상 선택됨 · 삼주(년·월·일주) 기준으로 정밀 진단합니다.'
     : activeObj
-      ? `선택됨: ${activeObj.label}(${activeObj.hanja} · ${activeObj.range})${activeObj.note ? ` — ${activeObj.note}` : ''}`
-      : '자시는 새벽(조자시 00시)과 밤(야자시 23시)에 따라 일주가 달라지므로 구분해 선택해 주세요.';
+      ? `선택됨: ${activeObj.name}(${activeObj.hanja} · ${activeObj.range})${activeObj.note ? ` — ${activeObj.note}` : ''}`
+      : DAY_BOUNDARY_NOTICE;
   return `
     <section class="gf-stage gf-step-card">
       ${renderMaStepHeader(2, '태어난 시간대를 선택해 주세요', '정확한 시각 4자리(예: 0030, 2330)를 적거나 아래 시진 버튼을 누른 뒤 [다음으로]를 눌러주세요.')}
@@ -323,15 +301,15 @@ function renderMaStep2(form: GradeFunnelFormState): string {
       </div>
 
       <div class="gf-sijin-grid">
-        ${SIJIN_LIST.map(
+        ${SIJIN_OPTIONS.map(
           s => `
           <button
             type="button"
-            class="gf-sijin-card ${activeObj?.sample === s.sample ? 'active' : ''}"
-            data-sijin-time="${s.sample}"
+            class="gf-sijin-card ${activeObj?.code === s.code ? 'active' : ''}"
+            data-sijin-time="${s.sampleTime}"
           >
             <div class="gf-sijin-head">
-              <strong>${s.label}</strong>
+              <strong>${s.name}</strong>
               <span>${s.hanja}</span>
             </div>
             <small>${s.range}</small>

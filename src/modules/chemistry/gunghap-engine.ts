@@ -8,6 +8,11 @@
  * 4. 두 사람 맞춤 '3대 감정 폭발 버튼' 및 즉각 대처 화해 스크립트 생성.
  */
 
+import { Pillar } from '../../core/types.js';
+import { CalendarEngine } from '../calendar/calendar-engine.js';
+import { convertLunarToSolar } from '../phase17_25/lunar-calendar.js';
+import { PillarEngine } from '../pillar/pillar-engine.js';
+
 export type StemChar = '갑' | '을' | '병' | '정' | '무' | '기' | '경' | '신' | '임' | '계';
 export type BranchChar = '자' | '축' | '인' | '묘' | '진' | '사' | '오' | '미' | '신' | '유' | '술' | '해';
 export type ElementType = '목' | '화' | '토' | '금' | '수';
@@ -121,8 +126,6 @@ const BRANCH_ELEMENTS: Record<BranchChar, ElementType> = {
   '신': '금', '유': '금', '술': '토', '해': '수',
 };
 
-const STEMS: StemChar[] = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
-const BRANCHES: BranchChar[] = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
 
 const STEM_COMBINATIONS: Record<string, string> = {
   '갑기': '갑기합토 (전통적인 천생연분의 끌림과 깊은 신뢰)',
@@ -160,66 +163,29 @@ const BRANCH_WONJIN: Record<string, string> = {
 };
 
 export class GunghapEngine {
+  private calendarEngine = new CalendarEngine();
+  private pillarEngine = new PillarEngine();
+
   /**
-   * 생년월일을 바탕으로 4주(간지) 산출 (고정밀 캘린더 알고리즘)
+   * 사주 산출. 다른 화면과 어긋나지 않도록 본 엔진(역법·기둥)을 그대로 쓴다
    */
   public deriveFourPillars(input: PersonBirthInput): PersonFourPillars {
-    const parts = input.birthDate.split('-').map(Number);
-    const year = parts[0] || 1990;
-    const month = parts[1] || 1;
-    const day = parts[2] || 1;
-
-    // 년주 (입춘 기준 간이 산출: 1984년 갑자년 기준)
-    const yearOffset = (year - 4) % 60;
-    const yearStemIdx = (yearOffset % 10 + 10) % 10;
-    const yearBranchIdx = (yearOffset % 12 + 12) % 12;
-
-    // 월주 (년간 기준 월두법)
-    const monthStemBase = (yearStemIdx % 5) * 2 + 2;
-    const monthStemIdx = (monthStemBase + (month - 1)) % 10;
-    const monthBranchIdx = (month + 1) % 12; // 1월 인(寅), 2월 묘...
-
-    // 일주 (기준일 2000-01-01 = 무오일(戊午, index 54) 기준 Julian Day 계산)
-    const baseDate = new Date(Date.UTC(2000, 0, 1));
-    const targetDate = new Date(Date.UTC(year, month - 1, day));
-    const diffDays = Math.floor((targetDate.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24));
-    const day60Idx = (((54 + diffDays) % 60) + 60) % 60;
-    const dayStemIdx = day60Idx % 10;
-    const dayBranchIdx = day60Idx % 12;
-
-    // 시주 (출생시 있는 경우)
-    let hourPillar: PillarP | undefined;
-    if (input.birthTime) {
-      const [h] = input.birthTime.split(':').map(Number);
-      const hourBranchIdx = Math.floor(((h + 1) % 24) / 2);
-      const hourStemBase = (dayStemIdx % 5) * 2;
-      const hourStemIdx = (hourStemBase + hourBranchIdx) % 10;
-      hourPillar = {
-        stem: STEMS[hourStemIdx],
-        branch: BRANCHES[hourBranchIdx],
-        stemElement: STEM_ELEMENTS[STEMS[hourStemIdx]],
-        branchElement: BRANCH_ELEMENTS[BRANCHES[hourBranchIdx]],
-      };
-    }
-
-    const yearP: PillarP = {
-      stem: STEMS[yearStemIdx],
-      branch: BRANCHES[yearBranchIdx],
-      stemElement: STEM_ELEMENTS[STEMS[yearStemIdx]],
-      branchElement: BRANCH_ELEMENTS[BRANCHES[yearBranchIdx]],
-    };
-    const monthP: PillarP = {
-      stem: STEMS[monthStemIdx],
-      branch: BRANCHES[monthBranchIdx],
-      stemElement: STEM_ELEMENTS[STEMS[monthStemIdx]],
-      branchElement: BRANCH_ELEMENTS[BRANCHES[monthBranchIdx]],
-    };
-    const dayP: PillarP = {
-      stem: STEMS[dayStemIdx],
-      branch: BRANCHES[dayBranchIdx],
-      stemElement: STEM_ELEMENTS[STEMS[dayStemIdx]],
-      branchElement: BRANCH_ELEMENTS[BRANCHES[dayBranchIdx]],
-    };
+    const [y, m, d] = input.birthDate.split('-').map(Number);
+    const cal = this.calendarEngine.execute({
+      birth_date: input.calendarType === 'lunar' ? convertLunarToSolar(y, m, d).dateString : input.birthDate,
+      birth_time: input.birthTime || null,
+    });
+    const { year, month, day, hour } = this.pillarEngine.execute(cal.data).data.four_pillars;
+    const toPillar = (p: Pillar): PillarP => ({
+      stem: p.stem,
+      branch: p.branch,
+      stemElement: STEM_ELEMENTS[p.stem],
+      branchElement: BRANCH_ELEMENTS[p.branch],
+    });
+    const yearP = toPillar(year);
+    const monthP = toPillar(month);
+    const dayP = toPillar(day);
+    const hourPillar = hour ? toPillar(hour) : undefined;
 
     const elementCounts: Record<ElementType, number> = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
     [yearP, monthP, dayP].forEach(p => {

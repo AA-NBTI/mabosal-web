@@ -26,11 +26,13 @@ export class HourPillarEngine {
    * 일간과 시지에 따른 시주 산출
    * @param dayStem 일간
    * @param hourBranch 시지 (시간 미상 시 null)
+   * @param isLateNightJa 야자시(23시대) 여부. 참이면 다음 날 일간으로 시간(時干)을 뽑는다
    */
   public calculate(
     dayStem: HeavenlyStem,
     hourBranch: EarthlyBranch | null,
-    hourRange: string | null = null
+    hourRange: string | null = null,
+    isLateNightJa = false
   ): HourPillarResult {
     // 1. 출생시간 미상인 경우
     if (!hourBranch) {
@@ -52,7 +54,10 @@ export class HourPillarEngine {
     const branchIndex = EARTHLY_BRANCHES.indexOf(hourBranch);
 
     // 3. 일상기시법에 따른 자시의 천간 시작점
-    const startStem = DAY_STEM_TO_START_HOUR_STEM[dayStem];
+    const baseStem = isLateNightJa && hourBranch === '자'
+      ? HEAVENLY_STEMS[(HEAVENLY_STEMS.indexOf(dayStem) + 1) % 10]
+      : dayStem;
+    const startStem = DAY_STEM_TO_START_HOUR_STEM[baseStem];
     const startStemIndex = HEAVENLY_STEMS.indexOf(startStem);
 
     // 4. 해당 시진의 천간 계산

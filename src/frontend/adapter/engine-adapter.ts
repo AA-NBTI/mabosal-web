@@ -429,6 +429,7 @@ export class FrontendEngineAdapter {
       gender: partnerGender,
       birthDate: partnerBirthDate,
       birthTime: partnerBirthTime,
+      calendarType: partnerInput?.calendarType || partnerState?.calendarType || 'solar',
     };
 
     const steps = [

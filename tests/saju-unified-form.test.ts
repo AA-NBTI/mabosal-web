@@ -38,7 +38,10 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     expect(html).toContain('출생시간');
     expect(html).not.toContain('출생 시분');
     expect(html).toContain('analyze-time-preset');
-    expect(html).toContain('자시 (23:30~01:29)');
+    expect(html).toContain('조자시 (새벽 00:00~00:59)');
+    expect(html).toContain('야자시 (밤 23:00~23:59)');
+    expect(html).not.toContain('23:30~01:29');
+    expect(html).toContain('태어난 날의 일주로 봅니다');
     expect(html).toContain('시간선택');
     expect(html).toContain('input-birth-time');
     expect(html).toContain('check-missing-hour');

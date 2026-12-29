@@ -1,4 +1,4 @@
-import { resolveBirthDate, toSolarBirthDate } from './modules/birth-date/index.js';
+import { resolveBirthDate, toSolarBirthDate, validateLunarDate } from './modules/birth-date/index.js';
 import { OrderAuthGuard } from './modules/order/order-auth-guard.js';
 import { printReportWithTitle } from './components/PdfPrintCover.js';
 import { getActiveCodePreview, setActiveCodePreview } from './modules/catalog/ProductCodeCatalog.js';
@@ -6115,6 +6115,13 @@ ${content}
     }
 
     // 4. 역법(양력/음력) 토글 (Phase 18)
+ // 궁합 상대방 버튼은 본인 정보를 건드리지 않고 상대방 쪽 표시만 바꾼다 (제출할 때 읽는다)
+ const partnerToggle = target.closest('[data-pcal], [data-pgender]') as HTMLElement | null;
+ if (partnerToggle) {
+ partnerToggle.parentElement?.querySelectorAll('.active').forEach(b => b.classList.remove('active'));
+ partnerToggle.classList.add('active');
+ return;
+ }
  const calBtn = target.closest('.calendar-btn') as HTMLElement;
  if (calBtn) {
  const cal = calBtn.dataset.cal as 'solar' | 'lunar';
@@ -6150,11 +6157,8 @@ ${content}
  const timeInput = document.getElementById('input-birth-time') as HTMLInputElement;
  if (timeInput) {
  timeInput.disabled = (target as HTMLInputElement).checked;
- if ((target as HTMLInputElement).checked) {
- timeInput.value = '';
- } else {
- timeInput.value = '13:30';
- }
+ // 시간은 짐작해 채우지 않는다
+ if ((target as HTMLInputElement).checked) timeInput.value = '';
  }
  return;
  }
@@ -6850,16 +6854,31 @@ ${content}
  const pd = pDate.slice(6, 8);
  const pDateFormatted = `${py}-${pm}-${pd}`;
 
+ const pCal = document.querySelector<HTMLElement>('[data-pcal].active')?.dataset.pcal === 'lunar' ? 'lunar' as const : 'solar' as const;
+ const pGender = document.querySelector<HTMLElement>('[data-pgender].active')?.dataset.pgender;
+ const lunarError = pCal === 'lunar' ? validateLunarDate(Number(py), Number(pm), Number(pd), false) : null;
+ if (lunarError) {
+ appState.setError(`상대방 생년월일: ${lunarError}`);
+ return;
+ }
+ const pTimeRaw = partnerMissingHour?.checked ? '' : (partnerTimeInput?.value ?? '').replace(/[^0-9]/g, '');
+ const pTimeDigits = pTimeRaw.length === 3 ? `0${pTimeRaw}` : pTimeRaw;
+ const pTime = pTimeDigits ? `${pTimeDigits.slice(0, 2)}:${pTimeDigits.slice(2)}` : '';
+ if (pTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(pTime)) {
+ appState.setError('상대방 출생시간을 24시간 기준 4자리(예: 23:40)로 입력해 주세요.');
+ return;
+ }
+
  const partnerInfo = {
  name: partnerNameInput?.value?.trim() || '상대방 (인연)',
  relation: partnerRelationSelect?.value || '연인',
- gender: (this.selectedGender === 'male' ? 'female' : 'male') as 'male' | 'female',
- calendarType: 'solar' as const,
+ gender: (pGender ?? (this.selectedGender === 'male' ? 'female' : 'male')) as 'male' | 'female',
+ calendarType: pCal,
  isLeapMonth: false,
  birthDate: pDateFormatted,
- birthTime: partnerTimeInput?.value?.trim() || '',
+ birthTime: pTime,
  // 시간을 비워 두면 임의의 시간 대신 '시간 모름'으로 다룬다
- isHourUnknown: partnerMissingHour?.checked || !partnerTimeInput?.value?.trim(),
+ isHourUnknown: !pTime,
  };
 
  appState.setPartnerInfo(partnerInfo);

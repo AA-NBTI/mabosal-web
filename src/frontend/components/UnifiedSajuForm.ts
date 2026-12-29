@@ -1,3 +1,4 @@
+import { DAY_BOUNDARY_NOTICE, SIJIN_OPTIONS } from './sijin.js';
 import { KOREA_REGIONS } from '../../modules/calendar/korea-timezone.js';
 
 export type UnifiedSajuPrefix = 'onboarding' | 'analyze' | 'profile' | 'la' | 'code';
@@ -55,20 +56,7 @@ export interface ParsedUnifiedSajuError {
   message: string;
 }
 
-const SIJIN_PRESETS: Array<{ value: string; label: string }> = [
-  { value: '00:30', label: '자시 (23:30~01:29)' },
-  { value: '02:30', label: '축시 (01:30~03:29)' },
-  { value: '04:30', label: '인시 (03:30~05:29)' },
-  { value: '06:30', label: '묘시 (05:30~07:29)' },
-  { value: '08:30', label: '진시 (07:30~09:29)' },
-  { value: '10:30', label: '사시 (09:30~11:29)' },
-  { value: '12:30', label: '오시 (11:30~13:29)' },
-  { value: '14:30', label: '미시 (13:30~15:29)' },
-  { value: '16:30', label: '신시 (15:30~17:29)' },
-  { value: '18:30', label: '유시 (17:30~19:29)' },
-  { value: '20:30', label: '술시 (19:30~21:29)' },
-  { value: '22:30', label: '해시 (21:30~23:29)' },
-];
+const SIJIN_PRESETS = SIJIN_OPTIONS.map(s => ({ value: s.sampleTime, label: `${s.name} (${s.range})` }));
 
 export function getUnifiedFieldIds(prefix: UnifiedSajuPrefix) {
   if (prefix === 'analyze') {
@@ -249,6 +237,7 @@ export function renderUnifiedSajuGrid(opts: UnifiedSajuFormOptions): string {
             `).join('')}
           </select>
         </div>
+        <p style="margin: 0.45rem 0 0; font-size: 0.74rem; line-height: 1.5; color: #94a3b8;">${DAY_BOUNDARY_NOTICE}</p>
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.95rem; margin-top: 0.55rem;">
           <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: #cbd5e1; cursor: pointer;">
             <input type="checkbox" id="${ids.missingHour}" class="unified-saju-missing-hour" data-prefix="${prefix}" ${isUnknownTime ? 'checked' : ''} />

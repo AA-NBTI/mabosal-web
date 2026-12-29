@@ -78,10 +78,13 @@ export class PillarEngine extends BaseEngineModule<CalendarOutput, PillarOutput>
     );
 
     // 4. 시주 계산 (HourPillarEngine - 일상기시법, hour=null 완벽 보존)
+    // 야자시(23시대)는 일주를 태어난 날로 두되 시간(時干)은 다음 날 일간에서 뽑는다
+    const isLateNightJa = Boolean(input.hour_boundary.isLateNightJa);
     const hourResult = this.hourPillarEngine.calculate(
       dayResult.dayPillar.stem,
       input.hour_boundary.branch,
-      input.hour_boundary.range
+      input.hour_boundary.range,
+      isLateNightJa
     );
 
     // 5. 절기 경계 분석 및 대안 연주/월주 계산
@@ -159,7 +162,8 @@ export class PillarEngine extends BaseEngineModule<CalendarOutput, PillarOutput>
       input.hour_boundary.boundaryDiffMinutes ?? 0,
       input.hour_boundary.range,
       input.hour_boundary.boundaryDirection,
-      solarTermOptions
+      solarTermOptions,
+      isLateNightJa
     );
 
     const fourPillars: FourPillars = {

@@ -72,7 +72,7 @@ export function renderChemistrySingleProductView(state: AppStateData): string {
 
  result = gunghapEngine.calculate(
  { name: myName, gender: myGender, birthDate: myBirthDate, birthTime: myBirthTime },
- { name: pName, gender: pGender as any, birthDate: pBirthDate, birthTime: pBirthTime, relation: pRelation }
+ { name: pName, gender: pGender as any, birthDate: pBirthDate, birthTime: pBirthTime, calendarType: state.partnerInfo?.calendarType, relation: pRelation }
  );
  }
 
