@@ -24,7 +24,8 @@ describe('《당기시오》 문 판정', () => {
   it('민서: 안에서 잠긴 문이 나오고, 들어오지 않는 기운을 들어온다고 말하지 않는다', () => {
     const s = buildDoorStory(session('1995-12-03', '22:20'), 'people');
     expect([s.door, s.strength]).toEqual(['express', 'reward']);
-    expect(s.goodPeriod).toBe('2027년 7월 7일부터 8월 7일까지');
+    // 용신이 화(火)라 두 글자가 모두 화인 병오월이 가장 좋다
+    expect(s.goodPeriod).toBe('2027년 6월 6일부터 7월 6일까지');
     expect(s.carefulPeriod).toBe('2027년 12월 7일부터 2028년 1월 5일까지');
     expect(s.chapters.when.join()).not.toContain('마침');
   });

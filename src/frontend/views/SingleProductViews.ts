@@ -36,6 +36,7 @@ import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuG
 import { renderSplineMonthlyChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
 import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
+import { renderTopicYearReport } from './TopicYearReport.js';
 
 /**
  * 1. 2027 정미년 신년운세 완결판 — 8막 마보살 스토리 & 12절기 전월 정밀 비책 (29,900원)
@@ -324,239 +325,23 @@ export function renderChemistrySingleProductView(state: AppStateData): string {
  `;
 }
 
+/**
+ * 3. 직장·이직 운세
+ */
 export function renderCareerSingleProductView(state: AppStateData): string {
- return `
- <div class="result-view-container single-product-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
- <div style="margin-bottom: 1.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem;">
- CAREER & RESIGNATION REPORT · 19,900원 완결본
- </span>
- <h1 style="font-family: var(--font-serif); font-size: 1.85rem; font-weight: 700; color: var(--primary); margin: 0.4rem 0 0.35rem 0;">
- 직장·이직 타이밍 & 잔류 vs 퇴사 득실 비교 진단서
- </h1>
- <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
- 관성(조직)과 직장마, 구설마 신호를 분석하여 2027년 가장 승률 높은 이직 타이밍을 제시합니다.
- </p>
- </div>
-
- <!-- 리포트 최상단 숫자 목차 -->
- ${renderReportTocBox([
-   { no: 1, title: '[현 직장 잔류 vs 이직 vs 독립] 3대 선택지 득실 비교표', targetId: 'sp-career-1' },
- ], '직장·이직 타이밍 목차')}
-
- <!-- 이직 독점 산출물: 잔류 vs 이직 득실 비교표 -->
- <div id="sp-career-1" class="result-section-box" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="font-family: var(--font-serif); color: var(--primary); font-size: 1.18rem; margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: var(--primary);">balance</span>
- [현 직장 잔류 vs 이직 vs 독립] 3대 선택지 득실 비교표
- </h3>
- <div style="overflow-x: auto;">
- <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
- <thead>
- <tr style="border-bottom: 1px solid var(--border-subtle); color: var(--primary);">
- <th style="padding: 0.65rem;">선택지</th>
- <th style="padding: 0.65rem;">얻는 것 (기회)</th>
- <th style="padding: 0.65rem;">치러야 할 대가 (위험)</th>
- <th style="padding: 0.65rem;">천명원 최종 권고</th>
- </tr>
- </thead>
- <tbody>
- <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
- <td style="padding: 0.75rem; font-weight: 700; color: #fff;">1. 현 직장 잔류</td>
- <td style="padding: 0.75rem; color: #50c878;">고정 급여 안정성 유지</td>
- <td style="padding: 0.75rem; color: var(--error);">상사와의 갈등 피로도 지속</td>
- <td style="padding: 0.75rem; color: var(--text-secondary);">2027년 5월까지 버티기 추천</td>
- </tr>
- <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(242, 202, 80, 0.08);">
- <td style="padding: 0.75rem; font-weight: 700; color: var(--primary);">2. 이직 (추천)</td>
- <td style="padding: 0.75rem; color: #50c878;">연봉 15% 상승 및 환경 리셋</td>
- <td style="padding: 0.75rem; color: var(--error);">초기 3개월 적응 스트레스</td>
- <td style="padding: 0.75rem; font-weight: 700; color: var(--primary);">2027년 6~7월 최적기</td>
- </tr>
- </tbody>
- </table>
- </div>
- </div>
-
- ${renderSingleProductDownloadBar('직장·이직 타이밍 & 잔류 vs 퇴사 득실 진단서')}
- ${renderAffiliatePromoBanner()}
- </div>
- `;
+  return renderTopicYearReport(state, 'career', `${renderSingleProductDownloadBar('2027년 직장운세')}${renderAffiliatePromoBanner()}`);
 }
 
 /**
- * 4. 재물·투자운 & 손재마 방어 처방전 (19,900원)
+ * 4. 재물 운세
  */
 export function renderWealthSingleProductView(state: AppStateData): string {
- const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || {
- year: { stem: '무', branch: '인' },
- month: { stem: '병', branch: '진' },
- day: { stem: '기', branch: '축' },
- hour: { stem: '기', branch: '사' },
- };
-
- return `
- <div class="result-view-container single-product-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
- <div style="margin-bottom: 1.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem;">
- WEALTH & INVESTMENT REPORT · 19,900원 완결본
- </span>
- <h1 style="font-family: var(--font-serif); font-size: 1.85rem; font-weight: 700; color: var(--primary); margin: 0.4rem 0 0.35rem 0;">
- 재물·투자운 & 손재마(損財魔) 방어 처방전
- </h1>
- <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
- 재성(財星)과 재고(財庫), 손재마 신호를 입체 분석하여 2027년 현금 확보기와 공격 투자 골든타임을 제시합니다.
- </p>
- </div>
-
- <!-- 리포트 최상단 숫자 목차 -->
- ${renderReportTocBox([
-   { no: 1, title: '사주 원국 & 재성 보존력 분석', targetId: 'sp-wealth-1' },
-   { no: 2, title: '2027년 분기별 자산 운용 전략표', targetId: 'sp-wealth-2' },
-   { no: 3, title: '재물운을 갉아먹는 3대 절대 금기 행동', targetId: 'sp-wealth-3' },
- ], '재물·투자운 목차')}
-
- <div id="sp-wealth-1" style="scroll-margin-top:80px;">
- ${renderMiniSajuPillarsCard({
- year: pillars.year, month: pillars.month, day: pillars.day, hour: pillars.hour,
- dayMasterDesc: '정재(正財) 보존력 우수 · 단기 레버리지 위험 방어 중심',
- })}
- </div>
-
- <!-- 재물 독점 산출물 1: 현금 보유 최적기 vs 공격 투자 타이밍 -->
- <div id="sp-wealth-2" class="result-section-box" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="font-family: var(--font-serif); color: var(--primary); font-size: 1.18rem; margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: var(--primary);">trending_up</span>
- 1. 2027년 분기별 자산 운용 전략표
- </h3>
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;">
- <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem;">
- <div style="font-size: 0.8rem; color: var(--text-muted);">1분기 (1~3월)</div>
- <div style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: #50c878; margin: 0.25rem 0;">현금 비중 80% 유지</div>
- <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">불필요한 지출 통제 및 고금리 안전 자산 비축</p>
- </div>
- <div style="background: rgba(242, 202, 80, 0.1); border: 1px solid rgba(242, 202, 80, 0.4); border-radius: 8px; padding: 1rem;">
- <div style="font-size: 0.8rem; color: var(--primary); font-weight: 700;">2분기 (4~6월) · 골든타임</div>
- <div style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; color: var(--primary); margin: 0.25rem 0;">공격적 자산 매수</div>
- <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">저평가 부동산/핵심 우량주 집중 분할 매수 적기</p>
- </div>
- <div style="background: rgba(255, 180, 171, 0.08); border: 1px solid rgba(255, 180, 171, 0.35); border-radius: 8px; padding: 1rem;">
- <div style="font-size: 0.8rem; color: var(--error); font-weight: 700;">3분기 (7~9월) · 손재 주의</div>
- <div style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--error); margin: 0.25rem 0;">손재마 침투 경보</div>
- <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">지인 금전 거래 금지, 신규 사업 투자 보류</p>
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem;">
- <div style="font-size: 0.8rem; color: var(--text-muted);">4분기 (10~12월)</div>
- <div style="font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: #50c878; margin: 0.25rem 0;">수익 실현 및 결산</div>
- <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">원금 회수 및 2028년 대비 안정적 시드 머니 확정</p>
- </div>
- </div>
- </div>
-
- <!-- 재물 독점 산출물 2: 절대 금기 행동 -->
- <div id="sp-wealth-3" class="result-section-box" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="font-family: var(--font-serif); color: var(--error); font-size: 1.18rem; margin: 0 0 0.65rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: var(--error);">block</span>
- 재물운을 갉아먹는 3대 절대 금기 행동
- </h3>
- <ul style="padding-left: 1.25rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.75; margin: 0;">
- <li><strong>지인과의 동업 및 보증:</strong> 2027년 비견·겁재 기운이 중첩되어 금전 분쟁으로 인연이 끊어질 위험이 매우 큽니다.</li>
- <li><strong>단기 급등 테마주 추격 매수:</strong> 성급한 일확천금 심리는 손재마를 직접 활성화시킵니다.</li>
- <li><strong>감정적 소비성 대출:</strong> 카드론 및 무리한 리볼빙은 운의 흐름을 3년간 묶어둡니다.</li>
- </ul>
- </div>
-
- ${renderSingleProductDownloadBar('재물·투자운 & 손재마(損財魔) 방어 처방전')}
- ${renderAffiliatePromoBanner()}
- </div>
- `;
+  return renderTopicYearReport(state, 'wealth', `${renderSingleProductDownloadBar('2027년 재물운세')}${renderAffiliatePromoBanner()}`);
 }
 
 /**
- * 5. 연애·재회운 & 인연 타이밍 진단서 (19,900원)
+ * 5. 연애·재회 운세
  */
 export function renderLoveReunionSingleProductView(state: AppStateData): string {
- const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || {
- year: { stem: '무', branch: '인' },
- month: { stem: '병', branch: '진' },
- day: { stem: '기', branch: '축' },
- hour: { stem: '기', branch: '사' },
- };
-
- return `
- <div class="result-view-container single-product-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
- <div style="margin-bottom: 1.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--tertiary); border-color: rgba(242, 202, 80, 0.35);">
- LOVE & REUNION REPORT · 19,900원 완결본
- </span>
- <h1 style="font-family: var(--font-serif); font-size: 1.85rem; font-weight: 700; color: var(--tertiary); margin: 0.4rem 0 0.35rem 0;">
- 연애·재회운 & 인연 타이밍 진단서
- </h1>
- <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
- 도화·홍염살과 연애마, 일지 배우자궁을 정밀 분석하여 상대방의 심리와 재회 골든타임을 명쾌하게 밝혀드립니다.
- </p>
- </div>
-
- <!-- 리포트 최상단 숫자 목차 -->
- ${renderReportTocBox([
-   { no: 1, title: '사주 원국 & 배우자궁 분석', targetId: 'sp-love-1' },
-   { no: 2, title: '상대방 연락 가능성 & 재회 골든타임', targetId: 'sp-love-2' },
-   { no: 3, title: '재회 성사율을 3배 높이는 행동 수칙', targetId: 'sp-love-3' },
- ], '연애·재회운 목차')}
-
- <div id="sp-love-1" style="scroll-margin-top:80px;">
- ${renderMiniSajuPillarsCard({
- year: pillars.year, month: pillars.month, day: pillars.day, hour: pillars.hour,
- dayMasterDesc: '배우자궁 정화 필요 · 감정 집착 완화 및 주도권 회복',
- })}
- </div>
-
- <!-- 연애 독점 산출물 1: 상대방 연락 가능성 월별 지수 -->
- <div id="sp-love-2" class="result-section-box" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="font-family: var(--font-serif); color: var(--tertiary); font-size: 1.18rem; margin: 0 0 0.85rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: var(--tertiary);">mark_email_read</span>
- 상대방 연락 가능성 & 재회 골든타임
- </h3>
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; text-align: center;">
- <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 0.85rem 0.5rem;">
- <div style="font-size: 0.78rem; color: var(--text-muted);">지금~2개월 후</div>
- <div style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--text-muted); margin: 0.2rem 0;">35%</div>
- <div style="font-size: 0.75rem; color: var(--text-muted);">냉각 및 방어기제</div>
- </div>
- <div style="background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); border-radius: 8px; padding: 0.85rem 0.5rem;">
- <div style="font-size: 0.78rem; color: var(--tertiary); font-weight: 700;">3~4개월 후 (골든타임)</div>
- <div style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--tertiary); margin: 0.2rem 0;">88%</div>
- <div style="font-size: 0.75rem; color: var(--tertiary); font-weight: 600;">그리움 증폭 시기</div>
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 0.85rem 0.5rem;">
- <div style="font-size: 0.78rem; color: var(--text-muted);">6개월 이후</div>
- <div style="font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: #50c878; margin: 0.2rem 0;">새 인연</div>
- <div style="font-size: 0.75rem; color: #50c878;">귀인급 새 연인 도래</div>
- </div>
- </div>
- </div>
-
- <!-- 연애 독점 산출물 2: 재회 성공을 위한 실전 처방 -->
- <div id="sp-love-3" class="result-section-box" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; scroll-margin-top:80px;">
- <h3 style="font-family: var(--font-serif); color: var(--primary); font-size: 1.18rem; margin: 0 0 0.75rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: var(--primary);">lightbulb</span>
- 재회 성사율을 3배 높이는 행동 수칙
- </h3>
- <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.88rem; line-height: 1.6; color: var(--text-secondary);">
- <div style="background: rgba(0, 0, 0, 0.25); padding: 0.75rem 1rem; border-radius: 8px; border-left: 3px solid var(--tertiary);">
- <strong>절대 먼저 장문의 카톡을 보내지 마세요:</strong> 침묵할 때 상대방의 뇌 속에서 당신의 빈자리가 채워집니다.
- </div>
- <div style="background: rgba(0, 0, 0, 0.25); padding: 0.75rem 1rem; border-radius: 8px; border-left: 3px solid var(--primary);">
- <strong>SNS 프로필은 '일상의 안정'을 유지하세요:</strong> 감정적 우울이나 과장된 즐거움 대신 단정하고 품격 있는 모습이 최고의 유인책입니다.
- </div>
- </div>
- </div>
-
- ${renderSingleProductDownloadBar('연애·재회운 & 인연 타이밍 진단서')}
- ${renderAffiliatePromoBanner()}
- </div>
- `;
+  return renderTopicYearReport(state, 'love', `${renderSingleProductDownloadBar('2027년 연애·재회운세')}${renderAffiliatePromoBanner()}`);
 }
-

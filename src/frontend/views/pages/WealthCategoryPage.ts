@@ -12,8 +12,8 @@ export function renderWealthCategoryPage(state?: AppStateData): string {
     ${renderCategoryHeader({
       tag: 'WEALTH & ASSET TIMING',
       title: '재물운·투자운세 및 자산 타이밍 리포트',
-      description: '재정적 압박이 커질 때 현금을 지켜야 할지, 아니면 공격적인 투자를 감행해야 할지 판정합니다. 내 사주의 재성(財星) 그릇과 손재마(損財魔)를 정밀 진단합니다.',
-      highlights: ['공격 투자 vs 현금 보유 최적기 판정', '군겁쟁재·손재마 누수 구멍 방비', '월별 금전 회전 및 자금 수혈 시기'],
+      description: '내 사주에 2027년 기운이 들어올 때 돈에서 생기기 쉬운 일과, 벌이에 힘을 실을 때와 지킬 때를 풀어 드립니다.',
+      highlights: ['벌이에 힘을 실을 때와 지킬 때', '군겁쟁재·손재마 누수 구멍 방비', '열두 달 돈의 흐름'],
     })}
 
     <!-- 메인 재물운 상품 카드 -->
@@ -24,16 +24,16 @@ export function renderWealthCategoryPage(state?: AppStateData): string {
             WEALTH & INVESTMENT STRATEGY
           </span>
           <h2 style="font-size: 1.5rem; font-weight: 800; color: #ffffff; margin: 0.6rem 0 0.8rem;">
-            재물운세 & 투자 타이밍 원포인트 정밀 처방
+            재물운세, 돈이 들어오는 때와 지킬 때
           </h2>
           <p style="font-size: 0.92rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 1.25rem;">
             돈이 모이는 사주와 돈이 새는 사주는 분명히 다릅니다. 정재(고정소득)와 편재(투자/사업소득)의 힘을 측정하고, 사기·손실을 부르는 겁재(劫財)의 기운을 사전에 막아냅니다.
           </p>
           <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: #a1a1aa; line-height: 1.7;">
             <li>내 사주의 재물 그릇 크기와 재고(財庫: 금고) 활성화 여부</li>
-            <li>부동산, 주식, 코인 등 투자 유형별 궁합과 유리한 상품군</li>
+            <li>2027년 돈에서 생기기 쉬운 일과 할 일</li>
             <li>올해 돈이 크게 빠져나갈 위험이 있는 손재마 집중 경고 월</li>
-            <li>사업 자금 대출 및 투자금 유치 최적의 협상 타이밍</li>
+            <li>단가와 연봉 이야기를 꺼내기 수월한 때</li>
           </ul>
         </div>
 
@@ -65,9 +65,9 @@ export function renderWealthCategoryPage(state?: AppStateData): string {
         <div style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--primary);">
           <span class="material-symbols-outlined">trending_up</span>
         </div>
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">투자 승부처 월별 안내</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">열두 달 돈의 흐름</h3>
         <p style="font-size: 0.85rem; color: #94a3b8; margin: 0; line-height: 1.55;">
-          편재운과 식신생재가 작동하여 투자 수익률을 극대화할 수 있는 골든타임 월을 짚어드립니다.
+          벌이에 힘을 실을 달과 지출을 줄일 달을 실제 날짜로 알려 드립니다.
         </p>
       </div>
       <div style="background: rgba(24, 28, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem;">

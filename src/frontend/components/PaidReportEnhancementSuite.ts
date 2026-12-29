@@ -285,11 +285,11 @@ export function renderPaidSealSecretsSuite(
         ${renderOneSealCard(
           `${idPrefix}-timing`,
           '봉인 비책 02 · 대운·2027 승부 타이밍',
-          `현재 ${ctx.currentDaewunTitle} × 2027 정미년 최고 도약월 vs 집중 수비월`,
-          '이직·계약·투자·중대 결단을 배치해야 할 골든타임 확인',
+          `현재 ${ctx.currentDaewunTitle} × 2027 정미년 가장 수월한 달과 조심할 달`,
+          '이직·계약처럼 큰 결정을 꺼낼 때와 미룰 때',
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
-              <div><strong style="color:#34d399;">✦ 최고 승부월 (${peakM.month}월 · ${peakM.stemBranch}월 · ${peakM.score}점):</strong> 원국과 용신 기운이 가장 힘차게 맞물리는 달입니다. 연봉·단가 협상, 핵심 계약, 신규 런칭을 이 시기에 집중하십시오.</div>
+              <div><strong style="color:#34d399;">✦ 가장 수월한 달 (${peakM.month}월 · ${peakM.stemBranch}월 · ${peakM.score}점):</strong> ${ctx.outlook2027 === 'caution' ? '지키는 해 가운데 그나마 움직이기 수월한 달입니다. 꼭 필요한 일 하나만 이때 하십시오.' : '필요한 기운이 가장 많이 들어오는 달입니다. 연봉·단가 이야기나 중요한 계약은 이 시기에 꺼내 보십시오.'}</div>
               <div><strong style="color:#fb923c;">✦ 집중 방비월 (${dipM.month}월 · ${dipM.stemBranch}월 · ${dipM.score}점):</strong> 감정적 퇴사 선언이나 성급한 현금 집행을 멈추고, 기존 기반 점검과 체력 회복에 집중해야 손실을 피합니다.</div>
               <div><strong style="color:#93c5fd;">✦ 다음 10년 대운 예고:</strong> ${ctx.nextDaewunSummary.replace(/\*\*/g, '')}</div>
             </div>

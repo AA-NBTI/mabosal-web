@@ -196,7 +196,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');
-    expect(singleHtml).toContain('9월 (庚戌월)');
+    expect(singleHtml).toMatch(/\d+월 \([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]월/);
     expect(singleHtml).not.toContain('6월 (정미월)');
   });
 

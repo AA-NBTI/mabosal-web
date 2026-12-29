@@ -24,6 +24,7 @@ import {
   YEAR_OUTLOOK_TEXT,
   type ReportMetaContext,
 } from '../components/tier-templates.js';
+import { buildYearGuide } from '../modules/year-2027/year-guide.js';
 import { buildTwelveMonthsStory, renderMonthStoryCard, renderTwelveMonthsSection } from '../modules/story-packs/months-view.js';
 import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
@@ -81,140 +82,6 @@ function escapeHtml(val: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** 2027 천간 정화(丁火)가 의뢰인의 일간과 만날 때 발현되는 십신별 신년 테마 */
-const JEONG_FIRE_TENGOD_GUIDE: Record<
-  TenGod,
-  {
-    keyword: string;
-    yearHeadline: string;
-    overviewDeep: string;
-    wealthDeep: string;
-    careerDeep: string;
-    loveDeep: string;
-  }
-> = {
-  비견: {
-    keyword: '주체성 확립 · 독자 브랜드 · 정면 승부',
-    yearHeadline: '남의 기준이 아닌 나의 이름과 주관을 세워 판을 주도하는 해',
-    overviewDeep:
-      '2027년 천간 정화(丁火)는 의뢰인님과 같은 결의 비견(比肩) 기운으로 들어옵니다. 외부 환경에 휩쓸리던 흐름을 끊고 스스로의 주체성과 독립적 입지를 단단히 세우는 해입니다. 동료나 경쟁자가 동시에 늘어날 수 있으나, 그만큼 내 실력과 정체성이 또렷하게 부각됩니다.',
-    wealthDeep:
-      '재물에서는 공동 투자나 애매한 수익 배분보다 내 지분과 통제권이 명확한 단독 파이프라인이 유리합니다. 지인과의 금전 거래나 동업 제안이 들어올 때는 정(情)이 아닌 문서화된 지분율을 앞세워야 손재수를 막고 내 몫을 온전히 지킵니다.',
-    careerDeep:
-      '직장과 사업에서는 "대체 불가능한 나만의 전문 영역"을 선포할 최적기입니다. 팀 내에서도 내 성과가 누구의 공로인지 명확히 기록으로 남기십시오. 프리랜서·1인 기업·독립 프로젝트를 준비해 오셨다면 하반기에 실질적인 독립 발판이 마련됩니다.',
-    loveDeep:
-      '인연에서는 대등한 존중이 핵심입니다. 한쪽이 일방적으로 맞추는 관계는 자존심 마찰로 이어지기 쉬우며, 서로의 일과 독립된 시간을 인정해 주는 성숙한 파트너와 깊은 신뢰가 쌓입니다.',
-  },
-  겁재: {
-    keyword: '승부수 · 경쟁 돌파 · 손재 방어',
-    yearHeadline: '치열한 경쟁 한복판에서 승부수를 띄우되 지갑의 자물쇠를 단단히 채울 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 겁재(劫財)로 작용합니다. 평소보다 추진력과 승부욕이 강하게 타오르며, 남들이 주저하는 판에서 과감히 기회를 낚아채는 폭발력이 생깁니다. 다만 과열된 경쟁심이 충동적 지출이나 무리수로 번지지 않도록 냉정한 브레이크를 함께 두어야 합니다.',
-    wealthDeep:
-      '겁재의 해에는 돈이 크게 들어오는 만큼 빠져나갈 구멍도 함께 열립니다. 현금이 통장에 머물면 주변의 부탁이나 충동 지출로 흩어지기 쉬우니, 수입이 생기는 즉시 쉽게 깨지 못하는 우량 자산·적립 계좌·실물 가치로 먼저 묶어두는 "선(先) 잠금 전략"이 최고의 비책입니다.',
-    careerDeep:
-      '경쟁 입찰, 승진 경합, 시장 점유율 싸움에서 강한 투지가 발휘됩니다. 정면 충돌로 적을 만들기보다 경쟁자를 전략적 제휴 파트너로 끌어들이는 유연함을 발휘하면 예상보다 훨씬 큰 파이를 가져올 수 있습니다.',
-    loveDeep:
-      '매력과 존재감이 강해져 주변에 사람이 모이지만, 삼각 구도나 자존심 기싸움에는 주의가 필요합니다. 연인·배우자에게 이기려 들기보다 먼저 한 걸음 양보하는 아량이 관계의 복을 지킵니다.',
-  },
-  식신: {
-    keyword: '재능 만개 · 생산성 폭발 · 의식주 풍요',
-    yearHeadline: '오래 갈고닦은 실력이 세상에 드러나며 밥그릇과 수익원이 넓어지는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 길신(吉神)인 식신(食神)의 등불을 밝혀줍니다. 머릿속에만 머물던 구상과 기술이 구체적인 상품, 콘텐츠, 실무 성과로 쏟아져 나오는 풍요로운 생산의 해입니다. 막혔던 숨통이 트이고 일상의 활력이 되살아납니다.',
-    wealthDeep:
-      '식신생재(食神生財), 즉 내 손끝의 전문성과 성실한 산출물이 곧장 현금 흐름으로 연결되는 정직하고 탄탄한 재물운입니다. 단기 투기보다 본업의 단가를 높이거나 꾸준히 현금이 유입되는 반복 수익 모델을 구축할 때 통장 잔고가 가장 빠르게 불어납니다.',
-    careerDeep:
-      '연구, 기획, 교육, 콘텐츠, 기술 개발, 서비스 고도화 등 직접 가치를 만들어내는 직무에서 압도적 호평을 받습니다. 새로운 먹거리 프로젝트를 제안하거나 포트폴리오를 세상에 공개하기에 더없이 좋은 타이밍입니다.',
-    loveDeep:
-      '다정하고 베푸는 에너지가 자연스럽게 흘러나와 주변 사람들이 편안하게 다가옵니다. 맛있는 식사와 소소한 일상을 함께 나눌 수 있는 따뜻하고 안정감 있는 인연이 깊어집니다.',
-  },
-  상관: {
-    keyword: '혁신 돌파 · 탁월한 언변 · 기존 틀 타파',
-    yearHeadline: '낡은 관성을 깨는 번뜩이는 감각으로 판의 규칙을 새로 쓰는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 상관(傷官)의 예리한 스포트라이트를 비춥니다. 남들이 보지 못하는 허점을 꿰뚫어 보고, 독보적인 기획력·언변·트렌드 감각으로 주목받는 해입니다. 다만 빛이 강한 만큼 말 한마디의 파장도 커지므로 세련된 수위 조절이 명예를 지켜줍니다.',
-    wealthDeep:
-      '기존의 뻔한 방식이 아니라 남다른 아이디어, 마케팅, 중개, 브랜딩, 신시장 개척에서 고수익 기회가 열립니다. 다만 기존 계약이나 법적 절차를 가볍게 여기면 위약금·구설 비용이 나갈 수 있으니 약관 검토만은 철저히 하십시오.',
-    careerDeep:
-      '경직된 관료적 지시 체계에 답답함을 크게 느낄 수 있습니다. 윗사람의 틀린 점을 공개 석상에서 지적하기보다 "대안 중심의 기획안"으로 포장해 제시하면, 반골이 아닌 핵심 혁신 인재로 단숨에 도약합니다.',
-    loveDeep:
-      '매력과 표현력이 극대화되어 강렬한 설렘을 주고받기 쉽습니다. 다만 가까운 사이일수록 날 선 직언이나 감정적 비판을 삼가고 칭찬을 앞세워야 소중한 인연에 상처를 남기지 않습니다.',
-  },
-  편재: {
-    keyword: '무대 확장 · 유동 자산 · 큰 물줄기 포착',
-    yearHeadline: '시야와 활동 반경이 넓어지며 유동 자금과 새로운 사업 기회가 밀려드는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 편재(偏財)의 역동적인 시장 에너지를 불어넣습니다. 한 자리에 고여 있기보다 더 넓은 시장, 새로운 고객층, 다양한 수익 채널과 연결되며 스케일이 커지는 해입니다. 타이밍 포착력과 공간 지각력이 눈에 띄게 예리해집니다.',
-    wealthDeep:
-      '고정 급여 외에 부수입, 인센티브, 사업 매출, 자산 매매 등 유동적인 재물 흐름이 활발해집니다. 기회 포착력이 좋으나 욕심이 과해지면 고점 추격이나 과잉 확장에 빠질 수 있으므로, 목표 수익률 도달 시 절반은 반드시 현금화해 확정 짓는 원칙을 세우십시오.',
-    careerDeep:
-      '영업, 무역, 유통, 플랫폼, 신규 사업 개발, 외근 및 네트워크 확장 업무에서 발군의 성적을 거둡니다. 책상 앞만 지키기보다 현장의 흐름과 외부 의사결정권자들을 직접 만날수록 큰 계약이 성사됩니다.',
-    loveDeep:
-      '활동 무대가 넓어지며 다채로운 매력을 지닌 이성·인연과의 만남이 활발해집니다. 솔로에게는 선택지가 넓어지는 호기이나, 기혼·연애 중이라면 에너지가 밖으로 분산되어 서운함을 사지 않도록 세심한 배려가 필요합니다.',
-  },
-  정재: {
-    keyword: '알짜 결실 · 현금 축적 · 안정된 기반',
-    yearHeadline: '헛된 거품을 걷어내고 내 통장에 찍히는 확실한 실속과 자산을 굳히는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 정재(正財)의 반듯하고 실속 있는 결실 기운으로 찾아옵니다. 뜬구름 잡는 이야기보다 숫자와 결과, 예측 가능한 안정성이 삶을 단단하게 지탱해 주는 해입니다. 성실히 뿌려둔 노력이 어김없이 정당한 대가로 회수됩니다.',
-    wealthDeep:
-      '재물 흐름의 예측 가능성과 저축·순자산 증가율이 매우 우수합니다. 새는 고정비를 정밀하게 구조조정하고, 검증된 현금 흐름 자산과 우량 포트폴리오를 차곡차곡 쌓아 올리기에 최적의 1년입니다. 일확천금 유혹만 멀리하면 연말에 가장 두둑한 결산을 맞이합니다.',
-    careerDeep:
-      '재무, 회계, 운영 관리, 데이터 검증, 프로젝트 완결 등 치밀함과 신뢰가 요구되는 영역에서 최고 점수를 받습니다. 화려한 구호보다 손익분기점과 실적을 숫자로 증명해 보일 때 연봉 협상과 승진에서 확실한 우위를 점합니다.',
-    loveDeep:
-      '가볍게 스쳐 가는 만남보다 결혼, 동반 성장, 가정의 안정처럼 현실과 미래를 함께 설계할 수 있는 진중하고 성실한 인연운이 강하게 들어옵니다.',
-  },
-  편관: {
-    keyword: '중책 부여 · 카리스마 · 난제 돌파',
-    yearHeadline: '무거운 책임과 도전을 정면으로 제압하여 더 높은 직위와 권위를 쟁취하는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 편관(偏官)의 강렬한 사명감과 승부 과제를 안겨줍니다. 결코 만만하고 한가한 해는 아니지만, 남들이 피하는 어려운 과제를 맡아 해결함으로써 단숨에 리더의 권위와 평판을 거머쥐는 도약의 해입니다.',
-    wealthDeep:
-      '돈을 좇기보다 명예와 직책, 대형 프로젝트의 성공을 먼저 잡으면 그 뒤를 따라 큰 규모의 보상이 따라오는 구조입니다. 무리한 레버리지나 과시성 지출은 철저히 금하고, 세금·법규·계약 리스크를 빈틈없이 관리해야 자산을 지킵니다.',
-    careerDeep:
-      '승진, 팀장·총괄 보직 발탁, 대형 클라이언트 수주, 공공·대기업 프로젝트 등 무게감 있는 감투운이 열립니다. 업무 강도가 높아질 수 있으니 모든 실무를 직접 짊어지지 말고 권한 위임과 시스템화로 체력을 방어하십시오.',
-    loveDeep:
-      '책임감 있고 카리스마 넘치는 인연과 강하게 끌릴 수 있습니다. 다만 일의 긴장감을 가정이나 연인에게 그대로 가져오면 관계가 경직되므로, 퇴근 후에는 의식적으로 무장을 내려놓는 부드러움이 필요합니다.',
-  },
-  정관: {
-    keyword: '명예 상승 · 공식 인증 · 반듯한 승진',
-    yearHeadline: '사회적 신뢰와 평판이 정점에 달하며 정식 직함과 안정된 궤도에 오르는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 정관(正官)의 품격 있는 명예와 질서를 부여합니다. 그동안 묵묵히 지켜온 원칙과 성실함이 조직과 사회로부터 공식적인 인정·합격·승진·계약으로 보답받는 반듯한 상승의 해입니다.',
-    wealthDeep:
-      '안정적인 급여 인상, 정식 계약 수익, 우량 기관과의 장기 거래 등 품격 있고 깨끗한 재물운이 따릅니다. 편법이나 단기 테마주보다는 정석적인 자산 배분과 신용도 관리가 더 큰 금융 혜택과 기회를 불러옵니다.',
-    careerDeep:
-      '취업, 이직 성공, 승진, 자격 취득, 기관 인증, 브랜드 공신력 확보에 최상의 기운이 작동합니다. 평판 조회(레퍼런스)에서 훌륭한 평가를 받게 되므로 예의와 약속 이행을 철저히 할수록 귀인이 윗자리로 끌어올려 줍니다.',
-    loveDeep:
-      '예의 바르고 생활 기반이 건실하며 주변에 당당히 소개할 수 있는 좋은 배필·파트너 인연이 들어옵니다. 기존 연인이라면 상견례, 약혼, 결혼 논의가 순조롭게 진전되기 좋은 해입니다.',
-  },
-  편인: {
-    keyword: '특수 전문성 · 직관적 통찰 · 독보적 라이선스',
-    yearHeadline: '남들이 따라올 수 없는 깊은 통찰과 특수 기술로 판도를 뒤집는 지략의 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 편인(偏印)의 깊은 직관과 독창적 학문·기획 에너지를 열어줍니다. 평범한 대중 노선보다 AI, 데이터, 전략 기획, 전문 자격, 니치 마켓 등 고도의 노하우가 필요한 영역에서 남다른 해답을 찾아내는 해입니다.',
-    wealthDeep:
-      '육체적 노동을 갈아 넣는 돈벌이가 아니라 특허, 저작권, 전문 자문료, 기술 라이선스, 정밀 분석에 기반한 가치 투자에서 실속이 나옵니다. 다만 생각이 너무 많아져 결정 타이밍을 놓칠 수 있으니 검증 기준표를 미리 정해 두십시오.',
-    careerDeep:
-      '전략 기획, R&D, 컨설팅, 전문 기술직, 크리에이티브 디렉팅 및 고난도 자격 취득에 탁월한 집중력이 발휘됩니다. 주류 방식에 억지로 맞추기보다 나만의 특화 솔루션을 구축할 때 몸값이 크게 뜁니다.',
-    loveDeep:
-      '외적인 화려함보다 정신적 교감과 깊이 있는 대화가 통하는 상대에게 마음이 열립니다. 혼자만의 생각에 빠져 상대의 마음을 지레짐작하기보다 솔직한 감정 표현을 한 스푼 더하면 오해가 사라집니다.',
-  },
-  정인: {
-    keyword: '문서·계약 대길 · 윗사람 후원 · 학위·자격',
-    yearHeadline: '든든한 후원자와 귀한 문서운이 맞물려 삶의 안전망과 품격이 높아지는 해',
-    overviewDeep:
-      '2027년 정화(丁火)는 의뢰인님께 정인(正印)의 따스한 보호막과 문서의 복을 내려줍니다. 윗사람, 스승, 기관, 유력 고객의 신뢰와 후원이 따르며, 내 이름으로 된 계약서·자격증·부동산·권리 문서를 손에 쥐기 좋은 길운의 해입니다.',
-    wealthDeep:
-      '단기 현금 회전보다 부동산, 전월세 계약, 핵심 영업권, 장기 우량 자산 등 "문서로 남는 자산"에서 큰 이득과 안정이 따릅니다. 급하게 현금을 굴리기보다 권리 관계가 깨끗한 알짜 문서를 선점하는 전략이 유효합니다.',
-    careerDeep:
-      '상사나 의사결정권자의 신임을 얻어 핵심 보직이나 좋은 조건의 스카우트 제안을 받기 쉽습니다. 승진 시험, 학위, 공인 자격증, 정부 지원 사업 선정 등 공식 심사를 통과하는 운이 매우 강합니다.',
-    loveDeep:
-      '나를 아껴주고 정서적으로 포용해 주는 따뜻한 인연운이 흐릅니다. 가족과 주변의 축복 속에 안정적인 관계를 다지기에 좋으며, 받은 배려에 감사를 표현할수록 복이 배가됩니다.',
-  },
-};
-
 interface NatalBranch2027Interaction {
   badge: string;
   headline: string;
@@ -239,26 +106,26 @@ function analyzeMiEarthInteraction(natalBranches: string[], dayBranch: string, y
     return {
       badge: isDay ? '일지 축미충(丑未沖) · 핵심 전환점' : '원국 축미충(丑未沖) · 판의 재편',
       headline: isDay
-        ? '배우자궁·생활 기반(丑)을 정미년 미토(未)가 두드려 묵은 껍질을 깨고 새 판을 여는 해'
-        : '원국의 축토(丑) 창고가 미토(未)와 맞부딪히며 잠자던 자산과 환경이 역동적으로 재편되는 해',
+        ? '내 자리(丑)와 정미년 미토(未)가 정면으로 부딪혀 생활 기반이 흔들리기 쉬움'
+        : '원국의 축토(丑)와 미토(未)가 부딪혀 주변 환경이 바뀌기 쉬움',
       mechanism:
-        '축미충(丑未沖)은 차가운 습토(丑)와 뜨거운 조토(未)가 만나 잠겨 있던 지장간 창고를 여는 개고(開庫) 작용을 겸합니다. 막혀 있던 현안이나 오래 미뤄둔 이사·이직·역할 정리가 한꺼번에 속도를 내며 표면화됩니다.',
+        '축미충(丑未沖)은 차가운 흙(丑)과 뜨거운 흙(未)이 부딪히는 관계입니다. 미뤄 둔 이사, 이직, 역할 정리 같은 일이 한꺼번에 올라오기 쉽습니다.',
       cautionPoint:
         '변화 에너지가 강한 달(특히 정미월·계축월)에 감정적으로 판을 엎으면 불필요한 마찰 비용이 생깁니다.',
       remedyAction:
-        `수동적으로 밀려나지 말고 내가 먼저 공간 정돈·계약 리모델링·업무 재편을 선제적으로 주도하면 충(沖)의 충격이 오히려 막대한 개고(開庫) 발복으로 전환됩니다. 핵심 조율 열쇠는 ${yongshin}입니다.`,
+        `한꺼번에 바꾸지 말고 집 정리, 계약 확인, 맡은 일 나누기처럼 순서를 정해 하나씩 먼저 손대십시오. 균형을 잡는 기운은 ${yongshin}입니다.`,
     };
   }
   if (hasO) {
     return {
       badge: '오미합(午未合) · 귀인 결속과 화토 융합',
-      headline: '원국의 오화(午)와 정미년 미토(未)가 육합(六合)을 이루어 협력자와 안정된 무대가 결속되는 해',
+      headline: '원국의 오화(午)와 정미년 미토(未)가 손을 잡아 함께할 사람이 생기기 쉬움',
       mechanism:
-        '오미합(午未合)은 태양과 대지가 맞닿듯 뜨거운 열정을 현실적 결과물과 끈끈한 파트너십으로 안착시키는 작용입니다. 혼자 고군분투하던 일에 든든한 조력자나 합이 맞는 조직이 붙습니다.',
+        '오미합(午未合)은 서로 끌어당기는 관계입니다. 혼자 하던 일에 함께할 사람이나 맞는 자리가 나타나기 쉽습니다.',
       cautionPoint:
         '화·토 열기가 지나치게 응집되면 정에 이끌려 거절하지 못하거나 과열·번아웃이 올 수 있습니다.',
       remedyAction:
-        `좋은 인연과 제휴 기회를 적극 활용하되, 공사 구분과 ${yongshin} 중심의 냉철한 손익 기준을 계약서에 명시하십시오.`,
+        `가까워질수록 돈과 역할은 글로 적어 두십시오. 균형을 잡는 기운은 ${yongshin}입니다.`,
     };
   }
   if (hasHaeMyo) {
@@ -266,22 +133,22 @@ function analyzeMiEarthInteraction(natalBranches: string[], dayBranch: string, y
     return {
       badge: hasBoth ? '해묘미(亥卯未) 목국 삼합 완성' : '해묘미(亥卯未) 반합 · 성장 동맹',
       headline: hasBoth
-        ? '원국의 해·묘가 2027 미토(未)를 만나 해묘미 삼합 대운국(大運局)을 완성하는 대도약의 해'
-        : '원국 지지와 미토(未)가 반합을 이루어 기획·성장·확장 프로젝트가 거대한 연합군을 얻는 해',
+        ? '원국의 해·묘가 미토(未)를 만나 나무 기운으로 뭉침(해묘미 삼합)'
+        : '원국 지지와 미토(未)가 만나 나무 기운이 자라기 쉬움(반합)',
       mechanism:
-        '미토(未)는 목(木)의 창고(木庫)로서 해수·묘목과 결합할 때 장기적인 비전, 대형 협업, 신규 브랜드와 조직 확장에 강력한 상승 기류를 만듭니다.',
+        '미토(未)는 나무 기운을 담는 창고라서 해수·묘목과 만나면 함께 자라려는 힘이 생깁니다. 여럿이 하는 일이나 오래 준비한 계획이 커지기 쉽습니다.',
       cautionPoint:
         '판이 커지는 속도에 비해 세부 현금 흐름 점검이 늦어지면 외화내빈이 될 수 있습니다.',
       remedyAction:
-        `연합·제휴·팀 빌딩을 통해 레버리지를 극대화하되, 단계별 수익 회수 주기를 ${yongshin} 원칙으로 짧게 관리하십시오.`,
+        `여럿이 할 때는 언제 얼마를 나눌지 먼저 정하고, 중간에 자주 확인하십시오. 균형을 잡는 기운은 ${yongshin}입니다.`,
     };
   }
   if (hasJa) {
     return {
       badge: '자미원진·천(子未怨嗔) · 디테일과 심리 관리',
-      headline: '원국의 자수(子)와 정미년 미토(未)가 예리한 감수성을 깨워 정밀 검증력이 빛나는 해',
+      headline: '원국의 자수(子)와 정미년 미토(未)가 불편하게 만나 예민해지기 쉬움',
       mechanism:
-        '자미(子未) 작용은 남들이 놓치는 계약의 허점과 사람의 속내를 기민하게 읽어내는 초정밀 레이더 역할을 합니다. 감사, 분석, 리스크 검증, 치밀한 협상에서 오히려 강점이 됩니다.',
+        '자미(子未)는 서로 편하지 않은 관계입니다. 작은 말에도 신경이 쓰이기 쉽지만, 꼼꼼히 살피는 일에서는 그 예민함이 도움이 됩니다.',
       cautionPoint:
         '가까운 사람에게 서운함이 쌓이거나 확인되지 않은 추측으로 대인 피로도가 높아질 수 있습니다.',
       remedyAction:
@@ -291,24 +158,24 @@ function analyzeMiEarthInteraction(natalBranches: string[], dayBranch: string, y
   if (hasSul) {
     return {
       badge: '술미형·파(戌未刑破) · 전문성 제련과 구조조정',
-      headline: '원국의 술토(戌)와 정미년 미토(未)가 불필요한 군더더기를 깎아내어 핵심 경쟁력만 남기는 해',
+      headline: '원국의 술토(戌)와 정미년 미토(未)가 마른 흙끼리 부딪혀 정리할 일이 생기기 쉬움',
       mechanism:
-        '건조한 두 토(戌·未)가 만나 낡은 관행, 비효율적 비용, 애매한 관계를 깔끔하게 수술·정비하는 프로페셔널한 조정력이 발휘됩니다.',
+        '마른 흙(戌·未) 둘이 만나 서로 깎아 내는 관계입니다. 오래된 방식이나 애매한 관계를 정리할 일이 생기기 쉽습니다.',
       cautionPoint:
         '자존심 대결이나 완벽주의 강박으로 스스로와 주변을 몰아세우면 소화기·수면 피로가 올 수 있습니다.',
       remedyAction:
-        `권한과 책임을 명확히 구조조정하되, 촉촉한 유연함을 더해주는 ${yongshin} 기운으로 완급을 조절하십시오.`,
+        `무엇을 남기고 무엇을 뺄지 먼저 적은 뒤 하나씩 정리하십시오. 균형을 잡는 기운은 ${yongshin}입니다.`,
     };
   }
   return {
     badge: '정미(丁未) 화·조토 평온 유입 · 순항 조율',
-    headline: '원국 지지와 급격한 충돌 없이 정미년의 온기와 현실 기반 에너지가 안정적으로 스며드는 해',
+    headline: '원국 지지와 크게 부딪히거나 묶이는 곳이 없음',
     mechanism:
-      '정미년(丁未年)의 정화(촛불·집중 조명)와 미토(결실의 대지)가 원국을 무리하게 흔들지 않고, 의뢰인님이 계획한 순서대로 차분히 성과를 쌓아 올릴 수 있도록 뒷받침합니다.',
+      '정미년의 미토(未)가 원국의 지지를 직접 건드리지 않습니다. 갑작스러운 환경 변화보다 하던 일이 이어지기 쉽습니다.',
     cautionPoint:
-      '큰 외부 충격이 없는 대신 안주하거나 결단을 미루면 좋은 상승 타이밍을 평범하게 흘려보낼 수 있습니다.',
+      '큰 외부 충격이 없는 대신 안주하거나 결단을 미루면 할 일이 계속 미뤄질 수 있습니다.',
     remedyAction:
-      `스스로 상반기 목표 시한과 하반기 수확 지표를 명확히 걸고, ${yongshin} 기운을 적극 가동해 먼저 기회를 선점하십시오.`,
+      `변화가 적은 만큼 스스로 날짜를 정해 두어야 일이 미뤄지지 않습니다. 균형을 잡는 기운은 ${yongshin}입니다.`,
   };
 }
 
@@ -435,7 +302,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     let roleBadge = '내실·균형 유지월';
     let roleTone: 'gold' | 'green' | 'blue' | 'amber' = 'blue';
     if (pt.isPeak) {
-      roleBadge = '★ 2027 최고 승부월';
+      roleBadge = ctx.outlook2027 === 'caution' ? '★ 2027 가장 수월한 달' : '★ 2027 가장 힘이 실리는 달';
       roleTone = 'gold';
     } else if (pt.isDip) {
       roleBadge = '! 리스크 집중 방비월';
@@ -451,7 +318,9 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     const { periodLabel, luckyDays, cautionDays } = dayPicks[idx];
     const joinDates = (days: DayPick[]): string => days.map(d => d.label).join('·');
 
-    const oneLineAction = pt.isPeak
+    const oneLineAction = pt.isPeak && ctx.outlook2027 === 'caution'
+      ? `지키는 해 가운데 가장 수월한 달입니다. 미뤄 둔 일 하나만 골라 ${joinDates(luckyDays)}에 맞춰 움직이십시오.`
+      : pt.isPeak
       ? `올해 가장 강한 상승 파도가 들어오는 달입니다. 미뤄둔 핵심 제안·계약·승부수를 ${joinDates(luckyDays)}에 맞춰 과감히 실행하십시오.`
       : pt.isDip
         ? `에너지를 아끼고 수비에 집중할 달입니다. 구두 약속이나 성급한 확장을 멈추고 ${ctx.yongshin} 기운으로 컨디션과 현금을 지키십시오.`
@@ -562,7 +431,7 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
   } catch {
     // default
   }
-  const guide = JEONG_FIRE_TENGOD_GUIDE[jeongTenGod];
+  const guide = buildYearGuide(jeongTenGod, ctx);
   const miRel = analyzeMiEarthInteraction(natalBranches, dayBranch, ctx.yongshin);
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, ctx, monthly2027);
@@ -631,7 +500,7 @@ ${guide.wealthDeep}
 
 ${guide.careerDeep}
 
-현재 **${ctx.geokgukName} (${ctx.shingangStatus})** 구조와 **${ctx.currentDaewunTitle}** 흐름 위에서 2027년 정미년은 "${miRel.headline}"의 전환점을 만듭니다. 감정적 이탈이 아니라 내 몸값과 R&R이 명확히 문서화되는 조건으로 판을 옮기거나 재협상하십시오.
+현재 **${ctx.geokgukName} (${ctx.shingangStatus})** 구조와 **${ctx.currentDaewunTitle}** 흐름 위에 있고, 정미년과 원국의 관계는 "${miRel.headline}"입니다. 감정적 이탈이 아니라 내 몸값과 R&R이 명확히 문서화되는 조건으로 판을 옮기거나 재협상하십시오.
 
 ## 4. 제4막 · 2027 연애 · 결혼 · 결정적 귀인과 인연 지도
 
@@ -662,7 +531,7 @@ ${secondHalfMd}
 - **행운의 색상:** ${talisman.colorLabel}
 - **길방(유리한 방위):** ${talisman.direction}
 - **행운의 숫자:** ${talisman.numbers}
-- **최고 승부월 / 집중 방비월:** ${peakM.month}월 (${peakM.ganjiHanja}월) / ${dipM.month}월 (${dipM.ganjiHanja}월)
+- **가장 수월한 달 / 가장 조심할 달:** ${peakM.month}월 (${peakM.ganjiHanja}월) / ${dipM.month}월 (${dipM.ganjiHanja}월)
 - **공간 개운 처방:** ${talisman.spaceItem}
 `;
 }
@@ -810,7 +679,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     // default
   }
 
-  const guide = JEONG_FIRE_TENGOD_GUIDE[jeongTenGod];
+  const guide = buildYearGuide(jeongTenGod, reportCtx);
   const miRel = analyzeMiEarthInteraction(natalBranches, dayBranch, reportCtx.yongshin);
   const monthly2027 = buildDynamicMonthlyScores(state, 2027);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, monthly2027);
@@ -828,7 +697,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
   const talisman = ELEMENT_TALISMAN_GUIDE[yongEl];
 
   // 5대 신년 능력치 점수 산출
-  const clampScore = (n: number) => Math.max(64, Math.min(97, Math.round(n)));
+  const clampScore = (n: number) => Math.max(45, Math.min(97, Math.round(n)));
 
   const wealthAxis = clampScore(
     avgScore2027 + (['식신', '편재', '정재'].includes(jeongTenGod) ? 8 : ['상관', '정관'].includes(jeongTenGod) ? 5 : 2)
@@ -854,6 +723,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
     { label: '위기 관리 · 마(魔) 방어력', score: defenseAxis, color: '#a78bfa' },
   ];
 
+  const isCautionYear = reportCtx.outlook2027 === 'caution';
   const outlook2027 = YEAR_OUTLOOK_TEXT[reportCtx.outlook2027];
 
   const navTabs = [
@@ -1007,7 +877,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:0.95rem 1.05rem;">
           <div style="font-size:0.84rem; font-weight:800; color:#f2ca50; margin-bottom:0.45rem;">✦ 제1막 핵심 행동 강령</div>
           <div style="font-size:0.88rem; line-height:1.72; color:#e2e8f0;">
-            <div>✦ <strong>최고 승부 타이밍:</strong> 에너지가 정점에 달하는 <strong>${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점 · ${peakM.periodLabel})</strong>과 보조 상승기인 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월, ${secondBestM.score}점 · ${secondBestM.periodLabel})</strong>에 핵심 결단을 배치하십시오.</div>
+            <div>✦ <strong>올해 가장 수월한 때:</strong> <strong>${peakM.month}월 (${peakM.ganjiHanja}월, ${peakM.score}점 · ${peakM.periodLabel})</strong>과 그다음으로 수월한 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월, ${secondBestM.score}점 · ${secondBestM.periodLabel})</strong>${isCautionYear ? '에 꼭 해야 할 일 하나만 움직이십시오.' : '에 중요한 결정을 배치하십시오.'}</div>
             <div>✦ <strong>최우선 수비 구간:</strong> <strong>${dipM.month}월 (${dipM.ganjiHanja}월, ${dipM.score}점 · ${dipM.periodLabel})</strong>에는 무리한 확장 대신 기존 성과를 잠그고 컨디션을 정비하십시오.</div>
           </div>
         </div>
@@ -1031,7 +901,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
       <div style="background:var(--surface-container); border:1px solid rgba(242,202,80,0.22); border-radius:16px; padding:1.25rem 1.25rem;">
         ${renderMyeongriEvidenceBox('원국 재성(財星) 구조 × 정미년 금고 판독', [
           `<strong>주도 에너지와 재물 성향:</strong> 원국의 <strong>${escapeHtml(reportCtx.dominantElement)}</strong> 주도 구조 위에 정미년 <strong>${jeongTenGod}</strong> 기운이 더해져 재물 회전 방식이 뚜렷해집니다.`,
-          `<strong>수익 보존 핵심 용신:</strong> <strong>${escapeHtml(reportCtx.yongshin)}</strong> 원칙(숫자 검증·분할 운용·문서화)을 지킬 때 순자산 축적률이 최고조에 달합니다.`,
+          `<strong>수익 보존 핵심 용신:</strong> <strong>${escapeHtml(reportCtx.yongshin)}</strong> 원칙(숫자 검증·분할 운용·문서화)을 지키면 들어온 돈을 남기기 쉽습니다.`,
         ])}
 
         <h3 style="font-family:var(--font-serif); font-size:1.12rem; color:#f2ca50; margin:1rem 0 0.5rem;">1. 2027년 돈이 붙는 고유 수익 파이프라인</h3>
@@ -1041,7 +911,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
 
         <h3 style="font-family:var(--font-serif); font-size:1.12rem; color:#f2ca50; margin:1rem 0 0.5rem;">2. 상·하반기 자금 운용 리듬</h3>
         <p style="font-size:0.93rem; line-height:1.8; color:#e2e8f0; margin:0 0 0.5rem; word-break:keep-all;">
-          상반기에는 기존 고정비 누수와 수익성이 낮은 일감을 과감히 덜어내어 현금 체력을 비축하고, <strong>${peakM.month}월(${peakM.ganjiHanja}월)</strong>과 <strong>${secondBestM.month}월(${secondBestM.ganjiHanja}월)</strong>의 상승 파도에서 단가 인상·핵심 계약·자산 재배치를 실행하는 2단 호흡이 가장 안전하고 강력합니다.
+          상반기에는 기존 고정비 누수와 수익성이 낮은 일감을 과감히 덜어내어 현금 체력을 비축하고, <strong>${peakM.month}월(${peakM.ganjiHanja}월)</strong>과 <strong>${secondBestM.month}월(${secondBestM.ganjiHanja}월)</strong>${isCautionYear ? '에도 새로 벌이기보다 받을 돈을 챙기고 조건을 다시 확인하는 데 힘을 쓰십시오.' : '에 단가 이야기나 중요한 계약을 꺼내는 편이 수월합니다.'}
         </p>
 
         ${renderSealRevealCard(
@@ -1052,8 +922,8 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
               <div><strong style="color:#f2ca50;">1. 선(先) 잠금 계좌 분리:</strong> 수입이 들어온 당일 30% 이상을 손대기 어려운 별도 자산 계좌(${escapeHtml(reportCtx.yongshin)} 용신 기준 안전·우량 자산)로 즉시 이체해 유동 현금 착시를 없애십시오.</div>
-              <div><strong style="color:#f2ca50;">2. ${dipM.month}월 (${dipM.ganjiHanja}월) 금전 주의보:</strong> 이 달에는 지인의 금전 대여 요청, 공동 투자 권유, 급한 레버리지 베팅에 절대 서명하지 마십시오. "이미 정기 자산에 묶여 있다"는 한마디가 수천만 원을 지킵니다.</div>
-              <div><strong style="color:#f2ca50;">3. 수확 확정 시점:</strong> <strong>${peakM.month}월 (${peakM.ganjiHanja}월)</strong>에는 미수금 회수, 연봉·단가 인상 협상, 수익 실현에 적극 나서십시오.</div>
+              <div><strong style="color:#f2ca50;">2. ${dipM.month}월 (${dipM.ganjiHanja}월) 금전 주의보:</strong> 이 달에는 지인의 금전 대여 요청, 공동 투자 권유, 급한 레버리지 베팅에 절대 서명하지 마십시오. "이미 정기 자산에 묶여 있다"고 말하면 거절하기가 한결 쉽습니다.</div>
+              <div><strong style="color:#f2ca50;">3. 수확 확정 시점:</strong> <strong>${peakM.month}월 (${peakM.ganjiHanja}월)</strong>${isCautionYear ? '에는 받을 돈을 확인하고 밀린 정산부터 마무리하십시오.' : '에는 미수금 회수와 연봉·단가 협상을 먼저 꺼내 보십시오.'}</div>
             </div>
           `
         )}
@@ -1097,7 +967,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
           '사직서·이직 협상·신규 창업/확장 시 반드시 대조해야 할 타임라인',
           `
             <div style="display:flex; flex-direction:column; gap:0.55rem;">
-              <div><strong style="color:#34d399;">✦ 전진·협상 최적기:</strong> <strong>${peakM.month}월 (${peakM.ganjiHanja}월)</strong> 및 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월)</strong>에는 이력서 오픈, 스카우트 응대, 신규 계약 체결, 프로젝트 런칭의 성사율이 가장 높습니다.</div>
+              <div><strong style="color:#34d399;">✦ 전진·협상 최적기:</strong> <strong>${peakM.month}월 (${peakM.ganjiHanja}월)</strong> 및 <strong>${secondBestM.month}월 (${secondBestM.ganjiHanja}월)</strong>${isCautionYear ? '은 올해 가운데 그나마 움직이기 수월한 때입니다. 옮길 자리가 정해졌을 때만 움직이십시오.' : '은 이력서를 내고 제안을 받고 계약을 이야기하기 수월한 때입니다.'}</div>
               <div><strong style="color:#fb923c;">✦ 감정적 퇴사 금지기:</strong> <strong>${dipM.month}월 (${dipM.ganjiHanja}월)</strong>에 올라오는 피로감으로 당일 사직이나 계약 파기를 선언하면 불리한 조건으로 옮기게 됩니다. 최소 3주만 호흡을 늦추고 대안을 먼저 손에 쥔 뒤 움직이십시오.</div>
               <div><strong style="color:#93c5fd;">✦ 필수 확인 조건:</strong> 새 판으로 움직일 때는 연봉 총액뿐 아니라 '의사결정 결재선'과 '업무 범위 명문화 여부'를 반드시 확인하십시오.</div>
             </div>
@@ -1278,7 +1148,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
             <div style="font-size:0.88rem; font-weight:800; color:#f8fafc;">${escapeHtml(talisman.direction.split(' · ')[0])} · 숫자 ${escapeHtml(talisman.numbers)}</div>
           </div>
           <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0.8rem;">
-            <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">최고 승부월 / 집중 방비월</div>
+            <div style="font-size:0.73rem; color:#94a3b8; margin-bottom:0.2rem;">가장 수월한 달 / 가장 조심할 달</div>
             <div style="font-size:0.88rem; font-weight:800;">
               <span style="color:#34d399;">${peakM.month}월(${peakM.ganjiHanja})</span>
               <span style="color:#64748b;"> / </span>
@@ -1290,7 +1160,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
         <div style="background:rgba(242,202,80,0.09); border:1px solid rgba(242,202,80,0.35); border-radius:12px; padding:0.95rem 1rem; text-align:center;">
           <div style="font-size:0.74rem; font-weight:800; color:#f2ca50; margin-bottom:0.3rem;">✦ 2027 마보살 수호 비결 (守護 秘訣) ✦</div>
           <p style="margin:0; font-family:var(--font-serif); font-size:0.96rem; font-weight:700; color:#ffffff; line-height:1.62; word-break:keep-all;">
-            "${escapeHtml(guide.yearHeadline)}. ${dipM.month}월에는 욕심을 덜어 내실을 잠그고, ${peakM.month}월의 상승 파도에 ${escapeHtml(reportCtx.yongshin)}의 기준으로 과감히 승부하십시오."
+            "${escapeHtml(guide.yearHeadline)}. ${dipM.month}월에는 욕심을 덜어 내실을 잠그고, ${peakM.month}월에는 ${isCautionYear ? '꼭 필요한 일 하나만 움직이십시오.' : '미뤄 둔 일을 먼저 꺼내십시오.'}"
           </p>
         </div>
       </div>

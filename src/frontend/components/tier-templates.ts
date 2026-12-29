@@ -89,6 +89,8 @@ export interface ReportMetaContext {
   outlook2028: YearOutlook;
   /** 2027년 판정 점수 (45~96) */
   yearScore2027: number;
+  /** 연도별 판정 합계. 달 점수도 이 값만큼 함께 오르내린다 */
+  yearPoints: Readonly<Record<number, number>>;
   currentDaewunAdvice: string;
   primarySinsalName: string;
   primarySinsalLocation: string;
@@ -169,7 +171,7 @@ export interface YearOutlookParams {
   relationTags: string[];
 }
 
-function sumYearPoints(params: YearOutlookParams): number {
+export function sumYearPoints(params: YearOutlookParams): number {
   let score = 0;
   for (const el of [params.stemElement, params.branchElement]) {
     if (el === params.yongshin) score += 2;
@@ -519,6 +521,11 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
       dominant: domEl,
       relationTags: rel.tags,
   });
+  const yearPoints: Record<number, number> = {
+    2026: sumYearPoints(yearParams('병', '오', r2026)),
+    2027: sumYearPoints(yearParams('정', '미', r2027)),
+    2028: sumYearPoints(yearParams('무', '신', r2028)),
+  };
   const outlook2026 = judgeYearOutlook(yearParams('병', '오', r2026));
   const outlook2027 = judgeYearOutlook(yearParams('정', '미', r2027));
   const yearScore2027 = scoreYearOutlook(yearParams('정', '미', r2027));
@@ -719,6 +726,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     outlook2027,
     outlook2028,
     yearScore2027,
+    yearPoints,
     currentDaewunAdvice,
     primarySinsalName: primarySinsal.name,
     primarySinsalLocation: `${primarySinsal.pillar} ${primarySinsal.branch}`,
@@ -904,6 +912,9 @@ const HARMONY_PAIRS: Record<string, string> = {
 
 /**
  * 사주 원국 + 대상 연도(targetYear) 기반 12개월 월운 간지(오호둔월법) 및 동적 점수 산출
+ * - 한 해 판정과 같은 기준을 쓴다: 용신 +9, 희신 +5, 이미 넘치는 오행 -5 (글자마다 하나만)
+ * - 일지 육합 +8, 일지 충 -11, 그 밖의 지지 충 -6, 육합 +4
+ * - 그해 판정이 좋으면 열두 달이 함께 오르고, 나쁘면 함께 내려간다
  */
 export function buildDynamicMonthlyScores(state: AppStateData, targetYear: number): MonthlyScorePoint[] {
   const ctx = extractReportContext(state);
@@ -917,8 +928,12 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     ? [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch || ''].filter(Boolean)
     : [];
   const dayBranch = pillars?.day?.branch || '';
-  const yongshinClean = ctx.yongshin.replace(/\(.*?\)/g, '').trim();
-  const heeshinClean = ctx.heeshin.replace(/\(.*?\)/g, '').trim();
+  // 표시용 용신은 '수(水) / 화(火)'처럼 희신까지 함께 적혀 있어 첫 글자만 용신이다
+  const yongshinEl = ctx.yongshin.charAt(0);
+  const heeshinEl = ctx.heeshin.charAt(0);
+  const elementPoints = (el: string): number =>
+    el === yongshinEl ? 9 : el === heeshinEl ? 5 : ctx.dominantElement.startsWith(el) ? -5 : 0;
+  const yearShift = Math.max(-8, Math.min(8, (ctx.yearPoints[targetYear] ?? 0) * 2));
 
   const rawPoints = MONTH_BRANCHES.map((branch, idx) => {
     const stem = STEMS_ORDER[(firstMonthStemIdx + idx) % 10];
@@ -926,30 +941,19 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     const branchEl = BRANCH_ELEMENT_MAP[branch];
     const ganjiHanja = toGanjiHanja(stem, branch);
 
-    let score = 73; // 모든 달에 똑같이 주는 기본점
-    if (yongshinClean.includes(stemEl)) score += 9;
-    if (yongshinClean.includes(branchEl)) score += 9;
-    if (heeshinClean.includes(stemEl) || heeshinClean.includes(branchEl)) score += 5;
+    let branchPoints = elementPoints(branchEl);
+    if (dayBranch && HARMONY_PAIRS[dayBranch] === branch) branchPoints += 8;
+    if (dayBranch && CLASH_PAIRS[dayBranch] === branch) branchPoints -= 11;
+    else if (natalBranches.some(b => CLASH_PAIRS[b] === branch)) branchPoints -= 6;
+    else if (natalBranches.some(b => HARMONY_PAIRS[b] === branch)) branchPoints += 4;
 
-    // 기신(과다 오행)과의 상호작용
-    if (ctx.dominantElement.startsWith(stemEl)) score -= 5;
-    if (ctx.dominantElement.startsWith(branchEl)) score -= 5;
-
-    // 원국 지지와 육합/충
-    if (dayBranch && HARMONY_PAIRS[dayBranch] === branch) score += 8;
-    if (dayBranch && CLASH_PAIRS[dayBranch] === branch) score -= 11;
-    else if (natalBranches.some(b => CLASH_PAIRS[b] === branch)) score -= 6;
-    else if (natalBranches.some(b => HARMONY_PAIRS[b] === branch)) score += 4;
-
-    // 동점 방지용 미세 월별 리듬 보정
-    score += ((idx * 3 + yearStemIdx) % 5) - 2;
-    score = Math.max(52, Math.min(97, score));
-
+    const raw = 73 + yearShift + elementPoints(stemEl) + branchPoints;
     return {
       month: idx + 1,
       stemBranch: ganjiHanja,
-      korGanji: `${stem}${branch}`,
-      score,
+      score: Math.max(45, Math.min(97, raw)),
+      raw,
+      branchPoints,
     };
   });
 
@@ -957,8 +961,11 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
   let peakIdx = 0;
   let dipIdx = 0;
   rawPoints.forEach((p, i) => {
-    if (p.score > rawPoints[peakIdx].score) peakIdx = i;
-    if (p.score < rawPoints[dipIdx].score) dipIdx = i;
+    const peak = rawPoints[peakIdx];
+    const dip = rawPoints[dipIdx];
+    // 합계가 같으면 그달의 바탕인 지지의 힘으로 가린다
+    if (p.raw > peak.raw || (p.raw === peak.raw && p.branchPoints > peak.branchPoints)) peakIdx = i;
+    if (p.raw < dip.raw || (p.raw === dip.raw && p.branchPoints < dip.branchPoints)) dipIdx = i;
   });
 
   return rawPoints.map((p, i) => ({
@@ -1540,7 +1547,7 @@ ${buildActionPrescription(ctx)}
 1. **원국 제1축 (${ctx.primaryNatalRelTitle}):** 반복되는 마찰과 에너지 누수의 뿌리를 끊고 경계를 세우십시오.
 2. **원국 제2축 (${ctx.secondaryNatalRelTitle}):** 관계와 속도 차이에서 오는 불필요한 감정 소모를 차단하십시오.
 3. **핵심 신살 (${ctx.primarySinsalName}):** ${ctx.primarySinsalLocation} 구간의 민감도를 경계심이 아닌 예리한 분별력으로 전환하십시오.
-4. **2027 정미년 승부처:** 최대 방비월에는 지키고, 최고 승부월에 **${ctx.yongshin}** 기운으로 확실한 주도권을 잡으십시오.
+4. **2027 정미년 승부처:** 가장 조심할 달에는 지키고, 가장 수월한 달에 꼭 필요한 일부터 움직이십시오.
 5. **2028 무신년 안착:** 마(魔)를 걷어낸 자리에 검증된 자산과 귀한 인연을 단단히 굳히십시오.
 
 ### 마보살의 파마(破魔) 결론

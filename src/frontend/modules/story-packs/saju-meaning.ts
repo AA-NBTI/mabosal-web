@@ -57,7 +57,9 @@ function toFlow(m: Year2027MonthDetail): MonthFlow {
 /** '양력 6월 6일 ~ 7월 6일' → { from: '2027년 6월 6일', to: '7월 6일' } */
 function toPeriod(label: string): MeaningMonth['period'] {
   const [from, to] = label.replace(/^양력\s*/, '').split('~').map(part => part.trim());
-  return { from: /^\d{4}년/.test(from) ? from : `2027년 ${from}`, to };
+  const start = /^\d{4}년/.test(from) ? from : `2027년 ${from}`;
+  // 같은 해 안에서 끝나면 연도를 한 번만 말한다
+  return { from: start, to: to.replace(new RegExp(`^${start.slice(0, 5)}\\s*`), '') };
 }
 
 export function toMeaningMonth(m: Year2027MonthDetail): MeaningMonth {

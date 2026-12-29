@@ -12,8 +12,8 @@ export function renderLoveCategoryPage(state?: AppStateData): string {
     ${renderCategoryHeader({
       tag: 'RELATIONSHIP & CHEMISTRY',
       title: '연애운·재회운세 & 2인 정밀 궁합 분석',
-      description: '이별 후 흔들리는 마음과 상대방의 속마음, 다시 이어질 수 있는 재회 연락 골든타임을 밝히고, 반복되는 갈등의 역학적 원인을 풀어내는 2인 정밀 궁합 솔루션을 제공합니다.',
-      highlights: ['상대방 연락 가능성 월별 지수', '이별 후 재회 골든타임 처방', '2인 사주 교차 정밀 궁합'],
+      description: '이별 후 흔들리는 마음을 살피고, 내가 먼저 다가가기 좋은 때를 알려 드리며, 반복되는 갈등의 역학적 원인을 풀어내는 2인 정밀 궁합 솔루션을 제공합니다.',
+      highlights: ['먼저 다가가기 좋은 때', '한 걸음 쉬어 갈 때', '2인 사주 교차 정밀 궁합'],
     })}
 
     <!-- 2대 연애/궁합 핵심 상품 리스트 -->
@@ -27,10 +27,10 @@ export function renderLoveCategoryPage(state?: AppStateData): string {
           <div style="display: flex; flex-direction: column; gap: 0.35rem;">
             <div style="display: flex; align-items: center; gap: 0.5rem;">
               <span style="background: rgba(242, 202, 80, 0.15); color: var(--primary); font-size: 0.72rem; padding: 0.15rem 0.55rem; border-radius: 4px; font-weight: 700;">재회 특화</span>
-              <h2 style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin: 0;">재회운세 & 연락 골든타임</h2>
+              <h2 style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin: 0;">재회운세 & 다가가기 좋은 때</h2>
             </div>
             <p style="font-size: 0.9rem; color: #cbd5e1; margin: 0; line-height: 1.5;">
-              상대방이 나를 떠올리는 시점과 연락 가능성 월별 지수, 먼저 연락해도 안전한 타이밍과 즉시 재회 대화 스크립트.
+              내 사주와 2027년 흐름으로 보는 관계의 변화, 먼저 연락하기 편한 때와 쉬어 갈 때를 열두 달로 안내합니다.
             </p>
           </div>
         </div>

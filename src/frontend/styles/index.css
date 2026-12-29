@@ -4690,3 +4690,26 @@ html, body {
 }
 .pn-bridge { margin: 1.1rem 0 0; line-height: 1.65; color: #a9b6cc; }
 .pn-birth { margin: 0.5rem 0 0; font-size: 0.86rem; color: #a9b6cc; }
+
+/* ───── 직장·재물·연애 단품: 내 사주에서 나온 2027년 풀이 ───── */
+.ty-report { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 4rem; word-break: keep-all; }
+.ty-head { margin-bottom: 1.4rem; }
+.ty-head h1 { margin: 0.5rem 0 0.3rem; font-family: var(--font-serif); font-size: 1.6rem; line-height: 1.4; color: var(--primary); }
+.ty-head p { margin: 0; font-size: 1.05rem; color: #e2e8f0; }
+.ty-anchor, .ty-box { scroll-margin-top: 80px; }
+.ty-box { margin-bottom: 1.2rem; padding: 1.3rem 1.2rem; border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--surface-container); }
+.ty-box h3 { margin: 0 0 0.7rem; font-family: var(--font-serif); font-size: 1.18rem; color: var(--primary); }
+.ty-box p { margin: 0 0 0.6rem; line-height: 1.8; color: #e2e8f0; }
+.ty-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+.ty-pair > div { padding: 0.9rem 1rem; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border-left: 3px solid #50c878; }
+.ty-pair > .is-wait { border-left-color: #fb923c; }
+.ty-pair h4 { margin: 0 0 0.4rem; font-size: 0.98rem; color: #ffffff; }
+.ty-pair ul { margin: 0; padding-left: 1.1rem; line-height: 1.7; color: #cbd5e1; }
+.ty-months { margin: 0; padding: 0; list-style: none; }
+.ty-months li { padding: 0.8rem 0; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.ty-months li:first-child { border-top: 0; }
+.ty-months b { display: block; color: #ffffff; }
+.ty-months span { font-size: 0.86rem; font-weight: 700; color: var(--primary); }
+.ty-months .is-careful span, .ty-months .is-slow span { color: #fb923c; }
+.ty-months p { margin: 0.2rem 0 0; }
+.ty-notice { margin: 0 0 1.4rem; font-size: 0.9rem; line-height: 1.65; color: #a9b6cc; }
