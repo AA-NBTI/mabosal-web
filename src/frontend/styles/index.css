@@ -4588,6 +4588,7 @@ html, body {
 }
 .sm-intro h3 { margin: 0; font-family: var(--font-serif, serif); font-size: 1.3rem; color: #ffffff; }
 .sm-intro p { margin: 0.5rem 0 1rem; line-height: 1.6; color: #cbd5e1; }
+.sm-self { margin-top: 1rem; }
 .sm-intro dl { margin: 0; }
 .sm-intro dl > div { padding: 0.6rem 0; border-top: 1px solid rgba(255, 255, 255, 0.09); }
 .sm-intro dt { font-size: 0.84rem; color: #a9b6cc; }

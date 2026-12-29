@@ -43,7 +43,7 @@ export function renderMonthStoryCard(m: MonthStory): string {
   `;
 }
 
-export function renderTwelveMonthsSection(story: TwelveMonthsStory): string {
+export function renderTwelveMonthsSection(story: TwelveMonthsStory, selfIntro = ''): string {
   return `
     <section id="pr-almanac-2027" class="paid-almanac-2027-section sm-section">
       <header class="sm-intro">
@@ -56,6 +56,7 @@ export function renderTwelveMonthsSection(story: TwelveMonthsStory): string {
           <div><dt>이렇게 받아쳐요</dt><dd>“${story.answer}”</dd></div>
         </dl>
       </header>
+      ${selfIntro}
       ${story.seasons
         .map(
           season => `

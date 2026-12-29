@@ -32,6 +32,7 @@ import { buildYearGuide } from '../modules/year-2027/year-guide.js';
 import { buildTwelveMonthsStory, renderMonthStoryCard, renderTwelveMonthsSection } from '../modules/story-packs/months-view.js';
 import type { MonthTouch } from '../../modules/story-engine/index.js';
 import type { MonthlyScorePoint } from '../components/VisualCharts.js';
+import { renderSelfIntro } from '../modules/month-flow/self-intro.js';
 import { citeMonthKind, explainMonthKind, formatKindCounts } from '../modules/month-flow/index.js';
 import { renderYearFlowChart, renderGoldProgressRing } from '../components/VisualCharts.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner } from '../components/common-components.js';
@@ -663,7 +664,7 @@ export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): st
   if (!pillars) return '';
   const reportCtx = extractReportContext(state);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, buildDynamicMonthlyScores(state, 2027));
-  return renderTwelveMonthsSection(buildTwelveMonthsStory(state, reportCtx, monthDetails));
+  return renderTwelveMonthsSection(buildTwelveMonthsStory(state, reportCtx, monthDetails), renderSelfIntro(state.sessionState?.fact));
 }
 
 export function renderYear2027MasterpieceView(state: AppStateData): string {
@@ -1066,6 +1067,7 @@ export function renderYear2027MasterpieceView(state: AppStateData): string {
       })}
       <p style="margin:0 0 0.9rem; padding:0.6rem 0.8rem; border-radius:10px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.28); font-size:0.82rem; line-height:1.6; color:#cbd5e1; word-break:keep-all;">${MONTH_BASIS_NOTE}</p>
       <div style="display:flex; flex-direction:column; gap:0.9rem;">
+        ${renderSelfIntro(session?.fact)}
         ${monthCards.slice(0, 6).join('')}
       </div>
     </section>
