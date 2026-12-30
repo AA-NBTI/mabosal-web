@@ -75,7 +75,7 @@ describe('신년운 상품 소개', () => {
     const { renderFortuneCategoryPage } = await import('../src/frontend/views/pages/FortuneCategoryPage.js');
     const product = INITIAL_STORE_PRODUCTS.find(p => p.id === 'prod-report-year2027');
     expect(product).toMatchObject({ price: 34900, status: 'active', reportTier: 'YEAR_2027' });
-    expect(product?.originalPrice).toBe(64900);
+    expect(product?.originalPrice).toBe(65000);
     const text = [product?.title, product?.tagLine, product?.description, product?.detailsHtml, renderFortuneCategoryPage()].join(' ');
     expect(text).toContain('34,900원');
     const { renderStoreProductButton } = await import('../src/frontend/views/pages/CategoryCommon.js');

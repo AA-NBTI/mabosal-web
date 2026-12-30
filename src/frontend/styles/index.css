@@ -5325,6 +5325,9 @@ html, body {
 .ms-card-price { text-align: right; white-space: nowrap; }
 .ms-card-price i { color: var(--primary, #f2ca50); font-style: normal; font-weight: 700; }
 .ms-card-price b { display: block; color: #fff; font-size: 1.3rem; font-weight: 800; line-height: 1.35; }
+.ms-sale { display: block; font-style: normal; width: fit-content; margin: 0.9rem auto 0; padding: 0.35rem 1rem; border-radius: 999px; background: #c62f2f; color: #fff; font-size: 0.95rem; font-weight: 800; }
+.ms-card-all .ms-sale { margin: 0 0 0.6rem; }
+#gf-btn-next[hidden] { display: none; }
 .ms-card-go { display: none; }
 .ms-card:not(.ms-card-all) { grid-template-columns: 1fr auto auto; }
 .ms-card:not(.ms-card-all)::after { content: '›'; color: var(--primary, #f2ca50); font-size: 1.5rem; line-height: 1; }

@@ -6,7 +6,7 @@ export interface StoryProduct {
   id: string;
   title: string;
   price: number;
-  /** 정가. 판매가는 여기서 40~50% 할인한 값이다 */
+  /** 정가. 판매가는 신년특가다 */
   originalPrice: number;
   /** 열면 무엇이 나오는가. 실제로 들어 있는 것만 적는다 */
   line: string;
@@ -14,8 +14,8 @@ export interface StoryProduct {
 
 export const STORY_PRODUCTS = {
   gwimun: { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, line: '귀문관살이 무엇인지, 언제 심해지고 어떻게 다스리는지 여덟 장' },
-  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 64900, line: '새해에 들어오는 것, 일·돈·인연, 열두 달과 좋은 날' },
-  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 74900, line: '타고난 그릇, 막히는 까닭, 열 해마다 바뀌는 운, 일·돈·인연' },
+  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 65000, line: '새해에 들어오는 것, 일·돈·인연, 열두 달과 좋은 날' },
+  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 85000, line: '타고난 그릇, 막히는 까닭, 열 해마다 바뀌는 운, 일·돈·인연' },
 } satisfies Record<string, StoryProduct>;
 
 export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;
@@ -24,7 +24,7 @@ export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;
 export const discountOf = (price: number, originalPrice: number): number => Math.round((1 - price / originalPrice) * 100);
 
 /**
- * 이 사주에 맞는 구성. 비싼 것부터 보여 주고, 묶음의 정가는 하나씩의 정가를 더한 값이다
+ * 이 사주에 맞는 구성. 하나씩은 비싼 것부터 보여 주고 묶음은 맨 아래에 둔다. 묶음의 정가는 하나씩의 정가를 더한 값이다
  * 귀문관살이 없는 사주에는 팔지도, 합계에 넣지도 않는다
  */
 export function storyOffer(hasGwimun: boolean): { items: StoryProduct[]; originalSum: number } {

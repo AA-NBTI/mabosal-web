@@ -42,12 +42,12 @@ describe('첫 화면 무료 글', () => {
   });
 
   it('귀문관살이 없는 사주에는 팔지 않고, 합계도 그만큼 줄인다', () => {
-    expect(storyOffer(true)).toMatchObject({ originalSum: 164800 });
-    expect(storyOffer(false)).toMatchObject({ originalSum: 139800 });
+    expect(storyOffer(true)).toMatchObject({ originalSum: 175000 });
+    expect(storyOffer(false)).toMatchObject({ originalSum: 150000 });
     for (const p of storyOffer(true).items) {
       const off = 1 - p.price / p.originalPrice;
       expect(off, p.title).toBeGreaterThanOrEqual(0.4);
-      expect(off, p.title).toBeLessThanOrEqual(0.5);
+      expect(off, p.title).toBeLessThanOrEqual(0.55);
     }
     expect(storyOffer(true).items.map(p => p.price)).toEqual([39900, 34900, 14900]); // 비싼 것부터
     expect(storyOffer(false).items.map(p => p.id)).not.toContain('prod-saju-gwimun');
@@ -62,8 +62,10 @@ describe('첫 화면 무료 글', () => {
     const html = renderMainStoryView({ stage: 'webtoon', form, session: sessionOf('1975-12-04', '23:40'), topic: 'work' });
     expect(html).not.toContain('<b>스카이');
     expect(html).toContain(`data-product-id="${STORY_BUNDLE.id}"`);
-    expect(html).toContain('164,800원');
+    expect(html).toContain('175,000원');
     expect(html).toContain('44,900원');
+    expect(html).toContain('2027 신년특가');
+    expect(html.indexOf(`data-product-id="${STORY_BUNDLE.id}"`)).toBeGreaterThan(html.indexOf('prod-saju-chongun')); // 모두 보기는 맨 아래
     expect(html.match(/btn-open-oneclick-checkout/g)).toHaveLength(4);
     expect(renderMainStoryView({ stage: 'step4', form, session: null, topic: 'all' })).not.toContain('등급');
   });

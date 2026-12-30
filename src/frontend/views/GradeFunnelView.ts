@@ -361,7 +361,7 @@ function renderStep1(form: GradeFunnelFormState): string {
   const formatted = formatBirthDigitsDisplay(form.birthYear, form.birthMonth, form.birthDay);
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(1, '태어난 생년월일 8자리를 입력해 주세요', '숫자만 연속으로 입력하면 자동으로 정렬됩니다. (예: 19930815)')}
+      ${renderStepHeader(1, '태어난 생년월일 8자리를 입력해 주세요', '음력이면 먼저 음력을 누르세요. 8자리를 다 적으면 바로 넘어갑니다. (예: 19930815)')}
 
       <div class="gf-cal-toggle">
         <button type="button" class="gf-seg-btn ${form.calendarType === 'solar' ? 'active' : ''}" data-cal="solar">양력</button>
@@ -392,7 +392,7 @@ function renderStep1(form: GradeFunnelFormState): string {
 
       <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
 
-      <button type="button" id="gf-btn-next" class="gf-primary-btn">
+      <button type="button" id="gf-btn-next" class="gf-primary-btn" ${formatted.replace(/\D/g, '').length === 8 ? '' : 'hidden'}>
         다음으로
         <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
       </button>
@@ -411,7 +411,7 @@ function renderStep2(form: GradeFunnelFormState): string {
       : DAY_BOUNDARY_NOTICE;
   return `
     <section class="gf-stage gf-step-card">
-      ${renderStepHeader(2, '태어난 시간대를 선택해 주세요', '정확한 시각 4자리(예: 0030, 2330)를 적거나 아래 시진 버튼을 누른 뒤 [다음으로]를 눌러주세요.')}
+      ${renderStepHeader(2, '태어난 시간대를 선택해 주세요', '시각 4자리(예: 2330)를 적거나 아래 시진 하나를 누르면 바로 넘어갑니다.')}
 
       <div class="gf-time-inline">
         <label for="gf-time-digits" class="gf-field-label">정확한 시각 직접 입력 (24시간 4자리)</label>
@@ -451,11 +451,6 @@ function renderStep2(form: GradeFunnelFormState): string {
       </button>
 
       <div id="gf-step-error" class="gf-error-msg" style="display:none;"></div>
-
-      <button type="button" id="gf-btn-next" class="gf-primary-btn">
-        다음으로
-        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
-      </button>
     </section>
   `;
 }
@@ -477,11 +472,6 @@ function renderStep3(form: GradeFunnelFormState): string {
           <small>양(陽)의 흐름 판독</small>
         </button>
       </div>
-
-      <button type="button" id="gf-btn-next" class="gf-primary-btn">
-        다음으로
-        <span class="material-symbols-outlined" style="font-size:19px;">arrow_forward</span>
-      </button>
     </section>
   `;
 }

@@ -405,7 +405,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     title: '평생 총운',
     category: 'report',
     price: 39900,
-    originalPrice: 74900,
+    originalPrice: 85000,
     tagLine: '타고난 그릇과 열 해마다 바뀌는 큰 흐름',
     description: '타고난 여덟 글자의 짜임부터 재물, 일, 인연, 열 해마다 바뀌는 큰 흐름까지 풀어 드립니다.',
     thumbnailUrl: '/assets/chapters/ch-16.jpg',
@@ -442,7 +442,7 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     title: '2027 정미년 신년운 — 나의 한 해 이야기',
     category: 'report',
     price: 34900,
-    originalPrice: 64900,
+    originalPrice: 65000,
     tagLine: '타고난 힘과 올해 할 일, 달마다 좋은 날까지 한 편의 이야기로',
     description: '삼재부터 재물, 일, 귀인, 인연, 대운까지 내 사주로 읽는 2027년 이야기입니다. 열두 달 풀이와 좋은 날, 쉬어 갈 날을 함께 드립니다.',
     detailsHtml: `

@@ -72,9 +72,9 @@ function offerCard(p: { id: string; title: string; price: number; originalPrice:
     : `btn-open-oneclick-checkout" data-product-id="${p.id}" data-original-price="${p.originalPrice}"`;
   return `
         <button type="button" class="ms-card${isBundle ? ' ms-card-all' : ''} ${action}>
-          <span class="ms-card-name"><strong>${p.title}</strong>${detail}</span>
+          <span class="ms-card-name">${isBundle ? '<em class="ms-sale">2027 신년특가</em>' : ''}<strong>${p.title}</strong>${detail}</span>
           <span class="ms-card-price">
-            <small><s>${won(p.originalPrice)}</s> <i>${discountOf(p.price, p.originalPrice)}% 할인</i></small>
+            <small><s>${won(p.originalPrice)}</s> <i>특가 ${discountOf(p.price, p.originalPrice)}%↓</i></small>
             <b>${won(p.price)}</b>
           </span>
           <span class="ms-card-go">${isAdmin ? '관리자 바로 보기' : isBundle ? '모두 열기' : '열기'}</span>
@@ -88,9 +88,10 @@ function renderOffer({ hasGwimun, ask }: MainStory): string {
   return `
     <section class="ms-offer" id="gf-upgrade-section">
       <h2 class="ms-title">${ask}</h2>
+      <p class="ms-sale">2027 신년특가</p>
       <div class="ms-cards">
-        ${offerCard({ ...STORY_BUNDLE, title: `${count} 모두 보기`, originalPrice: originalSum }, list, true)}
         ${items.map(p => offerCard(p, `<small>${p.line}</small>`)).join('')}
+        ${offerCard({ ...STORY_BUNDLE, title: `${count} 모두 보기`, originalPrice: originalSum }, list, true)}
       </div>
 
       <p class="ms-small">로그인 없이 바로 열리고, 주문번호로 다시 볼 수 있습니다.</p>
