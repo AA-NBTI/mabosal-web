@@ -24,6 +24,7 @@ import { classifyLuckMonths, type MonthKind, type YearMonthKinds } from '../../m
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
 import { getYear2027FullReportMarkdown } from '../views/YearStoryView.js';
+import { getLifeStoryMarkdown } from '../views/LifeStoryView.js';
 import {
   buildActionPrescription,
   buildBriefCareer,
@@ -2388,8 +2389,8 @@ export function generateDownloadableReportText(state: AppStateData): string {
     rawMarkdown = getConflictMalSalReportMarkdown(reportCtx);
     reportTypeName = '마보살 상충·마·살 특화 분석서 (20장 완결본)';
   } else if (isPaid) {
-    rawMarkdown = getPaidReportMarkdown(reportCtx);
-    reportTypeName = '마보살 유료 심층 사주풀이 (18장 완결본)';
+    rawMarkdown = [getLifeStoryMarkdown(state), getPaidReportMarkdown(reportCtx)].filter(Boolean).join('\n\n');
+    reportTypeName = '마보살 평생 총운 (자세한 풀이 18장 포함)';
   } else {
     rawMarkdown = getFreeReportMarkdown(reportCtx);
     reportTypeName = '마보살 무료 핵심 사주 진단서 (13장)';

@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
+import { buildLifeStory, type LifeStory } from '../src/frontend/modules/life-story/index.js';
+import { readDaewoonRecords } from '../src/frontend/components/tier-templates.js';
+import { pickDecades } from '../src/frontend/modules/year-story/index.js';
+import { buildMainStory } from '../src/frontend/modules/main-story/index.js';
+import type { AppStateData } from '../src/frontend/state/app-state.js';
+import type { YearSignsFact } from '../src/modules/year-signs/index.js';
+
+const engine = new MabosalSessionEngine();
+function read(name: string, birthDate: string, birthTime: string | null, gender: 'male' | 'female') {
+  const session = engine.createSession({ birthDate, birthTime, gender, region: '서울', depthMode: 'STANDARD' }).data!;
+  const state = { sessionState: session, birthDate, birthTime, gender, calendarType: 'solar', userName: name } as unknown as AppStateData;
+  const records = readDaewoonRecords(state, birthDate);
+  const fact = session.fact as unknown as YearSignsFact;
+  const input = { birthYear: Number(birthDate.slice(0, 4)), ...pickDecades(records, 2027) };
+  return { life: buildLifeStory(fact, name, { ...input, records, year: 2027 }), free: buildMainStory(fact, name, 'all', input) };
+}
+const textOf = (s: LifeStory): string => [
+  ...s.chapters.flatMap(c => [`## ${c.title}(${c.hanja}) ${c.about}`, ...c.paragraphs]),
+  ...s.extras.flatMap(e => [`## ${e.title}`, ...e.paragraphs]),
+  '## 열 해', ...s.decades.map(d => `${d.years} ${d.ages} ${d.tag ?? ''} ${d.text}`), s.hourNote ?? '',
+].join('\n\n');
+
+describe('평생 총운', () => {
+  it('스카이의 네 장은 제 사주에서 나온다', () => {
+    const { life } = read('스카이', '1975-12-04', '23:40', 'male');
+    expect(life.chapters.map(c => c.title)).toEqual(['낙락장송', '절차탁마', '호사다마', '대기만성']);
+    const text = textOf(life);
+    const doc = readFileSync('docs/stories/chongun-sky.md', 'utf8').replace(/\r\n/g, '\n');
+    [...life.chapters, ...life.extras].forEach(c => c.paragraphs.forEach(p => expect(doc).toContain(p)));
+    expect(text).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
+    expect(text).toContain('2034년');
+    expect(life.decades.find(d => d.tag === '지금')?.years).toContain('2024');
+  });
+
+  it('여러 사주에서 빈칸이 없고, 무료 글과 같은 마를 말하며, 한 해의 일과 겁주는 말이 없다', () => {
+    const titles = new Set<string>();
+    for (let i = 0; i < 240; i++) {
+      const date = new Date(Date.UTC(1948, 0, 1) + i * 91.7 * 864e5).toISOString().slice(0, 10);
+      const { life, free } = read('나래', date, i % 6 ? `${String((i * 5) % 24).padStart(2, '0')}:20` : null, i % 2 ? 'male' : 'female');
+      const text = textOf(life);
+      expect(text.match(/undefined|NaN|\{[A-Z]+\}|상위 ?\d|건강|병에|죽음|사망|새해|올해|2027년의/), date).toBeNull();
+      expect(text.length, date).toBeGreaterThan(3500);
+      const ma = /\*\*([^*]+게 하는 마)\*\*/.exec(JSON.stringify(free.cuts))![1];
+      expect(text).toContain(ma);
+      life.chapters.forEach(c => titles.add(c.title));
+    }
+    expect(titles.size).toBe(20); // 열 글자 + 다섯 힘 + 호사다마 + 큰 운 넷
+  });
+});

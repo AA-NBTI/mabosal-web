@@ -8,13 +8,14 @@ export interface StoryProduct {
   price: number;
   /** 정가. 판매가는 여기서 40~50% 할인한 값이다 */
   originalPrice: number;
+  /** 열면 무엇이 나오는가. 실제로 들어 있는 것만 적는다 */
   line: string;
 }
 
 export const STORY_PRODUCTS = {
-  gwimun: { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, line: '밤마다 열리는 문을 내 손으로 닫는 여덟 장' },
-  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 64900, line: '방금 멈춘 그 장부터 열두 달, 좋은 날까지' },
-  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 74900, line: '타고난 그릇과 열 해마다 바뀌는 큰 흐름' },
+  gwimun: { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, line: '귀문관살이 무엇인지, 언제 심해지고 어떻게 다스리는지 여덟 장' },
+  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 64900, line: '새해에 들어오는 것, 일·돈·인연, 열두 달과 좋은 날' },
+  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 74900, line: '타고난 그릇, 막히는 까닭, 열 해마다 바뀌는 운, 일·돈·인연' },
 } satisfies Record<string, StoryProduct>;
 
 export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;

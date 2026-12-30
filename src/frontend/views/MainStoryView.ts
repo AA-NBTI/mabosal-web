@@ -1,11 +1,11 @@
 /**
- * 첫 화면(/): 물음 → 고르기 → 태어난 날 → 웹툰 16컷 → 상품 선택
+ * 첫 화면(/): 물음 → 고르기 → 태어난 날 → 무료 글 → 상품 선택
  * - 대사와 그림은 main-story 모듈이 정하고, 여기서는 옮겨 적기만 한다
  * - 생년월일·시간·성별·이름을 받는 화면은 GradeFunnelView의 것을 그대로 쓴다
  */
 
 import {
-  STORY_BUNDLE, TOPIC_LABEL, buildMainStory, discountOf, storyOffer, type StoryCut, type StoryTopic,
+  STORY_BUNDLE, TOPIC_LABEL, buildMainStory, discountOf, storyOffer, type MainStory, type StoryCut, type StoryTopic,
 } from '../modules/main-story/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -26,9 +26,9 @@ function renderCut(cut: StoryCut, extra = ''): string {
     <article class="ms-cut" id="ms-cut-${cut.no}">
       <img src="${cut.img}" alt="" loading="lazy" />
       <div class="ms-talk">
-        ${cut.lines.map(line => `<p>${rich(line)}</p>`).join('')}
-        ${cut.punch ? `<p class="ms-punch">${rich(cut.punch)}</p>` : ''}
+        <h2 class="ms-act">${cut.title}</h2>
         ${extra}
+        ${cut.paragraphs.map(p => `<p>${rich(p)}</p>`).join('')}
       </div>
     </article>`;
 }
@@ -39,10 +39,10 @@ function renderIntro(): string {
       <article class="ms-cut ms-first">
         <img src="/assets/chapters/ch-28.jpg" alt="등불 앞에 앉은 마보살" />
         <div class="ms-talk">
-          <h1 class="ms-title">거의 다 됐는데,<br/>왜 꼭 거기서 멈출까요?</h1>
-          <p>한 번은 운이라고 쳐요. 자꾸 그러면, 까닭이 있는 거예요.</p>
-          <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">까닭 찾아보기</button>
-          <p class="ms-small">무료 · 로그인 없음</p>
+          <h1 class="ms-title">다 된 일인데,<br/>왜 꼭 마지막에 멈출까요?</h1>
+          <p>한 번이면 운이 나빴다고 할 수 있습니다. 같은 자리에서 자꾸 멈춘다면 까닭이 있습니다.<br/><strong>내 사주에 낀 살과 마를 무료로 찾아 드립니다.</strong></p>
+          <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">무료로 찾아보기</button>
+          <p class="ms-small">로그인 없이 바로 볼 수 있습니다</p>
         </div>
       </article>
     </section>`;
@@ -54,7 +54,7 @@ function renderTopic(): string {
       <article class="ms-cut ms-first">
         <img src="/assets/chapters/ch-08.jpg" alt="찻상 앞에 앉은 마보살" />
         <div class="ms-talk">
-          <h2 class="ms-title">어디서 제일 자주 멈춰요?</h2>
+          <h2 class="ms-title">요즘 무엇이 제일 막히나요?</h2>
           <div class="ms-topics">
             ${Object.entries(TOPIC_LABEL).map(([key, label]) => `<button type="button" data-story-topic="${key}">${label}</button>`).join('')}
           </div>
@@ -81,20 +81,20 @@ function offerCard(p: { id: string; title: string; price: number; originalPrice:
         </button>`;
 }
 
-function renderOffer(hasGwimun: boolean): string {
+function renderOffer({ hasGwimun, ask }: MainStory): string {
   const { items, originalSum } = storyOffer(hasGwimun);
   const count = items.length === 3 ? '세 편' : '두 편';
   const list = items.map(p => `<span class="ms-card-row"><span>${p.title}</span><span>정가 ${won(p.originalPrice)}</span></span>`).join('');
   return `
     <section class="ms-offer" id="gf-upgrade-section">
-      <h2 class="ms-title">이 장, 마저 넘길까요?</h2>
+      <h2 class="ms-title">${ask}</h2>
       <div class="ms-cards">
         ${offerCard({ ...STORY_BUNDLE, title: `${count} 모두 보기`, originalPrice: originalSum }, list, true)}
         ${items.map(p => offerCard(p, `<small>${p.line}</small>`)).join('')}
       </div>
 
-      <p class="ms-small">로그인 없이 바로 열리고, 다시 볼 수 있어요.</p>
-      <p class="ms-small">오늘 할 일 한 가지는 결제하지 않아도 할 수 있어요. 그것부터 하세요.</p>
+      <p class="ms-small">로그인 없이 바로 열리고, 주문번호로 다시 볼 수 있습니다.</p>
+      <p class="ms-small">오늘 할 일은 결제하지 않아도 할 수 있습니다. 그것부터 해 보세요.</p>
       <p class="ms-small">사주는 앞날을 보장하지 않습니다. 드문 정도는 가상의 사주를 계산해 어림한 것으로 인구 통계가 아닙니다.</p>
       <button type="button" id="gf-btn-retry" class="ms-back">다른 사주로 다시 보기</button>
     </section>`;
@@ -107,16 +107,11 @@ function renderStory(session: MabosalSessionState, userName: string, topic: Stor
   const fact = session.fact as unknown as YearSignsFact;
   const story = buildMainStory(fact, userName.trim() || '의뢰인', topic, storyInput(appState.getState()));
   const { year, month, day, hour } = fact.four_pillars;
-  const extras: Record<number, string> = {
-    4: `<div class="ms-letters">${letter('해', year)}${letter('달', month)}${letter('날', day)}${letter('시', hour)}</div>`,
-    13: `<div class="ms-answers"><button type="button" data-story-next="ms-cut-14">있어요</button><button type="button" data-story-next="ms-cut-14">생각해 볼게요</button></div>`,
-  };
+  const letters = `<div class="ms-letters">${letter('해', year)}${letter('달', month)}${letter('날', day)}${letter('시', hour)}</div>`;
   return `
     <section class="ms-stage ms-story">
-      ${story.acts.map(act => `
-      <h2 class="ms-act"><span>${act.title}</span></h2>
-      ${act.cuts.map(cut => renderCut(cut, extras[cut.no])).join('')}`).join('')}
-      ${renderOffer(story.hasGwimun)}
+      ${story.cuts.map(cut => renderCut(cut, cut.no === 4 ? letters : '')).join('')}
+      ${renderOffer(story)}
     </section>`;
 }
 
@@ -132,8 +127,8 @@ export function renderMainStoryView(params: {
   else if (stage === 'webtoon' && session) body = renderStory(session, form.userName, topic);
   else if (stage === 'intro' || stage === 'webtoon') body = renderIntro();
   else {
-    const guide = stage === 'step1' ? `<div class="ms-guide"><img src="/assets/chapters/ch-01.jpg" alt="" /><p>태어난 날을 알려 주세요.<br/>글자를 펴 볼게요.</p></div>` : '';
-    return guide + renderGradeFunnelView({ stage, form, session, submitLabel: '왜 멈췄는지 보기' });
+    const guide = stage === 'step1' ? `<div class="ms-guide"><img src="/assets/chapters/ch-01.jpg" alt="" /><p>태어난 날을 알려 주세요.<br/>사주를 펴 보겠습니다.</p></div>` : '';
+    return guide + renderGradeFunnelView({ stage, form, session, submitLabel: '내 사주 보기' });
   }
   return `<div class="grade-funnel-root" id="grade-funnel-root">${body}</div>`;
 }

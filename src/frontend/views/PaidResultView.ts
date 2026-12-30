@@ -36,6 +36,7 @@ import {
   renderPaidSealSecretsSuite,
   renderPaidStickyActBar,
 } from '../components/PaidReportEnhancementSuite.js';
+import { renderLifeStory } from './LifeStoryView.js';
 import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.js';
 import {
   renderDaewunLifeCycleChart,
@@ -114,9 +115,9 @@ export function renderPaidResultView(state: AppStateData): string {
   return `
   <div class="result-view-container paid-result-view" style="max-width: 640px; width: 100%; margin: 0 auto; padding: 0 1rem 4rem; box-sizing: border-box;">
     ${renderPdfReportCover({
-      tierLabel: '단일 올인원 완결판 · 평생 원국 & 2027 12절기',
-      reportTitle: '마보살 운명 설계서 — 평생 원국 & 2027 완전 분석판',
-      reportSubtitle: '4주 8자 평생 원국·격국·용신·대운 풀컬러 해설과 2027 정미년 1~12월 전월 정밀 월력, 봉인 비책 완결본입니다.',
+      tierLabel: '평생 총운',
+      reportTitle: `${userName}님의 일생 이야기`,
+      reportSubtitle: '타고난 나, 타고난 힘, 막히는 까닭, 큰 운의 흐름을 네 글자 네 장으로 풀고, 일과 돈과 가까운 사람, 자세한 풀이를 붙였습니다.',
       userName,
       genderTag,
       birthSummary,
@@ -124,6 +125,20 @@ export function renderPaidResultView(state: AppStateData): string {
       chapterCount: 18,
     })}
 
+    <!-- 평생 총운: 이 상품의 본문 -->
+    ${renderLifeStory(state)}
+    <div class="ys-report ls-report"><div class="ys-save no-print">
+      <p>언제든 다시 꺼내 볼 수 있게 보관해 두세요.</p>
+      <div>
+        <button type="button" class="btn-y27-copy-link ys-save-main" data-y27-token="${paidSnap.token}">고유 링크 복사</button>
+        <button type="button" class="btn-cta-secondary btn-download-txt">TXT 저장</button>
+        <button type="button" class="btn-cta-secondary btn-download-pdf">PDF 저장</button>
+      </div>
+    </div></div>
+
+    <!-- 먼저 산 분들이 받은 풀이. 그대로 두고 접어 놓는다 (인쇄할 때는 펴진다) -->
+    <details class="ls-more">
+    <summary>차트와 함께 보는 자세한 풀이 18장</summary>
     <!-- 최상단 고정 5대단원 탭 (모바일 한 줄 정렬) -->
     ${renderPaidStickyActBar({
       token: paidSnap.token,
@@ -228,6 +243,7 @@ export function renderPaidResultView(state: AppStateData): string {
         </div>
       </section>
     </section>
+    </details>
   </div>
   `;
 }

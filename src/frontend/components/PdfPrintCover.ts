@@ -141,6 +141,8 @@ export async function printReportWithTitle(reportTitle?: string): Promise<void> 
     document.title = prevTitle;
   };
 
+  // 접어 둔 풀이도 종이에는 모두 나와야 한다
+  document.querySelectorAll<HTMLDetailsElement>('details.ls-more').forEach(d => { d.open = true; });
   window.addEventListener('afterprint', restoreTitle, { once: true });
   window.print();
   setTimeout(restoreTitle, 1500);

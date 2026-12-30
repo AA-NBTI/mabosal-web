@@ -19,16 +19,16 @@ import type { AppStateData } from '../state/app-state.js';
 import { AuthService } from '../state/auth-service.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 
-const escapeHtml = (value: string): string => String(value ?? '')
+export const escapeHtml = (value: string): string => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** 글 속의 ** 표시만 굵은 글씨로 바꾼다 */
-const rich = (text: string): string => escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-const paragraphs = (items: string[]): string => items.map(p => `<p>${rich(p)}</p>`).join('');
+export const rich = (text: string): string => escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+export const paragraphs = (items: string[]): string => items.map(p => `<p>${rich(p)}</p>`).join('');
 
 const KIND_CLASS: Record<string, string> = { 행운달: 'is-lucky', 마기달: 'is-magi' };
 
-function readerName(state: AppStateData): string {
+export function readerName(state: AppStateData): string {
   const user = AuthService.getCurrentUser();
   return state.userName || UserSajuStore.getProfile()?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
 }
