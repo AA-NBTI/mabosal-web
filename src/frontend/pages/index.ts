@@ -4,6 +4,7 @@ export * from './SajuPage.js';
 export * from './GradeFunnelPage.js';
 export * from './MaFunnelPage.js';
 export * from './StoryFunnelPage.js';
+export * from './GwimunFunnelPage.js';
 export * from './FortunePage.js';
 export * from './CareerPage.js';
 export * from './WealthPage.js';
@@ -28,6 +29,7 @@ import { SajuPage } from './SajuPage.js';
 import { GradeFunnelPage } from './GradeFunnelPage.js';
 import { MaFunnelPage } from './MaFunnelPage.js';
 import { StoryFunnelPage } from './StoryFunnelPage.js';
+import { GwimunFunnelPage } from './GwimunFunnelPage.js';
 import { FortunePage } from './FortunePage.js';
 import { CareerPage } from './CareerPage.js';
 import { WealthPage } from './WealthPage.js';
@@ -52,6 +54,7 @@ export const PAGE_REGISTRY: Record<string, PageModule> = {
   '/grade': GradeFunnelPage,
   '/ma': MaFunnelPage,
   '/story': StoryFunnelPage,
+  '/gwimun': GwimunFunnelPage,
   '/fortune': FortunePage,
   '/career': CareerPage,
   '/wealth': WealthPage,

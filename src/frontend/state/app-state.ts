@@ -20,6 +20,7 @@ export type AppViewType =
   | 'page-grade' 
   | 'page-ma' 
   | 'page-story' 
+  | 'page-gwimun' 
   | 'page-fortune' 
   | 'page-career' 
   | 'page-wealth' 

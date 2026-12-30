@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { ReportRouterMapper } from '../src/frontend/modules/checkout/report-router-mapper.js';
 import { getAllStoreProducts } from '../src/frontend/extensions/commerce-store/store-service.js';
-import { renderGwimunSingleProductView } from '../src/frontend/views/GwimunSingleProductView.js';
+import { renderGwimunInputView, renderGwimunSingleProductView } from '../src/frontend/views/GwimunSingleProductView.js';
+import { INITIAL_GRADE_FUNNEL_FORM } from '../src/frontend/pages/GradeFunnelPage.js';
+import { getPageByPathname } from '../src/frontend/pages/index.js';
 import type { AppStateData } from '../src/frontend/state/app-state.js';
 
 function makeState(birthDate: string, birthTime: string | null, userName: string): AppStateData {
@@ -74,5 +76,23 @@ describe('귀문관살 단품 등록 및 렌더링', () => {
     expect(html).toContain('타고난 귀문관살이 없습니다');
     expect(html).toContain('없는 마를 지어내어 겁을 드리지 않는 것이 마보살의 원칙입니다');
     expect(html).not.toContain('gw-ch-1');
+  });
+
+  it('/gwimun 독립 페이지 라우트와 무료 입구·미리보기 게이트가 정상 동작한다', () => {
+    expect(getPageByPathname('/gwimun').id).toBe('page-gwimun');
+
+    const inputHtml = renderGwimunInputView({ ...INITIAL_GRADE_FUNNEL_FORM });
+    expect(inputHtml).toContain('id="gw-entry-form"');
+    expect(inputHtml).toContain('/assets/stories/gwimun/gwimun-02.jpg');
+
+    const previewHtml = renderGwimunSingleProductView(makeState('1975-12-04', '23:40', '스카이'), {
+      previewOnly: true,
+      showBackToInput: true,
+    });
+    expect(previewHtml).toContain('id="gw-ch-1"');
+    expect(previewHtml).toContain('id="gw-ch-2"');
+    expect(previewHtml).not.toContain('id="gw-ch-3"');
+    expect(previewHtml).toContain('data-product-id="prod-saju-gwimun"');
+    expect(previewHtml).toContain('id="btn-gw-back-input"');
   });
 });
