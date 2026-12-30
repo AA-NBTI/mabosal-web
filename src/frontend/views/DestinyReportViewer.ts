@@ -25,7 +25,7 @@ import {
 } from '../components/tier-templates.js';
 import { renderCheonmyeongwonFiveElementsMultiBar } from '../components/VisualCharts.js';
 import { renderSavedDeepReading } from '../components/PaidReportEnhancementSuite.js';
-import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
+import { renderYearStoryView } from './YearStoryView.js';
 import { appState } from '../state/app-state.js';
 import { renderPaidNote } from '../modules/story-packs/note-view.js';
 
@@ -226,10 +226,10 @@ export function renderDestinyReportViewer(params: {
     `;
   } else if (activeTab === 'year2027') {
     tabBodyHtml = hasFullAccess
-      ? renderYear2027MasterpieceView(appState.getState())
+      ? renderYearStoryView(appState.getState())
       : renderLockedPartGate(
-          '2027 정미년(丁未年) 신년운세 8막 · 12절기 완결판',
-          `${name}님의 ${profile.dayPillarText} 일주 원국과 2027 정미년 화·조토 기운이 맞물리는 1~12월 승부처·귀인·호신 개운패가 준비되어 있습니다...`
+          '2027 정미년(丁未年) 신년운',
+          `${name}님의 ${profile.dayPillarText} 일주가 2027년 정미년을 만나 생기는 일과 열두 달, 부록이 준비되어 있습니다...`
         );
   } else if (activeTab === 'part1') {
     tabBodyHtml = `

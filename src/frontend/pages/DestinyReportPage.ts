@@ -16,7 +16,7 @@ import {
   renderDestinyReportViewer,
   type DestinyViewerTab,
 } from '../views/DestinyReportViewer.js';
-import { renderYear2027MasterpieceView } from '../views/Year2027StoryEngine.js';
+import { renderYearStoryView } from '../views/YearStoryView.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { appState } from '../state/app-state.js';
@@ -155,7 +155,7 @@ function renderActiveSnapshotHtml(): string {
     return renderNotFound();
   }
   if (activeSnapshot.tier === 'YEAR_2027' || activeSnapshot.personaId === 'mabosal_2027') {
-    return renderYear2027MasterpieceView(appState.getState());
+    return renderYearStoryView(appState.getState());
   }
   return renderDestinyReportViewer({
     snapshot: activeSnapshot,

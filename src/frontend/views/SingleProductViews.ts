@@ -35,11 +35,11 @@ import { AppStateData } from '../state/app-state.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
 import { renderGoldProgressRing } from '../components/VisualCharts.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
-import { renderYear2027MasterpieceView } from './Year2027StoryEngine.js';
+import { renderYearStoryView } from './YearStoryView.js';
 import { renderTopicYearReport } from './TopicYearReport.js';
 
 /**
- * 1. 2027 정미년 신년운세 완결판 — 8막 마보살 스토리 & 12절기 전월 정밀 비책 (29,900원)
+ * 1. 2027 정미년 신년운
  */
 export function renderYear2027SingleProductView(state: AppStateData): string {
  const session = state.sessionState;
@@ -47,7 +47,7 @@ export function renderYear2027SingleProductView(state: AppStateData): string {
  if (!pillars) {
   return renderEmptySajuGuideView('2027 정미년 신년 총운 비책');
  }
- return renderYear2027MasterpieceView(state);
+ return renderYearStoryView(state);
 }
 
 /**

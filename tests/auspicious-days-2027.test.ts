@@ -11,7 +11,7 @@ import { toDashboardOptions } from '../src/frontend/modules/fortune-adapter/inde
 import { createMemoryStorage, setStorageBackend } from '../src/frontend/modules/persistence/index.js';
 import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
 import { renderMemberLuckyCalendarWidget, renderMemberMagiCalendarWidget } from '../src/frontend/views/MemberCalendarWidgets.js';
-import { buildYear2027MonthDetails, getYear2027FullReportMarkdown } from '../src/frontend/views/Year2027StoryEngine.js';
+import { buildYear2027MonthDetails, renderYear2027TwelveMonthAlmanacSection } from '../src/frontend/views/Year2027StoryEngine.js';
 
 const engine = new MabosalSessionEngine();
 const PEOPLE = [
@@ -72,13 +72,13 @@ describe('2027 길일·주의일은 실제 일진으로 계산한다', () => {
     expect(new Set(signatures).size).toBe(PEOPLE.length);
   });
 
-  it('소장용 문서에도 양력 기간·일진·근거가 함께 실린다', () => {
+  it('유료 보고서의 열두 달에도 길일의 양력 날짜와 일진이 실린다', () => {
     const state = createState(PEOPLE[0]);
-    const md = getYear2027FullReportMarkdown(state);
+    const html = renderYear2027TwelveMonthAlmanacSection(state);
     const first = picksFor(state)[0];
-    expect(md).toContain('**해당 기간:** 양력 2월 4일 ~ 3월 5일');
-    expect(md).toContain(`${first.luckyDays[0].label} ${first.luckyDays[0].ganji}일 — ${first.luckyDays[0].reasons.join(', ')}`);
-    expect(md).not.toMatch(/undefined|\[object Object\]/);
+    expect(html).toContain('2월 4일');
+    expect(html).toContain(first.luckyDays[0].label);
+    expect(html).not.toMatch(/undefined|\[object Object\]/);
   });
 
   it('용신이 두 개 적혀 있으면 먼저 적힌 쪽을 1순위로 본다', () => {

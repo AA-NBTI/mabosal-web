@@ -12,7 +12,7 @@ import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderGradeFunnelView } from '../src/frontend/views/GradeFunnelView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
 import { renderPremiumResultView } from '../src/frontend/views/PremiumResultView.js';
-import { renderYear2027MasterpieceView } from '../src/frontend/views/Year2027StoryEngine.js';
+import { renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 import { LifeAnalysisWarehouseBuilder } from '../src/modules/life-analysis/life-analysis-warehouse.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { ProductGenerator } from '../src/modules/product-generator/product-generator.js';
@@ -38,7 +38,7 @@ const REPORT_VIEWS: [string, (state: AppStateData) => string][] = [
   ['유료', renderPaidResultView],
   ['상충·마·살', renderConflictResultView],
   ['프리미엄', renderPremiumResultView],
-  ['2027 신년운세', renderYear2027MasterpieceView],
+  ['2027 신년운세', renderYearStoryView],
   ['소장용 TXT', generateDownloadableReportText],
 ];
 

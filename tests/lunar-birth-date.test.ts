@@ -14,7 +14,7 @@ import { renderEntryResultView } from '../src/frontend/views/EntryResultView.js'
 import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
 import { renderPremiumResultView } from '../src/frontend/views/PremiumResultView.js';
-import { renderYear2027MasterpieceView } from '../src/frontend/views/Year2027StoryEngine.js';
+import { renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 
 vi.mock('../src/frontend/modules/entitlement/index.js', async importOriginal => ({
@@ -91,7 +91,7 @@ describe('음력 생일은 양력으로 바꿔 계산한다', () => {
     ['유료', renderPaidResultView],
     ['상충·마·살', renderConflictResultView],
     ['프리미엄', renderPremiumResultView],
-    ['2027 신년운세', renderYear2027MasterpieceView],
+    ['2027 신년운세', renderYearStoryView],
     ['소장용 TXT', generateDownloadableReportText],
   ] as [string, (s: AppStateData) => string][])('%s 리포트는 음력 날짜를 음력으로 적는다', (_label, render) => {
     const html = render(lunarState());

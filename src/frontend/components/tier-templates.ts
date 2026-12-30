@@ -9,7 +9,7 @@ import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
-import { LifeAnalysisWarehouseBuilder } from '../../modules/life-analysis/life-analysis-warehouse.js';
+import { LifeAnalysisWarehouseBuilder, type DaewoonWarehouseRecord } from '../../modules/life-analysis/life-analysis-warehouse.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
 import { getSolarPeriodLabel } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import type { FourPillars } from '../../core/types.js';
@@ -23,7 +23,7 @@ import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
 import { classifyLuckMonths, type MonthKind, type YearMonthKinds } from '../../modules/luck/month-kind-engine.js';
 import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.js';
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
-import { getYear2027FullReportMarkdown } from '../views/Year2027StoryEngine.js';
+import { getYear2027FullReportMarkdown } from '../views/YearStoryView.js';
 import {
   buildActionPrescription,
   buildBriefCareer,
@@ -820,9 +820,10 @@ function toGanjiHanja(stem: string, branch: string): string {
 /**
  * 실제 만세력 대운 엔진(LifeAnalysisWarehouseBuilder) 결과를 VisualCharts 대운 차트 옵션으로 변환
  */
-export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOptions {
+/** 보고 있는 사주의 대운 열 개. 용신은 리포트에 적힌 것과 같다 */
+export function readDaewoonRecords(state: AppStateData, fallbackSolarDate: string): DaewoonWarehouseRecord[] {
   const saved = UserSajuStore.getProfile();
-  const normalizedDate = resolveBirthDate(state, '1990-02-25').solarDate;
+  const normalizedDate = resolveBirthDate(state, fallbackSolarDate).solarDate;
   const [yStr, mStr, dStr] = normalizedDate.split('-');
   const birthYear = parseInt(yStr, 10) || 1990;
   const birthMonth = parseInt(mStr, 10) || 2;
@@ -830,19 +831,21 @@ export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOpt
   const birthTime = resolveBirthTime(state);
   const gender = (state.gender || saved?.gender || 'female') as 'male' | 'female';
 
+  return new LifeAnalysisWarehouseBuilder().buildWarehouse({
+    birthYear,
+    birthMonth,
+    birthDay,
+    birthTimeRaw: birthTime,
+    gender,
+    calendarType: 'solar',
+    // 태어난 시간을 모르면 창고가 세운 사주가 리포트와 다를 수 있으므로, 리포트에 적힌 용신을 그대로 넘긴다
+    yongshin: state.sessionState?.fact?.four_pillars ? resolveYongshinFromFact(state.sessionState.fact) : undefined,
+  }).daewoonLayer.records;
+}
+
+export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOptions {
   try {
-    const builder = new LifeAnalysisWarehouseBuilder();
-    const wh = builder.buildWarehouse({
-      birthYear,
-      birthMonth,
-      birthDay,
-      birthTimeRaw: birthTime,
-      gender,
-      calendarType: 'solar',
-      // 태어난 시간을 모르면 창고가 세운 사주가 리포트와 다를 수 있으므로, 리포트에 적힌 용신을 그대로 넘긴다
-      yongshin: state.sessionState?.fact?.four_pillars ? resolveYongshinFromFact(state.sessionState.fact) : undefined,
-    });
-    const records = wh.daewoonLayer.records;
+    const records = readDaewoonRecords(state, '1990-02-25');
     if (records.length > 0) {
       let curIdx = records.findIndex(r => r.isCurrent);
       if (curIdx < 0) curIdx = Math.min(2, records.length - 1);
@@ -2377,7 +2380,7 @@ export function generateDownloadableReportText(state: AppStateData): string {
 
   if (activeTier === 'YEAR_2027') {
     rawMarkdown = getYear2027FullReportMarkdown(state);
-    reportTypeName = '마보살 2027 정미년(丁未年) 신년운세 완결판 (8막 12절기 정본)';
+    reportTypeName = '마보살 2027 정미년(丁未年) 신년운 이야기';
   } else if (activeTier === 'PREMIUM') {
     rawMarkdown = getPremiumReportMarkdown(reportCtx);
     reportTypeName = '마보살 프리미엄 정밀 사주 리포트 (VIP 29장 완결본)';

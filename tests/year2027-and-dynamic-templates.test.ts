@@ -4,6 +4,7 @@ import { AuthService } from '../src/frontend/state/auth-service.js';
 import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
 import { getDestinySnapshot } from '../src/frontend/modules/report-snapshot/report-snapshot-store.js';
 import { renderYear2027SingleProductView } from '../src/frontend/views/SingleProductViews.js';
+import { readYearStory } from '../src/frontend/views/YearStoryView.js';
 import { renderEntryResultView } from '../src/frontend/views/EntryResultView.js';
 import { renderPaidResultView } from '../src/frontend/views/PaidResultView.js';
 import { renderGradeFunnelView } from '../src/frontend/views/GradeFunnelView.js';
@@ -65,7 +66,7 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
       } as any,
     }) as any;
 
-  it('2027 신년운세 완결판이 8막 고유 마보살 비주얼(중복 0%), 5대 지수, 1~12월 전월 카드, 봉인 비책 4종, 호신 개운패를 모두 렌더링한다', () => {
+  it('2027 신년운이 본편, 열두 달, 부록을 모두 보여 주고 TXT에도 같은 글이 실린다', () => {
     const stateA = buildMockState({
       userName: '김도현',
       birthDate: '1988-05-17',
@@ -83,44 +84,29 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
 
     const html = renderYear2027SingleProductView(stateA);
 
-    // 1. 8막 타이틀 및 구버전 가격(19,900원) 미노출 확인
-    expect(html).toContain('29,900원 정본');
-    expect(html).not.toContain('19,900원 완결본');
-    for (let act = 1; act <= 8; act++) {
-      expect(html).toContain(`제0${act}막`);
-    }
+    // 1. 옛 화면의 장치와 가격이 남아 있지 않다
+    expect(html).not.toMatch(/29,900원|제0\d막|봉인 해제|開運牌|ai-generate/);
+    // 2. 본문에는 그림을 넣지 않는다 (인쇄용 표지만 예외)
+    expect(html.match(/<section class="ys-chapter[\s\S]*<div class="ys-save/)![0]).not.toContain('<img');
+    // 3. 바로가기가 가리키는 자리가 모두 있다
+    const targets = [...html.matchAll(/data-y27-scroll="([^"]+)"/g)].map(m => m[1]);
+    expect(targets.length).toBeGreaterThan(7);
+    for (const id of targets) expect(html).toContain(`id="${id}"`);
+    expect(html.match(/<article class="ys-month/g)).toHaveLength(12);
+    expect(html).toContain('나의 사주 보물함');
 
-    // 2. 8막 마보살 이미지 중복 0% 검증
-    const imgMatches = [...html.matchAll(/<header class="y27-act-stage[\s\S]*?<img[\s\S]*?src="([^"]+)"/g)].map(
-      m => m[1]
-    );
-    expect(imgMatches).toHaveLength(8);
-    expect(new Set(imgMatches).size).toBe(8);
-
-    // 3. 1월(壬寅월) ~ 12월(癸丑월) 전월 12개월 카드 완비
-    const expectedGanji12 = ['壬寅', '癸卯', '甲辰', '乙巳', '丙午', '丁未', '戊申', '己酉', '庚戌', '辛亥', '壬子', '癸丑'];
-    expectedGanji12.forEach((gj, idx) => {
-      expect(html).toMatch(new RegExp(`명리의 ${idx + 1}월 [가-힣]{2}월\\(${gj}\\)`));
-    });
-    expect(html.match(/<article class="sm-card/g)).toHaveLength(12);
-
-    // 4. 4대 터치형 봉인 해제 비책 + 호신 개운패 + AI 생성 버튼이 없는지 확인
-    expect(html).toContain('data-y27-seal="wealth-vault"');
-    expect(html).toContain('data-y27-seal="career-decision"');
-    expect(html).toContain('data-y27-seal="noble-person"');
-    expect(html).toContain('data-y27-seal="magi-shield"');
-    expect(html).toContain('丁未年 護身開運牌');
-    expect(html).not.toMatch(/ai-generate|AI 초장문|심층 첨삭/);
-
-    // 5. 소장용 TXT 다운로드 시 무료 13장이 아닌 2027 정미년 8막 전문이 출력되고 충분한 분량을 갖는다
+    // 4. 소장용 TXT에 화면과 같은 글이 빠짐없이 실린다
     const txt = generateDownloadableReportText(stateA);
-    expect(txt).toContain('마보살 2027 정미년(丁未年) 신년운세 완결판');
-    expect(txt).toContain('[제 01 장] 제1막');
-    expect(txt).toContain('[제 08 장] 제8막');
-    expect(txt.length).toBeGreaterThan(5500);
+    const story = readYearStory(stateA)!;
+    const plain = (t: string) => t.replace(/\*\*/g, '');
+    for (const p of [...story.chapters.flatMap(c => c.paragraphs), ...story.year.months.map(m => m.text)]) {
+      expect(txt).toContain(plain(p));
+    }
+    expect(txt).toContain(story.keepsakes.motto);
+    expect(txt).not.toMatch(/\*\*|\|---/);
   });
 
-  it('서로 다른 사주 원국 입력 시 2027 십신 테마가 다르게 산출되며, 기존 13/18/20/29장 템플릿에 고정 샘플 문구가 유출되지 않는다', () => {
+  it('서로 다른 사주 원국 입력 시 2027 신년운이 다르게 나오며, 기존 13/18/20/29장 템플릿에 고정 샘플 문구가 유출되지 않는다', () => {
     // 갑신일주 (갑목에게 2027 정화 = 상관)
     const stateWood = buildMockState({
       userName: '이서연',
@@ -157,10 +143,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     const htmlWater = renderYear2027SingleProductView(stateWater);
 
     expect(htmlWood).toContain('갑인일주');
-    expect(htmlWood).toContain('상관');
     expect(htmlWater).toContain('임자일주');
-    expect(htmlWater).toContain('정재');
-    expect(htmlWater).toContain('자미원진');
+    const bodyOf = (state: typeof stateWood) => readYearStory(state)!.chapters.flatMap(c => c.paragraphs).join();
+    expect(bodyOf(stateWood)).not.toBe(bodyOf(stateWater));
 
     // 정통 4대 마크다운 템플릿에서 과거 샘플 명식(기축일·무인·축진파·인사해·계축대운·임자대운) 하드코딩 유출 0% 검증
     const ctxWood = extractReportContext(stateWood);

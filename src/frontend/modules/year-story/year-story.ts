@@ -21,6 +21,7 @@ import {
 } from './texts-2027.js';
 
 export const YEAR_STORY_YEAR = 2027;
+export const YEAR_STORY_NOTICE = '사주는 앞날을 보장하지 않습니다. 삼재는 띠로 보는 민간의 풀이이고, 드문 정도는 가상의 사주를 계산해 어림한 것으로 인구 통계가 아닙니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.';
 
 export interface YearStoryChapter {
   title: string;
@@ -458,6 +459,6 @@ export function toMarkdown(story: YearStory): string {
     '## 한눈에 보는 열두 달',
     ['| 때 | 달 | | 할 일 |', '|---|---|---|---|', ...story.calendar.map(m => `| ${m.period} | ${m.animal} | ${m.kind} | ${m.todo} |`)].join('\n'),
     ...(story.hourNote ? [story.hourNote] : []),
-    '사주는 앞날을 보장하지 않습니다. 삼재는 띠로 보는 민간의 풀이이고, 드문 정도는 가상의 사주를 계산해 어림한 것으로 인구 통계가 아닙니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.',
+    YEAR_STORY_NOTICE,
   ].join('\n\n') + '\n';
 }

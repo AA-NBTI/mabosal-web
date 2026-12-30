@@ -92,7 +92,10 @@ describe('유료 결과의 말이 서로 맞는다', () => {
   });
 
   it('스카이: 5월 6일~6월 5일은 좋은 달이어도 태어난 달과의 충을 함께 적는다', () => {
-    expect(open('sky', 'YEAR_2027')).toMatch(/육합 결속[^\n]*태어난 달의 해\(亥\)과는 충|육합 결속[^\n]*태어난 달의 해\(亥\)와는 충/);
+    const month = open('sky', 'YEAR_2027').match(/5월, 뱀의 달[\s\S]*?한 걸음/)![0];
+    expect(month).toContain('5월 6일 ~ 6월 5일');
+    expect(month).toContain('행운달');
+    expect(month).toMatch(/다만 [^\n]*부딪히니/);
   });
 
   it('약한 사주에는 강한 사주용 문장을 쓰지 않는다', () => {

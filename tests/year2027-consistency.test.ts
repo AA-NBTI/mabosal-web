@@ -5,7 +5,7 @@ import { buildDynamicMonthlyScores, extractReportContext, type YearOutlook } fro
 import { buildYearGuide, explainYearNeed, type YearGuideTenGod } from '../src/frontend/modules/year-2027/year-guide.js';
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 import { renderTopicYearReport, type ReportTopic } from '../src/frontend/views/TopicYearReport.js';
-import { renderYear2027MasterpieceView } from '../src/frontend/views/Year2027StoryEngine.js';
+import { renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 
 const STEM_EL = '목목화화토토금금수수';
 const BRANCH_EL = '수토목목토화화토금금토수';
@@ -61,7 +61,7 @@ describe('2027 운세: 판정, 달 점수, 문장이 같은 기준을 쓴다', (
     const cautious = people.filter(state => extractReportContext(state).outlook2027 === 'caution');
     expect(cautious.length).toBeGreaterThan(5);
     for (const state of cautious.slice(0, 6)) {
-      const text = textOf(renderYear2027MasterpieceView(state));
+      const text = textOf(renderYearStoryView(state));
       expect(text).not.toMatch(/과감히 승부|쟁취하는|도약의 해|최고 승부월|성사율이 가장/);
     }
   });

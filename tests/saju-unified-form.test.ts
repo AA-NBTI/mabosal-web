@@ -4,6 +4,7 @@ import { renderBirthInputView } from '../src/frontend/components/views.js';
 import { renderUnifiedSajuGrid } from '../src/frontend/components/UnifiedSajuForm.js';
 import { renderFreeResultView } from '../src/frontend/views/FreeResultView.js';
 import { renderYear2027SingleProductView } from '../src/frontend/views/SingleProductViews.js';
+import { renderYear2027TwelveMonthAlmanacSection } from '../src/frontend/views/Year2027StoryEngine.js';
 import { renderDaewunLifeCycleChart, renderYearFlowChart } from '../src/frontend/components/VisualCharts.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { dailyZodiacMagiEngine } from '../src/frontend/services/DailyZodiacMagiEngine.js';
@@ -201,11 +202,12 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     expect(monthlyHtml).not.toMatch(/\d+점/);
     expect(monthlyHtml).not.toMatch(/undefined|NaN/);
     // 까닭은 그래프가 아니라 열두 달 글이 맡는다
-    expect(renderYear2027SingleProductView(mockState)).toContain('나무 기운이 강한 달이에요');
+    const almanacHtml = renderYear2027TwelveMonthAlmanacSection(mockState);
+    expect(almanacHtml).toContain('나무 기운이 강한 달이에요');
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');
-    expect(singleHtml).toMatch(/\d+월 \d+일~(\d{4}년 )?\d+월 \d+일\([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]월\)/);
+    expect(almanacHtml).toMatch(/\d+월 \d+일[^<]{0,12}\d+월 \d+일/);
     expect(singleHtml).not.toContain('6월 (정미월)');
   });
 
