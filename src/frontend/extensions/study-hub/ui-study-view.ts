@@ -68,7 +68,8 @@ export function selectStudyArticle(slugOrId: string | null, updateHistory: boole
       if (updateHistory) {
         window.history.pushState({ view: 'study' }, '', '/study');
       }
-      document.title = '마보살 스터디 & 사주 인사이트 허브';
+      // 다른 화면에서 선택만 비울 때는 그 화면의 제목을 덮어쓰지 않는다
+      if (updateHistory || window.location.pathname.startsWith('/study')) document.title = '마보살 스터디 & 사주 인사이트 허브';
     }
   }
 }
