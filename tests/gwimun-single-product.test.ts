@@ -5,6 +5,7 @@ import { getAllStoreProducts } from '../src/frontend/extensions/commerce-store/s
 import { renderGwimunInputView, renderGwimunSingleProductView } from '../src/frontend/views/GwimunSingleProductView.js';
 import { INITIAL_GRADE_FUNNEL_FORM } from '../src/frontend/pages/GradeFunnelPage.js';
 import { getPageByPathname } from '../src/frontend/pages/index.js';
+import { getViewPath } from '../src/frontend/modules/router/index.js';
 import type { AppStateData } from '../src/frontend/state/app-state.js';
 
 function makeState(birthDate: string, birthTime: string | null, userName: string): AppStateData {
@@ -79,7 +80,10 @@ describe('귀문관살 단품 등록 및 렌더링', () => {
   });
 
   it('/gwimun 독립 페이지 라우트와 무료 입구·미리보기 게이트가 정상 동작한다', () => {
-    expect(getPageByPathname('/gwimun').id).toBe('page-gwimun');
+    const page = getPageByPathname('/gwimun');
+    expect(page.id).toBe('page-gwimun');
+    expect(typeof page.onMount).toBe('function');
+    expect(getViewPath('page-gwimun')).toBe('/gwimun');
 
     const inputHtml = renderGwimunInputView({ ...INITIAL_GRADE_FUNNEL_FORM });
     expect(inputHtml).toContain('id="gw-entry-form"');

@@ -740,7 +740,7 @@ class MabosalApp {
           return;
         }
         // 첫 진입/퍼널 화면에서는 본문(#page-outlet) 파괴 없이 헤더·드로어만 조용히 갱신 (초기 깜빡임 방지)
-        if (curView === 'landing' || curView === 'page-ma' || curView === 'analyze' || curView === 'destiny-report') {
+        if (curView === 'landing' || curView === 'page-ma' || curView === 'page-gwimun' || curView === 'analyze' || curView === 'destiny-report') {
           if (authChanged && this.isShellMounted) {
             this.ensureLayoutShell(appState.getState());
           }

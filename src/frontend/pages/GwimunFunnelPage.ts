@@ -187,9 +187,7 @@ function bindEvents(container: HTMLElement): void {
 
 export const GwimunFunnelPage: PageModule = {
   id: 'page-gwimun',
-  path: '/gwimun',
-  title: '2027 정미년 귀문관살 — 마보살',
-  render(): string {
+  render(_ctx: PageContext): string {
     return stage === 'input'
       ? renderGwimunInputView(formState)
       : renderGwimunSingleProductView(appState.getState(), {
@@ -197,11 +195,11 @@ export const GwimunFunnelPage: PageModule = {
           showBackToInput: true,
         });
   },
-  mount(ctx: PageContext): void {
+  onMount(container: HTMLElement, _ctx: PageContext): void {
     stage = 'input';
-    rerender(ctx.container);
+    rerender(container);
   },
-  unmount(): void {
+  onDestroy(): void {
     // no-op
   },
 };

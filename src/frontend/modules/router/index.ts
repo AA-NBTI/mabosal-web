@@ -75,6 +75,14 @@ export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
     ogTitle: '안 열리는 문을, 너무 오래 밀었네요 | 마보살',
     ogDescription: '내 문은 다섯 개 중 어떤 문일까요? 막힌 이유와 열리기 쉬운 때.',
   },
+  'page-gwimun': {
+    title: '2027 정미년 귀문관살 — 내 손으로 닫는 문 | 마보살',
+    description: '낮에 정한 일이 밤마다 다시 열리는 이유. 내 사주에 귀문관살이 있는지 무료로 확인하고 마보살의 8장 풀이를 받아보세요.',
+    keywords: '귀문관살, 2027 정미년, 마보살, 살 풀이, 사주풀이',
+    canonicalPath: '/gwimun',
+    ogTitle: '2027 정미년 귀문관살 — 내 손으로 닫는 문 | 마보살',
+    ogDescription: '내 사주에 귀문관살이 있는지 먼저 무료로 확인해 드립니다.',
+  },
   'page-fortune': {
     title: '2027 신년운세 | 정미년(丁未年) 신년 총운 & 12절기 월운 비책 - 마보살',
     description: '2027년 정미년(丁未年) 화기운과 조토가 내 사주에 미치는 영향! 상반기·하반기 대운 전환과 12개월 월별 기회 및 위험 완벽 분석.',
@@ -232,6 +240,7 @@ export function parseRouteFromLocation(): { view: AppViewType; pathname: string;
   if (pathname === '/grade') return { view: 'page-grade', pathname, params };
   if (pathname === '/ma') return { view: 'page-ma', pathname, params };
   if (pathname === '/story') return { view: 'page-story', pathname, params };
+  if (pathname === '/gwimun') return { view: 'page-gwimun', pathname, params };
   if (pathname === '/fortune') return { view: 'page-fortune', pathname, params };
   if (pathname === '/career') return { view: 'page-career', pathname, params };
   if (pathname === '/wealth') return { view: 'page-wealth', pathname, params };
@@ -267,6 +276,8 @@ function mapParamToView(param: string): AppViewType {
     case 'saju': return 'page-saju';
     case 'grade': return 'page-grade';
     case 'ma': return 'page-ma';
+    case 'story': return 'page-story';
+    case 'gwimun': return 'page-gwimun';
     case 'fortune': return 'page-fortune';
     case 'career': return 'page-career';
     case 'wealth': return 'page-wealth';
@@ -304,6 +315,7 @@ export function getViewPath(view: AppViewType): string {
     case 'page-grade': return '/grade';
     case 'page-ma': return '/ma';
     case 'page-story': return '/story';
+    case 'page-gwimun': return '/gwimun';
     case 'page-fortune': return '/fortune';
     case 'page-career': return '/career';
     case 'page-wealth': return '/wealth';
