@@ -19,8 +19,15 @@ export const STORY_PRODUCTS = {
 
 export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;
 
-/** 이 사주에 맞는 구성. 귀문관살이 없는 사주에는 팔지도, 합계에 넣지도 않는다 */
-export function storyOffer(hasGwimun: boolean): { items: StoryProduct[]; sum: number } {
-  const items: StoryProduct[] = [STORY_PRODUCTS.year, STORY_PRODUCTS.life, ...(hasGwimun ? [STORY_PRODUCTS.gwimun] : [])];
-  return { items, sum: items.reduce((total, p) => total + p.price, 0) };
+/** 할인율(%). 모든 상품이 정가 대비로 같은 셈을 쓴다 */
+export const discountOf = (price: number, originalPrice: number): number => Math.round((1 - price / originalPrice) * 100);
+
+/**
+ * 이 사주에 맞는 구성. 비싼 것부터 보여 주고, 묶음의 정가는 하나씩의 정가를 더한 값이다
+ * 귀문관살이 없는 사주에는 팔지도, 합계에 넣지도 않는다
+ */
+export function storyOffer(hasGwimun: boolean): { items: StoryProduct[]; originalSum: number } {
+  const items: StoryProduct[] = [STORY_PRODUCTS.life, STORY_PRODUCTS.year, ...(hasGwimun ? [STORY_PRODUCTS.gwimun] : [])]
+    .sort((a, b) => b.price - a.price);
+  return { items, originalSum: items.reduce((total, p) => total + p.originalPrice, 0) };
 }

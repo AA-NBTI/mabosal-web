@@ -23,16 +23,21 @@ describe('첫 화면 웹툰', () => {
   const haru = storyOf('하루', '1982-07-13', '19:30');
 
   it('두 사람의 대사가 대본과 같다', () => {
-    expect(cutsOf(sky).map(c => c.no)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(cutsOf(sky).map(c => c.no)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     expect(textOf(sky, 5)).toContain('일곱 글자 가운데 넷이');
-    expect(textOf(sky, 8)).toContain('다 된 일을 제 손으로 거두게 하는 마');
-    expect(textOf(sky, 9)).toContain('태어난 해의 토끼, 태어난 날의 원숭이');
-    expect(textOf(sky, 14)).toContain('불을 내려놓을 땅');
-    expect(textOf(sky, 15)).toContain('이름이 하나 더 있어요');
+    // 손과 마는 뜻을 먼저 말하고 푼다
+    expect(textOf(sky, 4)).toContain('손은, 스카이님이 타고난 힘');
+    expect(textOf(sky, 6)).toMatch(/배우는 손.*견디는 손/);
+    expect(textOf(haru, 6)).toMatch(/살리는 손.*일구는 손/);
+    expect(textOf(sky, 9)).toContain('마가 끼었다');
+    expect(textOf(sky, 9)).toContain('다 된 일을 제 손으로 거두게 하는 마');
+    expect(textOf(sky, 10)).toContain('태어난 해의 토끼, 태어난 날의 원숭이');
+    expect(textOf(sky, 15)).toContain('불을 내려놓을 땅');
+    expect(textOf(sky, 16)).toContain('이름이 하나 더 있어요');
     expect(textOf(haru, 5)).toContain('살리고 일구는 힘');
-    expect(textOf(haru, 9)).toContain('백호살');
-    expect(textOf(haru, 13)).toContain('일귀');
-    expect(textOf(haru, 15)).toContain('복음');
+    expect(textOf(haru, 10)).toContain('백호살');
+    expect(textOf(haru, 14)).toContain('일귀');
+    expect(textOf(haru, 16)).toContain('복음');
     expect([sky.hasGwimun, haru.hasGwimun]).toEqual([true, false]);
   });
 
@@ -50,13 +55,14 @@ describe('첫 화면 웹툰', () => {
   });
 
   it('귀문관살이 없는 사주에는 팔지 않고, 합계도 그만큼 줄인다', () => {
-    expect(storyOffer(true)).toMatchObject({ sum: 89700 });
-    expect(storyOffer(false)).toMatchObject({ sum: 74800 });
+    expect(storyOffer(true)).toMatchObject({ originalSum: 164800 });
+    expect(storyOffer(false)).toMatchObject({ originalSum: 139800 });
     for (const p of storyOffer(true).items) {
       const off = 1 - p.price / p.originalPrice;
       expect(off, p.title).toBeGreaterThanOrEqual(0.4);
       expect(off, p.title).toBeLessThanOrEqual(0.5);
     }
+    expect(storyOffer(true).items.map(p => p.price)).toEqual([39900, 34900, 14900]); // 비싼 것부터
     expect(storyOffer(false).items.map(p => p.id)).not.toContain('prod-saju-gwimun');
   });
 
@@ -69,7 +75,7 @@ describe('첫 화면 웹툰', () => {
     const html = renderMainStoryView({ stage: 'webtoon', form, session: sessionOf('1975-12-04', '23:40'), topic: 'work' });
     expect(html).not.toContain('<b>스카이');
     expect(html).toContain(`data-product-id="${STORY_BUNDLE.id}"`);
-    expect(html).toContain('89,700원');
+    expect(html).toContain('164,800원');
     expect(html).toContain('44,900원');
     expect(html.match(/btn-open-oneclick-checkout/g)).toHaveLength(4);
     expect(renderMainStoryView({ stage: 'step4', form, session: null, topic: 'all' })).not.toContain('등급');

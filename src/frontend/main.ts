@@ -4771,7 +4771,7 @@ ${content}
       const productId = oneclickBtn.getAttribute('data-product-id') || FunnelCheckoutHelper.PRODUCT_ID;
       const slot = document.getElementById('funnel-checkout-modal-slot');
       if (slot) {
-        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal(productId);
+        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal(productId, Number(oneclickBtn.dataset.originalPrice) || undefined);
       }
       return;
     }

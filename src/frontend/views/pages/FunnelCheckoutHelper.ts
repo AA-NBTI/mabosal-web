@@ -91,8 +91,10 @@ export class FunnelCheckoutHelper {
   /**
    * 원클릭 간편 결제 시트 HTML 렌더링 (34,900원 운명 설계서 / 44,900원 파마 해법서 공용)
    */
-  public static renderCheckoutModal(productId?: string): string {
-    const prod = this.resolveProduct(productId);
+  /** originalPrice: 사주에 따라 정가 합계가 달라지는 묶음 상품이 화면에 보인 정가를 넘긴다 (표시용) */
+  public static renderCheckoutModal(productId?: string, originalPrice?: number): string {
+    const found = this.resolveProduct(productId);
+    const prod = { ...found, originalPrice: originalPrice ?? found.originalPrice };
     const state = appState.getState();
     const sajuSnap = UserSajuStore.getProfile();
     const sessionReq = state.sessionState?.request;

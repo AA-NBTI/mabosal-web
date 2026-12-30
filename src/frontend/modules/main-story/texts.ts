@@ -8,18 +8,18 @@ import type { PowerType, TreasureType } from '../../../modules/year-signs/index.
 import type { OpeningFear } from '../year-story/texts-2027.js';
 
 export interface MaText {
-  /** 7컷: 나타나는 모습 셋 */
+  /** 8컷: 나타나는 모습 셋 */
   scene: [string, string, string];
-  /** 8컷: ~하게 하는 마 */
+  /** 9컷: ~하게 하는 마 */
   ma: string;
-  /** 9컷: 어디서 온 마인가 */
+  /** 10컷: 어디서 온 마인가 */
   origin: string[];
-  /** 10컷: 왜 끼었나, 그래서 어떤 사람인가 */
+  /** 11컷: 왜 끼었나, 그래서 어떤 사람인가 */
   why: string;
   truth: string;
-  /** 11컷: 그동안 민 것 */
+  /** 12컷: 그동안 민 것 */
   push: string;
-  /** 12컷: 오늘 할 일과 까닭 */
+  /** 13컷: 오늘 할 일과 까닭 */
   todo: string;
   reason: string;
 }
@@ -177,7 +177,16 @@ export const PAIR_LINE: Record<string, string> = {
   'build+guard': '버는 재주와 지키는 재주는 달라요. {N}은 일군 걸 흘리지 않아요.',
 };
 
-/** 13컷: 가려져 있던 귀한 것 */
+/** 6컷: 그 힘이 손이라면 문 앞에서 무엇을 하는가 */
+export const HAND_LINE: Record<PowerType, string> = {
+  learn: '**배우는 손**은, 잠긴 문 앞에서 여는 법을 알아내요.',
+  endure: '**견디는 손**은, 남들이 돌아간 뒤에도 문고리를 놓지 않아요.',
+  nurture: '**살리는 손**은, 문 앞에 주저앉은 사람까지 일으켜 같이 가요.',
+  build: '**일구는 손**은, 문이 없던 벽에도 문을 내요.',
+  guard: '**지키는 손**은, 한번 연 문이 다시 닫히지 않게 잡고 있어요.',
+};
+
+/** 14컷: 가려져 있던 귀한 것 */
 export const TREASURE_LINE: Record<TreasureType, string[]> = {
   three_wonders: ['하늘 글자 셋이, 제 차례를 지켜 나란히 서 있어요.', '남이 안 간 길로 가도 막다른 골목이 되지 않는다는 이름. **삼기**예요.'],
   il_jaego: ['많이 벌어도 새는 사람이 있고, 조금씩 벌어도 남는 사람이 있어요.', '{N}은 **재물 창고를 깔고 앉아서 태어났어요.**'],
@@ -197,7 +206,7 @@ export const TREASURE_LINE: Record<TreasureType, string[]> = {
   twin_virtue: ['하나만 있어도 귀하게 치는 별이 있어요.', '{N}에게는 **하늘의 덕과 달의 덕이 둘 다 떠 있어요.**'],
 };
 
-/** 14컷: 나에게 필요한 것. [나][필요한 기운] */
+/** 15컷: 나에게 필요한 것. [나][필요한 기운] */
 export const NEED_LINE: Record<FiveElement, Record<FiveElement, string>> = {
   목: { 목: '곁에 함께 서 줄 나무', 화: '꽃을 피울 불', 토: '뿌리를 붙들어 줄 흙', 금: '가지를 다듬어 줄 쇠', 수: '뿌리를 적셔 줄 물' },
   화: { 목: '불을 살릴 나무', 화: '곁에서 함께 타 줄 불', 토: '불이 머물 흙', 금: '불로 빚을 쇠', 수: '불을 다스려 줄 물' },
@@ -214,7 +223,7 @@ export const PRESSED_LINE: Record<FiveElement, { on: string; seat: string }> = {
   수: { on: '흙 위에 있어요. 흐를 만하면 스미고, 또 스미고.', seat: '물이 흘러갈 길' },
 };
 
-/** 15컷: 2027년의 겁나는 이름. {Z}는 띠, {B}는 겹치는 자리, {A}는 나이 */
+/** 16컷: 2027년의 겁나는 이름. {Z}는 띠, {B}는 겹치는 자리, {A}는 나이 */
 export const FEAR_LINE: Record<OpeningFear, string> = {
   samjae: '{Z}띠에게 2027년은 **날삼재**예요. 삼재 세 해 가운데 제일 무섭다는 마지막 해.',
   zodiac_clash: '2027년은 양의 해, {N}은 소띠. 정면으로 부딪히는 해예요. **상충**이라고 해요.',

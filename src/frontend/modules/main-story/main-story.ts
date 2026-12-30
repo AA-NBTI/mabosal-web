@@ -1,5 +1,5 @@
 /**
- * 첫 화면 웹툰 4~15컷. 사주에서 읽은 사실로 대사와 그림을 고른다 (대본: docs/stories/webtoon-2027.md)
+ * 첫 화면 웹툰 4~16컷. 사주에서 읽은 사실로 대사와 그림을 고른다 (대본: docs/stories/webtoon-2027.md)
  * - 신년운 엔진과 같은 설계(planYearStory)를 쓰므로 유료 결과와 말이 어긋나지 않는다
  * - 유료 첫 장면(복삼재, 천을귀인의 해, 창고에 든 기운)은 여기서 이름을 말하지 않는다
  */
@@ -14,7 +14,7 @@ import { readGwimunFacts } from '../sal-story/gwimun-facts.js';
 import { pickJosa } from '../text/josa.js';
 import { POWER_ORDER, POWER_VERB, STEM_TEXT, type OpeningFear } from '../year-story/texts-2027.js';
 import type { YearStoryInput } from '../year-story/index.js';
-import { FEAR_LINE, NEED_LINE, PAIR_LINE, POWER_MA, PRESSED_LINE, SAL_MA, TREASURE_LINE } from './texts.js';
+import { FEAR_LINE, HAND_LINE, NEED_LINE, PAIR_LINE, POWER_MA, PRESSED_LINE, SAL_MA, TREASURE_LINE } from './texts.js';
 
 const YEAR = 2027;
 
@@ -65,7 +65,7 @@ function peopleOf(oneIn: number): string {
 }
 const DAYS: Record<string, string> = { il_deok: '닷새', il_munchang: '엿새', il_jaego: '나흘', il_gwi: '나흘', il_geumyeo: '나흘', il_rok: '나흘' };
 
-/** 15컷의 마지막 말. 무엇이 오는지는 말하지 않고, 오는 것이 있다는 것까지만 말한다 */
+/** 16컷의 마지막 말. 무엇이 오는지는 말하지 않고, 오는 것이 있다는 것까지만 말한다 */
 function hookOf(plan: YearStoryPlan, branches: EarthlyBranch[], waiting: string): string[] {
   const { turn, signs } = plan;
   if (turn.gift === 'bok_samjae') {
@@ -122,12 +122,12 @@ export function buildMainStory(fact: YearSignsFact, name: string, topic: StoryTo
   const me = STEM_TEXT[pillars.day.stem].self;
   const crowded = signs.powerCount * 2 > others;
 
-  // 13컷: 귀한 것. 없으면 그 자리에 있던 힘을 말한다
+  // 14컷: 귀한 것. 없으면 그 자리에 있던 힘을 말한다
   const jewel = treasure
     ? [...TREASURE_LINE[treasure.type], `**${DAYS[treasure.type] ? `예순 날 가운데 ${DAYS[treasure.type]}만 그런 날이에요.` : peopleOf(treasure.oneIn)}**`]
     : [`마가 노리던 것도 그거였어요. **${power}**`, '빌릴 데도 없고, 남이 가져갈 수도 없는 거예요.'];
 
-  // 14컷: 모자란 것
+  // 15컷: 모자란 것
   const word = ELEMENT_WORD[need.element];
   const needed = NEED_LINE[self][need.element];
   const lamps = treasure?.type === 'sun_and_lamp' && need.element === '화' && need.count === 2;
@@ -159,39 +159,48 @@ export function buildMainStory(fact: YearSignsFact, name: string, topic: StoryTo
     hasGwimun: gwimun !== null,
     acts: [
       {
-        title: '손',
+        title: '내가 타고난 손',
         cuts: [
-          cut(4, CH(3), ['{N}, 글자가 나왔어요.', '왜 멈췄는지 보기 전에, 손부터 볼게요. 힘이 없어서 못 연 건지, 아닌지.']),
+          cut(4, CH(3), [
+            '{N}, 글자가 나왔어요.',
+            '거의 다 가서 멈췄다는 건, 문 앞까지는 갔다는 거예요.',
+            '문은 손으로 열죠. 여기서 **손은, {N}이 타고난 힘**이에요.',
+          ], '손에 힘이 모자랐던 걸까요? 그것부터 볼게요.'),
           cut(5, CH(2), [
             `{N}은 **${me}**${pickJosa(me, '이에요', '예요')}.`,
             `${signs.powerCount === others ? `나머지 ${COUNT[others]} 글자가 모두 한 가지를 말해요.` : crowded ? `${COUNT[others]} 글자 가운데 ${COUNT[signs.powerCount]}${pickJosa(COUNT[signs.powerCount], '이', '가')} 한 가지를 말해요.` : '둘레 글자에서 제일 두터운 둘을 골라 부르면 이래요.'} **${power}**`,
             pairLine,
-          ], '이 손으로 못 열 문은 별로 없어요.'),
-          cut(6, CH(20), ['그런데 이상하죠.'], TOPIC_ASK[topic]),
+          ], '이게 {N}이 타고난 손이에요.'),
+          cut(6, CH(15), [HAND_LINE[first], HAND_LINE[second], '이 손으로 못 열 문은 별로 없어요.'], '손은, 모자란 적이 없었어요.'),
+          cut(7, CH(20), ['그런데 이상하죠.'], TOPIC_ASK[topic]),
         ],
       },
       {
-        title: '마',
+        title: '손을 붙잡은 마',
         cuts: [
-          cut(7, CH(10), [...ma.scene], '그거, {N} 마음이 아니에요.'),
-          cut(8, '/assets/webtoon/cut-04-warning.jpg', ['찾았어요. 이 마가 끼어 있었어요.'], ma.ma),
-          cut(9, (sal && SAL_IMG[sal]) || CH(12), ma.origin),
-          cut(10, CH(26), ['겁먹을 거 없어요.', ma.why], ma.truth),
+          cut(8, CH(10), [...ma.scene], '그거, {N} 마음이 아니에요.'),
+          cut(9, '/assets/webtoon/cut-04-warning.jpg', [
+            '찾았어요.',
+            '잘되던 일에 까닭 없이 훼방이 들면, 옛사람들은 **마가 끼었다**고 했어요.',
+            '{N}의 손을 붙잡고 있던 건, 이 마예요.',
+          ], ma.ma),
+          cut(10, (sal && SAL_IMG[sal]) || CH(12), ma.origin),
+          cut(11, CH(26), ['겁먹을 거 없어요.', ma.why], ma.truth),
         ],
       },
       {
-        title: '문',
+        title: '밀어도 안 열리던 문',
         cuts: [
-          cut(11, GATE(4), [ma.push, '그게 다 미는 거였어요. 힘이 모자란 게 아니라, **당기는 문이었던 거예요.**'], '당기시오'),
-          cut(12, GATE(8), [ma.todo, ma.reason], '지금 떠오른 거, 하나 있죠?'),
+          cut(12, GATE(4), [ma.push, '그 좋은 손으로, 계속 밀기만 한 거예요. 힘이 모자란 게 아니라, **당기는 문이었던 거예요.**'], '당기시오'),
+          cut(13, GATE(8), ['당기는 건, 이렇게 해요.', ma.todo, ma.reason], '지금 떠오른 거, 하나 있죠?'),
         ],
       },
       {
         title: '가려져 있던 것',
         cuts: [
-          cut(13, treasure?.type === 'sun_and_lamp' ? CH(27) : CH(13), ['잠깐만요. 마가 가리고 있던 게 있네요.', ...jewel], '여기, 귀한 게 있었어요.'),
-          cut(14, NEED_IMG[need.element], lack[plan.lack].lines, lack[plan.lack].punch),
-          cut(15, '/assets/webtoon/cut-03-surprise.jpg', [
+          cut(14, treasure?.type === 'sun_and_lamp' ? CH(27) : CH(13), ['잠깐만요. 마가 가리고 있던 게 있네요.', ...jewel], '여기, 귀한 게 있었어요.'),
+          cut(15, NEED_IMG[need.element], lack[plan.lack].lines, lack[plan.lack].punch),
+          cut(16, '/assets/webtoon/cut-03-surprise.jpg', [
             fear,
             signs.opening ? '여기까지만 보면, 엎드려 지나가라고 했을 거예요.' : '여기까지만 보면, 조용히 지나가는 해라고 했을 거예요.',
             ...hookOf(plan, branches, waiting),

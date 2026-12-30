@@ -1,11 +1,11 @@
 /**
- * 첫 화면(/): 물음 → 고르기 → 태어난 날 → 웹툰 15컷 → 상품 선택
+ * 첫 화면(/): 물음 → 고르기 → 태어난 날 → 웹툰 16컷 → 상품 선택
  * - 대사와 그림은 main-story 모듈이 정하고, 여기서는 옮겨 적기만 한다
  * - 생년월일·시간·성별·이름을 받는 화면은 GradeFunnelView의 것을 그대로 쓴다
  */
 
 import {
-  STORY_BUNDLE, TOPIC_LABEL, buildMainStory, storyOffer, type StoryCut, type StoryProduct, type StoryTopic,
+  STORY_BUNDLE, TOPIC_LABEL, buildMainStory, discountOf, storyOffer, type StoryCut, type StoryTopic,
 } from '../modules/main-story/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -64,39 +64,33 @@ function renderTopic(): string {
     </section>`;
 }
 
-/** 관리자는 결제 없이 결과를 바로 본다 */
-function buyButton(productId: string, label: string, className: string, isAdmin: boolean): string {
-  return isAdmin
-    ? `<button type="button" class="${className} gf-admin-preview-btn" data-admin-tier="${ReportRouterMapper.resolveTier(productId)}">${label} (관리자 바로 보기)</button>`
-    : `<button type="button" class="${className} btn-open-oneclick-checkout" data-product-id="${productId}">${label}</button>`;
+/** 상품 카드 한 장이 통째로 단추다. 관리자는 결제 없이 결과를 바로 본다 */
+function offerCard(p: { id: string; title: string; price: number; originalPrice: number }, detail: string, isBundle = false): string {
+  const isAdmin = AuthService.getCurrentUser().role === 'admin';
+  const action = isAdmin
+    ? `gf-admin-preview-btn" data-admin-tier="${ReportRouterMapper.resolveTier(p.id)}"`
+    : `btn-open-oneclick-checkout" data-product-id="${p.id}" data-original-price="${p.originalPrice}"`;
+  return `
+        <button type="button" class="ms-card${isBundle ? ' ms-card-all' : ''} ${action}>
+          <span class="ms-card-name"><strong>${p.title}</strong>${detail}</span>
+          <span class="ms-card-price">
+            <small><s>${won(p.originalPrice)}</s> <i>${discountOf(p.price, p.originalPrice)}% 할인</i></small>
+            <b>${won(p.price)}</b>
+          </span>
+          <span class="ms-card-go">${isAdmin ? '관리자 바로 보기' : isBundle ? '모두 열기' : '열기'}</span>
+        </button>`;
 }
 
-const priceTag = (p: StoryProduct): string =>
-  `<s>${won(p.originalPrice)}</s> <i>${Math.round((1 - p.price / p.originalPrice) * 100)}%</i> <b>${won(p.price)}</b>`;
-
 function renderOffer(hasGwimun: boolean): string {
-  const isAdmin = AuthService.getCurrentUser().role === 'admin';
-  const { items, sum } = storyOffer(hasGwimun);
+  const { items, originalSum } = storyOffer(hasGwimun);
   const count = items.length === 3 ? '세 편' : '두 편';
+  const list = items.map(p => `<span class="ms-card-row"><span>${p.title}</span><span>정가 ${won(p.originalPrice)}</span></span>`).join('');
   return `
     <section class="ms-offer" id="gf-upgrade-section">
       <h2 class="ms-title">이 장, 마저 넘길까요?</h2>
-
-      <div class="ms-bundle">
-        <h3>${count} 모두 보기</h3>
-        <ul>${items.map(p => `<li><span><strong>${p.title}</strong><small>${p.line}</small></span><em>${won(p.price)}</em></li>`).join('')}</ul>
-        <p class="ms-sum">따로 보면 <s>${won(sum)}</s></p>
-        <p class="ms-price">${won(STORY_BUNDLE.price)}</p>
-        ${buyButton(STORY_BUNDLE.id, `${count} 모두 열기`, 'gf-primary-btn', isAdmin)}
-      </div>
-
-      <h3 class="ms-single-title">하나만 볼게요</h3>
-      <div class="ms-singles">
-        ${items.map(p => `
-        <div>
-          <span><strong>${p.title}</strong><small>${priceTag(p)}</small></span>
-          ${buyButton(p.id, '열기', 'ms-single-btn', isAdmin)}
-        </div>`).join('')}
+      <div class="ms-cards">
+        ${offerCard({ ...STORY_BUNDLE, title: `${count} 모두 보기`, originalPrice: originalSum }, list, true)}
+        ${items.map(p => offerCard(p, `<small>${p.line}</small>`)).join('')}
       </div>
 
       <p class="ms-small">로그인 없이 바로 열리고, 다시 볼 수 있어요.</p>
@@ -115,7 +109,7 @@ function renderStory(session: MabosalSessionState, userName: string, topic: Stor
   const { year, month, day, hour } = fact.four_pillars;
   const extras: Record<number, string> = {
     4: `<div class="ms-letters">${letter('해', year)}${letter('달', month)}${letter('날', day)}${letter('시', hour)}</div>`,
-    12: `<div class="ms-answers"><button type="button" data-story-next="ms-cut-13">있어요</button><button type="button" data-story-next="ms-cut-13">생각해 볼게요</button></div>`,
+    13: `<div class="ms-answers"><button type="button" data-story-next="ms-cut-14">있어요</button><button type="button" data-story-next="ms-cut-14">생각해 볼게요</button></div>`,
   };
   return `
     <section class="ms-stage ms-story">
