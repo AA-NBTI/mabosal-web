@@ -31,12 +31,12 @@ export interface SeoMetadata {
 
 export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
   landing: {
-    title: '다 된 일인데, 왜 꼭 마지막에 멈출까요? | 마보살',
-    description: '같은 자리에서 자꾸 멈춘다면 까닭이 있습니다. 태어난 날을 넣으면 내 사주에 낀 살과 마를 무료로 찾아 드립니다. 로그인 없이 바로 볼 수 있습니다.',
+    title: '사주를 믿나요? 믿지 마세요 | 마보살',
+    description: '태어난 날에는 저마다의 이야기가 새겨져 있습니다. 생년월일을 넣으면 내 사주의 이야기를 무료로 읽어 드립니다. 로그인 없이 바로 볼 수 있습니다.',
     keywords: '사주, 사주팔자, 사주풀이, 사주분석, 명리학, 마보살, 명리상담, 운세, 처방',
     canonicalPath: '/',
-    ogTitle: '다 된 일인데, 왜 꼭 마지막에 멈출까요?',
-    ogDescription: '한 번이면 운이 나빴다고 할 수 있습니다. 자꾸 멈춘다면 까닭이 있습니다.',
+    ogTitle: '사주를 믿나요? 믿지 마세요!!',
+    ogDescription: '태어난 날에 새겨진 당신의 이야기를 무료로 읽어 드립니다.',
   },
   'page-saju': {
     title: '종합 사주 감정 | 무료 진단 및 4대 정밀 분석서 - 마보살',

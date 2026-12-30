@@ -86,8 +86,9 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
 
     // 1. 옛 화면의 장치와 가격이 남아 있지 않다
     expect(html).not.toMatch(/29,900원|제0\d막|봉인 해제|開運牌|ai-generate/);
-    // 2. 본문에는 그림을 넣지 않는다 (인쇄용 표지만 예외)
-    expect(html.match(/<section class="ys-chapter[\s\S]*<div class="ys-save/)![0]).not.toContain('<img');
+    // 2. 본문 그림은 마보살 장 그림만 쓴다 (2026-12-31 대표: 상품마다 그림을 넣는다)
+    const body = html.match(/<section class="ys-chapter[\s\S]*<div class="ys-save/)![0];
+    expect([...body.matchAll(/<img[^>]*src="([^"]+)"/g)].every(m => /^\/assets\/chapters\/ch-\d\d\.jpg$/.test(m[1]))).toBe(true);
     // 3. 바로가기가 가리키는 자리가 모두 있다
     const targets = [...html.matchAll(/data-y27-scroll="([^"]+)"/g)].map(m => m[1]);
     expect(targets.length).toBeGreaterThan(7);

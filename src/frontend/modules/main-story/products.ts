@@ -14,8 +14,8 @@ export interface StoryProduct {
 
 export const STORY_PRODUCTS = {
   gwimun: { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, line: '귀문관살이 무엇인지, 언제 심해지고 어떻게 다스리는지 여덟 장' },
-  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 65000, line: '새해에 들어오는 것, 일·돈·인연, 열두 달과 좋은 날' },
-  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 85000, line: '타고난 그릇, 막히는 까닭, 열 해마다 바뀌는 운, 일·돈·인연' },
+  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 65000, line: '삼재와 귀인, 일·돈·인연, 열두 달과 좋은 날, 2027 원장' },
+  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 85000, line: '타고난 물음과 답, 열 해마다의 운, 일·돈·인연·몸, 사주 원장' },
 } satisfies Record<string, StoryProduct>;
 
 export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;

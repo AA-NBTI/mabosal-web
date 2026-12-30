@@ -10,6 +10,11 @@ import type { YearSignsFact } from '../../modules/year-signs/index.js';
 import { readDaewoonRecords } from '../components/tier-templates.js';
 import type { AppStateData } from '../state/app-state.js';
 import { escapeHtml, paragraphs, readerName, rich, storyInput } from './YearStoryView.js';
+import { ledgerMarkdown, renderLedger, renderLedgerRows, storyImage } from './LedgerView.js';
+
+/** 기 → 승 → 전 → 결, 붙임의 그림 */
+const CHAPTER_ART = [18, 22, 14, 29];
+const EXTRA_ART = [1, 17, 7, 8, 9];
 
 const NOTICE = '사주는 앞날을 보장하지 않습니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.';
 
@@ -32,7 +37,8 @@ export function getLifeStoryMarkdown(state: AppStateData): string {
   return [
     ...story.chapters.flatMap(c => [`## ${c.title}(${c.hanja}) · ${c.about}`, ...c.paragraphs]),
     ...story.extras.flatMap(e => [`## ${e.title}`, ...e.paragraphs]),
-    ...(story.decades.length ? ['## 열 해마다 바뀌는 운', story.decades.map(d => `- ${d.years} (${d.ages}${d.tag ? ` · ${d.tag}` : ''}) ${d.text}`).join('\n')] : []),
+    ...(story.decades.length ? ['## 열 해마다 바뀌는 운', ...story.decades.flatMap(d => [`### ${d.years} (${d.ages}) ${d.ganji} · ${d.place}${d.tag ? ` · ${d.tag}` : ''}`, d.text, ...d.steps.map(x => `- ${x.label}: ${x.text}`)])] : []),
+    '## 사주 원장', ...ledgerMarkdown(story.ledger),
     ...(story.hourNote ? [story.hourNote] : []),
     NOTICE,
   ].join('\n\n');
@@ -45,18 +51,21 @@ export function renderLifeStory(state: AppStateData): string {
     ...story.chapters.map((c, i) => ({ target: `ls-ch-${i + 1}`, label: c.about })),
     ...story.extras.map((e, i) => ({ target: `ls-ex-${i + 1}`, label: e.title })),
     ...(story.decades.length ? [{ target: 'ls-decades', label: '열 해마다의 운' }] : []),
+    { target: 'ls-ledger', label: '사주 원장' },
   ];
   return `
   <div class="ys-report ls-report">
     <header class="ys-head">
       <span class="ys-eyebrow">평생 총운</span>
       <h1>${escapeHtml(readerName(state))}님의 일생 이야기</h1>
+      <p class="sl-question">${escapeHtml(story.question)}</p>
     </header>
     <nav class="ys-nav no-print" aria-label="총운 바로가기">
       ${nav.map(n => `<button type="button" data-y27-scroll="${n.target}">${escapeHtml(n.label)}</button>`).join('')}
     </nav>
     ${story.chapters.map((c, i) => `
     <section class="ys-chapter" id="ls-ch-${i + 1}">
+      ${storyImage(CHAPTER_ART[i])}
       <span class="ys-eyebrow">${escapeHtml(c.about)}</span>
       <h2>${escapeHtml(c.title)}<span>${escapeHtml(c.hanja)}</span></h2>
       ${paragraphs(c.paragraphs)}
@@ -64,13 +73,23 @@ export function renderLifeStory(state: AppStateData): string {
     ${story.extras.map((e, i) => `
     <section class="ys-part" id="ls-ex-${i + 1}">
       <h2 class="ys-part-title">${escapeHtml(e.title)}</h2>
+      ${storyImage(EXTRA_ART[i])}
       ${paragraphs(e.paragraphs)}
     </section>`).join('')}
     ${story.decades.length ? `
     <section class="ys-part" id="ls-decades">
       <h2 class="ys-part-title">열 해마다 바뀌는 운</h2>
-      <dl class="ys-keepsakes">${story.decades.map(d => `<div><dt>${d.years} · ${d.ages}${d.tag ? ` · ${d.tag}` : ''}</dt><dd>${rich(d.text)}</dd></div>`).join('')}</dl>
+      ${storyImage(5)}
+      ${story.decades.map(d => `
+      <article class="sl-decade${d.tag ? ' sl-decade-on' : ''}">
+        <h3>${d.years} · ${d.ages}</h3>
+        <p class="sl-place">${escapeHtml(d.ganji)} · ${escapeHtml(d.place)}${d.tag ? ` · <b>${d.tag}</b>` : ''}</p>
+        <p>${rich(d.text)}</p>
+        ${d.steps.map(x => `<p class="sl-step"><strong>${x.label}</strong>${rich(x.text)}</p>`).join('')}
+        <details><summary>이 열 해의 글자 보기</summary>${renderLedgerRows(d.ledger)}</details>
+      </article>`).join('')}
     </section>` : ''}
+    ${renderLedger('ls-ledger', '사주 원장', story.ledger)}
     ${story.hourNote ? `<p class="ys-notice">${escapeHtml(story.hourNote)}</p>` : ''}
     <p class="ys-notice">${NOTICE}</p>
   </div>`;

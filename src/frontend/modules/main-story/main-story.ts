@@ -8,6 +8,7 @@
 import type { EarthlyBranch, FourPillars } from '../../../core/types.js';
 import { BRANCH_ANIMAL, type NatalPosition } from '../../../modules/luck/month-kind-engine.js';
 import { planYearStory, readNatalSals, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
+import { openingOf } from '../life-story/openings.js';
 import type { SelfIntroFact } from '../month-flow/self-intro.js';
 import { readGwimunFacts } from '../sal-story/gwimun-facts.js';
 import { pickJosa } from '../text/josa.js';
@@ -16,13 +17,6 @@ import type { YearStoryInput } from '../year-story/index.js';
 import { FEAR_LINE, PAIR_LINE, POWER_MA, SAL_MA, STEM_ME, type MaText } from './texts.js';
 
 const YEAR = 2027;
-
-/** 2컷에서 고른 것 */
-export type StoryTopic = 'work' | 'money' | 'people' | 'all';
-export const TOPIC_LABEL: Record<StoryTopic, string> = { work: '일', money: '돈', people: '사람', all: '전부 다' };
-const TOPIC_SAID: Record<StoryTopic, string> = {
-  work: '일이 자꾸 막힌다고 하셨지요. ', money: '돈이 자꾸 막힌다고 하셨지요. ', people: '사람 일이 자꾸 막힌다고 하셨지요. ', all: '',
-};
 
 export interface StoryCut {
   no: number;
@@ -33,6 +27,8 @@ export interface StoryCut {
 }
 
 export interface MainStory {
+  /** 편을 여는 물음 */
+  question: string;
   cuts: StoryCut[];
   /** 상품으로 넘어가는 마지막 물음 */
   ask: string;
@@ -96,7 +92,7 @@ function hookOf({ turn, signs }: YearStoryPlan): { line: string; ask: string } {
   };
 }
 
-export function buildMainStory(fact: YearSignsFact, name: string, topic: StoryTopic = 'all', input: YearStoryInput = {}): MainStory {
+export function buildMainStory(fact: YearSignsFact, name: string, input: YearStoryInput = {}): MainStory {
   const { sal, ma, plan } = readMa(fact, input);
   const { signs } = plan;
   const { year, month, day } = fact.four_pillars;
@@ -112,23 +108,32 @@ export function buildMainStory(fact: YearSignsFact, name: string, topic: StoryTo
     .replaceAll('{N}', `${name}님`);
   const cut = (no: number, title: string, img: string, paragraphs: string[]): StoryCut => ({ no, title, img, paragraphs: paragraphs.map(fill) });
 
+  const opening = openingOf(day.stem, month.branch);
+
   return {
+    question: opening.question,
     ask: hook.ask,
     hasGwimun: readGwimunFacts(fact as SelfIntroFact, { year: YEAR, stem: '정', branch: '미' }) !== null,
     cuts: [
-      cut(4, '타고난 나', CH(3), [
+      cut(1, '태어난 이야기', CH(28), [
+        `**${opening.question}**`,
+        `{N}은 아주 특별한 이야기를 타고났습니다. ${opening.setting}`,
         `{N}은 ${BORN_SEASON[month.branch]}에 태어난 **${me}**입니다. ${STEM_ME[day.stem]}`,
-        `${pair} 능력이 모자라서 막힌 사람이 아닙니다.`,
       ]),
-      cut(5, sal ? '타고난 살' : '막히는 까닭', (sal && SAL_IMG[sal]) || CH(12), [ma.what, ma.scene, `혹시 이런 말을 들어 보셨나요? “${ma.said}”`]),
-      cut(6, '끼어 있는 마', '/assets/webtoon/cut-04-warning.jpg', [
-        `${TOPIC_SAID[topic]}일이 될 듯하다가 자꾸 어그러질 때 옛사람들은 “마가 끼었다”고 했습니다. {N}에게는 **${ma.ma}**가 끼기 쉽습니다.`,
+      cut(2, sal ? '타고난 살' : '막히는 까닭', (sal && SAL_IMG[sal]) || CH(12), [ma.what, ma.scene, `혹시 이런 말을 들어 보셨나요? “${ma.said}”`]),
+      cut(3, '끼어 있는 마', '/assets/webtoon/cut-04-warning.jpg', [
+        `일이 될 듯하다가 자꾸 어그러질 때 옛사람들은 “마가 끼었다”고 했습니다. {N}에게는 **${ma.ma}**가 끼기 쉽습니다.`,
         `${ma.when} ${ma.truth}`,
       ]),
-      cut(7, '오늘 할 일', CH(29), [ma.todo]),
-      cut(8, '2027년', '/assets/webtoon/cut-03-surprise.jpg', [
+      cut(4, '2027년', '/assets/webtoon/cut-03-surprise.jpg', [
         signs.opening ? FEAR_LINE[signs.opening as OpeningFear] : '2027년은 정미년, 양의 해입니다. {N}에게 겁나는 이름은 하나도 보이지 않습니다.',
         hook.line,
+      ]),
+      cut(5, '그래도', CH(29), [
+        `처음에 물었지요. **${opening.question}**`,
+        opening.answer,
+        `${pair} 능력이 모자라서 막힌 사람이 아닙니다.`,
+        ma.todo,
       ]),
     ],
   };

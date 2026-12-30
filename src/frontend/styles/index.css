@@ -5341,3 +5341,21 @@ html, body {
 .ms-mine { max-width: 580px; margin: 1rem auto 0; padding: 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; box-sizing: border-box; }
 .ms-mine button { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(242, 202, 80, 0.4); background: rgba(18, 24, 40, 0.94); color: #edf2fb; font-weight: 700; cursor: pointer; }
 .ms-mine button[aria-current="page"] { background: var(--primary, #f2ca50); color: #1c1500; }
+
+/* 편마다의 그림, 여는 물음, 열 해 카드, 사주 원장 */
+.sl-art { display: block; width: 100%; max-width: 420px; aspect-ratio: 2 / 3; max-height: 460px; object-fit: cover; object-position: center top; margin: 0 auto 1.2rem; border-radius: 16px; }
+.sl-question { font-size: 1.3rem; line-height: 1.6; font-weight: 800; color: #f0c850; text-align: center; word-break: keep-all; }
+.sl-decade { margin: 1rem 0; padding: 1rem; border: 1px solid rgba(240, 200, 80, 0.25); border-radius: 14px; }
+.sl-decade-on { border-color: #f0c850; }
+.sl-decade h3 { margin: 0; }
+.sl-place { margin: 0.2rem 0 0.6rem; color: #f0c850; font-size: 0.9rem; }
+.sl-step strong { display: inline-block; min-width: 4.8em; color: #f0c850; }
+.sl-decade summary { cursor: pointer; opacity: 0.8; font-size: 0.9rem; }
+.sl-lead { opacity: 0.75; font-size: 0.9rem; }
+.sl-rows { list-style: none; margin: 0 0 1.4rem; padding: 0; }
+.sl-rows li { display: grid; grid-template-columns: minmax(6.5em, 34%) 1fr; gap: 0 0.7rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); word-break: keep-all; }
+.sl-rows li b { font-weight: 700; }
+.sl-rows li small { grid-column: 2; opacity: 0.75; line-height: 1.5; }
+.sl-rows li.sl-none { opacity: 0.42; }
+@media print { .sl-art { display: none; } .sl-rows li.sl-none { opacity: 0.6; } .sl-question { color: #000; } }
+.ms-letter-hidden { opacity: 0.35; filter: blur(1px); }

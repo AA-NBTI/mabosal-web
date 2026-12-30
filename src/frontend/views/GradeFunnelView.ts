@@ -22,7 +22,6 @@ import {
 export type GradeFunnelStage =
   | 'intro'
   /** 첫 화면(/)에서만 쓴다: 어디서 멈추는지 고르기 */
-  | 'topic'
   | 'step1'
   | 'step2'
   | 'step3'

@@ -13,7 +13,6 @@ import {
   type GradeFunnelStage,
 } from '../views/GradeFunnelView.js';
 import { renderMainStoryView } from '../views/MainStoryView.js';
-import { TOPIC_LABEL, type StoryTopic } from '../modules/main-story/index.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
@@ -32,7 +31,6 @@ let currentFocusTopic: GradeFocusTopic = 'year2027';
 let currentSnapshotToken = '';
 /** main: 첫 화면(/)의 이야기 웹툰, grade: 예전 희소 등급(/grade). 입력 화면은 함께 쓴다 */
 let mode: 'main' | 'grade' = 'grade';
-let currentTopic: StoryTopic = 'all';
 let hydratedOnce = false;
 let isSyncingAppState = false;
 let loadingTimeouts: number[] = [];
@@ -133,8 +131,8 @@ function showInlineError(container: HTMLElement, msg: string): void {
 function renderCurrent(): string {
   const params = { stage: currentStage, form: formState, session: currentSession };
   return mode === 'main'
-    ? renderMainStoryView({ ...params, topic: currentTopic })
-    : renderGradeFunnelView({ ...params, stage: currentStage === 'topic' ? 'intro' : currentStage, focusTopic: currentFocusTopic });
+    ? renderMainStoryView(params)
+    : renderGradeFunnelView({ ...params, stage: currentStage, focusTopic: currentFocusTopic });
 }
 
 function rerender(container: HTMLElement): void {
@@ -302,16 +300,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
 function bindEvents(container: HTMLElement): void {
   // Stage 0: 시작하기
   container.querySelector('#gf-btn-start')?.addEventListener('click', () => {
-    goToStage(container, mode === 'main' ? 'topic' : 'step1');
-  });
-
-  // 첫 화면: 어디서 멈추는지 고르기
-  container.querySelectorAll('[data-story-topic]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const topic = btn.getAttribute('data-story-topic') || '';
-      currentTopic = topic in TOPIC_LABEL ? (topic as StoryTopic) : 'all';
-      goToStage(container, 'step1');
-    });
+    goToStage(container, 'step1');
   });
 
   // 웹툰 12컷: 어느 쪽을 눌러도 다음 컷으로 간다
@@ -327,8 +316,7 @@ function bindEvents(container: HTMLElement): void {
       window.history.back();
       return;
     }
-    if (currentStage === 'step1') currentStage = mode === 'main' ? 'topic' : 'intro';
-    else if (currentStage === 'topic') currentStage = 'intro';
+    if (currentStage === 'step1') currentStage = 'intro';
     else if (currentStage === 'step2') currentStage = 'step1';
     else if (currentStage === 'step3') currentStage = 'step2';
     else if (currentStage === 'step4') currentStage = 'step3';

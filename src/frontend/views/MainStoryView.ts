@@ -1,11 +1,11 @@
 /**
- * 첫 화면(/): 물음 → 고르기 → 태어난 날 → 무료 글 → 상품 선택
+ * 첫 화면(/): 여는 말 → 태어난 날 → 무료 글 → 상품 선택
  * - 대사와 그림은 main-story 모듈이 정하고, 여기서는 옮겨 적기만 한다
  * - 생년월일·시간·성별·이름을 받는 화면은 GradeFunnelView의 것을 그대로 쓴다
  */
 
 import {
-  STORY_BUNDLE, TOPIC_LABEL, buildMainStory, discountOf, storyOffer, type MainStory, type StoryCut, type StoryTopic,
+  STORY_BUNDLE, buildMainStory, discountOf, storyOffer, type MainStory, type StoryCut,
 } from '../modules/main-story/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -37,28 +37,12 @@ function renderIntro(): string {
   return `
     <section class="ms-stage">
       <article class="ms-cut ms-first">
-        <img src="/assets/chapters/ch-28.jpg" alt="등불 앞에 앉은 마보살" />
+        <img src="/assets/chapters/ch-12.jpg" alt="촛불 앞에 앉은 마보살" />
         <div class="ms-talk">
-          <h1 class="ms-title">다 된 일인데,<br/>왜 꼭 마지막에 멈출까요?</h1>
-          <p>한 번이면 운이 나빴다고 할 수 있습니다. 같은 자리에서 자꾸 멈춘다면 까닭이 있습니다.<br/><strong>내 사주에 낀 살과 마를 무료로 찾아 드립니다.</strong></p>
-          <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">무료로 찾아보기</button>
+          <h1 class="ms-title">사주를 믿나요?<br/>믿지 마세요!!</h1>
+          <p>태어난 날에는 저마다의 이야기가 새겨져 있습니다.<br/><strong>당신의 이야기를 무료로 읽어 드립니다.</strong></p>
+          <button type="button" id="gf-btn-start" class="gf-primary-btn gf-pulse-btn">내 이야기 보기</button>
           <p class="ms-small">로그인 없이 바로 볼 수 있습니다</p>
-        </div>
-      </article>
-    </section>`;
-}
-
-function renderTopic(): string {
-  return `
-    <section class="ms-stage">
-      <article class="ms-cut ms-first">
-        <img src="/assets/chapters/ch-08.jpg" alt="찻상 앞에 앉은 마보살" />
-        <div class="ms-talk">
-          <h2 class="ms-title">요즘 무엇이 제일 막히나요?</h2>
-          <div class="ms-topics">
-            ${Object.entries(TOPIC_LABEL).map(([key, label]) => `<button type="button" data-story-topic="${key}">${label}</button>`).join('')}
-          </div>
-          <button type="button" id="gf-btn-prev" class="ms-back">이전</button>
         </div>
       </article>
     </section>`;
@@ -104,14 +88,16 @@ function renderOffer({ hasGwimun, ask }: MainStory): string {
 const letter = (label: string, pillar?: Pillar | null): string =>
   `<span><small>${label}</small><b>${pillar ? `${pillar.stem}<br/>${pillar.branch}` : '·'}</b></span>`;
 
-function renderStory(session: MabosalSessionState, userName: string, topic: StoryTopic): string {
+function renderStory(session: MabosalSessionState, userName: string): string {
   const fact = session.fact as unknown as YearSignsFact;
-  const story = buildMainStory(fact, userName.trim() || '의뢰인', topic, storyInput(appState.getState()));
+  const story = buildMainStory(fact, userName.trim() || '의뢰인', storyInput(appState.getState()));
   const { year, month, day, hour } = fact.four_pillars;
-  const letters = `<div class="ms-letters">${letter('해', year)}${letter('달', month)}${letter('날', day)}${letter('시', hour)}</div>`;
+  // 원국은 살짝만 보여 준다: 태어난 달과 날은 밝히고, 해와 시간은 가린다
+  const hidden = (label: string): string => `<span class="ms-letter-hidden"><small>${label}</small><b>?<br/>?</b></span>`;
+  const letters = `<div class="ms-letters">${year ? hidden('해') : letter('해')}${letter('달', month)}${letter('날', day)}${hour ? hidden('시') : letter('시')}</div>`;
   return `
     <section class="ms-stage ms-story">
-      ${story.cuts.map(cut => renderCut(cut, cut.no === 4 ? letters : '')).join('')}
+      ${story.cuts.map(cut => renderCut(cut, cut.no === 1 ? letters : '')).join('')}
       ${renderOffer(story)}
     </section>`;
 }
@@ -120,12 +106,10 @@ export function renderMainStoryView(params: {
   stage: GradeFunnelStage;
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
-  topic: StoryTopic;
 }): string {
-  const { stage, form, session, topic } = params;
+  const { stage, form, session } = params;
   let body = '';
-  if (stage === 'topic') body = renderTopic();
-  else if (stage === 'webtoon' && session) body = renderStory(session, form.userName, topic);
+  if (stage === 'webtoon' && session) body = renderStory(session, form.userName);
   else if (stage === 'intro' || stage === 'webtoon') body = renderIntro();
   else {
     const guide = stage === 'step1' ? `<div class="ms-guide"><img src="/assets/chapters/ch-01.jpg" alt="" /><p>태어난 날을 알려 주세요.<br/>사주를 펴 보겠습니다.</p></div>` : '';

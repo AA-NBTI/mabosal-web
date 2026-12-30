@@ -4,6 +4,10 @@
  * - 본문에는 그림을 넣지 않는다
  */
 
+import type { FourPillars } from '../../core/types.js';
+import { buildIncomingLedger, type LedgerRow } from '../../modules/saju-ledger/index.js';
+import { openingOf, type Opening } from '../modules/life-story/openings.js';
+import { ledgerMarkdown, renderLedger, storyImage } from './LedgerView.js';
 import { renderSavedDeepReading } from '../components/PaidReportEnhancementSuite.js';
 import { renderPdfReportCover } from '../components/PdfPrintCover.js';
 import { renderAffiliatePromoBanner, renderMiniSajuPillarsCard } from '../components/common-components.js';
@@ -57,6 +61,13 @@ const keepsakeGroups = ({ keepsakes }: YearStory): Array<[string, Keepsake[]]> =
   ([['자랑할 것', keepsakes.pride], ['새해 들어오는 것', keepsakes.arriving], ['조심할 것', keepsakes.careful]] as Array<[string, Keepsake[]]>)
     .filter(([, items]) => items.length > 0);
 
+function yearLedgerText(state: AppStateData): string[] {
+  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  if (!pillars) return [];
+  const { opening, rows } = readYearFrame(pillars as FourPillars);
+  return [`## ${opening.question}`, opening.answer, '## 2027년 원장', ...ledgerMarkdown([{ title: '정미년이 내 글자와 만나는 것', rows }])];
+}
+
 /** 소장용 TXT의 바탕글 */
 export function getYear2027FullReportMarkdown(state: AppStateData): string {
   const story = readYearStory(state);
@@ -71,9 +82,18 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     story.calendar.map(m => `- ${m.period} · ${m.animal} · ${m.kind} · ${m.todo}\n  좋은 날: ${m.goodDays.join(', ') || '없음'} / 쉬어 갈 날: ${m.restDays.join(', ') || '없음'}`).join('\n'),
     YEAR_STORY_DAYS_NOTE,
     ...(story.hourNote ? [story.hourNote] : []),
+    ...yearLedgerText(state),
     YEAR_STORY_NOTICE,
   ].join('\n\n');
 }
+
+/** 신년운을 여는 물음과 2027년 원장 */
+function readYearFrame(pillars: FourPillars): { opening: Opening; rows: LedgerRow[] } {
+  return { opening: openingOf(pillars.day.stem, pillars.month.branch), rows: buildIncomingLedger(pillars, '정', '미', true) };
+}
+
+/** 열두 장까지의 그림. 장 수가 늘면 처음부터 다시 쓴다 */
+const YEAR_ART = [22, 19, 3, 2, 14, 15, 6, 8, 29, 21, 23, 27];
 
 export function renderYearStoryView(state: AppStateData): string {
   const story = readYearStory(state);
@@ -81,6 +101,7 @@ export function renderYearStoryView(state: AppStateData): string {
   if (!story || !pillars) return '';
 
   const userName = readerName(state);
+  const frame = readYearFrame(pillars as FourPillars);
   const gender = state.gender || UserSajuStore.getProfile()?.gender || 'female';
   const birth = resolveBirthDate(state, '1990-02-25');
   const birthTime = resolveBirthTime(state);
@@ -108,6 +129,7 @@ export function renderYearStoryView(state: AppStateData): string {
     ...story.chapters.map((c, i) => ({ target: `ys-ch-${i + 1}`, label: c.title })),
     { target: 'ys-months', label: '열두 달' },
     { target: 'ys-keep', label: '부록' },
+    { target: 'ys-ledger', label: '2027 원장' },
   ];
 
   return `
@@ -133,8 +155,15 @@ export function renderYearStoryView(state: AppStateData): string {
       ${nav.map(n => `<button type="button" data-y27-scroll="${n.target}">${escapeHtml(n.label)}</button>`).join('')}
     </nav>
 
+    <section class="ys-chapter sl-open">
+      ${storyImage(28)}
+      <p class="sl-question">${escapeHtml(frame.opening.question)}</p>
+      <p>${escapeHtml(userName)}님은 아주 특별한 이야기를 타고났습니다. ${escapeHtml(frame.opening.setting)}</p>
+    </section>
+
     ${story.chapters.map((c, i) => `
     <section class="ys-chapter" id="ys-ch-${i + 1}">
+      ${storyImage(YEAR_ART[i % YEAR_ART.length])}
       <h2>${escapeHtml(c.title)}<span>${escapeHtml(c.hanja)}</span></h2>
       ${paragraphs(c.paragraphs)}
     </section>`).join('')}
@@ -170,6 +199,14 @@ export function renderYearStoryView(state: AppStateData): string {
       ${story.hourNote ? `<p class="ys-notice">${rich(story.hourNote)}</p>` : ''}
       <p class="ys-notice">${YEAR_STORY_NOTICE}</p>
     </section>
+
+    <section class="ys-chapter sl-open">
+      ${storyImage(29)}
+      <p class="sl-question">${escapeHtml(frame.opening.question)}</p>
+      <p>${escapeHtml(frame.opening.answer)}</p>
+    </section>
+
+    ${renderLedger('ys-ledger', '2027년 원장', [{ title: '정미년이 내 글자와 만나는 것', rows: frame.rows }])}
 
     ${saved}
 

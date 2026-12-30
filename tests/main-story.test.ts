@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
-import { STORY_BUNDLE, buildMainStory, storyOffer, type StoryTopic } from '../src/frontend/modules/main-story/index.js';
+import { STORY_BUNDLE, buildMainStory, storyOffer } from '../src/frontend/modules/main-story/index.js';
 import { INITIAL_GRADE_FUNNEL_FORM } from '../src/frontend/pages/GradeFunnelPage.js';
 import { HomePage } from '../src/frontend/pages/HomePage.js';
 import { renderMainStoryView } from '../src/frontend/views/MainStoryView.js';
@@ -10,18 +10,21 @@ import type { YearSignsFact } from '../src/modules/year-signs/index.js';
 const engine = new MabosalSessionEngine();
 const sessionOf = (birthDate: string, birthTime: string | null, gender: 'male' | 'female' = 'male') =>
   engine.createSession({ birthDate, birthTime, gender, region: '서울', depthMode: 'STANDARD' }).data!;
-const storyOf = (name: string, date: string, time: string | null, topic: StoryTopic = 'work') =>
-  buildMainStory(sessionOf(date, time).fact as unknown as YearSignsFact, name, topic, { birthYear: Number(date.slice(0, 4)) });
+const storyOf = (name: string, date: string, time: string | null) =>
+  buildMainStory(sessionOf(date, time).fact as unknown as YearSignsFact, name, { birthYear: Number(date.slice(0, 4)) });
 const textOf = (story: ReturnType<typeof storyOf>, title: string) => story.cuts.find(c => c.title === title)?.paragraphs.join(' ') ?? '';
 
 describe('첫 화면 무료 글', () => {
-  const sky = storyOf('스카이', '1975-12-04', '23:40', 'all');
-  const haru = storyOf('하루', '1982-07-13', '19:30', 'all');
+  const sky = storyOf('스카이', '1975-12-04', '23:40');
+  const haru = storyOf('하루', '1982-07-13', '19:30');
 
   it('두 사람의 글이 대본과 같다', () => {
     const doc = readFileSync('docs/stories/webtoon-2027.md', 'utf8').replace(/\r\n/g, '\n');
     for (const story of [sky, haru]) story.cuts.forEach(c => c.paragraphs.forEach(p => expect(doc).toContain(p)));
-    expect(sky.cuts.map(c => c.title)).toEqual(['타고난 나', '타고난 살', '끼어 있는 마', '오늘 할 일', '2027년']);
+    expect(sky.cuts.map(c => c.title)).toEqual(['태어난 이야기', '타고난 살', '끼어 있는 마', '2027년', '그래도']);
+    expect(sky.question).toBe('겨울에 큰 나무가 잘 자랄 수 있을까요?');
+    expect(textOf(sky, '태어난 이야기')).toContain(sky.question);
+    expect(textOf(sky, '그래도')).toContain(sky.question); // 처음 물음에 답하며 맺는다
     expect(textOf(sky, '타고난 살')).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
     expect(textOf(haru, '타고난 살')).toContain('백호살');
     expect(textOf(haru, '2027년')).toContain('복음');
@@ -53,13 +56,13 @@ describe('첫 화면 무료 글', () => {
     expect(storyOffer(false).items.map(p => p.id)).not.toContain('prod-saju-gwimun');
   });
 
-  it('첫 화면은 물음 하나로 시작하고, 이야기 끝에서 상품을 고른다', () => {
+  it('첫 화면은 한마디로 시작하고, 이야기 끝에서 상품을 고른다', () => {
     const home = HomePage.render({} as Parameters<typeof HomePage.render>[0]);
-    expect(home).toContain('왜 꼭 마지막에 멈출까요?');
+    expect(home).toContain('믿지 마세요!!');
     expect(home).not.toMatch(/희소|등급|상위/);
 
     const form = { ...INITIAL_GRADE_FUNNEL_FORM, userName: '<b>스카이' };
-    const html = renderMainStoryView({ stage: 'webtoon', form, session: sessionOf('1975-12-04', '23:40'), topic: 'work' });
+    const html = renderMainStoryView({ stage: 'webtoon', form, session: sessionOf('1975-12-04', '23:40') });
     expect(html).not.toContain('<b>스카이');
     expect(html).toContain(`data-product-id="${STORY_BUNDLE.id}"`);
     expect(html).toContain('175,000원');
@@ -67,6 +70,6 @@ describe('첫 화면 무료 글', () => {
     expect(html).toContain('2027 신년특가');
     expect(html.indexOf(`data-product-id="${STORY_BUNDLE.id}"`)).toBeGreaterThan(html.indexOf('prod-saju-chongun')); // 모두 보기는 맨 아래
     expect(html.match(/btn-open-oneclick-checkout/g)).toHaveLength(4);
-    expect(renderMainStoryView({ stage: 'step4', form, session: null, topic: 'all' })).not.toContain('등급');
+    expect(renderMainStoryView({ stage: 'step4', form, session: null })).not.toContain('등급');
   });
 });
