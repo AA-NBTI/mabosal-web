@@ -6,7 +6,7 @@
 
 import { BRANCH_INFO, STEM_INFO } from '../../../core/constants.js';
 import type { EarthlyBranch, FiveElement, FourPillars } from '../../../core/types.js';
-import { NOBLE_BRANCHES, getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
+import { NOBLE_BRANCHES, getSolarPeriodLabel, getYearlyDayPicks } from '../../../modules/daily-fortune/auspicious-day-engine.js';
 import { BRANCH_ANIMAL, classifyLuckMonths, type MonthKindResult, type NatalPosition } from '../../../modules/luck/month-kind-engine.js';
 import { ELEMENT_CONTROLS } from '../../../modules/saju-core/ten-gods.js';
 import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-resolver.js';
@@ -15,12 +15,15 @@ import { splitPeriod } from '../month-flow/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { pickJosa } from '../text/josa.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';
+import { bondParagraphs, workParagraphs, type WorkBondInput } from './work-bond-2027.js';
 import {
   FEAR_TEXT, GIFT_TEXT, NEED_WHY, PAPER_TEXT, POWER_ORDER, POWER_PAIR, POWER_VERB, PRESSED_BY, SAL_TEXT, STEM_TEXT, TREASURE_TEXT,
   type OpeningFear, type Title,
 } from './texts-2027.js';
 
 export const YEAR_STORY_YEAR = 2027;
+/** 부록 달력의 날짜를 읽는 법 */
+export const YEAR_STORY_DAYS_NOTE = '좋은 날은 그날의 글자가 나에게 필요한 기운이거나, 귀인이거나, 태어난 날의 글자와 손을 잡는 날입니다. 쉬어 갈 날은 태어난 날의 글자와 부딪히는 날입니다. 꼭 그날이어야 하는 것은 아니니, 날짜를 고를 수 있는 약속에만 쓰세요.';
 export const YEAR_STORY_NOTICE = '사주는 앞날을 보장하지 않습니다. 삼재는 띠로 보는 민간의 풀이이고, 드문 정도는 가상의 사주를 계산해 어림한 것으로 인구 통계가 아닙니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.';
 
 export interface YearStoryChapter {
@@ -45,7 +48,15 @@ export interface YearStory {
   keepsakes: { pride: Keepsake[]; arriving: Keepsake[]; careful: Keepsake[]; motto: string };
   /** 본편 뒤에 붙는 열두 달 */
   year: { intro: string[]; months: StoryMonth[] };
-  calendar: Array<{ period: string; animal: string; kind: string; todo: string }>;
+  calendar: Array<{
+    period: string;
+    animal: string;
+    kind: string;
+    todo: string;
+    /** 날짜를 고를 수 있는 약속에 쓰는 날. 예: '2월 9일(화)' */
+    goodDays: string[];
+    restDays: string[];
+  }>;
 }
 
 export interface YearStoryInput {
@@ -111,7 +122,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   const { signs, turn, treasure } = plan;
   const { need } = signs;
   const pillars = fact.four_pillars;
-  const { counts, gishin, yongshin } = resolveYongshinFromFact(fact);
+  const { counts, gishin, yongshin, heeshin } = resolveYongshinFromFact(fact);
   const kinds = classifyLuckMonths({ pillars, yongshin, gishin });
   const { months } = kinds;
   const monthsOf = (test: (m: MonthKindResult) => boolean): number[] => months.filter(test).map(m => m.month);
@@ -297,6 +308,10 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
     ]);
   }
 
+  // ── 일
+  const seats: WorkBondInput = { pillars, self, counts, powers: signs.powers, months, monthName };
+  add(['관성', '官星'], workParagraphs(seats));
+
   // ── 재물
   const wealth = ELEMENT_CONTROLS[self];
   const wealthCount = counts[wealth];
@@ -323,15 +338,20 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   const natalNobles = (['cheoneul_guiin', 'cheondeok_guiin', 'woldeok_guiin'] as const).filter(id => sals.has(id))
     .map(id => ({ cheoneul_guiin: '천을귀인', cheondeok_guiin: '천덕귀인', woldeok_guiin: '월덕귀인' })[id]);
   const crowd = signs.cautions.find(c => c.type === 'crowd');
-  const hit = signs.cautions.find(c => c.type === 'clash') ?? signs.cautions.find(c => c.type === 'wonjin');
+  // 태어난 날의 자리는 인연 장에서 말한다
+  const hit = signs.cautions.flatMap(c => (c.type === 'clash' || c.type === 'wonjin') ? [{ type: c.type, positions: c.positions.filter(p => p !== 'day') }] : [])
+    .find(c => c.positions.length > 0);
   add(['귀인', '貴人'], [
     natalNobles.length
       ? `복은 사람의 얼굴로도 옵니다. {N}은 **${natalNobles.join(', ')}**${pickJosa(natalNobles[natalNobles.length - 1], '을', '를')} 타고났습니다. ${signs.gifts.includes('cheoneul') ? '새해에는 그 집에 으뜸 귀인이 한 번 더 찾아옵니다.' : '고비마다 곁에 있던 사람을 떠올려 보면, 우연만은 아니었을 것입니다.'}`
       : `복은 사람의 얼굴로도 옵니다. ${signs.gifts.includes('cheoneul') ? '새해에는 그 얼굴이 으뜸 귀인입니다.' : '타고난 귀인의 별이 드러나 있지 않으니, {N}의 귀인은 저절로 오는 사람이 아니라 먼저 말을 건 사람 가운데에 있습니다.'}`,
     crowd && '새해의 양은 {N}의 글자들과 한편이 됩니다. 사람이 모이는 해입니다. 모이면 나눌 몫도 늘어나니, 몫은 웃으며 이야기할 수 있을 때 먼저 정해 두세요.',
-    hit && 'positions' in hit && `${hit.positions.map(p => PLACE[p]).join(', ')}의 자리에는 새해의 양이 ${hit.type === 'clash' ? '정면으로 부딪힙니다. 움직일 일이 생기면 막지 말고, 먼저 의논하고 움직이세요.' : '까닭 없는 서운함을 데려옵니다. 서운한 말은 하룻밤 묵혔다가 아침에 하세요.'}`,
+    hit && `${hit.positions.map(p => PLACE[p]).join(', ')}의 자리에는 새해의 양이 ${hit.type === 'clash' ? '정면으로 부딪힙니다. 움직일 일이 생기면 막지 말고, 먼저 의논하고 움직이세요.' : '까닭 없는 서운함을 데려옵니다. 서운한 말은 하룻밤 묵혔다가 아침에 하세요.'}`,
     `혼자 해 온 사람일수록 도와 달라는 말이 서툽니다. 한 번만 먼저 말해 보세요. ${nobleMonths.length ? `${listMonths(nobleMonths)}에 귀인의 글자가 들어오지만, 달력을 기다릴 일은 아닙니다. ` : ''}**귀인은 부르는 집에 들어옵니다.**`,
   ]);
+
+  // ── 인연
+  add(['인연', '因緣'], bondParagraphs(seats));
 
   // ── 열 해의 운
   if (decade && bestDecade) {
@@ -398,6 +418,13 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
     }),
   ];
 
+  const days = getYearlyDayPicks(YEAR_STORY_YEAR, {
+    dayStem: pillars.day.stem, dayBranch: pillars.day.branch, otherBranches: own.filter(p => p !== pillars.day).map(p => p.branch), yongshin, heeshin,
+  });
+
+  // 해는 그 줄의 기간에 이미 적혀 있다
+  const dayLabel = (d: { label: string }): string => d.label.replace(/^\d{4}년 /, '');
+
   const periodOf = (m: MonthKindResult): string => {
     const [from, to] = splitPeriod(getSolarPeriodLabel(YEAR_STORY_YEAR, m.month), YEAR_STORY_YEAR);
     return `${from} ~ ${to}`;
@@ -419,7 +446,10 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
       N, self, need: need.element, power, kinds,
       label: m => ({ title: `${monthName(m.month)}, ${BRANCH_ANIMAL[m.branch]}의 달`, period: periodOf(m), kind: KIND_NAME[m.kind] }),
     }, branch => (['year', 'month', 'day', 'hour'] as const).filter(p => pillars[p]?.branch === branch)),
-    calendar: months.map(m => ({ period: periodOf(m), animal: BRANCH_ANIMAL[m.branch], kind: KIND_NAME[m.kind], todo: todoOf(m) })),
+    calendar: months.map((m, i) => ({
+      period: periodOf(m), animal: BRANCH_ANIMAL[m.branch], kind: KIND_NAME[m.kind], todo: todoOf(m),
+      goodDays: days[i].luckyDays.map(dayLabel), restDays: days[i].cautionDays.map(dayLabel),
+    })),
   };
 }
 
@@ -457,7 +487,8 @@ export function toMarkdown(story: YearStory): string {
     '---', '# 부록. 나의 사주 보물함', `**새해의 한마디: "${motto}"**`,
     ...box.filter(([, items]) => items.length).flatMap(([title, items]) => [`## ${title}`, list(items)]),
     '## 한눈에 보는 열두 달',
-    ['| 때 | 달 | | 할 일 |', '|---|---|---|---|', ...story.calendar.map(m => `| ${m.period} | ${m.animal} | ${m.kind} | ${m.todo} |`)].join('\n'),
+    ['| 때 | 달 | | 할 일 | 좋은 날 | 쉬어 갈 날 |', '|---|---|---|---|---|---|', ...story.calendar.map(m => `| ${m.period} | ${m.animal} | ${m.kind} | ${m.todo} | ${m.goodDays.join(', ')} | ${m.restDays.join(', ')} |`)].join('\n'),
+    YEAR_STORY_DAYS_NOTE,
     ...(story.hourNote ? [story.hourNote] : []),
     YEAR_STORY_NOTICE,
   ].join('\n\n') + '\n';

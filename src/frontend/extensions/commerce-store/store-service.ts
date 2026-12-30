@@ -402,19 +402,30 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
   // 8. [5대 특화 운세 리포트군 - 신년/직장/재물/애정/재회/궁합] - [꺼둠]
   {
     id: 'prod-report-year2027',
-    title: '신년운세: 2027 정미년 신년운세 & 월별 대운 비책',
+    title: '2027 정미년 신년운 — 나의 한 해 이야기',
     category: 'report',
     price: 19900,
-    originalPrice: 30000,
-    tagLine: '2027년 상반기 대운과 월별 기회·위험 정밀 총정리 리포트',
-    description: '2027년 세운과 내 사주의 상호작용을 정밀 추명하여 월별 행동 지침을 알려주는 신년 리포트입니다.',
+    tagLine: '타고난 힘과 올해 할 일, 달마다 좋은 날까지 한 편의 이야기로',
+    description: '삼재부터 재물, 일, 귀인, 인연, 대운까지 내 사주로 읽는 2027년 이야기입니다. 열두 달 풀이와 좋은 날, 쉬어 갈 날을 함께 드립니다.',
+    detailsHtml: `
+      <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
+        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">이런 것을 읽습니다</h4>
+        <ul style="margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.88rem;">
+          <li>내가 타고난 힘과 올해 그 힘을 쓰는 법</li>
+          <li>일, 재물, 귀인, 인연에서 잡을 것과 조심할 것</li>
+          <li>열두 달 풀이와 달마다 좋은 날, 쉬어 갈 날</li>
+          <li>좋은 것과 조심할 것을 다시 찾아보는 부록</li>
+        </ul>
+        <p style="margin: 0.8rem 0 0; color: #94a3b8; font-size: 0.82rem;">사주에 따라 나오는 이야기와 길이가 다릅니다. 앞날을 보장하는 글이 아닙니다.</p>
+      </div>
+    `,
     thumbnailUrl: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
     thumbnailIcon: 'calendar_today',
     deliveryType: 'saju_report',
     contentPayload: 'YEAR_2027',
     reportTier: 'YEAR_2027',
     targetSignals: ['career.change', 'money.gain'],
-    status: 'hidden',
+    status: 'active',
     badge: '추천',
     createdAt: '2026-10-01T00:00:00.000Z',
     salesCount: 0,

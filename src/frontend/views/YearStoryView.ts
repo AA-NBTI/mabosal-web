@@ -12,7 +12,7 @@ import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
 import { createDestinySnapshot, getDestinySnapshot } from '../modules/report-snapshot/report-snapshot-store.js';
 import {
-  YEAR_STORY_NOTICE, YEAR_STORY_YEAR, buildYearStory, pickDecades, type Keepsake, type YearStory, type YearStoryInput,
+  YEAR_STORY_DAYS_NOTE, YEAR_STORY_NOTICE, YEAR_STORY_YEAR, buildYearStory, pickDecades, type Keepsake, type YearStory, type YearStoryInput,
 } from '../modules/year-story/index.js';
 import type { YearSignsFact } from '../../modules/year-signs/index.js';
 import type { AppStateData } from '../state/app-state.js';
@@ -67,7 +67,8 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
     '## 부록. 나의 사주 보물함', `새해의 한마디: "${story.keepsakes.motto}"`,
     ...keepsakeGroups(story).flatMap(([title, items]) => [`### ${title}`, items.map(k => `- ${k.title}: ${k.text}`).join('\n')]),
     '### 한눈에 보는 열두 달',
-    story.calendar.map(m => `- ${m.period} · ${m.animal} · ${m.kind} · ${m.todo}`).join('\n'),
+    story.calendar.map(m => `- ${m.period} · ${m.animal} · ${m.kind} · ${m.todo}\n  좋은 날: ${m.goodDays.join(', ') || '없음'} / 쉬어 갈 날: ${m.restDays.join(', ') || '없음'}`).join('\n'),
+    YEAR_STORY_DAYS_NOTE,
     ...(story.hourNote ? [story.hourNote] : []),
     YEAR_STORY_NOTICE,
   ].join('\n\n');
@@ -158,8 +159,11 @@ export function renderYearStoryView(state: AppStateData): string {
       <h3>한눈에 보는 열두 달</h3>
       <ul class="ys-calendar">
         ${story.calendar.map(m => `
-        <li class="${KIND_CLASS[m.kind] ?? ''}"><span>${escapeHtml(m.period)}</span><b>${escapeHtml(m.kind)}</b><em>${escapeHtml(m.todo)}</em></li>`).join('')}
+        <li class="${KIND_CLASS[m.kind] ?? ''}"><span>${escapeHtml(m.period)}</span><b>${escapeHtml(m.kind)}</b><em>${escapeHtml(m.todo)}</em>
+          ${m.goodDays.length ? `<small><i>좋은 날</i>${escapeHtml(m.goodDays.join(', '))}</small>` : ''}
+          ${m.restDays.length ? `<small><i>쉬어 갈 날</i>${escapeHtml(m.restDays.join(', '))}</small>` : ''}</li>`).join('')}
       </ul>
+      <p class="ys-notice">${YEAR_STORY_DAYS_NOTE}</p>
       <h3>나의 ${pillars.hour ? '여덟' : '여섯'} 글자</h3>
       ${renderMiniSajuPillarsCard({ year: pillars.year, month: pillars.month, day: pillars.day, hour: pillars.hour })}
       ${story.hourNote ? `<p class="ys-notice">${rich(story.hourNote)}</p>` : ''}

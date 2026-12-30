@@ -11,9 +11,9 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
     <!-- 헤더 -->
     ${renderCategoryHeader({
       tag: '2027 NEW YEAR FORECAST',
-      title: '2027 정미년(丁未年) 신년 총운 & 월운 비책',
-      description: '새로운 한 해, 하늘의 불기운(丁火)과 땅의 조토(未土)가 내 사주 원국과 일으키는 역학적 상호작용을 정밀 분석하고, 12절기 월별 기회와 리스크 방비책을 제시합니다.',
-      highlights: ['정미년 상반기·하반기 전환점', '12절기 월별 타이밍 차트', '신년 대길일 & 주의일 안내'],
+      title: '2027 정미년(丁未年) 신년운',
+      description: '같은 해를 살아도 사주마다 이야기가 다릅니다. 내가 타고난 힘과 올해 할 일을 처음부터 끝까지 이어지는 한 편의 이야기로 풀어 드립니다.',
+      highlights: ['타고난 힘과 올해 할 일', '열두 달 풀이', '좋은 날과 쉬어 갈 날'],
     })}
 
     <!-- 메인 신년 상품 상세 카드 -->
@@ -21,19 +21,19 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap;">
         <div style="flex: 1; min-width: 280px;">
           <span style="background: rgba(242, 202, 80, 0.15); color: var(--primary); font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 800; letter-spacing: 0.05em;">
-            2027 YEARLY TIMING REPORT
+            2027 정미년 신년운
           </span>
           <h2 style="font-size: 1.5rem; font-weight: 800; color: #ffffff; margin: 0.6rem 0 0.8rem;">
-            정미년(丁未年) 신년 총운 & 12절기 월운 비책
+            나의 2027년 이야기
           </h2>
           <p style="font-size: 0.92rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 1.25rem;">
-            정미(丁未)의 붉은 양 기운이 내 사주의 재성·관성·식상과 결합하는 양상을 풀이하고, 상반기 6개월과 하반기 6개월의 중점 승부처와 하지 말아야 할 행동을 명확하게 짚어드립니다.
+            새해의 글자가 내 사주와 만나 무엇이 달라지는지 차례로 풀어 갑니다. 조심할 것을 먼저 알려 드리고, 내가 가진 힘으로 오늘 시작할 수 있는 일을 말씀드립니다.
           </p>
           <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.88rem; color: #a1a1aa; line-height: 1.7;">
-            <li>2027년 내 사주에 들어오는 핵심 운과 천간·지지 충합 분석</li>
-            <li>언제 풀리고 언제 꺾이는지 보는 1년 흐름 그래프</li>
-            <li>이사, 이직, 시험, 계약에 가장 유리한 신년 골든타임 월</li>
-            <li>소장용 TXT 및 인쇄용 PDF 리포트 다운로드 제공</li>
+            <li>삼재와 마, 그리고 내가 타고난 힘</li>
+            <li>일, 재물, 귀인, 인연에서 잡을 것과 조심할 것</li>
+            <li>열두 달 풀이와 달마다 좋은 날, 쉬어 갈 날</li>
+            <li>TXT와 PDF로 간직하기</li>
           </ul>
         </div>
 
@@ -54,29 +54,29 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 3rem;">
       <div style="background: rgba(24, 28, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem;">
         <div style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--primary);">
-          <span class="material-symbols-outlined">analytics</span>
+          <span class="material-symbols-outlined">auto_awesome</span>
         </div>
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">상반기 vs 하반기 변곡점</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">내가 타고난 힘</h3>
         <p style="font-size: 0.85rem; color: #94a3b8; margin: 0; line-height: 1.55;">
-          기운이 뻗어나가는 시기와 내실을 다져야 하는 시기를 명확하게 구분하여 연간 계획을 세울 수 있습니다.
+          사주에서 가장 넘치는 힘을 찾아 올해 어디에 쓰면 좋은지 말씀드립니다.
         </p>
       </div>
       <div style="background: rgba(24, 28, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem;">
         <div style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--primary);">
-          <span class="material-symbols-outlined">show_chart</span>
+          <span class="material-symbols-outlined">calendar_month</span>
         </div>
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">12개월 월별 리듬 분석</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">열두 달과 좋은 날</h3>
         <p style="font-size: 0.85rem; color: #94a3b8; margin: 0; line-height: 1.55;">
-          각 월마다 조심해야 할 사건과 적극적으로 기회를 노려야 할 행동 요령을 스플라인 차트로 한눈에 파악합니다.
+          달마다 할 일을 풀어 드리고, 약속을 잡기 좋은 날과 쉬어 갈 날을 날짜로 적어 드립니다.
         </p>
       </div>
       <div style="background: rgba(24, 28, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1.25rem;">
         <div style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--primary);">
-          <span class="material-symbols-outlined">shield</span>
+          <span class="material-symbols-outlined">menu_book</span>
         </div>
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">신년 액막이 및 개운 처방</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem;">다시 찾아보는 부록</h3>
         <p style="font-size: 0.85rem; color: #94a3b8; margin: 0; line-height: 1.55;">
-          나를 돕는 오행 색상, 길한 방향, 피해야 할 인연과 장소를 구체적인 행동 처방으로 제안합니다.
+          좋은 것과 조심할 것, 어려운 말 풀이를 모아 두어 한 해 동안 꺼내 볼 수 있습니다.
         </p>
       </div>
     </div>
@@ -85,11 +85,11 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
     ${renderCategoryFaq([
       {
         question: '신년운세는 언제 보는 것이 가장 좋은가요?',
-        answer: '명리학에서 한 해의 기운은 입춘(양력 2월 4일경)을 기점으로 교체되지만, 전년도 동지부터 새해 기운이 유입되기 시작하므로 연말부터 연초 상반기까지 열람하시는 것이 한 해를 설계하는 데 가장 효과적입니다.',
+        answer: '사주에서는 입춘(2027년 2월 4일)부터 새해로 봅니다. 그전에 읽어 두면 준비할 시간이 생기고, 한 해가 시작된 뒤에는 남은 달을 보며 쓸 수 있습니다.',
       },
       {
         question: '일반 토정비결과 마보살 신년운세의 차이는 무엇인가요?',
-        answer: '토정비결은 주역 괘에 근거한 비유적 해설인 반면, 마보살 신년운세는 본인의 사주 원국 8자와 정미년 간지의 오행 역학적 반응을 실질적으로 계산하여 직장, 재물, 대인관계 타이밍을 수치화해 드립니다.',
+        answer: '토정비결은 태어난 해와 달과 날로 정해진 괘를 찾아 읽습니다. 마보살 신년운은 태어난 시간까지 더한 내 사주를 새해의 글자와 맞추어 풉니다. 시간을 모르셔도 읽을 수 있습니다.',
       },
     ])}
   </div>

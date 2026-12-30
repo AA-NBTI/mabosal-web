@@ -32,9 +32,9 @@ const sky = buildYearStory(factOf('1975-12-04', '23:40'), '스카이', {
 
 describe('신년운 문장 엔진 (2027)', () => {
   it('스카이: 장의 차례와 한마디', () => {
-    expect(sky.chapters.map(c => c.title)).toEqual(['삼재', '귀문', '일간', '용신', '복삼재', '병정', '재물', '귀인', '대운', '개운']);
+    expect(sky.chapters.map(c => c.title)).toEqual(['삼재', '귀문', '일간', '용신', '복삼재', '병정', '관성', '재물', '귀인', '인연', '대운', '개운']);
     expect(sky.keepsakes.motto).toBe('나는 복삼재야.');
-    expect(sky.chapters[8].paragraphs.join()).toContain('삼재는 나가고, 여름은 남습니다.');
+    expect(sky.chapters.find(c => c.title === '대운')!.paragraphs.join()).toContain('삼재는 나가고, 여름은 남습니다.');
   });
 
   it('반전은 가운데 장에서 처음 말한다', () => {
@@ -101,6 +101,32 @@ describe('신년운 문장 엔진 (2027)', () => {
           expect(/ 다만 /.test(months[i].text)).toBe(m.hits.some(h => ['clash', 'gwimun', 'wonjin'].includes(h.type)));
         }
       });
+    }
+  });
+
+  it('일과 인연은 누구에게나 한 장씩 있고, 태어난 달과 날의 자리로 말한다', () => {
+    const TIE: Record<string, RegExp> = {
+      오: /짝을 이룹니다/, 해: /한편이 됩니다/, 묘: /한편이 됩니다/, 미: /똑같은/, 축: /정면으로/, 자: /까닭 없이/, 인: /만나면/, 술: /옳고 그름/,
+    };
+    const calm = /부딪히지도 묶이지도|흔들지도 붙들지도/;
+    for (const { fact, story } of people) {
+      const of = (title: string) => story.chapters.find(c => c.title === title)!.paragraphs;
+      const { month, day } = fact.four_pillars;
+      expect(of('관성')[2]).toMatch(TIE[month.branch] ?? calm);
+      expect(of('인연')[1]).toMatch(TIE[day.branch] ?? calm);
+      // 만남과 이별, 이직을 맞히지 않는다
+      expect([...of('관성'), ...of('인연')].join()).not.toMatch(/만나게 됩니다|헤어집니다|결혼|합격|승진합니다|이직합니다/);
+      // 배우자의 자리는 인연 장에서만 말한다
+      expect(of('귀인').join()).not.toContain('배우자');
+    }
+  });
+
+  it('부록의 달력에는 달마다 좋은 날이 있고, 쉬어 갈 날과 겹치지 않는다', () => {
+    for (const { story } of people) {
+      for (const m of story.calendar) {
+        expect(m.goodDays.length).toBeGreaterThan(0);
+        expect(m.goodDays.filter(d => m.restDays.includes(d))).toEqual([]);
+      }
     }
   });
 

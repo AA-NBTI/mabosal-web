@@ -4,6 +4,8 @@ import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js'
 import { pickDecades } from '../src/frontend/modules/year-story/index.js';
 import { createMemoryStorage, setStorageBackend } from '../src/frontend/modules/persistence/index.js';
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
+import { buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
+import { buildYear2027MonthDetails } from '../src/frontend/views/Year2027StoryEngine.js';
 import { readYearStory, renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 
 const engine = new MabosalSessionEngine();
@@ -38,8 +40,17 @@ describe('신년운에 쓰는 대운', () => {
 describe('신년운 화면', () => {
   it('스카이: 본보기와 같은 차례로 열리고, 대운은 엔진이 계산한 해로 말한다', () => {
     const story = readYearStory(stateOf('스카이', '1975-12-04', '23:40', 'male'))!;
-    expect(story.chapters.map(c => c.title)).toEqual(['삼재', '귀문', '일간', '용신', '복삼재', '병정', '재물', '귀인', '대운', '개운']);
-    expect(story.chapters[8].paragraphs.join()).toContain('2024년에 시작한 여름을 지나고 있고, 2034년부터는');
+    expect(story.chapters.map(c => c.title)).toEqual(['삼재', '귀문', '일간', '용신', '복삼재', '병정', '관성', '재물', '귀인', '인연', '대운', '개운']);
+    expect(story.chapters.find(c => c.title === '대운')!.paragraphs.join()).toContain('2024년에 시작한 여름을 지나고 있고, 2034년부터는');
+  });
+
+  it('좋은 날과 쉬어 갈 날은 유료 보고서의 길일과 같은 날이다', () => {
+    for (const state of [stateOf('스카이', '1975-12-04', '23:40', 'male'), stateOf('나래', '1988-07-20', null, 'female')]) {
+      const ctx = extractReportContext(state);
+      const report = buildYear2027MonthDetails(state, ctx, buildDynamicMonthlyScores(state, 2027));
+      const short = (days: Array<{ label: string }>) => days.map(d => d.label.replace(/^\d{4}년 /, ''));
+      expect(readYearStory(state)!.calendar.map(m => [m.goodDays, m.restDays])).toEqual(report.map(m => [short(m.luckyDays), short(m.cautionDays)]));
+    }
   });
 
   it('이름에 든 특수 문자를 그대로 글에 넣지 않는다', () => {
@@ -55,5 +66,21 @@ describe('신년운 화면', () => {
     const html = renderYearStoryView(stateOf('나래', '1988-07-20', null, 'female'));
     expect(html).toContain('시간 미상');
     expect(html).not.toMatch(/여덟 글자를|undefined|NaN/);
+  });
+});
+
+describe('신년운 상품 소개', () => {
+  it('19,900원으로 팔고, 결과에 없는 그래프나 앞날 맞히기를 약속하지 않는다', async () => {
+    const { INITIAL_STORE_PRODUCTS } = await import('../src/frontend/extensions/commerce-store/store-service.js');
+    const { renderFortuneCategoryPage } = await import('../src/frontend/views/pages/FortuneCategoryPage.js');
+    const product = INITIAL_STORE_PRODUCTS.find(p => p.id === 'prod-report-year2027');
+    expect(product).toMatchObject({ price: 19900, status: 'active', reportTier: 'YEAR_2027' });
+    expect(product?.originalPrice).toBeUndefined();
+    const text = [product?.title, product?.tagLine, product?.description, product?.detailsHtml, renderFortuneCategoryPage()].join(' ');
+    expect(text).toContain('19,900원');
+    const { renderStoreProductButton } = await import('../src/frontend/views/pages/CategoryCommon.js');
+    expect(renderStoreProductButton({ productId: 'prod-report-year2027' })).toContain('구매하기');
+    expect(renderStoreProductButton({ productId: 'prod-none' })).toContain('판매 종료');
+    expect(text).not.toMatch(/그래프|차트|골든타임|수치화|액막이|상반기/);
   });
 });

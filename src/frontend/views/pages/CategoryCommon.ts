@@ -154,7 +154,8 @@ export function renderStoreProductButton(options: {
   extraAttrs?: string;
 }): string {
   const prod = getStoreProductById(options.productId);
-  const status = prod?.status;
+  // DB에서 숨긴 상품은 고객 목록에서 아예 빠지므로, 찾을 수 없으면 판매 종료로 본다
+  const status = prod?.status ?? 'hidden';
   const baseClass = options.className || 'btn-cta-primary';
   const baseStyle = options.style || '';
 
