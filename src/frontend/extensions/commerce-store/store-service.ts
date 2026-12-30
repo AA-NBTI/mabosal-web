@@ -279,6 +279,43 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 0,
   },
 
+  // 4-1. [살 풀이 단품 1호] 2027 정미년 귀문관살 — 내 손으로 닫는 문 (14,900원)
+  {
+    id: 'prod-saju-gwimun',
+    title: '2027 정미년 귀문관살 — 내 손으로 닫는 문',
+    category: 'report',
+    price: 14900,
+    originalPrice: 25000,
+    tagLine: '생각이 닫히지 않아 마지막 한 걸음에서 멈추던 이유 · 장·문·살·마 해·법·지·미 8장 마보살 단독 풀이',
+    badge: 'NEW · 살 풀이 단품',
+    description: '사주 속 귀문관살 짝과 필요한 기운의 상태를 짚어, 왜 밤마다 생각이 다시 열리고 결정이 미뤄졌는지 마보살이 8장의 장면 삽화와 함께 직접 풀어드리는 2027 정미년 전용 살 풀이 단품입니다. (해·달·날에 귀문관 짝이 없는 경우 없는 마를 지어내지 않고 정직하게 안내합니다.)',
+    detailsHtml: `
+      <div style="line-height: 1.7; font-size: 0.9rem; color: #d1d5db;">
+        <h4 style="color: var(--primary); margin: 0 0 0.5rem 0;">2027 정미년 귀문관살 8장 구성</h4>
+        <ul style="margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.88rem;">
+          <li>전반부(장·문·살·마): 내 사주의 담, 귀문관 짝, 닫히지 않는 밤, 마지막 한 걸음의 멈춤 해독</li>
+          <li>후반부(해·법·지·미): 2027년 문이 열리는 달과 돕는 기운이 들어오는 물때, 세 가지 처방과 오늘의 종이 한 장</li>
+          <li>전용 3:4 장면 삽화 8장 + 마보살 직접 화자 풀이 + 2027 귀문 흐름 달력 및 PDF 소장</li>
+        </ul>
+      </div>
+    `,
+    thumbnailUrl: '/assets/stories/gwimun/gwimun-02.jpg',
+    galleryImages: [
+      '/assets/stories/gwimun/gwimun-01.jpg',
+      '/assets/stories/gwimun/gwimun-04.jpg',
+      '/assets/stories/gwimun/gwimun-05.jpg',
+      '/assets/stories/gwimun/gwimun-08.jpg',
+    ],
+    thumbnailIcon: 'door_front',
+    deliveryType: 'saju_report',
+    contentPayload: 'GWIMUN_STORY',
+    reportTier: 'GWIMUN',
+    targetSignals: ['mind.stress', 'career.change'],
+    status: 'active',
+    createdAt: '2026-12-30',
+    salesCount: 0,
+  },
+
   // =========================================================================
   // [관리자 보존 / 일부러 꺼둔(hidden) 프리미엄 & 특화 상품군 (언제든 ON 가능)]
   // =========================================================================
@@ -729,7 +766,7 @@ export async function syncStoreProductsFromSupabase(): Promise<StoreProduct[]> {
 
     // 코드에 등록된 필수 사주 티어 상품(가/나/다/라/마 등)이 원격 DB에 누락되어 있으면 자동 등록 및 보충
     const remoteIdSet = new Set(remoteProducts.map(p => p.id));
-    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo']);
+    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo', 'prod-saju-gwimun']);
     const missingCoreProducts = INITIAL_STORE_PRODUCTS.filter(
       initProd => coreEnsureIds.has(initProd.id) && !remoteIdSet.has(initProd.id)
     );

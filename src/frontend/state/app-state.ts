@@ -61,7 +61,7 @@ export interface ActiveTraceData {
   originFacts: string[];
 }
 
-export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION';
+export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION' | 'GWIMUN';
 
 /** 궁합에서 함께 보는 상대방의 출생 정보 */
 export interface PartnerInfo {

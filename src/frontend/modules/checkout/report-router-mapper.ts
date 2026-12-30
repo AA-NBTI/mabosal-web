@@ -46,6 +46,11 @@ export class ReportRouterMapper {
       return 'LOVE_REUNION';
     }
 
+    // 6-1. 2027 정미년 귀문관살 살 풀이 단품
+    if (tier === 'GWIMUN' || pId.includes('gwimun')) {
+      return 'GWIMUN';
+    }
+
     // 전자책, 도서, 바우처, 굿즈, VOD 등 비리포트 상품은 사주 분석 리포트로 변환하지 않음
     if (pId.includes('book') || pId.includes('voucher') || pId.includes('goods') || pId.includes('vod') || pId.includes('lecture')) {
       return (tier as ProductTierTab) || 'FREE';
@@ -98,6 +103,8 @@ export class ReportRouterMapper {
         return '마보살 정밀 인연 궁합 & 관계 처방서';
       case 'CONFLICT_MALSAL':
         return '마살(魔煞) 심층 진단 & 충·형·파·해 방어 비책';
+      case 'GWIMUN':
+        return '2027 정미년 귀문관살 — 내 손으로 닫는 문';
       case 'PREMIUM':
         return '마보살 VIP 심층 사주 리포트 (149,000원 상당)';
       case 'PAID':

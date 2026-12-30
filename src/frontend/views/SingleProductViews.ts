@@ -342,3 +342,8 @@ export function renderWealthSingleProductView(state: AppStateData): string {
 export function renderLoveReunionSingleProductView(state: AppStateData): string {
   return renderTopicYearReport(state, 'love', `${renderSingleProductDownloadBar('2027년 연애·재회운세')}${renderAffiliatePromoBanner()}`);
 }
+
+/**
+ * 6. 2027 정미년 귀문관살 단품 (장·문·살·마 · 해·법·지·미)
+ */
+export { renderGwimunSingleProductView } from './GwimunSingleProductView.js';

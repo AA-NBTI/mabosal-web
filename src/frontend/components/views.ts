@@ -54,6 +54,7 @@ import {
  renderCareerSingleProductView,
  renderWealthSingleProductView,
  renderLoveReunionSingleProductView,
+ renderGwimunSingleProductView,
 } from '../views/SingleProductViews.js';
 import { renderPartnerPortalView } from '../views/PartnerPortalView.js';
 import {
@@ -1109,6 +1110,8 @@ function renderPhase83ProductView(state: AppStateData): string {
  activeViewHtml = renderWealthSingleProductView(state);
  } else if (activeTier === 'LOVE_REUNION') {
  activeViewHtml = renderLoveReunionSingleProductView(state);
+ } else if (activeTier === 'GWIMUN') {
+ activeViewHtml = renderGwimunSingleProductView(state);
  } else {
  activeViewHtml = renderFreeResultView(state);
  }
