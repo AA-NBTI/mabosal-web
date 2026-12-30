@@ -37,8 +37,17 @@ export function resolveMyOrderForView(orderId?: string | null): StoreOrderLike |
 /** 해당 티어(PAID/PREMIUM/...)의 리포트를 내가 결제했는지 */
 export function hasMyEntitlementForTier(tier: string): boolean {
   return _hasEntitlement(getAllStoreOrders() as any[], getIdentity(), (o: any) =>
-    ReportRouterMapper.resolveTier(o.productId, o.reportTier) === tier
+    (ReportRouterMapper.tiersOf(o.productId, o.reportTier) as string[]).includes(tier)
   );
+}
+
+/** 지금 보는 결과와 함께 산 결과들. 묶음 상품이 아니면 빈 목록이다 */
+export function tiersBoughtWith(tier: string): string[] {
+  const guestOrder = getIdentity().isGuest ? findGuestReceiptOrder({ tier }) : null;
+  const orders = getIdentity().isGuest ? (guestOrder ? [guestOrder] : []) : getMyViewableReportOrders();
+  return orders
+    .map(o => ReportRouterMapper.tiersOf(o.productId, o.reportTier) as string[])
+    .find(tiers => tiers.length > 1 && tiers.includes(tier)) ?? [];
 }
 
 /** 비회원이 산 리포트인지. 이번 접속에서 서버가 결제 완료를 확인한 주문만 인정한다 */

@@ -98,7 +98,7 @@ function runGwimunDiagnosis(container: HTMLElement): void {
   try {
     UserSajuStore.saveProfile({
       userName: displayName,
-      solarBirthDate: resolved.solarDate,
+      solarBirthDate: resolved.enteredDate,
       birthYear: Number(formState.birthYear),
       birthMonth: Number(formState.birthMonth),
       birthDay: Number(formState.birthDay),

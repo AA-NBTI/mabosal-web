@@ -39,7 +39,7 @@ export function renderFortuneCategoryPage(state?: AppStateData): string {
 
         <div style="background: rgba(15, 19, 29, 0.85); border: 1px solid rgba(242, 202, 80, 0.25); border-radius: 12px; padding: 1.5rem; min-width: 240px; text-align: center; display: flex; flex-direction: column; gap: 1rem; align-items: center;">
           <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">신년 특화 완결 리포트</div>
-          <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary); line-height: 1;">19,900원</div>
+          <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary); line-height: 1;">34,900원</div>
           ${renderStoreProductButton({
             productId: 'prod-report-year2027',
             label: '구매하기',

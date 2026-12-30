@@ -2466,6 +2466,14 @@ ${content}
       document.getElementById('guest-lookup-order')?.focus();
       return;
     }
+    const boughtStory = target.closest('.btn-bought-story') as HTMLElement | null;
+    if (boughtStory?.dataset.tier) {
+      const { tier } = boughtStory.dataset;
+      UserSajuStore.restoreLastActiveAnalysis(null, tier);
+      navigateTo('/result', { query: { tier } });
+      window.scrollTo({ top: 0 });
+      return;
+    }
     if (target.closest('.btn-guest-order-retry')) {
       const params = new URLSearchParams(window.location.search);
       setGuestCheckState('checking');

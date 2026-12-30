@@ -51,6 +51,17 @@ describe('음력 생일은 양력으로 바꿔 계산한다', () => {
     expect(resolveSolarBirthDate(form)).toMatchObject({ ok: true, solarDate: LUNAR, enteredDate: LUNAR });
   });
 
+  it('산 결과를 다시 불러와도 같은 사주다 (예전에 잘못 저장된 주문도 바로잡는다)', () => {
+    const parts = { userName: '테스트', birthYear: 1993, birthMonth: 8, birthDay: 15, birthTime: '10:15', isUnknownTime: false, gender: 'female' as const, calendarType: 'lunar' as const, isLeapMonth: false };
+    for (const solarBirthDate of [LUNAR, SOLAR]) {
+      UserSajuStore.ensureAnalysisReadyFromOrder({ productId: 'prod-saju-all', reportTier: 'YEAR_2027', status: 'completed', sajuInput: { ...parts, solarBirthDate } }, true, 'PAID');
+      expect(pillarsOf(appState.getState().sessionState)).toBe(RIGHT);
+      expect(appState.getState().activeTierTab).toBe('PAID');
+      UserSajuStore.saveProfile({ ...parts, solarBirthDate });
+      expect(UserSajuStore.getProfile()?.solarBirthDate).toBe(LUNAR);
+    }
+  });
+
   it('윤달을 구분하고, 없는 음력 날짜는 알려준다', () => {
     const check = (y: string, m: string, d: string, isLeapMonth = false) =>
       resolveSolarBirthDate({ ...INITIAL_GRADE_FUNNEL_FORM, calendarType: 'lunar', birthYear: y, birthMonth: m, birthDay: d, isLeapMonth });

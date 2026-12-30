@@ -103,6 +103,7 @@ export class PortOneGateway {
     cfg: { storeId: string; channelKey: string },
     d: {
       orderId: string;
+      productId?: string;
       orderName: string;
       amount: number;
       buyerName: string;
@@ -119,6 +120,8 @@ export class PortOneGateway {
       channelKey: cfg.channelKey,
       paymentId: d.orderId,
       orderName: d.orderName.slice(0, 100),
+      // 값이 같은 상품이 있어, 나중에 주문을 다시 찾을 때 서버가 이것으로 가린다
+      ...(d.productId ? { customData: { productId: d.productId } } : {}),
       totalAmount: d.amount,
       currency: 'CURRENCY_KRW',
       payMethod: (d.payMethod === 'EASY_PAY' ? 'EASY_PAY' : 'CARD'),

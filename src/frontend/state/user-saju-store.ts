@@ -7,7 +7,7 @@
  *    보존된 사주 정보를 바탕으로 즉시 리포트(Phase 83 4단계 결과물 및 세션)를 동기 복원하여 결과 화면을 표시합니다.
  */
 
-import { toSolarBirthDate } from '../modules/birth-date/convert.js';
+import { restoreEnteredDate, toSolarBirthDate } from '../modules/birth-date/convert.js';
 import { appState, type PartnerInfo, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
 import { generateAllProductOutputs, CommonCaseInput } from '../../modules/product-output/index.js';
@@ -194,11 +194,12 @@ export class UserSajuStore {
     const key = profileStorageKey(ownerId);
 
     const saved = readJson<UserSajuProfile | null>(key, null);
-    if (saved) return saved;
+    if (saved) return restoreEnteredDate(saved);
 
     // 게스트 전용 하위호환 키
     if (ownerId === 'guest') {
-      return readJson<UserSajuProfile | null>(STORAGE_KEY_USER_SAJU, null);
+      const old = readJson<UserSajuProfile | null>(STORAGE_KEY_USER_SAJU, null);
+      return old && restoreEnteredDate(old);
     }
 
     const account = AuthService.getAllAccounts().find(a => a.id === ownerId);
@@ -288,7 +289,7 @@ export class UserSajuStore {
   /**
    * 특정 주문(Order)에 귀속된 고객 사주 스냅샷을 기반으로 맞춤 리포트를 즉시 조립
    */
-  public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false): void {
+  public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false, wantedTier?: string | null): void {
     if (getIdentity().isGuest && !guestReceiptVerified) return; // 비회원은 서버가 확인한 주문일 때만 복원
 
     // 1) 결제 완료(completed)되지 않은 주문은 리포트 생성 차단 (입금 대기 보호)
@@ -306,12 +307,14 @@ export class UserSajuStore {
     const profile: UserSajuProfile = {
       ...DEFAULT_USER_SAJU_PROFILE,
       ...defaultProfile,
-      ...(order.sajuInput || {}),
+      ...restoreEnteredDate(order.sajuInput || {}),
       userName: customerName,
     };
 
     // 상품 전용 티어 결정 (신년운세, 직장운, 재물운, 궁합 등 1:1 직결)
-    const targetTier: ProductTierTab = ReportRouterMapper.resolveTier(order.productId, order.reportTier);
+    // 묶음 상품은 그 안에서 고른 결과를 연다
+    const targetTier: ProductTierTab = ReportRouterMapper.tiersOf(order.productId, order.reportTier).find(t => t === wantedTier)
+      ?? ReportRouterMapper.resolveTier(order.productId, order.reportTier);
 
     // 활성 주문 및 티어 보존 (소유권 검증된 getStorage 사용, 브라우저 localStorage 직접 오염 방지)
     const storage = getStorage();
@@ -331,7 +334,7 @@ export class UserSajuStore {
 
     const paidOrders = readJson<any[]>(PersistenceKeys.orders, []);
     const entitled = targetTier === 'FREE' ? false : guestReceiptVerified || hasEntitlement(paidOrders, getIdentity(), (o: any) =>
-      ReportRouterMapper.resolveTier(o.productId, o.reportTier) === targetTier);
+      ReportRouterMapper.tiersOf(o.productId, o.reportTier).includes(targetTier));
     appState.setPaidUser(entitled);
     appState.setActiveTierTab(targetTier);
 
@@ -443,7 +446,7 @@ export class UserSajuStore {
     if (me.isGuest) {
       const receiptOrder = findGuestReceiptOrder({ orderId: orderIdParam, tier: tierParam });
       if (receiptOrder) {
-        this.ensureAnalysisReadyFromOrder(receiptOrder, true);
+        this.ensureAnalysisReadyFromOrder(receiptOrder, true, tierParam);
         return;
       }
       this.ensureAnalysisReady('FREE');
@@ -470,10 +473,10 @@ export class UserSajuStore {
         }
         const viewable = getViewableReportOrders(orders, me);
         const matchedTierOrder = viewable.find(
-          (o: any) => ReportRouterMapper.resolveTier(o.productId, o.reportTier) === tierParam
+          (o: any) => ReportRouterMapper.tiersOf(o.productId, o.reportTier).includes(tierParam as ProductTierTab)
         );
         if (matchedTierOrder) {
-          this.ensureAnalysisReadyFromOrder(matchedTierOrder);
+          this.ensureAnalysisReadyFromOrder(matchedTierOrder, false, tierParam);
           appState.setActiveTierTab(tierParam as ProductTierTab);
           return;
         }

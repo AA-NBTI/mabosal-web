@@ -2,7 +2,11 @@
  * 비회원 주문 화면 조각: 확인 안내, 주문번호 표시, 주문 찾기 창
  */
 import { findGuestReceiptOrder, type GuestCheckState } from '../modules/entitlement/guest-receipt.js';
+import { tiersBoughtWith } from '../modules/entitlement/index.js';
 import { getIdentity } from '../modules/identity/index.js';
+
+import type { SelfIntroFact } from '../modules/month-flow/self-intro.js';
+import { readGwimunFacts } from '../modules/sal-story/gwimun-facts.js';
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 
@@ -36,6 +40,20 @@ export function renderGuestOrderNumber(tier: string): string {
       주문번호 <strong style="color: var(--primary); user-select: all; word-break: break-all;">${escapeHtml(order.orderId)}</strong><br/>
       다른 기기에서 볼 때 필요합니다. 적어 두거나 화면을 저장해 주세요.
     </div>
+  `;
+}
+
+const STORY_NAMES: Record<string, string> = { YEAR_2027: '2027 신년운세', PAID: '평생 총운', GWIMUN: '귀문관살' };
+
+/** 묶음으로 산 결과 사이를 오가는 단추. 귀문관살이 없는 사주에는 그 단추를 두지 않는다 */
+export function renderBoughtTogether(tier: string, fact?: unknown): string {
+  const hasGwimun = Boolean(fact) && readGwimunFacts(fact as SelfIntroFact, { year: 2027, stem: '정', branch: '미' }) !== null;
+  const tiers = tiersBoughtWith(tier).filter(t => t !== 'GWIMUN' || hasGwimun);
+  if (tiers.length < 2) return '';
+  return `
+    <nav class="ms-mine no-print" aria-label="함께 산 이야기">
+      ${tiers.map(t => `<button type="button" class="btn-bought-story" data-tier="${t}"${t === tier ? ' aria-current="page"' : ''}>${STORY_NAMES[t] ?? t}</button>`).join('')}
+    </nav>
   `;
 }
 

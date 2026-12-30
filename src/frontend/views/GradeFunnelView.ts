@@ -21,6 +21,8 @@ import {
 
 export type GradeFunnelStage =
   | 'intro'
+  /** 첫 화면(/)에서만 쓴다: 어디서 멈추는지 고르기 */
+  | 'topic'
   | 'step1'
   | 'step2'
   | 'step3'
@@ -484,7 +486,7 @@ function renderStep3(form: GradeFunnelFormState): string {
   `;
 }
 
-function renderStep4(form: GradeFunnelFormState): string {
+function renderStep4(form: GradeFunnelFormState, submitLabel: string): string {
   return `
     <section class="gf-stage gf-step-card">
       ${renderStepHeader(4, '어떻게 불러드리면 될까요?', '마보살이 이름을 부르며 1:1 사주 풀이를 시작합니다.')}
@@ -498,7 +500,7 @@ function renderStep4(form: GradeFunnelFormState): string {
 
       <button type="button" id="gf-btn-submit" class="gf-primary-btn gf-pulse-btn">
         <span>✦</span>
-        내 2027 신년운세와 사주 등급 보기
+        ${submitLabel}
       </button>
     </section>
   `;
@@ -881,15 +883,17 @@ export function renderGradeFunnelView(params: {
   form: GradeFunnelFormState;
   session: MabosalSessionState | null;
   focusTopic?: GradeFocusTopic;
+  /** 이름을 적은 뒤 누르는 단추의 글 */
+  submitLabel?: string;
 }): string {
-  const { stage, form, session, focusTopic = 'year2027' } = params;
+  const { stage, form, session, focusTopic = 'year2027', submitLabel = '내 2027 신년운세와 사주 등급 보기' } = params;
 
   let bodyHtml = '';
   if (stage === 'intro') bodyHtml = renderIntroStage();
   else if (stage === 'step1') bodyHtml = renderStep1(form);
   else if (stage === 'step2') bodyHtml = renderStep2(form);
   else if (stage === 'step3') bodyHtml = renderStep3(form);
-  else if (stage === 'step4') bodyHtml = renderStep4(form);
+  else if (stage === 'step4') bodyHtml = renderStep4(form, submitLabel);
   else if (stage === 'loading') bodyHtml = renderLoadingStage(form.userName, session);
   else if (stage === 'webtoon' && session) bodyHtml = renderWebtoonStage(form.userName, session, focusTopic);
   else bodyHtml = renderIntroStage();

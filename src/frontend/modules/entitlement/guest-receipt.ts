@@ -14,6 +14,8 @@ const MAX_RECEIPTS = 10;
 interface GuestReceipt {
   orderId: string;
   tier: string;
+  /** 묶음 상품으로 열리는 결과 전부. 예전 기록에는 없다 */
+  tiers?: string[];
   grantedAt: string;
   token?: string;
   /** 3.2.67에서 남긴 기록. 열쇠가 없어 이 정보로 서버에 한 번 등록한다 */
@@ -30,6 +32,7 @@ export const getGuestCheckState = (): GuestCheckState => checkState;
 export const setGuestCheckState = (state: GuestCheckState): void => { checkState = state; };
 
 const tierOf = (order: GuestServerOrder): string => ReportRouterMapper.resolveTier(order.productId, order.reportTier);
+const tiersOf = (order: GuestServerOrder): string[] => ReportRouterMapper.tiersOf(order.productId, order.reportTier);
 
 function loadReceipts(): GuestReceipt[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
@@ -60,13 +63,13 @@ export function acceptGuestOrder(response: GuestOrderResponse): GuestServerOrder
   const { productId, buyerName, sajuInput } = order;
   saveReceipts([
     ...loadReceipts().filter(r => r.orderId !== order.orderId),
-    { orderId: order.orderId, tier: tierOf(order), grantedAt: new Date().toISOString(), token, ...(saved ? {} : { order: { productId, buyerName, sajuInput } }) },
+    { orderId: order.orderId, tier: tierOf(order), tiers: tiersOf(order), grantedAt: new Date().toISOString(), token, ...(saved ? {} : { order: { productId, buyerName, sajuInput } }) },
   ]);
   return order;
 }
 
-const matches = (r: { orderId: string; tier: string }, q: { orderId?: string | null; tier?: string | null }): boolean =>
-  q.orderId ? r.orderId === q.orderId : r.tier === q.tier;
+const matches = (r: { orderId: string; tier: string; tiers?: string[] }, q: { orderId?: string | null; tier?: string | null }): boolean =>
+  q.orderId ? r.orderId === q.orderId : (r.tiers ?? [r.tier]).includes(q.tier ?? '');
 
 export function hasGuestReceipt(query: { orderId?: string | null; tier?: string | null }): boolean {
   return loadReceipts().some(r => matches(r, query));
@@ -94,5 +97,5 @@ export async function refreshGuestOrders(query?: { orderId?: string | null; tier
 
 /** 이번 접속에서 서버가 확인해 준 주문을 찾는다. 주문번호가 있으면 그 주문만, 없으면 상품에 맞는 가장 최근 주문 */
 export function findGuestReceiptOrder(query: { orderId?: string | null; tier?: string | null }): GuestServerOrder | null {
-  return [...verifiedOrders.values()].reverse().find(o => matches({ orderId: o.orderId, tier: tierOf(o) }, query)) ?? null;
+  return [...verifiedOrders.values()].reverse().find(o => matches({ orderId: o.orderId, tier: tierOf(o), tiers: tiersOf(o) }, query)) ?? null;
 }

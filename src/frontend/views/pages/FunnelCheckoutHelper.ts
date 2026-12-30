@@ -19,7 +19,8 @@ import { AbTestService } from '../../modules/ab-test/ab-test-service.js';
 import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 import { PaymentConfigStore } from '../../modules/payment/payment-config.js';
 import { generateOrderId, PaymentService } from '../../modules/payment/payment-service.js';
-import { requestGuestOrder } from '../../modules/payment/guest-order-api.js';
+import { requestGuestOrder, requestGuestQuote } from '../../modules/payment/guest-order-api.js';
+import { STORY_BUNDLE, STORY_PRODUCTS } from '../../modules/main-story/products.js';
 import { acceptGuestOrder } from '../../modules/entitlement/guest-receipt.js';
 
 export type FunnelPayMethod = 'card' | 'easy_pay' | 'bank_transfer';
@@ -36,14 +37,29 @@ export interface FunnelPaymentResult {
   success: boolean;
   message: string;
   autoOpenReport?: boolean;
-  reportTier?: 'PAID' | 'CONFLICT_MALSAL';
+  reportTier?: FunnelTier;
   orderId?: string;
 }
 
-const FUNNEL_PRODUCT_MAP: Record<
-  string,
-  { id: string; title: string; price: number; originalPrice: number; tier: 'PAID' | 'CONFLICT_MALSAL'; upgradeCode: string }
-> = {
+type FunnelTier = 'PAID' | 'CONFLICT_MALSAL' | 'YEAR_2027' | 'GWIMUN';
+
+interface FunnelProduct {
+  id: string;
+  title: string;
+  price: number;
+  originalPrice?: number;
+  tier: FunnelTier;
+  upgradeCode: string;
+  /** 서버가 이 상품을 팔 준비가 됐는지 결제창을 열기 전에 묻는다. 돈만 내고 결과를 못 여는 일을 막는다 */
+  askServer?: boolean;
+}
+
+const FUNNEL_PRODUCT_MAP: Record<string, FunnelProduct> = {
+  // 첫 화면 이야기에서 파는 네 가지
+  [STORY_PRODUCTS.year.id]: { id: STORY_PRODUCTS.year.id, title: '2027 신년운세', price: STORY_PRODUCTS.year.price, originalPrice: STORY_PRODUCTS.year.originalPrice, tier: 'YEAR_2027', upgradeCode: 'paid_detailed_saju', askServer: true },
+  [STORY_PRODUCTS.life.id]: { id: STORY_PRODUCTS.life.id, title: '평생 총운', price: STORY_PRODUCTS.life.price, originalPrice: STORY_PRODUCTS.life.originalPrice, tier: 'PAID', upgradeCode: 'paid_detailed_saju', askServer: true },
+  [STORY_PRODUCTS.gwimun.id]: { id: STORY_PRODUCTS.gwimun.id, title: '귀문관살', price: STORY_PRODUCTS.gwimun.price, originalPrice: STORY_PRODUCTS.gwimun.originalPrice, tier: 'GWIMUN', upgradeCode: 'paid_detailed_saju', askServer: true },
+  [STORY_BUNDLE.id]: { id: STORY_BUNDLE.id, title: '마보살 이야기 모두 보기', price: STORY_BUNDLE.price, tier: 'YEAR_2027', upgradeCode: 'paid_detailed_saju', askServer: true },
   'prod-paid-saju-premium': {
     id: 'prod-paid-saju-premium',
     title: '마보살 운명 설계서',
@@ -68,7 +84,7 @@ export class FunnelCheckoutHelper {
   public static readonly PRICE = 34900;
   public static readonly ORIGINAL_PRICE = 59000;
 
-  public static resolveProduct(productId?: string) {
+  public static resolveProduct(productId?: string): FunnelProduct {
     return (productId && FUNNEL_PRODUCT_MAP[productId]) || FUNNEL_PRODUCT_MAP[this.PRODUCT_ID];
   }
 
@@ -149,7 +165,7 @@ export class FunnelCheckoutHelper {
           <div style="display: flex; justify-content: space-between; align-items: baseline;">
             <span style="color: #94a3b8;">최종 결제 금액</span>
             <div style="display: flex; align-items: baseline; gap: 0.45rem;">
-              <span style="font-size: 0.76rem; color: #64748b; text-decoration: line-through;">₩ ${prod.originalPrice.toLocaleString()}</span>
+              <span style="font-size: 0.76rem; color: #64748b; text-decoration: line-through;">${prod.originalPrice ? `₩ ${prod.originalPrice.toLocaleString()}` : ''}</span>
               <span style="font-size: 1.32rem; font-weight: 900; color: var(--primary); font-family: var(--font-display);">₩ ${prod.price.toLocaleString()}</span>
             </div>
           </div>
@@ -220,7 +236,7 @@ export class FunnelCheckoutHelper {
         </button>
 
         <div style="text-align: center; font-size: 0.71rem; color: #94a3b8; margin-top: 0.65rem; line-height: 1.45;">
-          결제 완료 즉시 27컷 풀 웹툰 운명서와 평생 소장 고유 링크가 바로 열립니다.
+          ${prod.askServer ? '결제가 끝나면 바로 열립니다. 주문번호로 언제든 다시 볼 수 있습니다.' : '결제 완료 즉시 27컷 풀 웹툰 운명서와 평생 소장 고유 링크가 바로 열립니다.'}
         </div>
       </div>
     </div>
@@ -276,6 +292,12 @@ export class FunnelCheckoutHelper {
 
     // 1) 포트원 V2 카드 / 간편결제 직결
     if (method === 'card' || method === 'easy_pay') {
+      if (prod.askServer && currentUser.role === 'guest') {
+        const quote = await requestGuestQuote(prod.id);
+        if (quote !== prod.price) {
+          return { success: false, message: '지금은 이 상품을 결제할 수 없습니다. 잠시 뒤 다시 시도해 주세요. 결제는 진행되지 않았습니다.' };
+        }
+      }
       const result = await PaymentService.checkout({
         userId: currentUser.role !== 'guest' ? currentUser.id : undefined,
         productId: prod.id,

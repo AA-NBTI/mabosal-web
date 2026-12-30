@@ -1,0 +1,26 @@
+/**
+ * 첫 화면 이야기에서 이어지는 상품. 화면, 결제창, 서버(guest-order.ts)의 가격이 모두 같아야 한다 (시험으로 확인)
+ */
+
+export interface StoryProduct {
+  id: string;
+  title: string;
+  price: number;
+  /** 정가. 판매가는 여기서 40~50% 할인한 값이다 */
+  originalPrice: number;
+  line: string;
+}
+
+export const STORY_PRODUCTS = {
+  gwimun: { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, line: '밤마다 열리는 문을 내 손으로 닫는 여덟 장' },
+  year: { id: 'prod-report-year2027', title: '2027 신년운세', price: 34900, originalPrice: 64900, line: '방금 멈춘 그 장부터 열두 달, 좋은 날까지' },
+  life: { id: 'prod-saju-chongun', title: '평생 총운', price: 39900, originalPrice: 74900, line: '타고난 그릇과 열 해마다 바뀌는 큰 흐름' },
+} satisfies Record<string, StoryProduct>;
+
+export const STORY_BUNDLE = { id: 'prod-saju-all', price: 44900 } as const;
+
+/** 이 사주에 맞는 구성. 귀문관살이 없는 사주에는 팔지도, 합계에 넣지도 않는다 */
+export function storyOffer(hasGwimun: boolean): { items: StoryProduct[]; sum: number } {
+  const items: StoryProduct[] = [STORY_PRODUCTS.year, STORY_PRODUCTS.life, ...(hasGwimun ? [STORY_PRODUCTS.gwimun] : [])];
+  return { items, sum: items.reduce((total, p) => total + p.price, 0) };
+}

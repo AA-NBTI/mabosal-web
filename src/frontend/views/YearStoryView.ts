@@ -33,7 +33,8 @@ function readerName(state: AppStateData): string {
   return state.userName || UserSajuStore.getProfile()?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
 }
 
-function storyInput(state: AppStateData): YearStoryInput {
+/** 태어난 해와 대운. 첫 화면 웹툰도 같은 값을 써야 말이 어긋나지 않는다 */
+export function storyInput(state: AppStateData): YearStoryInput {
   const { solarDate } = resolveBirthDate(state, '');
   if (!solarDate) return {};
   const birthYear = Number(solarDate.slice(0, 4));

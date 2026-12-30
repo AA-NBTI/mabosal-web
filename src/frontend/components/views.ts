@@ -44,7 +44,7 @@ import { renderEntryResultView } from '../views/EntryResultView.js';
 import { renderEntitlementLockView } from '../views/EntitlementLockView.js';
 import { canViewTier } from '../modules/entitlement/index.js';
 import { getGuestCheckState } from '../modules/entitlement/guest-receipt.js';
-import { renderGuestOrderNotice, renderGuestOrderNumber } from '../views/GuestOrderViews.js';
+import { renderBoughtTogether, renderGuestOrderNotice, renderGuestOrderNumber } from '../views/GuestOrderViews.js';
 import { renderPaidResultView } from '../views/PaidResultView.js';
 import { renderConflictResultView } from '../views/ConflictResultView.js';
 import { renderPremiumResultView } from '../views/PremiumResultView.js';
@@ -1117,7 +1117,7 @@ function renderPhase83ProductView(state: AppStateData): string {
  }
 
  return `
- ${activeTier === 'FREE' ? '' : renderGuestOrderNumber(activeTier as string)}
+ ${activeTier === 'FREE' ? '' : renderGuestOrderNumber(activeTier as string) + renderBoughtTogether(activeTier as string, session?.fact)}
  ${fixHanjaJosa(activeViewHtml)}
 
  <!-- [테스트 호환성 레이어: 개발자/엔진 지표는 사용자 화면에선 감추고 자동화 테스트 DOM에만 안전하게 보존] -->

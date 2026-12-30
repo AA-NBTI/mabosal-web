@@ -12,7 +12,8 @@ import { FunnelCheckoutHelper } from '../src/frontend/views/pages/FunnelCheckout
 import { generateOrderId, PaymentService } from '../src/frontend/modules/payment/payment-service.js';
 import { supabase } from '../src/frontend/modules/supabase/supabase-client.js';
 import { acceptGuestOrder, findGuestReceiptOrder, hasGuestReceipt, refreshGuestOrders } from '../src/frontend/modules/entitlement/guest-receipt.js';
-import { canViewTier } from '../src/frontend/modules/entitlement/index.js';
+import { canViewTier, tiersBoughtWith } from '../src/frontend/modules/entitlement/index.js';
+import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
 import { renderGuestOrderNumber } from '../src/frontend/views/GuestOrderViews.js';
 
 const PHONE = '010-1234-5678';
@@ -159,8 +160,30 @@ it('서버의 상품과 가격은 화면의 판매가와 같다', () => {
   for (const [id, product] of Object.entries(GUEST_PRODUCTS)) {
     expect(FunnelCheckoutHelper.resolveProduct(id)).toMatchObject({ id, ...product });
   }
-  const prices = Object.values(GUEST_PRODUCTS).map(p => p.price);
-  expect(new Set(prices).size).toBe(prices.length); // 낸 금액으로 상품을 가리므로 겹치면 안 된다
+});
+
+describe('서버: 값이 같은 상품 가리기', () => {
+  const paid = (total: number, customData?: unknown) => server({ [ID]: { ...PAID, amount: { total }, customData } });
+  const tierOf = async (s: ReturnType<typeof server>, extra: Partial<GuestOrderBody>) => (await s.call(confirm(extra))).order as Record<string, unknown>;
+
+  it('같은 값의 새 상품은 결제 기록이나 요청대로 열고, 예전 구매는 예전 상품으로 연다', async () => {
+    expect(await tierOf(paid(34900), { productId: 'prod-report-year2027' })).toMatchObject({ productId: 'prod-report-year2027', reportTier: 'YEAR_2027' });
+    expect(await tierOf(paid(44900), { productId: 'prod-saju-all' })).toMatchObject({ productId: 'prod-saju-all' });
+    expect(await tierOf(paid(44900), { productId: undefined })).toMatchObject({ productId: 'prod-saju-conflict' });
+    // 창이 닫혀 상품을 모른 채 주문번호로 찾을 때
+    const found = await paid(44900, '{"productId":"prod-saju-all"}').call({ action: 'guest_lookup', orderId: ID, phone: PHONE });
+    expect(found).toMatchObject({ ok: true, order: { productId: 'prod-saju-all' } });
+  });
+
+  it('싼 값을 내고 묶음을 달라고 해도 낸 만큼만 열린다', async () => {
+    expect(await tierOf(paid(14900, { productId: 'prod-saju-all' }), { productId: 'prod-saju-all' })).toMatchObject({ productId: 'prod-saju-gwimun', reportTier: 'GWIMUN' });
+    expect(await tierOf(paid(14900, 'not json'), {})).toMatchObject({ reportTier: 'GWIMUN' });
+  });
+
+  it('파는 상품의 가격만 알려 준다', async () => {
+    expect(await server().call({ action: 'guest_quote', productId: 'prod-saju-all' })).toEqual({ ok: true, price: 44900 });
+    expect(await server().call({ action: 'guest_quote', productId: 'constructor' })).toMatchObject({ ok: false });
+  });
 });
 
 describe('화면: 서버가 확인한 주문만 연다', () => {
@@ -182,6 +205,30 @@ describe('화면: 서버가 확인한 주문만 연다', () => {
   const reply = (data: unknown) => respond({ data, error: null });
   const okReply = (orderId: string, status = 'completed') => ({
     ok: true, saved: true, token: 'key', order: { orderId, productId: 'prod-paid-saju-premium', reportTier: 'PAID', status, sajuInput: { solarBirthDate: '1975-11-02' } },
+  });
+
+  it('묶음을 사면 세 결과가 열리고, 낱개를 사면 그것만 열린다', () => {
+    const order = (productId: string, reportTier: string) => ({ orderId: `MBS-${reportTier.replace('_', '')}01`, productId, reportTier, status: 'completed' });
+    acceptGuestOrder({ ok: true, saved: true, token: 'k', order: order('prod-saju-gwimun', 'GWIMUN') });
+    expect(['GWIMUN', 'YEAR_2027', 'CONFLICT_MALSAL'].map(canViewTier)).toEqual([true, false, false]);
+    expect(tiersBoughtWith('GWIMUN')).toEqual([]);
+    const all = order('prod-saju-all', 'YEAR_2027');
+    acceptGuestOrder({ ok: true, saved: true, token: 'k', order: all });
+    expect(['YEAR_2027', 'PAID', 'GWIMUN', 'CONFLICT_MALSAL', 'PREMIUM'].map(canViewTier)).toEqual([true, true, true, false, false]);
+    expect(hasGuestReceipt({ tier: 'PAID' })).toBe(true); // 새로고침 뒤에도 서버에 다시 물을 수 있다
+    expect(tiersBoughtWith('PAID')).toEqual(['YEAR_2027', 'PAID', 'GWIMUN']);
+    acceptGuestOrder({ ok: true, saved: true, token: 'k', order: { ...all, status: 'refunded' } });
+    expect(canViewTier('PAID')).toBe(false);
+  });
+
+  it('서버가 아직 팔지 않는 상품은 결제창을 열지 않는다', async () => {
+    vi.spyOn(UserSajuStore, 'hasSajuProfile').mockReturnValue(true);
+    const pay = vi.spyOn(PaymentService, 'checkout');
+    for (const answer of [{ ok: false, error: 'Unauthorized' }, { ok: true, price: 1000 }]) {
+      reply(answer);
+      expect(await FunnelCheckoutHelper.executePayment({ productId: 'prod-saju-all', method: 'card', buyerPhone: PHONE })).toMatchObject({ success: false });
+    }
+    expect(pay).not.toHaveBeenCalled();
   });
 
   it('브라우저 기록만 꾸며서는 열리지 않는다', async () => {

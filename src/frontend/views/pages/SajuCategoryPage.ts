@@ -147,7 +147,7 @@ const SPECIALIZED_REPORT_CARDS: SajuShowcaseCardConfig[] = [
     badgeBg: 'rgba(242, 202, 80, 0.12)',
     badgeWeight: '700',
     title: '신년운세',
-    priceLabel: '19,900원',
+    priceLabel: '34,900원',
     ctaLabel: '구매하기',
     ctaClass: 'btn-cta-primary',
     ctaStyle: 'background: var(--primary); color: #241a00; border: none; cursor: pointer;',

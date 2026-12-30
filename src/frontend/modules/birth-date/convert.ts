@@ -44,6 +44,21 @@ export function toSolarBirthDate({ birthDate, calendarType, isLeapMonth }: Enter
   return convertLunarToSolar(y, m, d, Boolean(isLeapMonth)).dateString;
 }
 
+/**
+ * 3.2.85까지 웹툰 입구들은 음력 손님의 날짜를 양력으로 바꾼 뒤 '음력'이라고 저장했다.
+ * 그 기록을 그대로 쓰면 두 번 바뀌어 다른 사주가 되므로, 함께 남은 연·월·일로 고객이 적은 날짜를 되살린다.
+ */
+export function restoreEnteredDate<T extends {
+  solarBirthDate?: string; calendarType?: BirthCalendar; isLeapMonth?: boolean; birthYear?: number; birthMonth?: number; birthDay?: number;
+}>(saved: T): T {
+  const { solarBirthDate, calendarType, isLeapMonth, birthYear, birthMonth, birthDay } = saved;
+  if (calendarType !== 'lunar' || !solarBirthDate || !birthYear || !birthMonth || !birthDay) return saved;
+  const entered = join(birthYear, birthMonth, birthDay);
+  return entered !== solarBirthDate && toSolarBirthDate({ birthDate: entered, calendarType, isLeapMonth }) === solarBirthDate
+    ? { ...saved, solarBirthDate: entered }
+    : saved;
+}
+
 /** 계산용 양력 날짜 → 음력 날짜 */
 export function toLunarBirthDate(solarDate: string): { birthDate: string; isLeapMonth: boolean } {
   const [y, m, d] = split(solarDate);

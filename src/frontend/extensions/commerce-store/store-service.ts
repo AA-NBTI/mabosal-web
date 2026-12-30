@@ -399,12 +399,50 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 0,
   },
 
+  // 7-1. 첫 화면 이야기에서만 파는 상품. 상점 목록에는 내놓지 않는다
+  {
+    id: 'prod-saju-chongun',
+    title: '평생 총운',
+    category: 'report',
+    price: 39900,
+    originalPrice: 74900,
+    tagLine: '타고난 그릇과 열 해마다 바뀌는 큰 흐름',
+    description: '타고난 여덟 글자의 짜임부터 재물, 일, 인연, 열 해마다 바뀌는 큰 흐름까지 풀어 드립니다.',
+    thumbnailUrl: '/assets/chapters/ch-16.jpg',
+    thumbnailIcon: 'auto_stories',
+    deliveryType: 'saju_report',
+    contentPayload: 'PAID_REPORT',
+    reportTier: 'PAID',
+    targetSignals: [],
+    status: 'hidden',
+    createdAt: '2026-12-30',
+    salesCount: 0,
+  },
+  {
+    id: 'prod-saju-all',
+    title: '마보살 이야기 모두 보기',
+    category: 'report',
+    price: 44900,
+    tagLine: '2027 신년운세와 평생 총운, 귀문관살이 있는 사주에는 귀문관살까지',
+    description: '2027 신년운세와 평생 총운을 함께 엽니다. 귀문관살이 있는 사주에는 귀문관살 풀이도 함께 열립니다.',
+    thumbnailUrl: '/assets/chapters/ch-27.jpg',
+    thumbnailIcon: 'auto_stories',
+    deliveryType: 'saju_report',
+    contentPayload: 'YEAR_2027',
+    reportTier: 'YEAR_2027',
+    targetSignals: [],
+    status: 'hidden',
+    createdAt: '2026-12-30',
+    salesCount: 0,
+  },
+
   // 8. [5대 특화 운세 리포트군 - 신년/직장/재물/애정/재회/궁합] - [꺼둠]
   {
     id: 'prod-report-year2027',
     title: '2027 정미년 신년운 — 나의 한 해 이야기',
     category: 'report',
-    price: 19900,
+    price: 34900,
+    originalPrice: 64900,
     tagLine: '타고난 힘과 올해 할 일, 달마다 좋은 날까지 한 편의 이야기로',
     description: '삼재부터 재물, 일, 귀인, 인연, 대운까지 내 사주로 읽는 2027년 이야기입니다. 열두 달 풀이와 좋은 날, 쉬어 갈 날을 함께 드립니다.',
     detailsHtml: `
@@ -777,7 +815,7 @@ export async function syncStoreProductsFromSupabase(): Promise<StoreProduct[]> {
 
     // 코드에 등록된 필수 사주 티어 상품(가/나/다/라/마 등)이 원격 DB에 누락되어 있으면 자동 등록 및 보충
     const remoteIdSet = new Set(remoteProducts.map(p => p.id));
-    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo', 'prod-saju-gwimun']);
+    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo', 'prod-saju-gwimun', 'prod-report-year2027', 'prod-saju-chongun', 'prod-saju-all']);
     const missingCoreProducts = INITIAL_STORE_PRODUCTS.filter(
       initProd => coreEnsureIds.has(initProd.id) && !remoteIdSet.has(initProd.id)
     );

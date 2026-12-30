@@ -55,3 +55,13 @@ export async function requestGuestOrder(request: GuestOrderRequest): Promise<Gue
   }
   return { ok: false, code: 'UNREACHABLE', error: '서버와 연결되지 않았습니다. 잠시 후 다시 시도해 주세요.' };
 }
+
+/** 서버가 이 상품을 파는 가격. 팔지 않거나 서버에 닿지 못하면 null */
+export async function requestGuestQuote(productId: string): Promise<number | null> {
+  try {
+    const { data } = await supabase.functions.invoke('portone-payment', { body: { action: 'guest_quote', productId } });
+    return data?.ok === true && typeof data.price === 'number' ? data.price : null;
+  } catch {
+    return null;
+  }
+}

@@ -12,6 +12,8 @@ import {
   type GradeFunnelFormState,
   type GradeFunnelStage,
 } from '../views/GradeFunnelView.js';
+import { renderMainStoryView } from '../views/MainStoryView.js';
+import { TOPIC_LABEL, type StoryTopic } from '../modules/main-story/index.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
@@ -28,6 +30,9 @@ let currentStage: GradeFunnelStage = 'intro';
 let currentSession: MabosalSessionState | null = null;
 let currentFocusTopic: GradeFocusTopic = 'year2027';
 let currentSnapshotToken = '';
+/** main: 첫 화면(/)의 이야기 웹툰, grade: 예전 희소 등급(/grade). 입력 화면은 함께 쓴다 */
+let mode: 'main' | 'grade' = 'grade';
+let currentTopic: StoryTopic = 'all';
 let hydratedOnce = false;
 let isSyncingAppState = false;
 let loadingTimeouts: number[] = [];
@@ -125,12 +130,15 @@ function showInlineError(container: HTMLElement, msg: string): void {
   errEl.style.display = 'block';
 }
 
+function renderCurrent(): string {
+  const params = { stage: currentStage, form: formState, session: currentSession };
+  return mode === 'main'
+    ? renderMainStoryView({ ...params, topic: currentTopic })
+    : renderGradeFunnelView({ ...params, stage: currentStage === 'topic' ? 'intro' : currentStage, focusTopic: currentFocusTopic });
+}
+
 function rerender(container: HTMLElement): void {
-  container.innerHTML = renderGradeFunnelView({
-    stage: currentStage,
-    form: formState,
-    session: currentSession,
-  });
+  container.innerHTML = renderCurrent();
   bindEvents(container);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -168,7 +176,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
   try {
     UserSajuStore.saveProfile({
       userName: displayName,
-      solarBirthDate: resolved.solarDate,
+      solarBirthDate: resolved.enteredDate,
       birthYear: Number(formState.birthYear),
       birthMonth: Number(formState.birthMonth),
       birthDay: Number(formState.birthDay),
@@ -253,7 +261,7 @@ function runAnalysisAndLoading(container: HTMLElement): void {
     window.setTimeout(() => {
       const msgEl = getLiveContainer().querySelector('#gf-loading-msg');
       if (msgEl) {
-        msgEl.textContent = '희소성 등급과 숨겨진 마(魔)의 징후 판독 완료!';
+        msgEl.textContent = mode === 'main' ? '왜 거기서 멈췄는지, 보이기 시작해요...' : '희소성 등급과 숨겨진 마(魔)의 징후 판독 완료!';
       }
     }, 2000)
   );
@@ -268,13 +276,31 @@ function runAnalysisAndLoading(container: HTMLElement): void {
 function bindEvents(container: HTMLElement): void {
   // Stage 0: 시작하기
   container.querySelector('#gf-btn-start')?.addEventListener('click', () => {
-    currentStage = 'step1';
+    currentStage = mode === 'main' ? 'topic' : 'step1';
     rerender(container);
+  });
+
+  // 첫 화면: 어디서 멈추는지 고르기
+  container.querySelectorAll('[data-story-topic]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const topic = btn.getAttribute('data-story-topic') || '';
+      currentTopic = topic in TOPIC_LABEL ? (topic as StoryTopic) : 'all';
+      currentStage = 'step1';
+      rerender(container);
+    });
+  });
+
+  // 웹툰 12컷: 어느 쪽을 눌러도 다음 컷으로 간다
+  container.querySelectorAll('[data-story-next]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      container.querySelector(`#${btn.getAttribute('data-story-next')}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
 
   // 이전 단계
   container.querySelector('#gf-btn-prev')?.addEventListener('click', () => {
-    if (currentStage === 'step1') currentStage = 'intro';
+    if (currentStage === 'step1') currentStage = mode === 'main' ? 'topic' : 'intro';
+    else if (currentStage === 'topic') currentStage = 'intro';
     else if (currentStage === 'step2') currentStage = 'step1';
     else if (currentStage === 'step3') currentStage = 'step2';
     else if (currentStage === 'step4') currentStage = 'step3';
@@ -470,12 +496,8 @@ export const GradeFunnelPage: PageModule = {
   id: 'grade-funnel',
   render(_ctx: PageContext): string {
     hydrateFromExistingUserProfile();
-    return renderGradeFunnelView({
-      stage: currentStage,
-      form: formState,
-      session: currentSession,
-      focusTopic: currentFocusTopic,
-    });
+    mode = 'grade';
+    return renderCurrent();
   },
   onMount(container: HTMLElement): void {
     bindEvents(container);
@@ -484,5 +506,15 @@ export const GradeFunnelPage: PageModule = {
     // appState 동기화로 인한 동일 페이지 재마운트 중에는 로딩 타이머를 취소하지 않음
     if (isSyncingAppState || currentStage === 'loading') return;
     clearTimers();
+  },
+};
+
+/** 첫 화면(/): 입력 방식은 그대로 쓰고, 이야기 웹툰에서 상품 선택까지 이어진다 */
+export const MainStoryPage: PageModule = {
+  ...GradeFunnelPage,
+  id: 'main-story',
+  render(): string {
+    mode = 'main';
+    return renderCurrent();
   },
 };

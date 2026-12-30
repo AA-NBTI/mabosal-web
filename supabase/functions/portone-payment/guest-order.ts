@@ -4,12 +4,13 @@
  * - guest_confirm    : 결제사에 직접 물어 결제 여부와 금액을 확인한 뒤 주문을 저장한다
  * - guest_bank_order : 무통장 입금 신청을 '입금 대기'로 저장한다
  * - guest_lookup     : 저장된 주문을 다시 찾는다
+ * - guest_quote      : 이 상품을 파는지, 얼마인지 답한다 (결제창을 열기 전에 묻는다)
  *
  * 이미 저장된 주문은 열람 열쇠(token)나 결제할 때 적은 전화번호가 맞아야 돌려준다.
  * Deno·DB에 직접 기대지 않도록 필요한 기능은 deps로 받는다 (테스트에서 그대로 실행하기 위해서다).
  */
 
-export type GuestAction = 'guest_confirm' | 'guest_bank_order' | 'guest_lookup';
+export type GuestAction = 'guest_confirm' | 'guest_bank_order' | 'guest_lookup' | 'guest_quote';
 
 export interface GuestOrderBody {
   action: GuestAction;
@@ -46,6 +47,8 @@ export interface PortOnePayment {
   amount?: { total?: number };
   paidAt?: string;
   channel?: { type?: string };
+  /** 결제할 때 함께 보낸 상품 번호. JSON 글자로 돌아온다 */
+  customData?: unknown;
   method?: { provider?: string };
   customer?: { phoneNumber?: string; email?: string };
 }
@@ -66,9 +69,14 @@ export interface GuestOrderDeps {
 export const GUEST_PRODUCTS: Record<string, { title: string; price: number; tier: string }> = {
   'prod-paid-saju-premium': { title: '마보살 운명 설계서', price: 34900, tier: 'PAID' },
   'prod-saju-conflict': { title: '마보살 파마(破魔) 완전 해법서', price: 44900, tier: 'CONFLICT_MALSAL' },
+  // 첫 화면 이야기에서 파는 네 가지. 값이 같으면 앞에 있는 것이 예전 상품이다
+  'prod-report-year2027': { title: '2027 신년운세', price: 34900, tier: 'YEAR_2027' },
+  'prod-saju-chongun': { title: '평생 총운', price: 39900, tier: 'PAID' },
+  'prod-saju-gwimun': { title: '귀문관살', price: 14900, tier: 'GWIMUN' },
+  'prod-saju-all': { title: '마보살 이야기 모두 보기', price: 44900, tier: 'YEAR_2027' },
 };
 
-const GUEST_ACTIONS: readonly string[] = ['guest_confirm', 'guest_bank_order', 'guest_lookup'];
+const GUEST_ACTIONS: readonly string[] = ['guest_confirm', 'guest_bank_order', 'guest_lookup', 'guest_quote'];
 const ORDER_ID_PATTERN = /^(MBS|ORD)-[A-Z0-9-]{6,40}$/;
 const MAX_SAJU_INPUT_BYTES = 6000;
 const MAX_PENDING_PER_PHONE = 5;
@@ -102,6 +110,16 @@ function resolveMethod(payment: PortOnePayment): string {
   return 'portone_card';
 }
 
+/** 결제할 때 함께 보낸 상품 번호 */
+function productInPayment(payment: PortOnePayment): string {
+  try {
+    const data = typeof payment.customData === 'string' ? JSON.parse(payment.customData) : payment.customData;
+    return String((data as { productId?: unknown } | null)?.productId ?? '');
+  } catch {
+    return '';
+  }
+}
+
 /** 고객에게 돌려주는 주문. 전화번호와 이메일은 넣지 않는다 */
 function toPublicOrder(row: GuestOrderRow): Record<string, unknown> {
   return {
@@ -124,6 +142,10 @@ const fail = (code: string, error: string): Record<string, unknown> => ({ ok: fa
 const NOT_FOUND = () => fail('NOT_FOUND', '주문번호와 전화번호가 맞는 주문을 찾지 못했습니다.');
 
 export async function handleGuestOrder(body: GuestOrderBody, deps: GuestOrderDeps): Promise<Record<string, unknown>> {
+  if (body.action === 'guest_quote') {
+    const id = String(body.productId ?? '');
+    return Object.hasOwn(GUEST_PRODUCTS, id) ? { ok: true, price: GUEST_PRODUCTS[id].price } : fail('BAD_PRODUCT', '비회원으로 살 수 없는 상품입니다.');
+  }
   const orderId = String(body.orderId ?? '').trim().toUpperCase();
   if (!ORDER_ID_PATTERN.test(orderId)) return fail('BAD_ORDER_ID', '주문번호 형식이 올바르지 않습니다.');
 
@@ -184,10 +206,10 @@ export async function handleGuestOrder(body: GuestOrderBody, deps: GuestOrderDep
 
   // 무엇을 샀는지는 고객이 보낸 값이 아니라 실제로 낸 금액으로 정한다
   const total = Number(payment.amount?.total ?? 0);
-  const paidProduct = payment.currency === 'KRW'
-    ? Object.keys(GUEST_PRODUCTS).find(id => GUEST_PRODUCTS[id].price === total)
-    : undefined;
   const requested = String(body.productId ?? '');
+  const affordable = payment.currency === 'KRW' ? Object.keys(GUEST_PRODUCTS).filter(id => GUEST_PRODUCTS[id].price === total) : [];
+  // 값이 같은 상품이 여럿이면 결제 기록, 고객의 요청 차례로 가린다. 낸 금액을 벗어나는 상품은 고를 수 없다
+  const paidProduct = affordable.find(id => id === productInPayment(payment)) ?? affordable.find(id => id === requested) ?? affordable[0];
   const fallback = Object.hasOwn(GUEST_PRODUCTS, requested) ? requested : Object.keys(GUEST_PRODUCTS)[0];
   const row: GuestOrderRow = {
     ...baseRow(paidProduct ?? fallback),

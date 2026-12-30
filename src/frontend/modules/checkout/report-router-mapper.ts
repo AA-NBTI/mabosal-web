@@ -3,13 +3,26 @@
  */
 import { ProductTierTab } from '../../state/app-state.js';
 
+/** 한 번 사면 여러 결과가 열리는 상품. 맨 앞이 결제 뒤 처음 열리는 결과다 */
+const BUNDLE_TIERS: Record<string, ProductTierTab[]> = {
+  'prod-saju-all': ['YEAR_2027', 'PAID', 'GWIMUN'],
+};
+
 export class ReportRouterMapper {
+  /** 이 상품으로 볼 수 있는 결과 전부 */
+  public static tiersOf(productId?: string, reportTier?: string): ProductTierTab[] {
+    return BUNDLE_TIERS[productId || ''] ?? [this.resolveTier(productId, reportTier)];
+  }
+
   /**
    * 상품 ID 또는 reportTier를 기반으로 정확한 결과 화면 ProductTierTab을 판별
    */
   public static resolveTier(productId?: string, reportTier?: string): ProductTierTab {
     const pId = (productId || '').toLowerCase();
     const tier = (reportTier || '').toUpperCase();
+
+    const bundle = BUNDLE_TIERS[productId || ''];
+    if (bundle) return bundle[0];
 
     // 0. 무료 사주 진단서 (체험 상품)
     if (tier === 'FREE' || pId === 'prod-free-experience' || pId.includes('free')) {

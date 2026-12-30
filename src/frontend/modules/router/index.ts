@@ -31,12 +31,12 @@ export interface SeoMetadata {
 
 export const ROUTE_SEO_CONFIG: Record<string, SeoMetadata> = {
   landing: {
-    title: '마보살 | 당신의 사주를 읽고 지금 무엇이 중요한지 알려드립니다',
-    description: '자신의 사주 구조를 이해하고, 궁금한 것을 마보살에게 직접 물어보는 정통 명리 데이터 분석 시스템. 실시간 사주 대화 및 맞춤 처방 리포트.',
+    title: '거의 다 됐는데, 왜 꼭 거기서 멈출까요? | 마보살',
+    description: '자꾸 다 와서 멈추는 까닭을 사주에서 찾아봅니다. 태어난 날을 알려 주시면 마보살이 웹툰 한 편으로 풀어 드립니다. 로그인 없이 무료입니다.',
     keywords: '사주, 사주팔자, 사주풀이, 사주분석, 명리학, 마보살, 명리상담, 운세, 처방',
     canonicalPath: '/',
-    ogTitle: '마보살 | 정통 명리 분석 및 맞춤 처방 시스템',
-    ogDescription: '사주 원국과 시기별 기운을 정밀 분석하여 삶의 방향과 현실 솔루션을 명쾌하게 짚어드립니다.',
+    ogTitle: '거의 다 됐는데, 왜 꼭 거기서 멈출까요?',
+    ogDescription: '한 번은 운이라고 쳐요. 자꾸 그러면, 까닭이 있는 거예요.',
   },
   'page-saju': {
     title: '종합 사주 감정 | 무료 진단 및 4대 정밀 분석서 - 마보살',

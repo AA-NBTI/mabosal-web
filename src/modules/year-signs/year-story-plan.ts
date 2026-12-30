@@ -88,7 +88,9 @@ export function planYearStory(fact: YearSignsFact, year: number, options: YearSt
 
   const sals = readNatalSals(pillars);
   // 태어난 시간에서만 나온 살은 주인공으로 세우지 않는다 (기준서 1장 ⑤)
-  const natal = OPENING_SALS.filter(id => sals.get(id)?.some(at => at !== 'hour'));
+  // 짝을 이루는 살은 한쪽만 시간에 있어도 자리에 두 곳이 적히므로, 시간을 뺀 사주에 남는지로 가린다
+  const withoutHour = readNatalSals({ ...pillars, hour: null } as unknown as FourPillars);
+  const natal = OPENING_SALS.filter(id => withoutHour.has(id));
   // 귀문관과 원진은 네 쌍이 같아 하나만 부르고, 그해의 원진과도 겹쳐 부르지 않는다
   const natalFears = natal.filter(id => id !== 'won_jin' || !(natal.includes('gwi_mun') || signs.opening === 'zodiac_wonjin'));
 

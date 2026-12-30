@@ -70,14 +70,14 @@ describe('신년운 화면', () => {
 });
 
 describe('신년운 상품 소개', () => {
-  it('19,900원으로 팔고, 결과에 없는 그래프나 앞날 맞히기를 약속하지 않는다', async () => {
+  it('34,900원으로 팔고, 결과에 없는 그래프나 앞날 맞히기를 약속하지 않는다', async () => {
     const { INITIAL_STORE_PRODUCTS } = await import('../src/frontend/extensions/commerce-store/store-service.js');
     const { renderFortuneCategoryPage } = await import('../src/frontend/views/pages/FortuneCategoryPage.js');
     const product = INITIAL_STORE_PRODUCTS.find(p => p.id === 'prod-report-year2027');
-    expect(product).toMatchObject({ price: 19900, status: 'active', reportTier: 'YEAR_2027' });
-    expect(product?.originalPrice).toBeUndefined();
+    expect(product).toMatchObject({ price: 34900, status: 'active', reportTier: 'YEAR_2027' });
+    expect(product?.originalPrice).toBe(64900);
     const text = [product?.title, product?.tagLine, product?.description, product?.detailsHtml, renderFortuneCategoryPage()].join(' ');
-    expect(text).toContain('19,900원');
+    expect(text).toContain('34,900원');
     const { renderStoreProductButton } = await import('../src/frontend/views/pages/CategoryCommon.js');
     expect(renderStoreProductButton({ productId: 'prod-report-year2027' })).toContain('구매하기');
     expect(renderStoreProductButton({ productId: 'prod-none' })).toContain('판매 종료');
