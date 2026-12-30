@@ -103,7 +103,7 @@ export function buildMainStory(fact: YearSignsFact, name: string, input: YearSto
 
   const fill = (text: string): string => fillPlaces(fact, sal, text)
     .replaceAll('{Z}', BRANCH_ANIMAL[year.branch])
-    .replaceAll('{B}', signs.repeatsAt.map(p => BORN_AT[p]).join('와 '))
+    .replaceAll('{B}', signs.repeatsAt.map(p => BORN_AT[p]).reduce((all, at) => (all ? `${all}${pickJosa(all, '과', '와')} ${at}` : at), ''))
     .replaceAll('{A}', birthYear === undefined ? '아홉수' : NINES[Math.floor((YEAR - birthYear + 1) / 10)] ?? '아홉수')
     .replaceAll('{N}', `${name}님`);
   const cut = (no: number, title: string, img: string, paragraphs: string[]): StoryCut => ({ no, title, img, paragraphs: paragraphs.map(fill) });
