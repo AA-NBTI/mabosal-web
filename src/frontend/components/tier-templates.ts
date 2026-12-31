@@ -2457,7 +2457,7 @@ export function generateDownloadableReportText(state: AppStateData): string {
   doc += `[ 1. 의뢰인 명식 개요 ]\n`;
   doc += `• 이름 / 명식 : ${userName} (${genderTag})\n`;
   doc += `• 생년월일시  : ${birthSummary}\n`;
-  doc += `• 사주 사주원국: ${pillars.hour ? `${pillars.hour.stem}${pillars.hour.branch}시` : '시주 미상'} ${pillars.day.stem}${pillars.day.branch}일 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.year.stem}${pillars.year.branch}년\n`;
+  doc += `• 사주원국    : ${pillars.hour ? `${pillars.hour.stem}${pillars.hour.branch}시` : '시주 미상'} ${pillars.day.stem}${pillars.day.branch}일 ${pillars.month.stem}${pillars.month.branch}월 ${pillars.year.stem}${pillars.year.branch}년\n`;
   doc += `• 오행 구성   : 목(木) ${reportCtx.woodCount} · 화(火) ${reportCtx.fireCount} · 토(土) ${reportCtx.earthCount} · 금(金) ${reportCtx.metalCount} · 수(水) ${reportCtx.waterCount}\n`;
   doc += `• 감정 등급   : ${reportTypeName}\n\n`;
 

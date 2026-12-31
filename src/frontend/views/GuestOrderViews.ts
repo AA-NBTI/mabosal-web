@@ -48,7 +48,10 @@ const STORY_NAMES: Record<string, string> = { YEAR_2027: '2027 신년운세', PA
 /** 묶음으로 산 결과 사이를 오가는 단추. 귀문관살이 없는 사주에는 그 단추를 두지 않는다 */
 export function renderBoughtTogether(tier: string, fact?: unknown): string {
   const hasGwimun = Boolean(fact) && readGwimunFacts(fact as SelfIntroFact, { year: 2027, stem: '정', branch: '미' }) !== null;
-  const tiers = tiersBoughtWith(tier).filter(t => t !== 'GWIMUN' || hasGwimun);
+  // 관리자는 주문이 없어도 세 편을 오갈 수 있어야 한다
+  const bought = tiersBoughtWith(tier);
+  const all = !bought.length && getIdentity().role === 'admin' && tier in STORY_NAMES ? Object.keys(STORY_NAMES) : bought;
+  const tiers = all.filter(t => t !== 'GWIMUN' || hasGwimun);
   if (tiers.length < 2) return '';
   return `
     <nav class="ms-mine no-print" aria-label="함께 산 이야기">

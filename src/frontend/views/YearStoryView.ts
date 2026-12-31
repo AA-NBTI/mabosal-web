@@ -64,16 +64,21 @@ const keepsakeGroups = ({ keepsakes }: YearStory): Array<[string, Keepsake[]]> =
 function yearLedgerText(state: AppStateData): string[] {
   const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
   if (!pillars) return [];
-  const { opening, rows } = readYearFrame(pillars as FourPillars);
-  return [`## ${opening.question}`, opening.answer, '## 2027년 원장', ...ledgerMarkdown([{ title: '정미년이 내 글자와 만나는 것', rows }])];
+  const { rows } = readYearFrame(pillars as FourPillars);
+  return ['## 2027년 원장', ...ledgerMarkdown([{ title: '정미년이 내 글자와 만나는 것', rows }])];
 }
 
 /** 소장용 TXT의 바탕글 */
 export function getYear2027FullReportMarkdown(state: AppStateData): string {
   const story = readYearStory(state);
   if (!story) return '';
+  // 화면과 같은 순서: 여는 물음 → 본편 → 답 → 열두 달 → 부록 → 원장
+  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const opening = pillars ? readYearFrame(pillars as FourPillars).opening : null;
   return [
+    ...(opening ? [`## ${opening.question}`, opening.setting] : []),
     ...story.chapters.flatMap(c => [`## ${c.title}(${c.hanja})`, ...c.paragraphs]),
+    ...(opening ? [`## ${opening.question}`, opening.answer] : []),
     `## ${YEAR_STORY_YEAR}년 열두 달`, ...story.year.intro,
     ...story.year.months.flatMap(m => [`### ${m.title} (${m.period} · ${m.kind})`, m.text, `한 걸음: ${m.step}`]),
     '## 부록. 나의 사주 보물함', `새해의 한마디: "${story.keepsakes.motto}"`,
@@ -168,6 +173,12 @@ export function renderYearStoryView(state: AppStateData): string {
       ${paragraphs(c.paragraphs)}
     </section>`).join('')}
 
+    <section class="ys-chapter sl-open">
+      ${storyImage(29)}
+      <p class="sl-question">${escapeHtml(frame.opening.question)}</p>
+      <p>${escapeHtml(frame.opening.answer)}</p>
+    </section>
+
     <section class="ys-part" id="ys-months">
       <h2 class="ys-part-title">2027년 열두 달</h2>
       ${paragraphs(story.year.intro)}
@@ -198,12 +209,6 @@ export function renderYearStoryView(state: AppStateData): string {
       ${renderMiniSajuPillarsCard({ year: pillars.year, month: pillars.month, day: pillars.day, hour: pillars.hour })}
       ${story.hourNote ? `<p class="ys-notice">${rich(story.hourNote)}</p>` : ''}
       <p class="ys-notice">${YEAR_STORY_NOTICE}</p>
-    </section>
-
-    <section class="ys-chapter sl-open">
-      ${storyImage(29)}
-      <p class="sl-question">${escapeHtml(frame.opening.question)}</p>
-      <p>${escapeHtml(frame.opening.answer)}</p>
     </section>
 
     ${renderLedger('ys-ledger', '2027년 원장', [{ title: '정미년이 내 글자와 만나는 것', rows: frame.rows }])}
