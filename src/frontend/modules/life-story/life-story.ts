@@ -126,6 +126,9 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
   const now = records.filter(r => r.startYear <= input.year).at(-1);
   const before = now && records[records.indexOf(now) - 1];
   const best = records.find(r => r.startYear === input.bestDecade?.startYear);
+  const isStrong = (r: LifeDecadeRecord): boolean => r.level === '대길' || r.level === '호운';
+  /** 가장 좋은 때는 아니어도 앞에 남은 힘 실리는 열 해 */
+  const next = records.find(r => r.startYear > input.year && isStrong(r));
   const skyOf = (r: LifeDecadeRecord): PowerType => powerFor(self, STEM_INFO[r.stem as HeavenlyStem].element);
   const groundOf = (r: LifeDecadeRecord): PowerType => powerFor(self, BRANCH_INFO[r.branch as EarthlyBranch].element);
   const turn: LifeTurn = best ? (best.startAge >= LATE_AGE ? 'late' : 'ahead') : now && (now.level === '대길' || now.level === '호운') ? 'now' : 'steady';
@@ -206,6 +209,8 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
         ? `앞으로 가장 힘이 실리는 때는 **${best.startYear}년, ${best.startAge}세 무렵부터의 열 해**입니다. ${DECADE_SKY[skyOf(best)]}. ${DECADE_BEST[groundOf(best)]}. 그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다. 준비 없이 맞은 좋은 때는 바쁘기만 하다가 지나갑니다.`
         : turn === 'now' && now
           ? `${DECADE_BEST[groundOf(now)]}. 다만 좋은 때라고 해서 가만히 있어도 이루어지지는 않습니다. 하고 싶던 일 가운데 하나를 골라, ${now.startYear + 9 - input.year > 1 ? `이 열 해가 끝나는 ${now.startYear + 9}년까지` : '이 열 해가 끝나기 전에'} 무엇을 남길지 정해 보세요.`
+          : next
+            ? `앞으로 힘이 실리는 열 해가 **${next.startYear}년, ${next.startAge}세 무렵**에 ${records.some(r => r.startYear < input.year && isStrong(r)) ? '다시 ' : ''}옵니다. ${DECADE_SKY[skyOf(next)]}. ${DECADE_BEST[groundOf(next)]}. 그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다.`
           : '{N}의 대운은 어느 한 때에 몰려 있지 않습니다. 크게 한 번 터지는 것보다, 해 온 일을 이어 가면서 조금씩 넓히는 쪽이 잘 맞습니다. 그러니 언제가 좋은지를 묻기보다 무엇을 이어 갈지를 정하는 것이 먼저입니다.',
       `평생 써먹을 방법은 두 가지입니다. 첫째, ${NEED_LIFE[need.element].how} 둘째, ${flip.handle}`,
       `오늘 할 일은 하나입니다. ${ma.todo}`,
@@ -217,7 +222,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
 
   const extra = (title: string, paragraphs: Array<string | false | undefined>) => ({ title, paragraphs: paragraphs.filter((p): p is string => !!p).map(fill) });
   const places = (r: LifeDecadeRecord, index: number): string =>
-    r === best ? '거두고 빛나는 때' : r.startAge < 20 ? '뿌리를 내리는 때' : r.level === '주의' ? '속을 채우며 다지는 때' : index > 0 && r.level === '대길' ? '크게 뻗는 때' : r.startAge >= 60 ? '익혀서 나누는 때' : '자라며 넓히는 때';
+    r === best ? '거두고 빛나는 때' : r.startAge < 20 ? '뿌리를 내리는 때' : r.level === '주의' ? '속을 채우며 다지는 때' : index > 0 && r.level === '호운' ? '크게 뻗는 때' : r.startAge >= 60 ? '익혀서 나누는 때' : '자라며 넓히는 때';
   const decadeOf = (r: LifeDecadeRecord, index: number): LifeDecade => {
     const stem = r.stem as HeavenlyStem;
     const branch = r.branch as EarthlyBranch;

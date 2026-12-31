@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LifeAnalysisWarehouseBuilder } from '../src/modules/life-analysis/life-analysis-warehouse.js';
 
-describe('창고의 타고난 살', () => {
+describe('창고의 타고난 살과 등급', () => {
   // 스카이: 음력 1975-11-02 23:40 남
   const wh = new LifeAnalysisWarehouseBuilder().buildWarehouse({
     birthYear: 1975, birthMonth: 11, birthDay: 2, birthTimeRaw: '23:40',
@@ -15,5 +15,12 @@ describe('창고의 타고난 살', () => {
 
   it('없는 살은 싣지 않는다', () => {
     expect(wh.natalLayer.natalSinsals.join(' ')).not.toContain('역마');
+  });
+
+  it('같은 해의 판정이 화면과 창고에서 같다', () => {
+    const year = (y: number) => wh.sewoonLayer.records.find(r => r.year === y)!;
+    expect(year(2026).level).toBe('길');
+    expect(year(2027).level).toBe('평');
+    expect(wh.daewoonLayer.records.map(r => r.level).slice(0, 6)).toEqual(['호운', '주의', '주의', '주의', '평운', '호운']);
   });
 });

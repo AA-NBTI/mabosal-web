@@ -26,7 +26,7 @@ const textOf = (s: LifeStory): string => [
 describe('평생 총운', () => {
   it('스카이의 네 장은 제 사주에서 나온다', () => {
     const { life } = read('스카이', '1975-12-04', '23:40', 'male');
-    expect(life.chapters.map(c => c.title)).toEqual(['낙락장송', '호사다마', '절차탁마', '대기만성']);
+    expect(life.chapters.map(c => c.title)).toEqual(['낙락장송', '호사다마', '절차탁마', '온고지신']);
     const text = textOf(life);
     expect(life.question).toBe('겨울에 큰 나무가 잘 자랄 수 있을까요?');
     expect(life.chapters[0].paragraphs[0]).toContain(life.question);

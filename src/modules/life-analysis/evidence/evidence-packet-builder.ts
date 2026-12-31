@@ -4,7 +4,7 @@
  * CanonicalLifeDataWarehouse(L0) → SajuEvidencePacket(L1) 변환.
  * - 세운: 창고 빌더와 동일 규칙·동일 가중치로 요인을 재구성하되, 참여자·궁위·지장간 기전을 추가로 기록
  *   (테스트에서 창고 요인 합계와 1:1 대조)
- * - 대운: 점수(energyScore)를 구성하는 용신/희신/기신 요인 = inScore, 그래프 뱃지 요인 = 배경(inScore=false)
+ * - 점수에 드는 요인은 세운·대운 모두 year-rule(기준서 4장)이며 inScore, 나머지 뱃지 요인은 배경(inScore=false)
  * - 월운: 기존 관리자 패널 계산을 모듈로 이전 (용신 오행 문자열 비교 버그 수정, 십신 실제 산출)
  */
 
@@ -18,6 +18,7 @@ import { STEM_INFO, BRANCH_INFO, HIDDEN_STEMS } from '../../../core/constants.js
 import { HeavenlyStem, EarthlyBranch } from '../../../core/types.js';
 import { STEM_MAP, BRANCH_MAP } from '../../sinsal/sinsal-core-engine.js';
 import { TenGodsEngine } from '../../saju-core/ten-gods.js';
+import { YEAR_POINT_SCALE, readYearRelations, yearRuleFactors } from '../../saju-core/year-rule.js';
 import { SIX_CLASHES } from '../../relationship/branch-clash.js';
 import { SIX_DESTRUCTIONS, SIX_HARMS, WONJIN_PAIRS } from '../../relationship/branch-harm-destruction.js';
 import { SIX_HARMONIES } from '../../relationship/branch-harmony.js';
@@ -107,6 +108,7 @@ interface NatalContext {
   primary: string;
   secondary: string;
   gishin: string;
+  dominant: string;
   gongmang: string[];
   branches: Array<{ pos: PillarPosition; spec: NatalPillarSpec }>;
   dayBranch: string;
@@ -125,6 +127,7 @@ function buildNatalContext(wh: CanonicalLifeDataWarehouse): NatalContext {
     primary: parseElement(wh.natalLayer.yongshin.yongshin, '금'),
     secondary: parseElement(wh.natalLayer.yongshin.heeshin, '수'),
     gishin: parseElement(wh.natalLayer.yongshin.gishin, dm.element),
+    dominant: wh.natalLayer.yongshin.dominant,
     gongmang: wh.deepStructure.gongmang.dayBased,
     branches,
     dayBranch: wh.natalLayer.pillars[2].branch,
@@ -207,6 +210,43 @@ const sumInScore = (items: EvidenceItem[]) => {
   return { up, down, raw: up + down };
 };
 
+/** 점수에 드는 요인. 창고 빌더와 같은 규칙(year-rule)과 같은 눈금을 쓴다 */
+function addRuleFactors(col: EvidenceCollector, source: ScopeType, stem: string, branch: string, ctx: NatalContext) {
+  const natal = ctx.branches.map(({ pos, spec }): [string, EarthlyBranch] => [POSITION_LABEL[pos], spec.branch as EarthlyBranch]);
+  const factors = yearRuleFactors({
+    stemElement: elemOfStem(stem),
+    branchElement: elemOfBranch(branch),
+    yongshin: ctx.primary,
+    heeshin: ctx.secondary,
+    dominant: ctx.dominant,
+    relations: readYearRelations(branch as EarthlyBranch, natal),
+  });
+  for (const f of factors) {
+    const weight = f.points * YEAR_POINT_SCALE;
+    const polarity = weight > 0 ? 'up' : 'down';
+    if ('element' in f) {
+      const [code, label] = f.kind === 'yongshin' ? ['YONGSHIN_IN', '주용신'] as const
+        : f.kind === 'heeshin' ? ['HEESHIN_IN', '희신'] as const
+          : ['EXCESS_IN', '넘치는 기운'] as const;
+      col.add({
+        code, key: f.element, polarity, weight, inScore: true,
+        participants: [f.from === 'stem' ? incomingStemP(source, stem, ctx) : incomingBranchP(source, branch, ctx)],
+        legacyLabel: `${f.from === 'stem' ? '천간' : '지지'} ${label} ${f.element}`,
+      });
+      continue;
+    }
+    const found = ctx.branches.find(b => POSITION_LABEL[b.pos] === f.slot);
+    if (!found) continue;
+    const { pos, spec } = found;
+    const [code, key, legacyLabel] = f.kind === '충'
+      ? ['REL_CHUNG', SIX_CLASHES[branch]?.name ?? '충', `${f.slot} ${SIX_CLASHES[branch]?.name ?? '충'}`] as const
+      : f.kind === '원진'
+        ? ['REL_WONJIN', WONJIN_PAIRS[branch]?.name ?? '원진', `${f.slot} ${WONJIN_PAIRS[branch]?.name ?? '원진'}`] as const
+        : ['REL_YUKHAP', SIX_HARMONIES[branch]?.name ?? '육합', `${f.slot}(${spec.branch})와 육합(六合)`] as const;
+    addRelation(col, source, code, key, polarity, weight, true, branch, pos, spec, ctx, legacyLabel);
+  }
+}
+
 // ───────────────────────── 세운 ─────────────────────────
 
 const STAGE_HANJA: Record<string, string> = { 사: '死', 묘: '墓', 절: '絶', 건록: '建祿', 제왕: '帝旺', 장생: '長生' };
@@ -225,66 +265,40 @@ function buildSewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
     // 1) 원국 지지와 충·파·해 (창고 규칙과 동일)
     for (const { pos, spec } of ctx.branches) {
       const pName = POSITION_LABEL[pos];
-      if (SIX_CLASHES[b]?.partner === spec.branch) {
-        addRelation(col, 'sewoon', 'REL_CHUNG', SIX_CLASHES[b].name, 'down', pos === 'day' ? -25 : -18, true, b, pos, spec, ctx, `${pName} ${SIX_CLASHES[b].name}`);
-      }
       if (SIX_DESTRUCTIONS[b]?.partner === spec.branch) {
-        addRelation(col, 'sewoon', 'REL_PA', SIX_DESTRUCTIONS[b].name, 'down', -12, true, b, pos, spec, ctx, `${pName} ${SIX_DESTRUCTIONS[b].name}`);
+        addRelation(col, 'sewoon', 'REL_PA', SIX_DESTRUCTIONS[b].name, 'down', -12, false, b, pos, spec, ctx, `${pName} ${SIX_DESTRUCTIONS[b].name}`);
       }
       if (SIX_HARMS[b]?.partner === spec.branch) {
-        addRelation(col, 'sewoon', 'REL_HAE', SIX_HARMS[b].name, 'down', -12, true, b, pos, spec, ctx, `${pName} ${SIX_HARMS[b].name}`);
+        addRelation(col, 'sewoon', 'REL_HAE', SIX_HARMS[b].name, 'down', -12, false, b, pos, spec, ctx, `${pName} ${SIX_HARMS[b].name}`);
       }
     }
 
     // 2) 공망
     if (ctx.gongmang.includes(b)) {
-      col.add({ code: 'GONGMANG', key: b, polarity: 'down', weight: -15, inScore: true, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `세운 ${b} 공망(空亡)` });
+      col.add({ code: 'GONGMANG', key: b, polarity: 'down', weight: -15, inScore: false, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `세운 ${b} 공망(空亡)` });
     }
 
     // 3) 12운성
     const stage = getTwelveStage(ctx.dayStem, b);
     if (['사', '묘', '절'].includes(stage)) {
-      col.add({ code: 'STAGE_WEAK', key: stage, polarity: 'down', weight: -15, inScore: true, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `12운성 ${stage}(${STAGE_HANJA[stage]})` });
+      col.add({ code: 'STAGE_WEAK', key: stage, polarity: 'down', weight: -15, inScore: false, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `12운성 ${stage}(${STAGE_HANJA[stage]})` });
     } else if (['건록', '제왕', '장생'].includes(stage)) {
-      col.add({ code: 'STAGE_STRONG', key: stage, polarity: 'up', weight: 20, inScore: true, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `12운성 ${stage}(${STAGE_HANJA[stage]})` });
-    }
-
-    // 4) 용신 / 희신 / 기신
-    const elemParticipants = (target: string): EvidenceParticipant[] => {
-      const ps: EvidenceParticipant[] = [];
-      if (sElem === target) ps.push(incomingStemP('sewoon', s, ctx));
-      if (bElem === target) ps.push(incomingBranchP('sewoon', b, ctx));
-      return ps;
-    };
-    if (sElem === ctx.primary || bElem === ctx.primary) {
-      col.add({ code: 'YONGSHIN_IN', key: ctx.primary, polarity: 'up', weight: 25, inScore: true, participants: elemParticipants(ctx.primary), legacyLabel: `주용신 ${ctx.primary} 유입` });
-    } else if (sElem === ctx.secondary || bElem === ctx.secondary) {
-      col.add({ code: 'HEESHIN_IN', key: ctx.secondary, polarity: 'up', weight: 15, inScore: true, participants: elemParticipants(ctx.secondary), legacyLabel: `희신 ${ctx.secondary} 유입` });
-    }
-    if (sElem === ctx.gishin && bElem === ctx.gishin) {
-      col.add({ code: 'GISHIN_IN', key: ctx.gishin, polarity: 'down', weight: -15, inScore: true, participants: elemParticipants(ctx.gishin), legacyLabel: `기신 ${ctx.gishin} 중첩` });
+      col.add({ code: 'STAGE_STRONG', key: stage, polarity: 'up', weight: 20, inScore: false, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: `12운성 ${stage}(${STAGE_HANJA[stage]})` });
     }
 
     // 5) 신살 (천을귀인 = 점수 반영, 나머지 = 배경)
     const sins = detectBranchSinsals(b, ctx.dayStem, ctx.yearBranch);
     for (const sn of sins) {
       if (sn.includes('천을귀인')) {
-        col.add({ code: 'SINSAL_GUIIN', key: '천을귀인', polarity: 'up', weight: 22, inScore: true, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: sn });
+        col.add({ code: 'SINSAL_GUIIN', key: '천을귀인', polarity: 'up', weight: 22, inScore: false, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: sn });
       } else {
         const code: EvidenceCode = sn.includes('역마') ? 'SINSAL_YEOKMA' : sn.includes('도화') ? 'SINSAL_DOHWA' : 'SINSAL_HWAGAE';
         col.add({ code, key: sn.replace(/\(.*\)/, ''), polarity: 'neutral', weight: 0, inScore: false, participants: [incomingBranchP('sewoon', b, ctx)], legacyLabel: sn });
       }
     }
 
-    // 6) 배경 요인: 육합·원진 (현 그래프 점수 미반영)
-    for (const { pos, spec } of ctx.branches) {
-      if (SIX_HARMONIES[b]?.partner === spec.branch) {
-        addRelation(col, 'sewoon', 'REL_YUKHAP', SIX_HARMONIES[b].name, 'neutral', 0, false, b, pos, spec, ctx, `${POSITION_LABEL[pos]}(${spec.branch})와 육합(六合)`);
-      }
-      if (WONJIN_PAIRS[b]?.partner === spec.branch) {
-        addRelation(col, 'sewoon', 'REL_WONJIN', WONJIN_PAIRS[b].name, 'neutral', 0, false, b, pos, spec, ctx, `${POSITION_LABEL[pos]} ${WONJIN_PAIRS[b].name}`);
-      }
-    }
+    // 6) 점수에 드는 것: 창고와 같은 규칙 (year-rule)
+    addRuleFactors(col, 'sewoon', s, b, ctx);
 
     const sum = sumInScore(col.items);
     nodes.push({
@@ -320,18 +334,8 @@ function buildDaewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
     const prefix = `DW${String(d.order).padStart(2, '0')}`;
     const col = new EvidenceCollector(prefix, { type: 'daewoon', daewoonOrder: d.order });
 
-    // [점수 구성 요인] 창고 energyScore 규칙 그대로 (천간·지지 각각)
-    const scoreSlot = (slot: 'stem' | 'branch') => {
-      const ch = slot === 'stem' ? d.stem : d.branch;
-      const el = slot === 'stem' ? elemOfStem(ch) : elemOfBranch(ch);
-      const p = slot === 'stem' ? incomingStemP('daewoon', ch, ctx) : incomingBranchP('daewoon', ch, ctx);
-      const where = slot === 'stem' ? '천간' : '지지';
-      if (el === ctx.primary) col.add({ code: 'YONGSHIN_IN', key: el, polarity: 'up', weight: 25, inScore: true, participants: [p], legacyLabel: `${where} 주용신 ${el}` });
-      else if (el === ctx.secondary) col.add({ code: 'HEESHIN_IN', key: el, polarity: 'up', weight: 15, inScore: true, participants: [p], legacyLabel: `${where} 희신 ${el}` });
-      else if (el === ctx.gishin) col.add({ code: 'GISHIN_IN', key: el, polarity: 'down', weight: -15, inScore: true, participants: [p], legacyLabel: `${where} 기신 ${el}` });
-    };
-    scoreSlot('stem');
-    scoreSlot('branch');
+    // [점수 구성 요인] 창고와 같은 규칙 (year-rule)
+    addRuleFactors(col, 'daewoon', d.stem, d.branch, ctx);
 
     // [배경 요인] 그래프 대운 뱃지 규칙 (extractDaewoonFactors 와 동일 가중치, 점수 미반영)
     const bp = incomingBranchP('daewoon', d.branch, ctx);
@@ -350,15 +354,6 @@ function buildDaewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
       else if (sn.includes('도화')) col.add({ code: 'SINSAL_DOHWA', key: '도화살', polarity: 'up', weight: 8, inScore: false, participants: [bp], legacyLabel: sn });
       else if (sn.includes('화개')) col.add({ code: 'SINSAL_HWAGAE', key: '화개살', polarity: 'up', weight: 8, inScore: false, participants: [bp], legacyLabel: sn });
       else if (sn.includes('역마')) col.add({ code: 'SINSAL_YEOKMA', key: '역마살', polarity: 'down', weight: -10, inScore: false, participants: [bp], legacyLabel: sn });
-    }
-    for (const { pos, spec } of ctx.branches) {
-      const label = POSITION_LABEL[pos];
-      if (SIX_HARMONIES[d.branch]?.partner === spec.branch) {
-        addRelation(col, 'daewoon', 'REL_YUKHAP', SIX_HARMONIES[d.branch].name, 'up', 14, false, d.branch, pos, spec, ctx, `${label}(${spec.branch})와 육합(六合)`);
-      }
-      if (SIX_CLASHES[d.branch]?.partner === spec.branch) {
-        addRelation(col, 'daewoon', 'REL_CHUNG', SIX_CLASHES[d.branch].name, 'down', -20, false, d.branch, pos, spec, ctx, `${label}(${spec.branch})와 충(沖)`);
-      }
     }
     if (d.isGongmang) {
       col.add({ code: 'GONGMANG', key: d.branch, polarity: 'down', weight: -15, inScore: false, participants: [bp], legacyLabel: `대운 ${d.branch} 공망` });

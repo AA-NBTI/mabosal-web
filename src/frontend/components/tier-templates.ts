@@ -6,6 +6,7 @@
  */
 
 import { resolveBirthDate } from '../modules/birth-date/index.js';
+import { outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/year-rule.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
@@ -167,13 +168,9 @@ export function computeStabilityScore(
   return Math.max(40, Math.min(96, score));
 }
 
-export type YearOutlook = 'good' | 'steady' | 'caution';
+export type { YearOutlook };
 
-/**
- * 한 해의 흐름을 용신·희신 유입과 원국 합·충으로 판정한다.
- * 천간·지지 오행이 용신이면 +2, 희신이면 +1, 이미 넘치는 오행이면 -1,
- * 일지·월지 충은 -2, 그 밖의 충과 원진은 -1, 육합은 +1 로 셈한다.
- */
+/** 화면의 해 판정. 규칙 자체는 year-rule에 있고, 여기서는 관계 표시를 규칙의 말로 바꾼다 */
 export interface YearOutlookParams {
   stemElement: string;
   branchElement: string;
@@ -183,24 +180,16 @@ export interface YearOutlookParams {
   relationTags: string[];
 }
 
-export function sumYearPoints(params: YearOutlookParams): number {
-  let score = 0;
-  for (const el of [params.stemElement, params.branchElement]) {
-    if (el === params.yongshin) score += 2;
-    else if (el === params.heeshin) score += 1;
-    else if (el === params.dominant) score -= 1;
-  }
-  for (const tag of params.relationTags) {
-    if (tag.includes('沖')) score += /^(일지|월지)/.test(tag) ? -2 : -1;
-    else if (tag.includes('怨嗔')) score -= 1;
-    else if (tag.includes('合')) score += 1;
-  }
-  return score;
+export function sumYearPoints({ relationTags, ...elements }: YearOutlookParams): number {
+  const relations = relationTags.flatMap((tag): YearRelation[] => {
+    const kind = tag.includes('沖') ? '충' : tag.includes('怨嗔') ? '원진' : tag.includes('合') ? '육합' : null;
+    return kind ? [{ slot: tag.slice(0, 2), kind }] : [];
+  });
+  return pointsOf(yearRuleFactors({ ...elements, relations }));
 }
 
 export function judgeYearOutlook(params: YearOutlookParams): YearOutlook {
-  const points = sumYearPoints(params);
-  return points >= 2 ? 'good' : points <= -1 ? 'caution' : 'steady';
+  return outlookOfPoints(sumYearPoints(params));
 }
 
 /** 화면에 보이는 한 해 점수. 판정과 같은 합계를 쓰므로 문장과 점수가 어긋나지 않는다 */

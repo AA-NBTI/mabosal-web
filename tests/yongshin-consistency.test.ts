@@ -37,6 +37,7 @@ const reportYongshin = (session: ReturnType<typeof createSession>) => {
     gishin: resolveYongshinFromFact(session.fact).gishin,
   };
 };
+import { YEAR_POINT_SCALE, pointsOf, readYearRelations, yearRuleFactors } from '../src/modules/saju-core/year-rule.js';
 
 describe('용신·희신은 모든 화면에서 같다', () => {
   it.each(Object.entries(BY_STRENGTH))('%s 사주의 회원 행운지수 용신이 리포트와 같다', (classification, birthDate) => {
@@ -57,14 +58,21 @@ describe('용신·희신은 모든 화면에서 같다', () => {
     '%s 사주의 리포트 대운 점수가 리포트에 적힌 용신으로 계산된다',
     (label, birthDate) => {
       const session = createSession(birthDate, label.startsWith('시간 미상') ? null : '10:15');
-      const { yongshin, heeshin, gishin } = reportYongshin(session);
-      const points = (el: string): number => (el === yongshin ? 25 : el === heeshin ? 15 : el === gishin ? -15 : 0);
-
-      const props = buildDynamicDaewunProps({ ...appState.getState(), gender: 'male', calendarType: 'solar', sessionState: session });
+      const { yongshin, heeshin } = reportYongshin(session);
+      const { dominant } = resolveYongshinFromFact(session.fact);
+      const p = session.fact.four_pillars;
+      const natal: Array<[string, EarthlyBranch]> = [['년지', p.year.branch], ['월지', p.month.branch], ['일지', p.day.branch]];
+      if (p.hour) natal.push(['시지', p.hour.branch]);
+            const props = buildDynamicDaewunProps({ ...appState.getState(), gender: 'male', calendarType: 'solar', sessionState: session });
       expect(props.nodes?.length).toBeGreaterThan(0);
       for (const node of props.nodes ?? []) {
         const [stem, branch] = [...(node.ganji ?? '')] as [HeavenlyStem, EarthlyBranch];
-        const energy = points(STEM_INFO[stem].element) + points(BRANCH_INFO[branch].element);
+        const points = pointsOf(yearRuleFactors({
+          stemElement: STEM_INFO[stem].element, branchElement: BRANCH_INFO[branch].element,
+          yongshin, heeshin, dominant,
+          relations: readYearRelations(branch, natal),
+        }));
+        const energy = Math.max(-50, Math.min(50, points * YEAR_POINT_SCALE));
         expect(node.score, `${birthDate} ${node.ganji} 대운`).toBe(Math.max(46, Math.min(98, 66 + Math.round(energy * 0.62))));
       }
     }

@@ -18,6 +18,7 @@ import { PillarEngine } from '../pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../saju-core/saju-core-engine.js';
 import { toKSTComponents } from '../calendar/solar-term-engine.js';
 import { resolveYongshinFromFact, type YongshinResult } from '../saju-core/yongshin-resolver.js';
+import { YEAR_POINT_SCALE, outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors, type YearRuleFactor } from '../saju-core/year-rule.js';
 import { SajuDynamicAnalyzer, DynamicSajuAnalysis } from '../production/saju-dynamic-analyzer.js';
 import { TenGodsEngine } from '../saju-core/ten-gods.js';
 import { normalizeBirthTime } from '../../frontend/modules/saju-profile/profile-core.js';
@@ -84,7 +85,7 @@ export interface DaewoonWarehouseRecord {
 }
 
 export interface LifeStepFactor {
-  category: '충(沖)' | '형(刑)' | '파(破)' | '해(害)' | '원진' | '공망' | '12운성' | '용신' | '기신' | '신살';
+  category: '충(沖)' | '형(刑)' | '파(破)' | '해(害)' | '원진' | '공망' | '12운성' | '용신' | '기신' | '신살' | '넘치는 기운' | '충' | '육합';
   name: string;
   impact: 'down' | 'up';
   weight: number;
@@ -199,6 +200,8 @@ export interface CanonicalLifeDataWarehouse {
       yongshin: string; // 주용신 (리포트와 같은 공통 규칙)
       heeshin: string;  // 희신
       gishin: string;   // 억부 기신
+      /** 이미 넘치는 기운. 해·대운 판정에서 뺀다 */
+      dominant: string;
       johuYongshin: string; // 조후 주용신
       johuSeason: string;
       reason: string;
@@ -283,6 +286,23 @@ export function detectBranchSinsals(b: string, dayStem: string, yearBranch: stri
   if (guiinMap[dayStem]?.includes(b)) sins.push('천을귀인(天乙貴人)');
 
   return sins;
+}
+
+/** 규칙의 한 항목을 그래프에 적는 요인으로 바꾼다 */
+function toStepFactor(f: YearRuleFactor, incoming: string): LifeStepFactor {
+  const weight = f.points * YEAR_POINT_SCALE;
+  const impact = weight > 0 ? 'up' : 'down';
+  if ('element' in f) {
+    const where = f.from === 'stem' ? '윗글자' : '아랫글자';
+    const [category, label, description] = f.kind === 'yongshin'
+      ? ['용신', '용신', `필요한 기운이 ${where}로 들어옵니다`] as const
+      : f.kind === 'heeshin'
+        ? ['용신', '희신', `도움 되는 기운이 ${where}로 들어옵니다`] as const
+        : ['넘치는 기운', '넘치는 기운', `이미 많은 기운이 ${where}로 더 들어옵니다`] as const;
+    return { category, name: `${where} ${label} ${f.element}`, impact, weight, description };
+  }
+  const word = f.kind === '충' ? '부딪힙니다' : f.kind === '원진' ? '괜히 거슬립니다' : '짝이 되어 붙듭니다';
+  return { category: f.kind, name: `${f.slot} ${f.kind}`, impact, weight, description: `${f.slot}(${f.natalBranch})와 ${incoming}이 ${word}` };
 }
 
 export class LifeAnalysisWarehouseBuilder {
@@ -476,6 +496,26 @@ export class LifeAnalysisWarehouseBuilder {
     // 대운·세운 점수의 용신은 리포트에 적힌 용신과 같아야 하므로 공통 규칙으로 정한다 (분석기의 억부 용신은 쓰지 않는다)
     const { yongshin: yElemPrimary, heeshin: yElemSecondary, gishin: yElemGishin, strength: yongshinStrength } =
       params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
+    const excessElement = resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars }).dominant;
+    const natalBranches: Array<[string, EarthlyBranch]> = [
+      ['년지', fourPillars.year.branch],
+      ['월지', fourPillars.month.branch],
+      ['일지', fourPillars.day.branch],
+    ];
+    if (fourPillars.hour) natalBranches.push(['시지', fourPillars.hour.branch]);
+    /** 해와 대운을 같은 규칙으로 잰다 */
+    const readRule = (stem: HeavenlyStem, branch: EarthlyBranch) => {
+      const factors = yearRuleFactors({
+        stemElement: STEM_INFO[stem]?.element || '토',
+        branchElement: BRANCH_INFO[branch]?.element || '토',
+        yongshin: yElemPrimary,
+        heeshin: yElemSecondary,
+        dominant: excessElement,
+        relations: readYearRelations(branch, natalBranches),
+      });
+      const points = pointsOf(factors);
+      return { factors, points, outlook: outlookOfPoints(points) };
+    };
     const yongshinReason = {
       strong: '신강한 일간의 기운을 덜어내는 식상을 용신으로, 다스리는 관성을 희신으로 삼습니다.',
       weak: '신약한 일간을 채워 주는 인성을 용신으로, 같은 편인 비겁을 희신으로 삼습니다.',
@@ -486,21 +526,10 @@ export class LifeAnalysisWarehouseBuilder {
       const sElem = STEM_INFO[dp.stem]?.element || '토';
       const bElem = BRANCH_INFO[dp.branch]?.element || '토';
 
-      // 공인 용신 부합 점수 산출 (-50 ~ +50)
-      let score = 0;
-      if (sElem === yElemPrimary) score += 25;
-      else if (sElem === yElemSecondary) score += 15;
-      else if (sElem === yElemGishin) score -= 15;
-
-      if (bElem === yElemPrimary) score += 25;
-      else if (bElem === yElemSecondary) score += 15;
-      else if (bElem === yElemGishin) score -= 15;
-
-      let level: '대길' | '호운' | '평운' | '주의' | '위험' = '평운';
-      if (score >= 30) level = '대길';
-      else if (score >= 15) level = '호운';
-      else if (score <= -25) level = '위험';
-      else if (score <= -10) level = '주의';
+      const rule = readRule(dp.stem, dp.branch);
+      const score = Math.max(-50, Math.min(50, rule.points * YEAR_POINT_SCALE));
+      const level: '대길' | '호운' | '평운' | '주의' | '위험' =
+        rule.outlook === 'good' ? '호운' : rule.outlook === 'caution' ? '주의' : '평운';
 
       // 공인 상호작용 검사 (원국과의 충합)
       const relations = this.findBranchRelations(dp.branch, fourPillars);
@@ -543,168 +572,15 @@ export class LifeAnalysisWarehouseBuilder {
       const sElem = STEM_INFO[s]?.element || '토';
       const bElem = BRANCH_INFO[b]?.element || '토';
 
-      const downwardFactors: LifeStepFactor[] = [];
-      const upwardFactors: LifeStepFactor[] = [];
-
-      // 1. 공인 SIX_CLASHES / SIX_DESTRUCTIONS / SIX_HARMS 연결 (원국 4주 지지와의 충/파/해 검사)
-      const pEntries: [string, string][] = [
-        ['년지', fourPillars.year.branch],
-        ['월지', fourPillars.month.branch],
-        ['일지', fourPillars.day.branch],
-      ];
-      if (fourPillars.hour) pEntries.push(['시지', fourPillars.hour.branch]);
-
-      pEntries.forEach(([pName, pBranch]) => {
-        if (SIX_CLASHES[b]?.partner === pBranch) {
-          downwardFactors.push({
-            category: '충(沖)',
-            name: `${pName} ${SIX_CLASHES[b].name}`,
-            impact: 'down',
-            weight: pName === '일지' ? -25 : -18,
-            description: `${pName}(${pBranch})와 세운(${b})이 정면 충돌하여 기반 동요 및 사건 발생`,
-          });
-        }
-        if (SIX_DESTRUCTIONS[b]?.partner === pBranch) {
-          downwardFactors.push({
-            category: '파(破)',
-            name: `${pName} ${SIX_DESTRUCTIONS[b].name}`,
-            impact: 'down',
-            weight: -12,
-            description: `${pName}(${pBranch})와 세운(${b})의 파(破) 작용: 균열 및 중도 변경`,
-          });
-        }
-        if (SIX_HARMS[b]?.partner === pBranch) {
-          downwardFactors.push({
-            category: '해(害)',
-            name: `${pName} ${SIX_HARMS[b].name}`,
-            impact: 'down',
-            weight: -12,
-            description: `${pName}(${pBranch})와 세운(${b})의 해(害) 작용: 은밀한 훼손 및 마찰`,
-          });
-        }
-      });
-
-      // 2. 공인 공망 검사
-      const swGm = dayGongmang.includes(b);
-      if (swGm) {
-        downwardFactors.push({
-          category: '공망',
-          name: `세운 ${b} 공망(空亡)`,
-          impact: 'down',
-          weight: -15,
-          description: `일주 기준 공망 지지가 도래하여 노력 대비 결실 누수 및 허망함 주의`,
-        });
-      }
-
-      // 3. 공인 12운성 검사
+      const rule = readRule(s, b);
       const swStage = getTwelveStage(fourPillars.day.stem, b);
-      if (['사', '묘', '절'].includes(swStage)) {
-        downwardFactors.push({
-          category: '12운성',
-          name: `12운성 ${swStage}(${swStage === '사' ? '死' : swStage === '묘' ? '墓' : '絶'})`,
-          impact: 'down',
-          weight: -15,
-          description: `일간 에너지의 침체기이자 내실 축적과 휴식이 요구되는 구간`,
-        });
-      } else if (['건록', '제왕', '장생'].includes(swStage)) {
-        upwardFactors.push({
-          category: '12운성',
-          name: `12운성 ${swStage}(${swStage === '건록' ? '建祿' : swStage === '제왕' ? '帝旺' : '長生'})`,
-          impact: 'up',
-          weight: 20,
-          description: `일간의 자생력과 주도권이 극대화되는 강력한 활동기`,
-        });
-      }
-
-      // 4. 공인 용신/기신 검사
-      if (sElem === yElemPrimary || bElem === yElemPrimary) {
-        upwardFactors.push({
-          category: '용신',
-          name: `주용신 ${yElemPrimary} 유입`,
-          impact: 'up',
-          weight: 25,
-          description: `사주의 핵심 균형을 잡는 주용신 오행이 도래하여 발복 기회 제공`,
-        });
-      } else if (sElem === yElemSecondary || bElem === yElemSecondary) {
-        upwardFactors.push({
-          category: '용신',
-          name: `희신 ${yElemSecondary} 유입`,
-          impact: 'up',
-          weight: 15,
-          description: `용신을 돕는 희신 기운이 유입되어 순조로운 협력과 조력 발생`,
-        });
-      }
-
-      if (sElem === yElemGishin && bElem === yElemGishin) {
-        downwardFactors.push({
-          category: '기신',
-          name: `기신 ${yElemGishin} 중첩`,
-          impact: 'down',
-          weight: -15,
-          description: `경계할 기운이 하늘과 땅에서 함께 들어와 부담이 커지기 쉬운 구간`,
-        });
-      }
-
-      // 5. 공인 신살 검사 (천을귀인 등)
-      const swSinsals = this.findDaeunSinsals(b, fourPillars);
-      if (swSinsals.includes('천을귀인(天乙貴人)')) {
-        upwardFactors.push({
-          category: '신살',
-          name: '천을귀인(天乙貴人)',
-          impact: 'up',
-          weight: 22,
-          description: `최고의 길신인 천을귀인이 동주하여 위기 탈출 및 조력자 유입`,
-        });
-      }
-
-      // 가중치 합산 및 -100 ~ +100 수우미양가 정밀 스케일 치환
-      const upSum = upwardFactors.reduce((acc, f) => acc + f.weight, 0);
-      const downSum = downwardFactors.reduce((acc, f) => acc + f.weight, 0); // 음수
-      const rawNet = upSum + downSum;
-
-      let stepHeight = 0;
-      if (rawNet >= 0) {
-        // 상승 구간 (0 ~ +100점)
-        if (rawNet <= 20) {
-          stepHeight = (rawNet / 20) * 55;
-        } else if (rawNet <= 40) {
-          stepHeight = 55 + ((rawNet - 20) / 20) * 30; // 55 ~ 85
-        } else {
-          // 85점 이상: 최대 99.2점까지 점진적 점근 매핑
-          const over = rawNet - 40;
-          stepHeight = 85 + (14 * over) / (over + 10);
-        }
-        // 85점 이상 최상위권은 0.1점 단위의 초정밀 변별력 부여
-        if (stepHeight >= 85) {
-          stepHeight = Math.round(stepHeight * 10) / 10;
-        } else {
-          stepHeight = Math.round(stepHeight);
-        }
-      } else {
-        // 하강 구간 (0 ~ -100점): 작은 마살도 체감상 -45~-55점으로 급랭하는 비대칭 긴장감
-        const absNet = Math.abs(rawNet);
-        let negScore = 0;
-        if (absNet <= 15) {
-          negScore = (absNet / 15) * 50; // 작은 마살/충도 즉시 -50점 수준으로 낭떠러지 형성
-        } else if (absNet <= 35) {
-          negScore = 50 + ((absNet - 15) / 20) * 35; // 50 ~ 85
-        } else {
-          const over = absNet - 35;
-          negScore = 85 + (14 * over) / (over + 10);
-        }
-        if (negScore >= 85) {
-          stepHeight = -Math.round(negScore * 10) / 10;
-        } else {
-          stepHeight = -Math.round(negScore);
-        }
-      }
-
-      // 레벨 결정 (수우미양가 체감 기준)
-      let lvl: '최상' | '길' | '평' | '흉' | '대흉' = '평';
-      if (stepHeight >= 80) lvl = '최상';      // 秀 (80~100점)
-      else if (stepHeight >= 50) lvl = '길';   // 優 (50~79점)
-      else if (stepHeight <= -75) lvl = '대흉'; // 禍 (-75~-100점 극심한 마살)
-      else if (stepHeight <= -40) lvl = '흉';  // 厄 (-40~-74점 위기/마찰)
+      const swGm = dayGongmang.includes(b);
+      const factors = rule.factors.map(f => toStepFactor(f, b));
+      const upwardFactors = factors.filter(f => f.weight > 0);
+      const downwardFactors = factors.filter(f => f.weight < 0);
+      const stepHeight = rule.points * YEAR_POINT_SCALE;
+      const lvl: '최상' | '길' | '평' | '흉' | '대흉' =
+        rule.outlook === 'good' ? '길' : rule.outlook === 'caution' ? '흉' : '평';
 
       const matchedDw = daewoonRecords.find(d => age >= d.startAge && age <= d.endAge) || daewoonRecords[0];
       const relations = this.findBranchRelations(b, fourPillars);
@@ -849,6 +725,7 @@ export class LifeAnalysisWarehouseBuilder {
           description: geokgukInfo.description,
         },
         yongshin: {
+          dominant: excessElement,
           yongshin: `${yElemPrimary} (주용신)`,
           heeshin: `${yElemSecondary} (희신)`,
           gishin: `${yElemGishin} (기신)`,

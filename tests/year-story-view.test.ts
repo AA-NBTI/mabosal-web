@@ -41,7 +41,9 @@ describe('신년운 화면', () => {
   it('스카이: 본보기와 같은 차례로 열리고, 대운은 엔진이 계산한 해로 말한다', () => {
     const story = readYearStory(stateOf('스카이', '1975-12-04', '23:40', 'male'))!;
     expect(story.chapters.map(c => c.title)).toEqual(['삼재', '귀문', '일간', '용신', '복삼재', '병정', '관성', '재물', '귀인', '인연', '대운', '개운']);
-    expect(story.chapters.find(c => c.title === '대운')!.paragraphs.join()).toContain('2024년에 시작한 여름을 지나고 있고, 2034년부터는');
+    expect(story.chapters.find(c => c.title === '대운')!.paragraphs.join()).toContain('스카이님의 계절은 2024년에 바뀌었습니다');
+    // 지나온 열 해보다 높은 대운이 앞에 없으면 '가장 좋은 때는 아직'이라고 하지 않는다
+    expect(story.chapters.flatMap(c => c.paragraphs).join()).not.toContain('가장 좋은 열 해는 아직');
   });
 
   it('좋은 날과 쉬어 갈 날은 유료 보고서의 길일과 같은 날이다', () => {
