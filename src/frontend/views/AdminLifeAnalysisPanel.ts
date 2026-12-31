@@ -1,4 +1,5 @@
 
+import { getTwelveStage } from '../../modules/life-analysis/life-analysis-warehouse.js';
 import { MONTH_FACTOR_LABEL, YEAR_POINT_SCALE, monthRuleFactors } from '../../modules/saju-core/luck-rule.js';
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
@@ -290,10 +291,11 @@ export interface MonthWoonRecord {
 export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear: number): MonthWoonRecord[] {
   const natal = wh.natalLayer;
   const dayPillar = natal.pillars?.find((p: any) => p.position === '일주') || natal.pillars?.[2];
-  const dayStem = natal.dayMaster?.stem || (dayPillar ? dayPillar.stem : '기');
-  const dayBranch = dayPillar ? dayPillar.branch : '축';
-  const primaryYongshin = natal.yongshin?.yongshin || '금';
-  const secondaryYongshin = natal.yongshin?.heeshin || '수';
+  const dayStem = natal.dayMaster?.stem || dayPillar?.stem;
+  const dayBranch = dayPillar?.branch;
+  const primaryYongshin = natal.yongshin?.yongshin;
+  const secondaryYongshin = natal.yongshin?.heeshin;
+  if (!dayStem || !dayBranch || !primaryYongshin || !secondaryYongshin) return [];
   // 천간 10간 & 지지 12지
   const stems = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
   const branches = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
@@ -308,20 +310,6 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
   const natalBranches = (natal.pillars ?? []).map(p => p.branch).filter(Boolean) as EarthlyBranch[];
   const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / YEAR_POINT_SCALE;
 
-  // 12운성 약식 조견표
-  const twelveStageMap: Record<string, Record<string, string>> = {
-    '기': { '인': '사', '묘': '병', '진': '쇠', '사': '제왕', '오': '건록', '미': '관대', '신': '목욕', '유': '장생', '술': '양', '해': '태', '자': '절', '축': '묘' },
-    '갑': { '해': '장생', '자': '목욕', '축': '관대', '인': '건록', '묘': '제왕', '진': '쇠', '사': '병', '오': '사', '미': '묘', '신': '절', '유': '태', '술': '양' },
-    '을': { '오': '장생', '사': '목욕', '진': '관대', '묘': '건록', '인': '제왕', '축': '쇠', '자': '병', '해': '사', '술': '묘', '유': '절', '신': '태', '미': '양' },
-    '병': { '인': '장생', '묘': '목욕', '진': '관대', '사': '건록', '오': '제왕', '미': '쇠', '신': '병', '유': '사', '술': '묘', '해': '절', '자': '태', '축': '양' },
-    '정': { '유': '장생', '신': '목욕', '미': '관대', '오': '건록', '사': '제왕', '진': '쇠', '묘': '병', '인': '사', '축': '묘', '자': '절', '해': '태', '술': '양' },
-    '무': { '인': '장생', '묘': '목욕', '진': '관대', '사': '건록', '오': '제왕', '미': '쇠', '신': '병', '유': '사', '술': '묘', '해': '절', '자': '태', '축': '양' },
-    '경': { '사': '장생', '오': '목욕', '미': '관대', '신': '건록', '유': '제왕', '술': '쇠', '해': '병', '자': '사', '축': '묘', '인': '절', '묘': '태', '진': '양' },
-    '신': { '자': '장생', '해': '목욕', '술': '관대', '유': '건록', '신': '제왕', '미': '쇠', '오': '병', '사': '사', '진': '묘', '묘': '절', '인': '태', '축': '양' },
-    '임': { '신': '장생', '유': '목욕', '술': '관대', '해': '건록', '자': '제왕', '축': '쇠', '인': '병', '묘': '사', '진': '묘', '사': '절', '오': '태', '미': '양' },
-    '계': { '묘': '장생', '인': '목욕', '축': '관대', '자': '건록', '해': '제왕', '술': '쇠', '유': '병', '신': '사', '미': '묘', '오': '절', '사': '태', '진': '양' }
-  };
-
   const records: MonthWoonRecord[] = [];
 
   for (let m = 0; m < 12; m++) {
@@ -334,8 +322,7 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
     const upwardFactors: Array<{ name: string; weight: number; category: string }> = [];
     const downwardFactors: Array<{ name: string; weight: number; category: string }> = [];
 
-    const dayMap = twelveStageMap[dayStem] || twelveStageMap['기'];
-    const stage = dayMap[branch] || '평';
+    const stage = getTwelveStage(dayStem, branch);
     const factors = monthRuleFactors({
       stemElement: STEM_INFO[stem as HeavenlyStem].element,
       branchElement: BRANCH_INFO[branch as EarthlyBranch].element,

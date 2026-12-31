@@ -5,6 +5,7 @@
  * - 무료 5컷 모두 파마/해독/결계 전용 고유 원화(ch-19, ch-20, ch-10, ch-21, ch-26) 사용
  */
 
+import { STEM_ELEMENT_OF } from '../../modules/saju-core/lookup.js';
 import { DAY_BOUNDARY_NOTICE, SIJIN_OPTIONS, detectSijin } from '../components/sijin.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { renderMiniSajuPillarsCard } from '../components/common-components.js';
@@ -45,13 +46,7 @@ const ELEMENT_KOR: Record<ElKey, string> = {
   수: '수(水)',
 };
 
-const STEM_ELEMENT: Record<string, ElKey> = {
-  갑: '목', 을: '목',
-  병: '화', 정: '화',
-  무: '토', 기: '토',
-  경: '금', 신: '금',
-  임: '수', 계: '수',
-};
+const STEM_ELEMENT = STEM_ELEMENT_OF;
 
 const MA_TYPE_BY_DOMINANT: Record<
   ElKey,

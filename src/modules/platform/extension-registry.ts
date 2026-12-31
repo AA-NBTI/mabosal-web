@@ -6,7 +6,8 @@
  * 동적으로 추가/제거해도 코어 엔진이 손상되지 않는 플러그인 아키텍처.
  */
 
-import { FourPillars } from '../../core/types.js';
+import { gunghapEngine, type PersonBirthInput } from '../chemistry/gunghap-engine.js';
+import { pickPurposeDays, type TaekilPerson } from '../taekil/index.js';
 
 export type ServiceDomainType =
   | 'saju_core'         // 사주 코어
@@ -70,29 +71,23 @@ export class ExtensionRegistry {
 
 export const extensionRegistry = new ExtensionRegistry();
 
-// 기본 확장 슬롯 예시 등록 (플러그인 독립성 검증용)
+// 등록하는 모듈은 진짜 엔진만 잇는다. 견본 값을 돌려주는 모듈을 두지 않는다
 extensionRegistry.registerModule({
   id: 'ext_gunghap_couple',
   domain: 'gunghap_couple',
-  version: '1.0.0',
+  version: '2.0.0',
   name: '연인 궁합 모듈',
-  description: '두 사주의 일지·일간 조화 및 합충 분석',
+  description: '두 사람의 다섯 자리를 보고 돕는 자리와 부딪히는 자리를 센다',
   isAvailable: true,
-  execute: (input: { person1: FourPillars; person2: FourPillars }) => ({
-    harmonyScore: 85,
-    summary: '일지 상생 및 식신생재의 온화한 흐름',
-  }),
+  execute: (input: { person1: PersonBirthInput; person2: PersonBirthInput }) => gunghapEngine.calculate(input.person1, input.person2),
 });
 
 extensionRegistry.registerModule({
   id: 'ext_taekil_move',
   domain: 'taekil_move',
-  version: '1.0.0',
+  version: '2.0.0',
   name: '이사 택일 모듈',
-  description: '손 없는 날 및 일진 길일 판정',
+  description: '손 없는 날 가운데 내 사주에 맞는 날',
   isAvailable: true,
-  execute: (input: { yearMonth: string }) => ({
-    recommendedDays: ['2026-11-12', '2026-11-22'],
-    cautionDays: ['2026-11-05'],
-  }),
+  execute: (input: { year: number; person: TaekilPerson }) => pickPurposeDays(input.year, 'moving', input.person),
 });

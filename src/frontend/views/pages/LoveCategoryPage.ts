@@ -56,7 +56,7 @@ export function renderLoveCategoryPage(state?: AppStateData): string {
               <h2 style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin: 0;">2인 사주 정밀 궁합</h2>
             </div>
             <p style="font-size: 0.9rem; color: #cbd5e1; margin: 0; line-height: 1.5;">
-              반복되는 다툼의 3대 원인과 성격 충돌 보완점, 결혼 적합도 및 평생의 파트너십 상생 지수 완결 분석서.
+              두 사람의 사주를 나란히 놓고 서로 돕는 자리와 부딪히는 자리, 푸는 법과 함께 좋은 날을 풀어 드립니다.
             </p>
           </div>
         </div>

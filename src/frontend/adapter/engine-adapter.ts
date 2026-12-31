@@ -23,7 +23,7 @@ import {
 } from '../../modules/phase17_25/index.js';
 import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
 import { generateAllProductOutputs, CommonCaseInput } from '../../modules/product-output/index.js';
-import { gunghapEngine, GunghapAnalysisResult, PersonBirthInput } from '../../modules/chemistry/gunghap-engine.js';
+import { gunghapEngine, type GunghapAnalysisResult, type PersonBirthInput } from '../../modules/chemistry/gunghap-engine.js';
 
 export class FrontendEngineAdapter {
   private sessionEngine = new MabosalSessionEngine();
@@ -407,8 +407,8 @@ export class FrontendEngineAdapter {
     const myName = currentState.userName || '나 (본인)';
     const myGender = currentState.gender || 'male';
     const myBirthDate = currentState.sessionState?.request?.birthDate || 
-      currentState.integratedResult?.standardBirthDate?.solar_date_string || 
-      '1992-05-15';
+      currentState.integratedResult?.standardBirthDate?.solar_date_string;
+    if (!myBirthDate) throw new Error('궁합을 보려면 내 생년월일이 필요합니다.');
     const myBirthTime = currentState.sessionState?.request?.birthTime || null;
 
     const personA: PersonBirthInput = {
@@ -434,11 +434,11 @@ export class FrontendEngineAdapter {
     };
 
     const steps = [
-      '두 사람의 사주 원국과 일간·일지 기운을 대조하고 있습니다...',
-      '천간합·상생상극과 오행 결핍 보완 지수를 정밀 계산하고 있습니다...',
-      '일지 속궁합과 육합·삼합·육충·원진살 상호작용을 심층 분석하고 있습니다...',
-      '우리가 반복해서 부딪히는 3대 감정 폭발 버튼을 추출하고 있습니다...',
-      '마보살 실전 화해 스크립트와 맞춤 궁합 리포트를 완성하고 있습니다...',
+      '두 사람의 사주를 나란히 놓고 있습니다...',
+      '태어난 날의 글자가 서로 어떻게 만나는지 보고 있습니다...',
+      '서로에게 필요한 기운을 지녔는지 보고 있습니다...',
+      '부딪히는 자리와 푸는 법을 찾고 있습니다...',
+      '두 사람에게 함께 좋은 날을 고르고 있습니다...',
     ];
 
     appState.setLoading(true, steps[0]);

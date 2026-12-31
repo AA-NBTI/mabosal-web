@@ -8,6 +8,8 @@
  * - 당일 2대 길시(吉時) 실시간 타임라인 위젯
  */
 
+import { STEM_ELEMENT_OF } from '../../modules/saju-core/lookup.js';
+import { readSajuPerson } from '../../modules/saju-core/person.js';
 import { calculateLuckyCodex } from '../../modules/prescription/lucky-codex.js';
 import { CatalogStore } from '../state/catalog-store.js';
 import { describeYearFlow, splitPeriod, titleYearFlow } from '../modules/month-flow/index.js';
@@ -135,19 +137,13 @@ export interface DaewunLifeCycleOptions {
 }
 
 export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): string {
- const currentDaewun = options?.currentDaewun || '병오(丙午) 대운';
- const ageRange = options?.ageRange || 'AGE 34 ~ 43';
- const score = options?.score || 98;
+ // 계산된 대운이 없으면 그림을 지어내지 않는다
+ if (!options?.currentDaewun || !options.nodes || options.nodes.length < 3) return '';
+ const { currentDaewun, ageRange = '', score = 0 } = options;
  const statusBadge = options?.statusBadge || (score >= 85 ? '현재 피크' : score >= 70 ? '상승 궤도' : '내실 다지기');
  const description = options?.description || '현재 대운의 오행 기운이 원국과 조응하며 삶과 사회적 입지의 방향성을 이끄는 핵심 10년 주기입니다.';
 
- const defaultNodes: DaewunChartNode[] = [
-  { ageLabel: '14~23', score: 52 },
-  { ageLabel: '24~33', score: 70 },
-  { ageLabel: '34~43', score, isCurrent: true },
-  { ageLabel: '44~53', score: 78 },
- ];
- const nodes = (options?.nodes && options.nodes.length >= 3) ? options.nodes.slice(0, 4) : defaultNodes;
+ const nodes = options.nodes.slice(0, 4);
  const xSlots = nodes.length === 3 ? [75, 280, 485] : [60, 206, 354, 500];
  const pts = nodes.map((n, idx) => {
   const clamped = Math.max(40, Math.min(99, n.score));
@@ -372,8 +368,9 @@ export interface CheonmyeongwonLifeAspectsOptions {
 }
 
 export function renderCheonmyeongwonLifeAspectsAccordion(opts?: CheonmyeongwonLifeAspectsOptions): string {
- const yong = opts?.yongshin || '금(金) / 수(水)';
- const dom = opts?.dominantElement || '토(土)';
+ if (!opts?.yongshin || !opts.dominantElement) return '';
+ const yong = opts.yongshin;
+ const dom = opts.dominantElement;
  const dayBr = opts?.dayBranchLabel || '일지(배우자궁)';
  const geok = opts?.geokgukName || '정통 격국';
  const peakTxt = opts?.peakMonthText || '상승 승부월';
@@ -503,11 +500,13 @@ export interface CheonmyeongwonFiveElementsOptions {
 }
 
 export function renderCheonmyeongwonFiveElementsMultiBar(options?: CheonmyeongwonFiveElementsOptions): string {
- const w = options?.wood ?? 1;
- const f = options?.fire ?? 1;
- const e = options?.earth ?? 4;
- const m = options?.metal ?? 1;
- const wa = options?.water ?? 1;
+ // 값은 모두 엔진이 준 것이다. 없으면 그리지 않는다
+ if (!options?.dominantElement || !options.deficientElement || !options.yongshin || !options.heeshin) return '';
+ const w = options.wood ?? 0;
+ const f = options.fire ?? 0;
+ const e = options.earth ?? 0;
+ const m = options.metal ?? 0;
+ const wa = options.water ?? 0;
  const total = (w + f + e + m + wa) || 8;
 
  const wPct = options?.woodPct ?? Math.round((w / total) * 100);
@@ -516,12 +515,12 @@ export function renderCheonmyeongwonFiveElementsMultiBar(options?: Cheonmyeongwo
  const mPct = options?.metalPct ?? Math.round((m / total) * 100);
  const waPct = options?.waterPct ?? Math.max(0, 100 - (wPct + fPct + ePct + mPct));
 
- const dominant = options?.dominantElement || '토(土)';
- const deficient = options?.deficientElement || '수(水)';
- const yongshin = options?.yongshin || '금(金) / 수(水)';
- const heeshin = options?.heeshin || '수(水)';
- const shingangStatus = options?.shingangStatus || '신강(身强)';
- const rsiScore = options?.rsiScore ?? 86;
+ const dominant = options.dominantElement;
+ const deficient = options.deficientElement;
+ const yongshin = options.yongshin;
+ const heeshin = options.heeshin;
+ const shingangStatus = options.shingangStatus ?? '';
+ const rsiScore = options.rsiScore ?? 0;
 
  const traitMap: Record<string, { strong: string; need: string }> = {
    '목': { strong: '성장과 추진력, 개척 의지가', need: '안정적인 기반과 마무리를' },
@@ -640,10 +639,12 @@ export interface CheonmyeongwonDayMasterOptions {
 }
 
 export function renderCheonmyeongwonDayMasterArchetype(options?: CheonmyeongwonDayMasterOptions): string {
- const title = options?.dayPillarTitle || '기축(己丑) 비옥한 전답';
- const archetypeEn = options?.archetypeEn || 'Golden Earth Fertile Field';
- const heroCopy = options?.heroCopy || '"만물을 싹틔우고 품어내는 비옥하고 묵직한 대지의 어머니 같은 포용력"';
- const keywords = options?.keywords || ['#신중함', '#현실감각', '#지속력', '#포용력', '#신뢰의아이콘'];
+ // 일주를 모르면 다른 일주를 보여 주지 않는다
+ if (!options?.dayPillarTitle) return '';
+ const title = options.dayPillarTitle;
+ const archetypeEn = options.archetypeEn ?? '';
+ const heroCopy = options.heroCopy ?? '';
+ const keywords = options.keywords ?? [];
  // 개인 풀이가 없으면 다른 일주의 문장을 보여 주지 않고 문단을 비운다
  const paragraphs = [options?.descriptionP1, options?.descriptionP2].filter((p): p is string => Boolean(p));
  const remedies = options?.remedies || [];
@@ -767,22 +768,8 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
  const isPersonalized = dynamicScores.isPersonalized;
 
  // 정통 명리학 오행·하도낙서 기반 실시간 행운 코드 산출
- const stemObj = sajuCore?.pillars?.day?.stem || sajuCore?.four_pillars?.day?.stem;
- let detectedTargetEl: string = '토';
- if (typeof stemObj === 'object' && stemObj?.element) {
-   detectedTargetEl = stemObj.element;
- } else if (sajuCore?.day_element) {
-   detectedTargetEl = sajuCore.day_element;
- } else if ((sajuCore as any)?.fact?.day_element) {
-   detectedTargetEl = (sajuCore as any).fact.day_element;
- } else if (typeof stemObj === 'string' || typeof (sajuCore as any)?.day_stem === 'string') {
-   const sChar = typeof stemObj === 'string' ? stemObj : (sajuCore as any).day_stem;
-   const stemMap: Record<string, string> = {
-     '갑': '목', '을': '목', '병': '화', '정': '화', '무': '토', '기': '토', '경': '금', '신': '금', '임': '수', '계': '수',
-     '甲': '목', '乙': '목', '丙': '화', '丁': '화', '戊': '토', '己': '토', '庚': '금', '辛': '금', '壬': '수', '癸': '수'
-   };
-   detectedTargetEl = stemMap[sChar] || '토';
- }
+ // 사주가 없으면 오늘 일진의 기운을 쓴다
+ const detectedTargetEl: string = readSajuPerson(sajuCore)?.dayElement ?? STEM_ELEMENT_OF[dynamicScores.todayStem];
  const dailySeed = now.getFullYear() * 366 + now.getMonth() * 31 + now.getDate();
  const codex = calculateLuckyCodex(options?.yongshin || options?.targetElement || detectedTargetEl, { seedIndex: dailySeed });
  const luckyColor = options?.luckyColor || codex.luckyColor.name;
@@ -929,117 +916,6 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
 
   </div>
   `;
-}
-
-// ============================================================================
-// 11. 천명원 12번 & 3번 규격: 대길(大吉) 황금 결실 부적 카드 (Amulet Specimen)
-// ============================================================================
-export interface CheonmyeongwonTalismanOptions {
- userName?: string;
- talismanTitle?: string;
- charSymbol?: string;
- subTitle?: string;
- absorptionRate?: number;
- noblemanScore?: number;
-}
-
-export function renderCheonmyeongwonTalismanCard(options?: CheonmyeongwonTalismanOptions): string {
- const userName = options?.userName || '의뢰인';
- const title = options?.talismanTitle || '갑진일 황금 결실 부적';
- const charSymbol = options?.charSymbol || '結';
- const subTitle = options?.subTitle || '대운 황금 재고(財庫) 개방 • 만사형통';
- const rate = options?.absorptionRate ?? 96;
- const nobleman = options?.noblemanScore ?? 94;
-
- return `
- <!-- [천명원 12번 규격] 대길 황금 결실 수호 부적 카드 -->
- <section class="cheonmyeongwon-talisman-card" style="position: relative; overflow: hidden; border-radius: 20px; background: linear-gradient(180deg, #1c1f2a 0%, #0f131d 100%); border: 1.5px solid rgba(242, 202, 80, 0.4); padding: 1.5rem 1.25rem; box-shadow: 0 16px 40px rgba(0,0,0,0.6); margin-bottom: 2rem;">
- <!-- Corner Sparks Decoration -->
- <div style="position: absolute; top: 10px; left: 12px; color: rgba(242,202,80,0.6); font-size: 14px;"></div>
- <div style="position: absolute; top: 10px; right: 12px; color: rgba(242,202,80,0.6); font-size: 14px;"></div>
- <div style="position: absolute; bottom: 10px; left: 12px; color: rgba(242,202,80,0.6); font-size: 14px;"></div>
- <div style="position: absolute; bottom: 10px; right: 12px; color: rgba(242,202,80,0.6); font-size: 14px;"></div>
-
- <!-- Celestial Top Tag -->
- <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
- <span style="font-family: var(--font-display); font-size: 0.7rem; color: var(--primary); background: rgba(242,202,80,0.15); padding: 0.2rem 0.6rem; border-radius: 9999px; font-weight: 700; border: 1px solid rgba(242,202,80,0.3);">
- 天命院 • 大吉 結實符
- </span>
- <span style="font-family: var(--font-display); font-size: 0.68rem; color: var(--text-muted); letter-spacing: 0.08em;">SACRED CARD</span>
- </div>
-
- <div style="text-align: center; margin: 0.75rem 0 1.25rem;">
- <h3 style="font-family: var(--font-serif); font-size: 1.35rem; font-weight: 800; color: var(--primary); margin: 0 0 0.25rem;">
- ${title}
- </h3>
- <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;">
- ${subTitle}
- </p>
- </div>
-
- <!-- Sacred Rotating Astrological Emblem (結) -->
- <div style="position: relative; width: 110px; height: 110px; margin: 0 auto 1.25rem; display: flex; align-items: center; justify-content: center;">
- <svg viewBox="0 0 120 120" style="position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 30s linear infinite;">
- <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(242,202,80,0.25)" stroke-width="1.5" stroke-dasharray="3 3" />
- <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(242,202,80,0.5)" stroke-width="1" />
- <circle cx="60" cy="60" r="38" fill="none" stroke="rgba(255, 51, 133,0.3)" stroke-width="1.5" stroke-dasharray="6 4" />
- <circle cx="60" cy="6" r="3" fill="#f2ca50" />
- <circle cx="114" cy="60" r="2.5" fill="#ff3385" />
- <circle cx="6" cy="60" r="2.5" fill="#f2ca50" />
- <circle cx="60" cy="114" r="2" fill="#ffe088" />
- </svg>
- <div style="width: 68px; height: 68px; border-radius: 50%; background: rgba(38,42,53,0.92); box-shadow: 0 0 24px rgba(242,202,80,0.4); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1; border: 1px solid rgba(242,202,80,0.5);">
- <span style="font-family: var(--font-serif); font-size: 2rem; font-weight: 800; color: var(--primary); line-height: 1;">${charSymbol}</span>
- <span style="font-family: var(--font-display); font-size: 0.6rem; color: #ff3385; letter-spacing: 0.1em; font-weight: 700;">HARVEST</span>
- </div>
- </div>
-
- <!-- Master Ledger Bar -->
- <div style="background: rgba(15,19,29,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
- <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
- <div style="display: flex; align-items: baseline; gap: 0.4rem;">
- <span style="font-size: 0.75rem; color: var(--text-muted);">명주(命主)</span>
- <span style="font-size: 0.95rem; font-weight: 700; color: #dfe2f1;">${userName} 님</span>
- </div>
- <span style="font-size: 0.72rem; color: #ff3385; background: rgba(255, 51, 133,0.12); padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600;">
- 천기 감응 완료
- </span>
- </div>
- <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.5rem;">
- <div style="display: flex; flex-direction: column; gap: 0.2rem;">
- <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted);">
- <span>호운(好運) 흡수율</span>
- <span style="color: var(--primary); font-weight: 700;">${rate}%</span>
- </div>
- <div style="width: 100%; height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.08); overflow: hidden;">
- <div style="width: ${rate}%; height: 100%; background: linear-gradient(90deg, #d4af37, #f2ca50); border-radius: 9999px;"></div>
- </div>
- </div>
- <div style="display: flex; flex-direction: column; gap: 0.2rem;">
- <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted);">
- <span>귀인(貴人) 감응도</span>
- <span style="color: #ff3385; font-weight: 700;">${nobleman}%</span>
- </div>
- <div style="width: 100%; height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.08); overflow: hidden;">
- <div style="width: ${nobleman}%; height: 100%; background: linear-gradient(90deg, #2dc3e1, #ff3385); border-radius: 9999px;"></div>
- </div>
- </div>
- </div>
- </div>
-
- <!-- Dual Action Buttons -->
- <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
- <button type="button" id="btn-save-talisman" class="btn-cta-secondary" style="padding: 0.65rem; border-radius: 10px; background: rgba(38,42,53,0.9); border: 1px solid rgba(255,255,255,0.12); color: #dfe2f1; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem;">
- <span class="material-symbols-outlined" style="font-size: 16px;">download</span>
- 수호 카드 저장
- </button>
- <button type="button" id="btn-open-share-modal" class="btn-cta-primary" style="padding: 0.65rem; border-radius: 10px; background: var(--primary); color: #241a00; font-size: 0.8rem; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem; box-shadow: 0 4px 14px rgba(242,202,80,0.3);">
- <span class="material-symbols-outlined" style="font-size: 16px;">share</span>
- 길운 나누기 (+100엽)
- </button>
- </div>
- </section>
- `;
 }
 
 // ============================================================================

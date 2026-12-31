@@ -1,0 +1,14 @@
+#!/bin/sh
+# 올리기 전에 형식 검사와 전체 시험을 돌린다. 하나라도 깨지면 올라가지 않는다 (docs/saju-standard.md 4장)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "올리기 전 검사를 시작합니다 (1~2분)"
+npm run --silent check
+status=$?
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "검사에서 걸려 올리지 않았습니다. 위에 나온 시험을 먼저 고쳐 주세요."
+  echo "사주 결과가 바뀌는 고침이면 docs/saju-standard.md 를 먼저 고치고 확인받아야 합니다."
+  exit 1
+fi

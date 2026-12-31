@@ -5,6 +5,7 @@
  * 사용자 예시 텍스트의 구조, 톤앤매너, 섹션 및 서술 체계를 100% 충실하게 구현
  */
 
+import { BRANCH_ELEMENT_OF, ELEMENT_CONTROLLED_BY, ELEMENT_CONTROLS, ELEMENT_PRODUCES, STEM_ELEMENT_OF, branchRelationName } from '../../modules/saju-core/lookup.js';
 import { CLASH_OF, UNION_OF } from '../../modules/saju-ledger/relations.js';
 import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { monthRuleFactors, monthScoreOf, outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/luck-rule.js';
@@ -119,35 +120,16 @@ const ELEMENT_FULL_LABEL: Record<'목' | '화' | '토' | '금' | '수', string> 
   수: '수(水)',
 };
 
-const STEM_ELEMENT_MAP: Record<string, '목' | '화' | '토' | '금' | '수'> = {
-  갑: '목', 을: '목',
-  병: '화', 정: '화',
-  무: '토', 기: '토',
-  경: '금', 신: '금',
-  임: '수', 계: '수',
-};
-
-const BRANCH_ELEMENT_MAP: Record<string, '목' | '화' | '토' | '금' | '수'> = {
-  인: '목', 묘: '목',
-  사: '화', 오: '화',
-  진: '토', 술: '토', 축: '토', 미: '토',
-  신: '금', 유: '금',
-  해: '수', 자: '수',
-};
+const STEM_ELEMENT_MAP = STEM_ELEMENT_OF;
+const BRANCH_ELEMENT_MAP = BRANCH_ELEMENT_OF;
 
 const ELEMENT_HANJA_CHAR: Record<'목' | '화' | '토' | '금' | '수', string> = {
   목: '木', 화: '火', 토: '土', 금: '金', 수: '水',
 };
 
-const GENERATES: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
-  목: '화', 화: '토', 토: '금', 금: '수', 수: '목',
-};
-const CONTROLS: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
-  목: '토', 화: '금', 토: '수', 금: '목', 수: '화',
-};
-const CONTROLLED_BY: Record<'목' | '화' | '토' | '금' | '수', '목' | '화' | '토' | '금' | '수'> = {
-  목: '금', 화: '수', 토: '목', 금: '화', 수: '토',
-};
+const GENERATES = ELEMENT_PRODUCES;
+const CONTROLS = ELEMENT_CONTROLS;
+const CONTROLLED_BY = ELEMENT_CONTROLLED_BY;
 
 /**
  * 원국 안정도(0~100). 엔진이 낸 결속·긴장·회복 단계에 점수를 주고, 비어 있는 오행만큼 뺀다.
@@ -260,7 +242,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   const common = set?.common;
 
   const savedProfile = UserSajuStore.getProfile();
-  const solarDate = common?.input?.solarBirthDate || resolveBirthDate(state, '1998-04-12').solarDate;
+  const solarDate = common?.input?.solarBirthDate || resolveBirthDate(state, '').solarDate;
   const birthTime = resolveBirthTime(state);
   const genderKo = (common?.input?.gender || state.gender || savedProfile?.gender || 'female') === 'female' ? '여성' : '남성';
 
@@ -343,47 +325,6 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   }
   const natalBranches = pillarSlots.map(s => s.branch);
 
-  const CLASH_LABEL: Record<string, Record<string, string>> = {
-    자: { 오: '자오충(子午沖)' }, 오: { 자: '자오충(子午沖)' },
-    축: { 미: '축미충(丑未沖)' }, 미: { 축: '축미충(丑未沖)' },
-    인: { 신: '인신충(寅申沖)' }, 신: { 인: '인신충(寅申沖)' },
-    묘: { 유: '묘유충(卯酉沖)' }, 유: { 묘: '묘유충(卯酉沖)' },
-    진: { 술: '진술충(辰戌沖)' }, 술: { 진: '진술충(辰戌沖)' },
-    사: { 해: '사해충(巳亥沖)' }, 해: { 사: '사해충(巳亥沖)' },
-  };
-  const HARMONY_LABEL: Record<string, Record<string, string>> = {
-    자: { 축: '자축합(子丑合)' }, 축: { 자: '자축합(子丑合)' },
-    인: { 해: '인해합(寅亥合)' }, 해: { 인: '인해합(寅亥合)' },
-    묘: { 술: '묘술합(卯戌合)' }, 술: { 묘: '묘술합(卯戌合)' },
-    진: { 유: '진유합(辰酉合)' }, 유: { 진: '진유합(辰酉合)' },
-    사: { 신: '사신합(巳申合)' }, 신: { 사: '사신합(巳申合)' },
-    오: { 미: '오미합(午未合)' }, 미: { 오: '오미합(午未合)' },
-  };
-  const WONJIN_LABEL: Record<string, Record<string, string>> = {
-    자: { 미: '자미원진(子未怨嗔)' }, 미: { 자: '자미원진(子未怨嗔)' },
-    축: { 오: '축오원진(丑午怨嗔)' }, 오: { 축: '축오원진(丑午怨嗔)' },
-    인: { 유: '인유원진(寅酉怨嗔)' }, 유: { 인: '인유원진(寅酉怨嗔)' },
-    묘: { 신: '묘신원진(卯申怨嗔)' }, 신: { 묘: '묘신원진(卯申怨嗔)' },
-    진: { 해: '진해원진(辰亥怨嗔)' }, 해: { 진: '진해원진(辰亥怨嗔)' },
-    사: { 술: '사술원진(巳戌怨嗔)' }, 술: { 사: '사술원진(巳戌怨嗔)' },
-  };
-  const DESTRUCTION_LABEL: Record<string, Record<string, string>> = {
-    자: { 유: '자유파(子酉破)' }, 유: { 자: '자유파(子酉破)' },
-    축: { 진: '축진파(丑辰破)' }, 진: { 축: '축진파(丑辰破)' },
-    인: { 해: '인해파(寅亥破)' }, 해: { 인: '인해파(寅亥破)' },
-    묘: { 오: '묘오파(卯午破)' }, 오: { 묘: '묘오파(卯午破)' },
-    사: { 신: '사신파(巳申破)' }, 신: { 사: '사신파(巳申破)' },
-    술: { 미: '술미파(戌未破)' }, 미: { 술: '술미파(戌未破)' },
-  };
-  const HARM_LABEL: Record<string, Record<string, string>> = {
-    자: { 미: '자미해(子未害)' }, 미: { 자: '자미해(子未害)' },
-    축: { 오: '축오해(丑午害)' }, 오: { 축: '축오해(丑午害)' },
-    인: { 사: '인사해(寅巳害)' }, 사: { 인: '인사해(寅巳害)' },
-    묘: { 진: '묘진해(卯辰害)' }, 진: { 묘: '묘진해(卯辰害)' },
-    신: { 해: '신해해(申亥害)' }, 해: { 신: '신해해(申亥害)' },
-    유: { 술: '유술해(酉戌害)' }, 술: { 유: '유술해(酉戌害)' },
-  };
-
   const josaWaGwa = (word: string): string => {
     const ch = word.charCodeAt(word.length - 1);
     if (ch >= 0xac00 && ch <= 0xd7a3) {
@@ -396,11 +337,11 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     const tags: string[] = [];
     for (const slot of pillarSlots) {
       const wa = josaWaGwa(slot.branch);
-      const c = CLASH_LABEL[slot.branch]?.[target];
+      const c = branchRelationName('충', slot.branch, target);
       if (c) tags.push(`${slot.label} ${slot.branch}${wa} ${c}`);
-      const h = HARMONY_LABEL[slot.branch]?.[target];
+      const h = branchRelationName('육합', slot.branch, target);
       if (h) tags.push(`${slot.label} ${slot.branch}${wa} ${h}`);
-      const w = WONJIN_LABEL[slot.branch]?.[target];
+      const w = branchRelationName('원진', slot.branch, target);
       if (w) tags.push(`${slot.label} ${slot.branch}${wa} ${w}`);
     }
     if (tags.length === 0) {
@@ -418,15 +359,15 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
       const sB = pillarSlots[j];
       const a = sA.branch;
       const b = sB.branch;
-      const clash = CLASH_LABEL[a]?.[b];
+      const clash = branchRelationName('충', a, b);
       if (clash) natalPairEntries.push({ tag: clash, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 정면 변화·전환 역동` });
-      const wonjin = WONJIN_LABEL[a]?.[b];
+      const wonjin = branchRelationName('원진', a, b);
       if (wonjin) natalPairEntries.push({ tag: wonjin, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 심리적 예민함과 기준 조율 신호` });
-      const destr = DESTRUCTION_LABEL[a]?.[b];
+      const destr = branchRelationName('파', a, b);
       if (destr) natalPairEntries.push({ tag: destr, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 기존 틀 수정 및 세부 재정비 신호` });
-      const harm = HARM_LABEL[a]?.[b];
+      const harm = branchRelationName('해', a, b);
       if (harm) natalPairEntries.push({ tag: harm, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 속도와 의사소통 간극 조율 신호` });
-      const harmo = HARMONY_LABEL[a]?.[b];
+      const harmo = branchRelationName('육합', a, b);
       if (harmo) natalPairEntries.push({ tag: harmo, detail: `${sA.label} ${a}(${BRANCH_HANJA[a] || ''}) ↔ ${sB.label} ${b}(${BRANCH_HANJA[b] || ''}) 사이의 결속력 및 협력 유대 작용` });
     }
   }
@@ -808,10 +749,9 @@ function toGanjiHanja(stem: string, branch: string): string {
 export function readDaewoonRecords(state: AppStateData, fallbackSolarDate: string): DaewoonWarehouseRecord[] {
   const saved = UserSajuStore.getProfile();
   const normalizedDate = resolveBirthDate(state, fallbackSolarDate).solarDate;
-  const [yStr, mStr, dStr] = normalizedDate.split('-');
-  const birthYear = parseInt(yStr, 10) || 1990;
-  const birthMonth = parseInt(mStr, 10) || 2;
-  const birthDay = parseInt(dStr, 10) || 25;
+  const [birthYear, birthMonth, birthDay] = normalizedDate.split('-').map(Number);
+  // 생일을 모르면 대운도 없다
+  if (!birthYear || !birthMonth || !birthDay) return [];
   const birthTime = resolveBirthTime(state);
   const gender = (state.gender || saved?.gender || 'female') as 'male' | 'female';
 
@@ -829,7 +769,7 @@ export function readDaewoonRecords(state: AppStateData, fallbackSolarDate: strin
 
 export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOptions {
   try {
-    const records = readDaewoonRecords(state, '1990-02-25');
+    const records = readDaewoonRecords(state, '');
     if (records.length > 0) {
       let curIdx = records.findIndex(r => r.isCurrent);
       if (curIdx < 0) curIdx = Math.min(2, records.length - 1);
@@ -870,17 +810,11 @@ export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOpt
       };
     }
   } catch {
-    // fallback below
+    // 아래에서 빈 값으로 돌려준다
   }
 
-  const ctx = extractReportContext(state);
-  return {
-    currentDaewun: `${ctx.monthPillar} 흐름 대운`,
-    ageRange: '현재 대운 구간',
-    score: ctx.rsiScore,
-    statusBadge: ctx.rsiScore >= 85 ? '상승 궤도' : '균형 조율',
-    description: `${ctx.yongshin} 기운을 중심으로 원국의 균형을 맞추어 나가는 핵심 10년 주기입니다.`,
-  };
+  // 대운을 세우지 못하면 빈 값. 그림을 지어내지 않는다
+  return {};
 }
 
 const STEMS_ORDER = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
@@ -2332,7 +2266,7 @@ export function generateDownloadableReportText(state: AppStateData): string {
   const userName = state.userName || savedProfile?.userName || '의뢰인';
   const currentGender = state.gender || savedProfile?.gender || 'female';
   const genderTag = currentGender === 'female' ? '곤명(坤命 · 陰)' : '건명(乾命 · 陽)';
-  const birth = resolveBirthDate(state, '1995-04-12');
+  const birth = resolveBirthDate(state, '');
   const birthTimeStr = formatBirthTime(resolveBirthTime(state));
   const birthSummary = `${birth.birthDate} ${birthTimeStr} (${birth.calendarLabel})`;
 

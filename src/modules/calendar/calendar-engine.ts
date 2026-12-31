@@ -27,7 +27,6 @@ export interface CalendarInput {
   birth_time: string | null; // HH:mm (null이면 시간 미상)
   country?: string;         // 기본 'KR'
   region?: string;          // 기본 '서울'
-  apply_longitude_correction?: boolean; // 진태양시 경도 보정 여부 (SPEC_GAP-02)
   day_boundary_mode?: 'standard_23' | 'midnight'; // 자시 분기 기준 (SPEC_GAP-04). 서비스 기준은 midnight = 밤 11시대는 태어난 날의 일주
   /** @deprecated 내부 호환성 유지용 - 무시됨 */
   calendar_type?: string;
@@ -171,16 +170,8 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
       }
     }
 
-    // 진태양시 경도 보정 (SPEC_GAP-02)
-    let longitudeOffsetMinutes = 0;
-    if (input.apply_longitude_correction) {
-      longitudeOffsetMinutes = (coords.longitude - 135.0) * 4;
-      notes.push(`진태양시 경도 보정 적용: ${longitudeOffsetMinutes.toFixed(2)}분`);
-      spec_gaps.push('SPEC_GAP-02: 진태양시 경도 보정 옵션 적용됨');
-    }
-
     // 최종 KST 기준 시각을 UTC 절대 시점으로 생성 (KST = UTC + 9h -> UTC = KST - 9h)
-    const effectiveMinutes = minute - dstOffset + longitudeOffsetMinutes;
+    const effectiveMinutes = minute - dstOffset;
     const birthUtcDate = new Date(Date.UTC(year, month - 1, day, hour - 9, Math.round(effectiveMinutes), 0));
 
     // DST 보정 후의 실질 표준시각 (KST 기준)

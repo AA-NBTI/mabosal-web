@@ -3,6 +3,7 @@
  * 신년운 본문은 YearStoryView.ts가 맡는다
  */
 
+import { BRANCH_ELEMENT_OF, STEM_ELEMENT_OF } from '../../modules/saju-core/lookup.js';
 import { CLASH_OF, UNION_OF } from '../../modules/saju-ledger/relations.js';
 import { AppStateData } from '../state/app-state.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
@@ -28,16 +29,8 @@ const BRANCH_HANJA: Record<string, string> = {
   오: '午', 미: '未', 신: '申', 유: '酉', 술: '戌', 해: '亥',
 };
 
-const STEM_EL: Record<string, FiveElement> = {
-  갑: '목', 을: '목', 병: '화', 정: '화', 무: '토',
-  기: '토', 경: '금', 신: '금', 임: '수', 계: '수',
-};
-
-const BRANCH_EL: Record<string, FiveElement> = {
-  인: '목', 묘: '목', 사: '화', 오: '화',
-  진: '토', 술: '토', 축: '토', 미: '토',
-  신: '금', 유: '금', 해: '수', 자: '수',
-};
+const STEM_EL = STEM_ELEMENT_OF;
+const BRANCH_EL = BRANCH_ELEMENT_OF;
 
 const SOLAR_TERMS_12 = [
   '입춘(立春) 절기 · 초봄의 개시',
@@ -130,8 +123,9 @@ const TENGOD_MONTH_LOVE: Record<TenGod, string> = {
 
 export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaContext, monthlyScores: MonthlyScorePoint[]): Year2027MonthDetail[] {
   const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
-  const dayStem = (pillars?.day?.stem || '기') as HeavenlyStem;
-  const dayBranch = pillars?.day?.branch || '축';
+  if (!pillars) return [];
+  const dayStem = pillars.day.stem as HeavenlyStem;
+  const dayBranch = pillars.day.branch;
   const natalBranches = pillars
     ? [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch || ''].filter(Boolean)
     : [];

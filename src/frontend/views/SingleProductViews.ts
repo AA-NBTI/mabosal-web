@@ -25,7 +25,7 @@ function renderSingleProductDownloadBar(productTitle: string): string {
  `;
 }
 
-import { gunghapEngine, GunghapAnalysisResult } from '../../modules/chemistry/gunghap-engine.js';
+import { gunghapEngine, type GunghapPerson, type GunghapSide } from '../../modules/chemistry/gunghap-engine.js';
 /**
  * 2027 정미년(丁未年) 5대 목적형 단품 독립 결과지 모듈
  * (내용 중복 0%, 전용 분석 프레임워크와 실전 산출물 제공)
@@ -34,7 +34,7 @@ import { gunghapEngine, GunghapAnalysisResult } from '../../modules/chemistry/gu
 import { AppStateData } from '../state/app-state.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
-import { renderYearStoryView } from './YearStoryView.js';
+import { escapeHtml, renderYearStoryView } from './YearStoryView.js';
 import { renderTopicYearReport } from './TopicYearReport.js';
 
 /**
@@ -50,7 +50,7 @@ export function renderYear2027SingleProductView(state: AppStateData): string {
 }
 
 /**
- * 2. 마보살 2인 정밀 궁합 & 갈등 방어 처방전 (29,900원)
+ * 2. 두 사람의 궁합. 엔진이 준 값을 보여 주기만 한다
  */
 export function renderChemistrySingleProductView(state: AppStateData): string {
  // 실제 분석 결과가 없으면 즉시 동적 산출하여 안전 보장
@@ -72,250 +72,91 @@ export function renderChemistrySingleProductView(state: AppStateData): string {
  );
  }
 
- const pRelation = state.partnerInfo?.relation || '연인';
- const score = result.score;
- const primaryGold = 'var(--primary)'; // #f2ca50
- const goldBorder = 'rgba(242, 202, 80, 0.3)';
+ const relation = state.partnerInfo?.relation || '연인';
+ const [a, b] = [result.personA, result.personB];
+ const SIDE_LABEL: Record<GunghapSide, string> = { help: '돕는 자리', hard: '부딪히는 자리', mixed: '함께 있음', plain: '담담한 자리' };
+ const box = 'background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; scroll-margin-top: 80px;';
+ const heading = (id: string, text: string): string => `<h3 id="${id}" style="font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; color: var(--primary); margin: 0 0 1rem 0; scroll-margin-top: 80px;">${text}</h3>`;
+ const text = 'font-size: 0.95rem; color: #cbd5e1; margin: 0; line-height: 1.7; word-break: keep-all;';
+ const personCard = (person: GunghapPerson, who: string): string => `
+ <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 12px; padding: 1.25rem;">
+ <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHtml(who)}</div>
+ <div style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0.3rem 0;">${escapeHtml(person.name)}</div>
+ <div style="font-size: 0.92rem; color: var(--primary); font-weight: 700; margin-bottom: 0.6rem;">${person.dayPillarName}</div>
+ <p style="${text}">${person.nature}</p>
+ </div>`;
 
  return `
  <div class="result-view-container single-product-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
- <!-- 헤더 배너 (마보살 정통 골드 & 네이비 컨셉) -->
  <div style="margin-bottom: 1.5rem;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
- <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.25rem 0.75rem; background: rgba(242, 202, 80, 0.12); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 9999px; font-weight: 700;">
- 2인 정밀 궁합 분석 리포트 · 29,900원 완결본
- </span>
- <span style="font-size: 0.82rem; color: var(--text-muted);">
- 산출 기준: 정밀 명리학 원국 대조 엔진
- </span>
- </div>
- <h1 style="font-family: var(--font-serif); font-size: 2rem; font-weight: 800; color: #fff; margin: 0.2rem 0 0.4rem 0; letter-spacing: -0.02em;">
- 천명원 2인 정밀 궁합 & 갈등 방어 처방전
- </h1>
- <p style="color: var(--text-secondary); font-size: 0.98rem; margin: 0; line-height: 1.6;">
- ${result.personA.name}님과 ${result.personB.name}님의 사주 원국이 교차할 때 발생하는 기운의 상호작용과 반복되는 갈등의 실전 즉각 대처법 완결본입니다.
- </p>
+ <h1 style="font-family: var(--font-serif); font-size: 2rem; font-weight: 800; color: #fff; margin: 0.2rem 0 0.4rem 0;">두 사람의 궁합</h1>
+ <p style="${text}">${escapeHtml(a.name)}님과 ${escapeHtml(b.name)}님의 사주를 나란히 놓고, 서로 돕는 자리와 부딪히는 자리를 하나씩 보았습니다.</p>
  </div>
 
- <!-- 리포트 최상단 숫자 목차 -->
  ${renderReportTocBox([
-   { no: 1, title: '종합 궁합 점수 & 티어 진단', targetId: 'sp-chem-1' },
-   { no: 2, title: '두 사람의 명리 원국 기운 대조', targetId: 'sp-chem-2' },
-   { no: 3, title: '4대 영역별 정밀 궁합 지수', targetId: 'sp-chem-3' },
-   { no: 4, title: '3대 감정 폭발 버튼 & 실전 화해 스크립트', targetId: 'sp-chem-4' },
-   { no: 5, title: '마보살 실전 궁합 수호 비책 & 처방전', targetId: 'sp-chem-5' },
- ], '2인 정밀 궁합 목차')}
+   { no: 1, title: '어떤 사이인가', targetId: 'sp-chem-1' },
+   { no: 2, title: '두 사람의 바탕', targetId: 'sp-chem-2' },
+   { no: 3, title: '다섯 자리 풀이', targetId: 'sp-chem-3' },
+   { no: 4, title: '부딪히는 까닭과 푸는 법', targetId: 'sp-chem-4' },
+   { no: 5, title: '함께하면 좋은 일과 건네는 말', targetId: 'sp-chem-5' },
+   { no: 6, title: '두 사람에게 함께 좋은 날', targetId: 'sp-chem-6' },
+ ], '궁합 풀이 목차')}
 
- <!-- 종합 궁합 점수 & 티어 카드 -->
- <div id="sp-chem-1" style="background: var(--surface-container); border: 1px solid ${goldBorder}; border-radius: 16px; padding: 1.75rem; margin-bottom: 1.75rem; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; scroll-margin-top:80px;">
- <div style="display: flex; align-items: center; gap: 1.5rem;">
- <div style="width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(${primaryGold} ${score}%, rgba(255, 255, 255, 0.08) 0); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 15px rgba(242, 202, 80, 0.2);">
- <div style="width: 80px; height: 80px; border-radius: 50%; background: #13141f; display: flex; flex-direction: column; align-items: center; justify-content: center;">
- <span style="font-size: 1.65rem; font-weight: 900; color: #fff; line-height: 1;">${score}</span>
- <span style="font-size: 0.7rem; color: var(--text-muted); font-weight: 600; margin-top: 2px;">/ 100점</span>
+ <div style="${box} border-color: rgba(242, 202, 80, 0.3);">
+ ${heading('sp-chem-1', result.verdictLabel)}
+ <p style="${text}">${result.summary}</p>
  </div>
- </div>
- <div>
- <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
- <span style="font-size: 1.05rem; font-weight: 800; background: var(--primary); color: #1c1500; padding: 0.15rem 0.65rem; border-radius: 6px;">${result.tier}등급</span>
- <h2 style="font-size: 1.25rem; font-weight: 700; color: #fff; margin: 0;">${result.tierTitle}</h2>
- </div>
- <p style="font-size: 0.92rem; color: #cbd5e1; margin: 0; max-width: 520px; line-height: 1.55;">
- ${result.tierSummary}
- </p>
- </div>
+
+ <div style="${box}">
+ ${heading('sp-chem-2', '두 사람의 바탕')}
+ <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+ ${personCard(a, '본인')}
+ ${personCard(b, `상대방 (${relation})`)}
  </div>
  </div>
 
- <!-- 2인 사주 대조 카드 (Person A vs Person B) -->
- <div id="sp-chem-2" style="background: var(--surface-container); border: 1px solid ${goldBorder}; border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; box-shadow: var(--shadow-sm); scroll-margin-top:80px;">
- <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.35rem;">
- <span class="material-symbols-outlined" style="font-size: 18px;">compare_arrows</span>
- 두 사람의 명리 원국 기운 대조
+ <div style="${box}">
+ ${heading('sp-chem-3', '다섯 자리 풀이')}
+ ${result.seats.map(seat => `
+ <div style="padding: 0.9rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+ <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.35rem;">
+ <strong style="color: #fff; font-size: 1rem;">${escapeHtml(seat.title)}</strong>
+ <span style="font-size: 0.85rem; font-weight: 700; color: ${seat.side === 'hard' ? '#fca5a5' : seat.side === 'help' ? 'var(--primary)' : '#94a3b8'};">${SIDE_LABEL[seat.side]}</span>
+ </div>
+ ${seat.found.length ? `<div style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.3rem;">${seat.found.join(' · ')}</div>` : ''}
+ <p style="${text}">${escapeHtml(seat.text)}</p>
+ </div>`).join('')}
  </div>
 
- <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center;">
- <!-- Person A -->
- <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(242, 202, 80, 0.2); border-radius: 12px; padding: 1.25rem; text-align: center;">
- <span style="font-size: 0.76rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700;">본인</span>
- <div style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0.5rem 0 0.25rem 0;">${result.personA.name}</div>
- <div style="font-size: 0.92rem; color: var(--primary); font-weight: 700; margin-bottom: 0.25rem;">${result.personA.dayPillarName}</div>
- <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.6rem;">(${result.personA.birthDate})</div>
- <div style="font-size: 0.84rem; color: #cbd5e1; text-align: left; line-height: 1.5; background: rgba(255, 255, 255, 0.03); padding: 0.65rem; border-radius: 6px;">
- ${result.personA.personalitySummary}
- </div>
- </div>
-
- <!-- 케미 아이콘 -->
- <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;">
- <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(251, 207, 232, 0.15); border: 1px solid rgba(251, 207, 232, 0.4); display: flex; align-items: center; justify-content: center;">
- <span class="material-symbols-outlined" style="font-size: 22px; color: rgba(242, 202, 80, 0.15);">favorite</span>
- </div>
- <span style="font-size: 0.74rem; color: rgba(242, 202, 80, 0.15); font-weight: 700;">2인 ${pRelation}</span>
+ <div style="${box}">
+ ${heading('sp-chem-4', '부딪히는 까닭과 푸는 법')}
+ ${result.frictions.length ? result.frictions.map(f => `
+ <div style="padding: 0.9rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+ <strong style="color: #fff; font-size: 1rem;">${f.title}</strong>
+ <p style="${text} margin-top: 0.35rem;">${f.ask}</p>
+ <p style="${text} margin-top: 0.35rem;">${f.todo}</p>
+ <p style="${text} margin-top: 0.35rem; color: #fef08a;">이렇게 말해 보세요. "${f.say}"</p>
+ </div>`).join('') : `<p style="${text}">두 사람의 태어난 날과 띠에는 서로 부딪히는 글자가 없습니다. 없는 걱정을 만들지 않으셔도 됩니다.</p>`}
  </div>
 
- <!-- Person B -->
- <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(251, 207, 232, 0.3); border-radius: 12px; padding: 1.25rem; text-align: center;">
- <span style="font-size: 0.76rem; background: rgba(251, 207, 232, 0.18); color: rgba(242, 202, 80, 0.15); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700;">상대방 (${pRelation})</span>
- <div style="font-size: 1.2rem; font-weight: 800; color: #fff; margin: 0.5rem 0 0.25rem 0;">${result.personB.name}</div>
- <div style="font-size: 0.92rem; color: rgba(242, 202, 80, 0.15); font-weight: 700; margin-bottom: 0.25rem;">${result.personB.dayPillarName}</div>
- <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.6rem;">(${result.personB.birthDate})</div>
- <div style="font-size: 0.84rem; color: #cbd5e1; text-align: left; line-height: 1.5; background: rgba(255, 255, 255, 0.03); padding: 0.65rem; border-radius: 6px;">
- ${result.personB.personalitySummary}
- </div>
- </div>
- </div>
+ <div style="${box}">
+ ${heading('sp-chem-5', '함께하면 좋은 일과 건네는 말')}
+ ${[[a, b], [b, a]].map(([to, from]) => `
+ <div style="padding: 0.9rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+ <strong style="color: #fff; font-size: 1rem;">${escapeHtml(to.name)}님에게</strong>
+ <p style="${text} margin-top: 0.35rem;">함께하면 좋은 일은 ${to.together}입니다.</p>
+ <p style="${text} margin-top: 0.35rem;">${escapeHtml(from.name)}님이 건네면 좋은 말. <span style="color: #fef08a;">"${to.hear}"</span></p>
+ </div>`).join('')}
  </div>
 
- <!-- 4대 세부 케미 지수 게이지 (기본 컨셉 컬러로 조화롭게 통일) -->
- <div id="sp-chem-3" style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; scroll-margin-top:80px;">
- <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 20px; color: var(--primary);">equalizer</span>
- 4대 영역별 정밀 궁합 지수
- </h3>
-
- <div style="display: flex; flex-direction: column; gap: 1rem;">
- <div>
- <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.35rem;">
- <span style="color: #e2e8f0; font-weight: 600;">정신적 교감 & 가치관 일치도 (천간 합)</span>
- <span style="color: var(--primary); font-weight: 800;">${result.indices.mentalChemistry}점</span>
- </div>
- <div style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden;">
- <div style="width: ${result.indices.mentalChemistry}%; height: 100%; background: linear-gradient(90deg, #f2ca50, #d4af37); border-radius: 9999px;"></div>
- </div>
+ <div style="${box}">
+ ${heading('sp-chem-6', '두 사람에게 함께 좋은 날')}
+ <p style="${text} margin-bottom: 0.6rem;">두 사람 모두에게 부딪힘이 없는 날 가운데 골랐습니다. 약속이나 상견례, 혼인처럼 함께하는 날을 정할 때 참고하세요.</p>
+ ${result.goodDays.map(m => `<div style="display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; padding: 0.55rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.92rem;"><span style="color: var(--text-muted); min-width: 11rem;">${m.periodLabel}</span><span style="color: #fff;">${m.days.map(d => d.label).join(', ')}</span></div>`).join('')}
  </div>
 
- <div>
- <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.35rem;">
- <span style="color: #e2e8f0; font-weight: 600;">현실 생활 & 속궁합 조화도 (지지 육합/충)</span>
- <span style="color: var(--primary); font-weight: 800;">${result.indices.physicalChemistry}점</span>
- </div>
- <div style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden;">
- <div style="width: ${result.indices.physicalChemistry}%; height: 100%; background: linear-gradient(90deg, #e2b342, #b8860b); border-radius: 9999px;"></div>
- </div>
- </div>
-
- <div>
- <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.35rem;">
- <span style="color: #e2e8f0; font-weight: 600;">오행 상호 결핍 보완도 (부족한 기운 수혈)</span>
- <span style="color: var(--primary); font-weight: 800;">${result.indices.elementComplement}점</span>
- </div>
- <div style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden;">
- <div style="width: ${result.indices.elementComplement}%; height: 100%; background: linear-gradient(90deg, #f2ca50, #b8860b); border-radius: 9999px;"></div>
- </div>
- </div>
-
- <div>
- <div style="display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.35rem;">
- <span style="color: #e2e8f0; font-weight: 600;">장기적 인연 지속력 & 방어력 (백년해로 지수)</span>
- <span style="color: var(--primary); font-weight: 800;">${result.indices.longTermStability}점</span>
- </div>
- <div style="height: 8px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden;">
- <div style="width: ${result.indices.longTermStability}%; height: 100%; background: linear-gradient(90deg, #d4af37, #996515); border-radius: 9999px;"></div>
- </div>
- </div>
- </div>
- </div>
-
- <!-- 명리 정밀 상호작용 상세 카드 -->
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
- <div style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
- <div style="font-size: 0.78rem; color: var(--primary); font-weight: 700; margin-bottom: 0.3rem;">천간(일간) 상호작용</div>
- <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">${result.stemInteraction.type}</div>
- <p style="font-size: 0.86rem; color: #94a3b8; margin: 0; line-height: 1.55;">${result.stemInteraction.description}</p>
- </div>
-
- <div style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
- <div style="font-size: 0.78rem; color: var(--primary); font-weight: 700; margin-bottom: 0.3rem;">지지(일지) 상호작용</div>
- <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">${result.branchInteraction.type}</div>
- <p style="font-size: 0.86rem; color: #94a3b8; margin: 0; line-height: 1.55;">${result.branchInteraction.description}</p>
- </div>
-
- <div style="background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem;">
- <div style="font-size: 0.78rem; color: var(--primary); font-weight: 700; margin-bottom: 0.3rem;">오행 상호 보완성</div>
- <div style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">기운의 상호 조율</div>
- <p style="font-size: 0.86rem; color: #94a3b8; margin: 0 0 0.3rem 0; line-height: 1.45;">• ${result.complementInteraction.aGivesB}</p>
- <p style="font-size: 0.86rem; color: #94a3b8; margin: 0; line-height: 1.45;">• ${result.complementInteraction.bGivesA}</p>
- </div>
- </div>
-
- <!-- 3대 감정 폭발 버튼 및 실전 화해 스크립트 -->
- <div id="sp-chem-4" class="result-section-box" style="background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 14px; padding: 1.75rem; margin-bottom: 1.75rem; scroll-margin-top:80px;">
- <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem;">
- <h3 style="font-family: var(--font-serif); color: var(--primary); font-size: 1.25rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
- <span class="material-symbols-outlined" style="font-size: 24px; color: var(--primary);">warning</span>
- 우리가 반복해서 부딪히는 '3대 감정 폭발 버튼' & 실전 화해 스크립트
- </h3>
- <span style="font-size: 0.76rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700;">
- 실전 갈등 방어 매뉴얼
- </span>
- </div>
-
- <div style="display: flex; flex-direction: column; gap: 1.25rem;">
- ${result.conflictButtons.map((btn, idx) => `
- <div style="background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 1.25rem;">
- <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
- <span style="font-size: 0.76rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">
- 폭발 버튼 ${idx + 1} · ${btn.tag}
- </span>
- <span style="font-size: 0.76rem; color: #94a3b8;">
- ${btn.solution}
- </span>
- </div>
- <h4 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0 0 0.4rem 0;">
- ${btn.title}
- </h4>
- <p style="font-size: 0.88rem; color: #cbd5e1; margin: 0 0 0.6rem 0; line-height: 1.55;">
- ${btn.description}
- </p>
- <div style="font-size: 0.82rem; color: #e2e8f0; background: rgba(242, 202, 80, 0.08); border-left: 3px solid var(--primary); padding: 0.5rem 0.75rem; border-radius: 0 6px 6px 0; margin-bottom: 0.75rem; line-height: 1.45;">
- <strong style="color: var(--primary);">트리거 상황:</strong> ${btn.triggerDetail}
- </div>
- <div style="background: rgba(242, 202, 80, 0.12); border-left: 3px solid var(--primary); padding: 0.65rem 0.9rem; font-size: 0.88rem; color: #fff; border-radius: 0 6px 6px 0;">
- <strong style="color: var(--primary);">즉시 먹히는 실전 화해 멘트:</strong>
- <div style="margin-top: 0.25rem; font-style: italic; color: #fef08a; line-height: 1.5;">
- ${btn.script}
- </div>
- </div>
- </div>
- `).join('')}
- </div>
- </div>
-
- <!-- [4번 요구사항] 마보살 실전 궁합 수호 비책 & 관계 수호 멘트 -->
- <div id="sp-chem-5" style="background: var(--surface-container); border: 1px solid ${goldBorder}; border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; scroll-margin-top:80px;">
- <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--primary); margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.4rem;">
- <span class="material-symbols-outlined" style="font-size: 22px;">verified</span>
- 마보살 실전 궁합 수호 비책 & 처방전
- </h3>
-
- <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
- <div style="background: rgba(0, 0, 0, 0.25); padding: 1rem; border-radius: 8px;">
- <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">두 사람의 행운 방위 & 장소</div>
- <div style="font-size: 0.9rem; color: #fff; font-weight: 600;">${result.prescriptions.luckyDirection}</div>
- </div>
-
- <div style="background: rgba(0, 0, 0, 0.25); padding: 1rem; border-radius: 8px;">
- <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">추천 힐링 액티비티</div>
- <div style="font-size: 0.9rem; color: #fff; font-weight: 600;">${result.prescriptions.luckyActivity}</div>
- </div>
-
- <div style="background: rgba(0, 0, 0, 0.25); padding: 1rem; border-radius: 8px;">
- <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 0.25rem;">절대로 피해야 할 금기 습관</div>
- <div style="font-size: 0.9rem; color: #fca5a5; font-weight: 600;">${result.prescriptions.prohibitedHabit}</div>
- </div>
-
- <div style="background: rgba(0, 0, 0, 0.25); padding: 1rem; border-radius: 8px; border: 1px solid rgba(242, 202, 80, 0.25);">
- <div style="font-size: 0.78rem; color: var(--primary); font-weight: 700; margin-bottom: 0.25rem;">상대방 기질 인정 & 관계 수호 멘트</div>
- <div style="font-size: 0.9rem; color: #fef08a; font-weight: 600; line-height: 1.5;">${result.prescriptions.secretKeyphrase}</div>
- <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.4;">
- * 상대방의 일간 기질과 일지 관계(${result.branchInteraction.type})에서 결핍된 자존감과 안전감을 무조건적으로 채워주는 명리 처방문입니다.
- </div>
- </div>
- </div>
- </div>
-
- ${renderSingleProductDownloadBar('2인 정밀 궁합 & 갈등 방어 처방전')}
+ <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">궁합은 두 사람이 어디서 편하고 어디서 부딪히는지 알아보는 풀이입니다. 만남과 헤어짐을 정해 주지 않습니다.</p>
+ ${renderSingleProductDownloadBar('두 사람의 궁합')}
  ${renderAffiliatePromoBanner()}
  </div>
  `;

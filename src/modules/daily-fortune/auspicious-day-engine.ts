@@ -244,6 +244,38 @@ function getPeriodDayPicks(period: MonthPeriod, baseYear: number, input: Auspici
   };
 }
 
+export interface LuckMonthDay {
+  date: string;
+  label: string;
+  stem: HeavenlyStem;
+  branch: EarthlyBranch;
+}
+
+export interface LuckMonthDays {
+  monthBranch: EarthlyBranch;
+  periodLabel: string;
+  days: LuckMonthDay[];
+}
+
+const yearDaysCache = new Map<number, LuckMonthDays[]>();
+
+/** 해당 연도(입춘 기준) 열두 절기달의 모든 날과 일진. 날을 고르는 다른 모듈이 함께 쓴다 */
+export function listYearDays(year: number): LuckMonthDays[] {
+  const cached = yearDaysCache.get(year);
+  if (cached) return cached;
+  const months = getMonthPeriods(year).map(({ branch, startMs, endMs }) => {
+    const days: LuckMonthDay[] = [];
+    for (let ms = startMs; ms <= endMs; ms += DAY_MS) {
+      const date = toIso(ms);
+      const { dayPillar } = dayPillarEngine.calculate(date, date);
+      days.push({ date, label: formatDate(ms, year, true), stem: dayPillar.stem, branch: dayPillar.branch });
+    }
+    return { monthBranch: branch, periodLabel: `${formatDate(startMs, year, false)} ~ ${formatDate(endMs, year, false)}`, days };
+  });
+  yearDaysCache.set(year, months);
+  return months;
+}
+
 /** 해당 연도(입춘 기준) 12개 절기월의 개인 길일·주의일 */
 export function getYearlyDayPicks(year: number, input: AuspiciousDayInput): MonthDayPicks[] {
   return getMonthPeriods(year).map(period => getPeriodDayPicks(period, year, input));

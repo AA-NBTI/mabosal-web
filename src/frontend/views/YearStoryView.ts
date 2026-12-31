@@ -108,7 +108,7 @@ export function renderYearStoryView(state: AppStateData): string {
   const userName = readerName(state);
   const frame = readYearFrame(pillars as FourPillars);
   const gender = state.gender || UserSajuStore.getProfile()?.gender || 'female';
-  const birth = resolveBirthDate(state, '1990-02-25');
+  const birth = resolveBirthDate(state, '');
   const birthTime = resolveBirthTime(state);
   const birthSummary = `${birth.birthDate} ${formatBirthTime(birthTime)} · ${birth.calendarLabel}`;
   const dayPillar = `${pillars.day.stem}${pillars.day.branch}일주`;

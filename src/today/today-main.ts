@@ -4,9 +4,10 @@
  * 백세인생 사주 입력창(시간 입력 제외)을 통해 1:1 맞춤 오늘의 운세를 즉시 산출합니다.
  */
 
+import { BRANCH_ELEMENT_OF, STEM_ELEMENT_OF, branchHanja } from '../modules/saju-core/lookup.js';
+import { CLASH_OF, UNION_OF } from '../modules/saju-ledger/relations.js';
 import { getSolarMonthBranch, readDay } from '../modules/daily-fortune/auspicious-day-engine.js';
 import type { EarthlyBranch, HeavenlyStem } from '../core/types.js';
-import { resolveYongshinFromFact } from '../modules/saju-core/yongshin-resolver.js';
 import { CalendarEngine } from '../modules/calendar/calendar-engine.js';
 import { PillarEngine } from '../modules/pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../modules/saju-core/saju-core-engine.js';
@@ -17,26 +18,22 @@ import { standardizeBirthDate } from '../modules/phase17_25/lunar-calendar.js';
 
 // 12간지 상수 정의
 const ZODIAC_LIST = [
-  { key: 'rat', name: '쥐띠', branch: '자', element: '수', hanja: '子' },
-  { key: 'ox', name: '소띠', branch: '축', element: '토', hanja: '丑' },
-  { key: 'tiger', name: '호랑이띠', branch: '인', element: '목', hanja: '寅' },
-  { key: 'rabbit', name: '토끼띠', branch: '묘', element: '목', hanja: '卯' },
-  { key: 'dragon', name: '용띠', branch: '진', element: '토', hanja: '辰' },
-  { key: 'snake', name: '뱀띠', branch: '사', element: '화', hanja: '巳' },
-  { key: 'horse', name: '말띠', branch: '오', element: '화', hanja: '午' },
-  { key: 'sheep', name: '양띠', branch: '미', element: '토', hanja: '未' },
-  { key: 'monkey', name: '원숭이띠', branch: '신', element: '금', hanja: '申' },
-  { key: 'rooster', name: '닭띠', branch: '유', element: '금', hanja: '酉' },
-  { key: 'dog', name: '개띠', branch: '술', element: '토', hanja: '戌' },
-  { key: 'pig', name: '돼지띠', branch: '해', element: '수', hanja: '亥' },
+  { key: 'rat', name: '쥐띠', branch: '자' },
+  { key: 'ox', name: '소띠', branch: '축' },
+  { key: 'tiger', name: '호랑이띠', branch: '인' },
+  { key: 'rabbit', name: '토끼띠', branch: '묘' },
+  { key: 'dragon', name: '용띠', branch: '진' },
+  { key: 'snake', name: '뱀띠', branch: '사' },
+  { key: 'horse', name: '말띠', branch: '오' },
+  { key: 'sheep', name: '양띠', branch: '미' },
+  { key: 'monkey', name: '원숭이띠', branch: '신' },
+  { key: 'rooster', name: '닭띠', branch: '유' },
+  { key: 'dog', name: '개띠', branch: '술' },
+  { key: 'pig', name: '돼지띠', branch: '해' },
 ];
 
 const STEM_CHARS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
 const BRANCH_CHARS = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
-
-const STEM_ELEMENT_MAP: Record<string, string> = {
-  갑: '목', 을: '목', 병: '화', 정: '화', 무: '토', 기: '토', 경: '금', 신: '금', 임: '수', 계: '수',
-};
 
 const ELEMENT_COLOR_MAP: Record<string, string> = {
   목: '청색(초록)', 화: '적색(빨강)', 토: '황색(노랑)', 금: '백색(흰색)', 수: '흑색(남색)',
@@ -62,12 +59,11 @@ const sigEngine = new SignalEngine();
 // 오늘 날짜 계산
 const todayDate = new Date();
 const todayPillar = DailyFortuneEngine.getDailyPillar(todayDate);
-const todayBranchIdx = BRANCH_CHARS.indexOf(todayPillar.branch);
-const todayStemEl = STEM_ELEMENT_MAP[todayPillar.stem] || '화';
+const todayStemEl = STEM_ELEMENT_OF[todayPillar.stem];
 
 // 길시 및 흉시 계산 (일지와 합이 되는 시간 & 충이 되는 시간)
-const luckyHourIdx = (13 - todayBranchIdx) % 12;
-const cautionHourIdx = (todayBranchIdx + 6) % 12;
+const luckyHourIdx = BRANCH_CHARS.indexOf(UNION_OF[todayPillar.branch]);
+const cautionHourIdx = BRANCH_CHARS.indexOf(CLASH_OF[todayPillar.branch]);
 const luckyHourStr = getBranchHourName(luckyHourIdx);
 const cautionHourStr = getBranchHourName(cautionHourIdx);
 const luckyColorStr = ELEMENT_COLOR_MAP[todayStemEl] || '노랑';
@@ -88,7 +84,7 @@ function buildZodiacFortuneList() {
     const day = readDay(todayPillar.stem as HeavenlyStem, todayPillar.branch as EarthlyBranch, getSolarMonthBranch(todayDate), {
       dayBranch: z.branch.charAt(0) as EarthlyBranch,
     });
-    const relType: 'hap' | 'chung' | 'py' = day.clash ? 'chung' : day.reasons.some(r => r.includes('합')) && (idx + todayBranchIdx) % 12 === 1 ? 'hap' : 'py';
+    const relType: 'hap' | 'chung' | 'py' = day.clash ? 'chung' : day.reasons.some(r => r.includes('합')) && UNION_OF[todayPillar.branch] === z.branch.charAt(0) ? 'hap' : 'py';
     const relDesc = relType === 'hap'
       ? '오늘의 일지와 합(合)이 되어 도움과 협력이 따르는 날'
       : relType === 'chung'
@@ -134,7 +130,7 @@ function buildZodiacFortuneList() {
           <h3>${z.name}(${z.branch}) 오늘의 운세</h3>
           <span class="ddi-badge ddi-badge-${relType}">${relType === 'hap' ? '합(合)' : relType === 'chung' ? '충(沖)' : '평(平)'}</span>
         </div>
-        <p class="ddi-meta">${z.name}는 <b>${z.element}(${z.hanja})</b>의 기운이며, ${relDesc}입니다.</p>
+        <p class="ddi-meta">${z.name}는 <b>${BRANCH_ELEMENT_OF[z.branch]}(${branchHanja(z.branch)})</b>의 기운이며, ${relDesc}입니다.</p>
         <ul class="ddi-year-list">
           ${yearLines}
         </ul>
@@ -198,10 +194,9 @@ function runMabosalEngine(params: {
   });
 
   // 7. 오늘의 운세 계산 (Daily Fortune Engine)
-  // 용신을 넘기지 않으면 지수 엔진이 모든 사람을 '화/토'로 계산하므로, 리포트와 같은 규칙으로 정해 넘긴다
-  const { yongshin, heeshin } = resolveYongshinFromFact({ ...coreOut.data, four_pillars: pilOut.data.four_pillars });
+  // 용신은 운세 엔진이 이 사주로 직접 정한다
   const scores = DailyFortuneEngine.calculate({
-    sajuCore: { ...coreOut.data, day_master_strength: { ...coreOut.data.day_master_strength, yongshin, heeshin } } as typeof coreOut.data,
+    sajuCore: { ...coreOut.data, four_pillars: pilOut.data.four_pillars } as typeof coreOut.data,
     signal: sigOut.data,
     relationship: relOut.data,
     gender: params.gender,
@@ -211,7 +206,7 @@ function runMabosalEngine(params: {
   const dayStem = pilOut.data.four_pillars.day.stem;
   const dayBranch = pilOut.data.four_pillars.day.branch;
   const dayMaster = `${dayStem}${dayBranch}`;
-  const dayMasterElement = STEM_ELEMENT_MAP[dayStem] || '목';
+  const dayMasterElement = STEM_ELEMENT_OF[dayStem];
   const strength = coreOut.data.day_master_strength.classification || '중화';
 
   const pillarsFormatted = `

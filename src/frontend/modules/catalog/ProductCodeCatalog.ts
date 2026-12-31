@@ -194,7 +194,7 @@ export function renderResultHtmlByTier(tier: string, state: AppStateData, includ
     reportSubtitle: row?.product.description || '의뢰인의 사주 원국과 테마별 핵심 흐름을 정밀 분석한 A4 정본 감정서입니다.',
     userName: state.userName || '의뢰인',
     genderTag: state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽',
-    birthSummary: `${resolveBirthDate(state, '1993-08-15').birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, '1993-08-15').calendarLabel}`,
+    birthSummary: `${resolveBirthDate(state, '').birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, '').calendarLabel}`,
     dayPillar: pillars ? `${pillars.day.stem}${pillars.day.branch} 일주` : '원국 분석',
     chapterCount: 8,
   });
@@ -240,7 +240,7 @@ export function renderAdminCodeProductsPanel(): string {
   const curName = cur.userName || '김마보';
   const curGender = cur.gender || 'female';
   const curCal = cur.calendarType || 'solar';
-  const curDate = sess?.request?.birthDate ? resolveBirthDate(cur, '1993-08-15').birthDate : '1993-08-15';
+  const curDate = sess?.request?.birthDate ? resolveBirthDate(cur, '').birthDate : '';
   const isUnknownTime = sess ? sess.request?.birthTime == null : false;
   const curTime = isUnknownTime ? '' : (sess?.request?.birthTime || '14:30');
 

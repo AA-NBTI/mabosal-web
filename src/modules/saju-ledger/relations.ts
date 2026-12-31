@@ -61,6 +61,10 @@ const BRANCH_PAIRS: Array<[RelationKind, Set<string>]> = [
   ['원진', pairs('자미 축오 인유 묘신 진해 사술')],
   ['귀문', pairs('자유 축오 인미 묘신 진해 사술')],
 ];
+/** 관계마다 두 글자를 부르는 차례. 예: 충은 '자오', '축미' */
+export const PAIR_ORDER: Partial<Record<RelationKind, string[]>> = Object.fromEntries(
+  BRANCH_PAIRS.map(([kind, set]) => [kind, [...set].filter((_, i) => i % 2 === 0)])
+);
 const SELF_PUNISH = new Set(['진', '오', '유', '해']);
 
 export function stemRelations(a: HeavenlyStem, b: HeavenlyStem): RelationKind[] {

@@ -98,7 +98,7 @@ export function renderPremiumResultView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
   const curGender = state.gender || savedProf?.gender || 'female';
   const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
-  const birth = resolveBirthDate(state, '1995-04-12');
+  const birth = resolveBirthDate(state, '');
   const bTime = formatBirthTime(resolveBirthTime(state));
   const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
 

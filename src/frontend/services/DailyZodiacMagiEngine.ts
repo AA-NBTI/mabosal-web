@@ -8,7 +8,9 @@
  * 4. 한글 우선 표기 및 한자 병기 [한글(漢字)], 명리 원리 고대비 화이트(#FFFFFF) 처리 지원.
  */
 
-import { CLASH_OF, NOBLE_BRANCHES } from '../../modules/saju-ledger/relations.js';
+import { readSajuPerson, type SajuPerson } from '../../modules/saju-core/person.js';
+import { BRANCH_ELEMENT_OF, ELEMENT_CONTROLS, ELEMENT_PRODUCES, STEM_ELEMENT_OF, branchHanja, friendlyZodiacs, stemHanja, strainedZodiacs } from '../../modules/saju-core/lookup.js';
+import { CLASH_OF, NOBLE_BRANCHES, branchRelations } from '../../modules/saju-ledger/relations.js';
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
 import { getSolarMonthDayPicks, judgeDay, type DayVerdict, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
@@ -90,12 +92,8 @@ const STEM_HANJA = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬
 const BRANCHES = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
 const BRANCH_HANJA = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
-const STEM_ELEMENTS: Record<string, '목' | '화' | '토' | '금' | '수'> = {
-  갑: '목', 을: '목', 병: '화', 정: '화', 무: '토', 기: '토', 경: '금', 신: '금', 임: '수', 계: '수'
-};
-const BRANCH_ELEMENTS: Record<string, '목' | '화' | '토' | '금' | '수'> = {
-  자: '수', 축: '토', 인: '목', 묘: '목', 진: '토', 사: '화', 오: '화', 미: '토', 신: '금', 유: '금', 술: '토', 해: '수'
-};
+const STEM_ELEMENTS = STEM_ELEMENT_OF;
+const BRANCH_ELEMENTS = BRANCH_ELEMENT_OF;
 
 function getYearGanjiData(year: number) {
   const stemIdx = (year - 4) % 10 >= 0 ? (year - 4) % 10 : ((year - 4) % 10 + 10);
@@ -113,10 +111,6 @@ function getYearGanjiData(year: number) {
   };
 }
 
-
-const STEM_HARMONY_PAIRS: Record<string, string> = {
-  갑: '기', 기: '갑', 을: '경', 경: '을', 병: '신', 신: '병', 정: '임', 임: '정', 무: '계', 계: '무',
-};
 
 interface ZodiacDayMetrics {
   verdict: DayVerdict;
@@ -147,29 +141,12 @@ function computeZodiacDayMetrics(
   const tStem = todayStem;
   const tBr = todayBranch;
 
-  const isSixHarm =
-    (yBr === '자' && tBr === '축') || (yBr === '축' && tBr === '자') ||
-    (yBr === '인' && tBr === '해') || (yBr === '해' && tBr === '인') ||
-    (yBr === '묘' && tBr === '술') || (yBr === '술' && tBr === '묘') ||
-    (yBr === '진' && tBr === '유') || (yBr === '유' && tBr === '진') ||
-    (yBr === '사' && tBr === '신') || (yBr === '신' && tBr === '사') ||
-    (yBr === '오' && tBr === '미') || (yBr === '미' && tBr === '오');
-
-  // 자기 지지(비견)는 삼합 대길에서 제외
   const isSameBranch = yBr === tBr;
-  const isThreeHarm = !isSameBranch && (
-    (['신', '자', '진'].includes(yBr) && ['신', '자', '진'].includes(tBr)) ||
-    (['해', '묘', '미'].includes(yBr) && ['해', '묘', '미'].includes(tBr)) ||
-    (['인', '오', '술'].includes(yBr) && ['인', '오', '술'].includes(tBr)) ||
-    (['사', '유', '축'].includes(yBr) && ['사', '유', '축'].includes(tBr))
-  );
-
-  const isClash =
-    CLASH_OF[yBr] === tBr;
-
-  const isPenalty =
-    (['인', '사', '신'].includes(yBr) && ['인', '사', '신'].includes(tBr) && yBr !== tBr) ||
-    (['축', '술', '미'].includes(yBr) && ['축', '술', '미'].includes(tBr) && yBr !== tBr);
+  const kinds = branchRelations(yBr as EarthlyBranch, tBr as EarthlyBranch);
+  const isSixHarm = kinds.includes('육합');
+  const isThreeHarm = kinds.includes('삼합(반합)');
+  const isClash = kinds.includes('충');
+  const isPenalty = kinds.includes('형');
 
   // 띠만 알아도 판정은 길일 엔진 그대로다. 모르는 글자는 넣지 않는다
   const { verdict } = judgeDay(targetDate, { dayStem: yStem as HeavenlyStem, dayBranch: yBr as EarthlyBranch, otherBranches: [] });
@@ -178,16 +155,16 @@ function computeZodiacDayMetrics(
 
   let actionTag = '계획 추진';
   if (isGoldenDay) {
-    actionTag = isSixHarm ? '계약·협상 대길' : '귀인·성과 대길';
+    actionTag = isSixHarm ? '손을 잡는 날' : '기운을 얻는 날';
   } else if (isWarningDay) {
-    actionTag = '신중·방어 우선';
+    actionTag = '쉬어 가는 날';
   }
 
-  let avoidTag = '방어 양호';
+  let avoidTag = '따로 조심할 것 없음';
   if (isClash) {
-    avoidTag = '날인·이동 주의 필요';
+    avoidTag = '큰 결정은 하루 미루기';
   } else if (isPenalty) {
-    avoidTag = '언쟁·계약 신중 권고';
+    avoidTag = '말과 서류를 한 번 더 살피기';
   }
 
   return {
@@ -204,32 +181,22 @@ function computeZodiacDayMetrics(
   };
 }
 
-/** 간지 값은 '갑' 또는 { char: '갑' } 두 형태로 들어온다 */
-type GanjiValue = string | { char?: string } | undefined;
-const ganjiChar = (v: GanjiValue): string | undefined => (typeof v === 'object' ? v?.char : v);
-
-/** 개인 달력의 양력 한 달 길일 (날짜 'YYYY-MM-DD' → 판정 근거). 2027 상품과 같은 길일 엔진을 쓴다 */
-function getPersonalLuckyPicks(
-  year: number,
-  month: number,
-  sajuCore: any
-): Map<string, DayPick> {
-  const pillars = sajuCore?.four_pillars || sajuCore?.pillars;
-  const strength = sajuCore?.day_master_strength || sajuCore?.dayMasterStrength;
-  const input: AuspiciousDayInput = {
-    dayStem: (ganjiChar(pillars?.day?.stem) || '갑') as HeavenlyStem,
-    dayBranch: (ganjiChar(pillars?.day?.branch) || '자') as EarthlyBranch,
-    otherBranches: [pillars?.year, pillars?.month, pillars?.hour]
-      .map(p => ganjiChar(p?.branch))
-      .filter(Boolean) as EarthlyBranch[],
-    yongshin: (strength?.yongshin || '화') as FiveElement,
-    heeshin: (strength?.heeshin || '토') as FiveElement,
-  };
-  return new Map(getSolarMonthDayPicks(year, month, input).luckyDays.map(d => [d.date, d]));
+/** 개인 달력의 양력 한 달 길일 (날짜 'YYYY-MM-DD' → 판정 근거). 2027 상품과 같은 길일 엔진을 쓴다. 사주를 모르면 비어 있다 */
+function getPersonalLuckyPicks(year: number, month: number, person: SajuPerson | null): Map<string, DayPick> {
+  return new Map(person ? getSolarMonthDayPicks(year, month, person).luckyDays.map(d => [d.date, d]) : []);
 }
 
 const toIsoDate = (year: number, month: number, day: number): string =>
   `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+function todayGanji(): { branch: EarthlyBranch; label: string } {
+  const { stem, branch } = DailyFortuneEngine.getDailyPillar(new Date());
+  return { branch: branch as EarthlyBranch, label: `${stem}${branch}(${stemHanja(stem)}${branchHanja(branch)})` };
+}
+
+function zodiacNote({ branch, reason }: { branch: EarthlyBranch; reason: string }): { animal: string; hanja: string; reason: string } {
+  return { animal: ZODIAC_INFOS.find(z => z.key === branch)?.animal ?? '', hanja: branchHanja(branch), reason };
+}
 
 export const dailyZodiacMagiEngine = {
   getYearsForZodiac(zodiacKey: string): number[] {
@@ -247,8 +214,8 @@ export const dailyZodiacMagiEngine = {
 
     const now = new Date();
     const pillar = DailyFortuneEngine.getDailyPillar(now);
-    const todayStem = pillar.stem || '병';
-    const todayBranch = pillar.branch || '신';
+    const todayStem = pillar.stem;
+    const todayBranch = pillar.branch;
     const todayStemElement = STEM_ELEMENTS[todayStem] || '화';
     const todayBranchElement = BRANCH_ELEMENTS[todayBranch] || '금';
 
@@ -263,33 +230,15 @@ export const dailyZodiacMagiEngine = {
       stemRelation = `천간 비겁(比刦) 동행: ${yearInfo.stemFull}[${yStemEl}]과 ${todayStem}[${tStemEl}]의 동질 기운`;
       stemTheme = '동료 및 협력자 연합';
       stemOpportunity = '주변 사람과의 신뢰를 다지고 팀워크를 통해 혼자 하기 힘든 일을 분담해 돌파하기에 가장 유리한 날입니다.';
-    } else if (
-      (yStemEl === '목' && tStemEl === '화') ||
-      (yStemEl === '화' && tStemEl === '토') ||
-      (yStemEl === '토' && tStemEl === '금') ||
-      (yStemEl === '금' && tStemEl === '수') ||
-      (yStemEl === '수' && tStemEl === '목')
-    ) {
+    } else if (ELEMENT_PRODUCES[yStemEl] === tStemEl) {
       stemRelation = `천간 식상(食傷) 설기: ${yearInfo.stemFull}[${yStemEl}]이 ${todayStem}[${tStemEl}]을 생함`;
       stemTheme = '기획 제안과 역량 표출';
       stemOpportunity = '머릿속에 머물던 기획이나 제안을 밖으로 꺼내어 공유할 때 타인의 주목과 지지를 얻을 수 있는 추진의 날입니다.';
-    } else if (
-      (tStemEl === '목' && yStemEl === '화') ||
-      (tStemEl === '화' && yStemEl === '토') ||
-      (tStemEl === '토' && yStemEl === '금') ||
-      (tStemEl === '금' && yStemEl === '수') ||
-      (tStemEl === '수' && yStemEl === '목')
-    ) {
+    } else if (ELEMENT_PRODUCES[tStemEl] === yStemEl) {
       stemRelation = `천간 인성(印星) 조력: ${todayStem}[${tStemEl}]이 ${yearInfo.stemFull}[${yStemEl}]을 후원함`;
       stemTheme = '문서 이득과 귀인 후원';
       stemOpportunity = '외부로부터 유익한 정보나 조력이 들어오며, 계약서나 서류상의 유리한 고지를 점할 수 있는 날입니다.';
-    } else if (
-      (yStemEl === '목' && tStemEl === '토') ||
-      (yStemEl === '화' && tStemEl === '금') ||
-      (yStemEl === '토' && tStemEl === '수') ||
-      (yStemEl === '금' && tStemEl === '목') ||
-      (yStemEl === '수' && tStemEl === '화')
-    ) {
+    } else if (ELEMENT_CONTROLS[yStemEl] === tStemEl) {
       stemRelation = `천간 재성(財星) 결실: ${yearInfo.stemFull}[${yStemEl}]이 ${todayStem}[${tStemEl}]을 현실 제어함`;
       stemTheme = '실질 이득과 재물 결실';
       stemOpportunity = '막연했던 문제에서 구체적인 계산과 실리를 챙길 수 있으며, 현실적인 협상이나 거래에서 우위를 잡는 날입니다.';
@@ -310,19 +259,10 @@ export const dailyZodiacMagiEngine = {
     let coreTaboo = '';
     let defenseKeyword = ''; // 사족 없는 단일 키워드 (말조심, 물조심, 불조심, 차조심 등)
 
-    const isSixHarm = (yBr === '자' && tBr === '축') || (yBr === '축' && tBr === '자') ||
-                      (yBr === '인' && tBr === '해') || (yBr === '해' && tBr === '인') ||
-                      (yBr === '묘' && tBr === '술') || (yBr === '술' && tBr === '묘') ||
-                      (yBr === '진' && tBr === '유') || (yBr === '유' && tBr === '진') ||
-                      (yBr === '사' && tBr === '신') || (yBr === '신' && tBr === '사') ||
-                      (yBr === '오' && tBr === '미') || (yBr === '미' && tBr === '오');
-
-    const isThreeHarm = (['신', '자', '진'].includes(yBr) && ['신', '자', '진'].includes(tBr)) ||
-                        (['해', '묘', '미'].includes(yBr) && ['해', '묘', '미'].includes(tBr)) ||
-                        (['인', '오', '술'].includes(yBr) && ['인', '오', '술'].includes(tBr)) ||
-                        (['사', '유', '축'].includes(yBr) && ['사', '유', '축'].includes(tBr));
-
-    const isClash = CLASH_OF[yBr] === tBr;
+    const kinds = branchRelations(yBr as EarthlyBranch, todayBranch as EarthlyBranch);
+    const isSixHarm = kinds.includes('육합');
+    const isThreeHarm = kinds.includes('삼합(반합)');
+    const isClash = kinds.includes('충');
 
     const dayMetrics = computeZodiacDayMetrics(yearInfo, todayStem, todayBranch, now);
     const { verdict } = dayMetrics;
@@ -484,148 +424,19 @@ export const dailyZodiacMagiEngine = {
   },
 
   
-  /**
-   * 01. [오늘의 운세용] 오늘 특히 대길(大吉)한 띠와 대박 연도 추천
-   */
+  /** 오늘 일진과 손을 잡는 띠. 관계는 공용 관계표에서 찾는다 */
   getDailyLuckySummary() {
-    const now = new Date();
-    const pillar = DailyFortuneEngine.getDailyPillar(now);
-    const todayStem = pillar.stem || '병';
-    const todayBranch = pillar.branch || '신';
-    const sIdx = STEMS.indexOf(todayStem);
-    const bIdx = BRANCHES.indexOf(todayBranch);
-    const todayStemHanja = sIdx >= 0 ? STEM_HANJA[sIdx] : '丙';
-    const todayBranchHanja = bIdx >= 0 ? BRANCH_HANJA[bIdx] : '申';
-    const todayGanjiLabel = `${todayStem}${todayBranch}(${todayStemHanja}${todayBranchHanja})`;
-
-    // 육합(六合) 및 삼합(三合) 대길 띠 매핑
-    const luckyMap: Record<string, { luckyAnimal: string; luckyHanja: string; subAnimal: string; subHanja: string; reason: string }> = {
-      자: { luckyAnimal: '소', luckyHanja: '丑', subAnimal: '용', subHanja: '辰', reason: '자축육합(子丑六合) & 신자진 삼합 - 든든한 귀인의 조력과 재물 결실' },
-      축: { luckyAnimal: '쥐', luckyHanja: '子', subAnimal: '닭', subHanja: '酉', reason: '자축육합(子丑六合) & 사유축 삼합 - 뜻밖의 협력자와 문서 이득' },
-      인: { luckyAnimal: '돼지', luckyHanja: '亥', subAnimal: '말', subHanja: '午', reason: '인해육합(寅亥六合) & 인오술 삼합 - 기획의 성취와 추진력 폭발' },
-      묘: { luckyAnimal: '개', luckyHanja: '戌', subAnimal: '돼지', subHanja: '亥', reason: '묘술육합(卯戌六合) & 해묘미 삼합 - 대인관계 화합과 숨은 실리 확보' },
-      진: { luckyAnimal: '닭', luckyHanja: '酉', subAnimal: '원숭이', subHanja: '申', reason: '진유육합(辰酉六合) & 신자진 삼합 - 재물 금고 형성 및 능력 인정' },
-      사: { luckyAnimal: '원숭이', luckyHanja: '申', subAnimal: '소', subHanja: '丑', reason: '사신육합(巳申六合) & 사유축 삼합 - 지혜의 발현과 난제 해결' },
-      오: { luckyAnimal: '양', luckyHanja: '未', subAnimal: '호랑이', subHanja: '寅', reason: '오미육합(午未六合) & 인오술 삼합 - 열정과 명예의 동반 상승' },
-      미: { luckyAnimal: '말', luckyHanja: '午', subAnimal: '토끼', subHanja: '卯', reason: '오미육합(午未六合) & 해묘미 삼합 - 온화한 중재와 뜻밖의 횡재' },
-      신: { luckyAnimal: '쥐', luckyHanja: '子', subAnimal: '용', subHanja: '辰', reason: '신자진(申子辰) 수국 삼합 - 막힘없는 자금 회전과 성과 창출' },
-      유: { luckyAnimal: '용', luckyHanja: '辰', subAnimal: '뱀', subHanja: '巳', reason: '진유육합(辰酉六合) & 사유축 삼합 - 정밀한 판단력과 귀인 후원' },
-      술: { luckyAnimal: '토끼', luckyHanja: '卯', subAnimal: '말', subHanja: '午', reason: '묘술육합(卯戌六合) & 인오술 삼합 - 충직한 파트너와 신뢰 회복' },
-      해: { luckyAnimal: '호랑이', luckyHanja: '寅', subAnimal: '양', subHanja: '未', reason: '인해육합(寅亥六合) & 해묘미 삼합 - 새로운 프로젝트와 활력 충전' }
-    };
-
-    const target = luckyMap[todayBranch] || { luckyAnimal: '쥐', luckyHanja: '子', subAnimal: '용', subHanja: '辰', reason: '합(合)의 조화' };
-    const luckyInfo = ZODIAC_INFOS.find(z => z.animal === target.luckyAnimal) || ZODIAC_INFOS[0];
-    const subInfo = ZODIAC_INFOS.find(z => z.animal === target.subAnimal) || ZODIAC_INFOS[4];
-
-    const luckyYears = luckyInfo.years.filter(y => y >= 1960 && y <= 2008);
-    const subYears = subInfo.years.filter(y => y >= 1964 && y <= 2000);
-
-    return {
-      todayGanjiLabel,
-      luckyZodiac: {
-        animal: target.luckyAnimal,
-        hanja: target.luckyHanja,
-        reason: target.reason,
-        years: luckyYears,
-      },
-      subLuckyZodiac: {
-        animal: target.subAnimal,
-        hanja: target.subHanja,
-        years: subYears,
-      },
-      message: `오늘 ${todayGanjiLabel} 일진은 ${target.reason}의 길한 기운이 충만합니다. 특히 ${target.luckyAnimal}띠와 ${target.subAnimal}띠 분들에게 성과와 귀인의 기회가 열려 있습니다.`,
-      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 오늘이 어떤 날인지와 제1·제2 길시를 확인하실 수 있습니다.'
-    };
+    const { branch, label } = todayGanji();
+    const [first, second] = friendlyZodiacs(branch);
+    return { todayGanjiLabel: label, luckyZodiac: zodiacNote(first), subLuckyZodiac: zodiacNote(second) };
   },
 
-  /**
-   * 02. [오늘의 마기용] 오늘 특히 주의/경계할 띠와 요주의 연도 경고
-   */
+  /** 오늘 일진과 부딪히는 띠. 둘째는 없을 수 있다 */
   getDailyCautionSummary() {
-    const now = new Date();
-    const pillar = DailyFortuneEngine.getDailyPillar(now);
-    const todayStem = pillar.stem || '병';
-    const todayBranch = pillar.branch || '신';
-    const sIdx = STEMS.indexOf(todayStem);
-    const bIdx = BRANCHES.indexOf(todayBranch);
-    const todayStemHanja = sIdx >= 0 ? STEM_HANJA[sIdx] : '丙';
-    const todayBranchHanja = bIdx >= 0 ? BRANCH_HANJA[bIdx] : '申';
-    const todayGanjiLabel = `${todayStem}${todayBranch}(${todayStemHanja}${todayBranchHanja})`;
-
-    // 충(沖) 띠 매핑
-    const clashMap: Record<string, { branch: string; animal: string; hanja: string; reason: string }> = {
-      자: { branch: '오', animal: '말', hanja: '午', reason: '자오충(子午沖) - 감정 기복과 심혈관 주의' },
-      축: { branch: '미', animal: '양', hanja: '未', reason: '축미충(丑未沖) - 고집과 정체성 혼란' },
-      인: { branch: '신', animal: '원숭이', hanja: '申', reason: '인신충(寅申沖) - 역마와 금목의 격돌' },
-      묘: { branch: '유', animal: '닭', hanja: '酉', reason: '묘유충(卯酉沖) - 칼날과 새싹의 상잔' },
-      진: { branch: '술', animal: '개', hanja: '戌', reason: '진술충(辰戌沖) - 수고와 화고의 충돌' },
-      사: { branch: '해', animal: '돼지', hanja: '亥', reason: '사해충(巳亥沖) - 급작스런 일정 변경' },
-      오: { branch: '자', animal: '쥐', hanja: '子', reason: '자오충(子午沖) - 수화상쟁의 충돌' },
-      미: { branch: '축', animal: '소', hanja: '丑', reason: '축미충(丑未沖) - 토기운 충돌 및 지각변동' },
-      신: { branch: '인', animal: '호랑이', hanja: '寅', reason: '인신충(寅申沖) - 이동수 및 낙상/접촉사고 경계' },
-      유: { branch: '묘', animal: '토끼', hanja: '卯', reason: '묘유충(卯酉沖) - 대인관계 절단 및 상처' },
-      술: { branch: '진', animal: '용', hanja: '辰', reason: '진술충(辰戌沖) - 문서 분쟁 및 재물 누수' },
-      해: { branch: '사', animal: '뱀', hanja: '巳', reason: '사해충(巳亥沖) - 화수 상충의 감정 동요' }
-    };
-
-    const penaltyMap: Record<string, { animal: string; hanja: string; reason: string }> = {
-      신: { animal: '뱀', hanja: '巳', reason: '인사신(寅巳申) 삼형 - 관재구설과 계약 위기' },
-      사: { animal: '호랑이', hanja: '寅', reason: '인사신(寅巳申) 삼형 - 직장 내 시비와 마찰' },
-      인: { animal: '뱀', hanja: '巳', reason: '인사신(寅巳申) 삼형 - 이동 중 접촉 사고' },
-      축: { animal: '개', hanja: '戌', reason: '축술미(丑戌未) 삼형 - 은혜를 원수로 갚는 배신' },
-      술: { animal: '양', hanja: '未', reason: '축술미(丑戌未) 삼형 - 관절 및 부동산 구설' },
-      미: { animal: '소', hanja: '丑', reason: '축술미(丑戌未) 삼형 - 문서 하자 및 계약 파기' },
-      자: { animal: '토끼', hanja: '卯', reason: '자묘(子卯) 상형 - 예의 결여 및 대인 갈등' },
-      묘: { animal: '쥐', hanja: '子', reason: '자묘(子卯) 상형 - 감정적 폭발과 구설' },
-      진: { animal: '용', hanja: '辰', reason: '진진(辰辰) 자형 - 과욕으로 인한 자기 함정' },
-      오: { animal: '말', hanja: '午', reason: '오오(午午) 자형 - 성급함과 화기 폭발' },
-      유: { animal: '닭', hanja: '酉', reason: '유유(酉酉) 자형 - 예민함과 날카로운 비판' },
-      해: { animal: '돼지', hanja: '亥', reason: '해해(亥亥) 자형 - 우울감과 과도한 의심' }
-    };
-
-    const targetClash = clashMap[todayBranch] || { branch: '인', animal: '호랑이', hanja: '寅', reason: '상충의 격돌' };
-    const targetPenalty = penaltyMap[todayBranch] || { animal: '뱀', hanja: '巳', reason: '형살의 기운' };
-
-    const clashZodiacInfo = ZODIAC_INFOS.find(z => z.animal === targetClash.animal) || ZODIAC_INFOS[2];
-    const penaltyZodiacInfo = ZODIAC_INFOS.find(z => z.animal === targetPenalty.animal) || ZODIAC_INFOS[5];
-
-    const cautionYears = clashZodiacInfo.years.filter(y => y >= 1950 && y <= 2002);
-    const penaltyYears = penaltyZodiacInfo.years.filter(y => y >= 1953 && y <= 2001);
-
-    return {
-      todayGanjiLabel,
-      cautionZodiac: {
-        animal: targetClash.animal,
-        hanja: targetClash.hanja,
-        reason: targetClash.reason,
-        years: cautionYears,
-      },
-      secondaryCautionZodiac: {
-        animal: targetPenalty.animal,
-        hanja: targetPenalty.hanja,
-        reason: targetPenalty.reason,
-        years: penaltyYears,
-      },
-      warningMessage: `오늘 ${todayGanjiLabel} 일진은 ${targetClash.reason}의 기운이 지배적입니다. 특히 ${targetClash.animal}띠와 ${targetPenalty.animal}띠 분들의 기운 변동폭이 크므로 충돌과 돌발 행동을 경계해야 합니다.`,
-      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 오늘 조심할 일를 즉시 확인하실 수 있습니다.'
-    };
+    const { branch, label } = todayGanji();
+    const [first, second] = strainedZodiacs(branch);
+    return { todayGanjiLabel: label, cautionZodiac: zodiacNote(first), secondaryCautionZodiac: second ? zodiacNote(second) : null };
   },
-
-  /**
-   * 03. [오늘의 방비용] 상황별 가변 맞춤 방비 가이드
-   */
-  getDailyDefenseSummary() {
-    const lucky = this.getDailyLuckySummary();
-    const caution = this.getDailyCautionSummary();
-    return {
-      todayGanjiLabel: lucky.todayGanjiLabel,
-      strategyType: 'balance',
-      message: `오늘 일진은 행운(${lucky.luckyZodiac.animal}띠)과 마기 경계(${caution.cautionZodiac.animal}띠)가 공존합니다. 자신의 띠와 연도를 확인하여 상황에 맞는 실전 비책을 취하십시오.`,
-      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 오늘 귀하의 단 하나의 [실전 방비 키워드]를 확인하실 수 있습니다.'
-    };
-  },
-
 
   /**
    * [월간 행운 달력 전용 데이터 생성]
@@ -642,8 +453,8 @@ export const dailyZodiacMagiEngine = {
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
       const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
-      const tStem = pillar.stem || '병';
-      const tBr = pillar.branch || '신';
+      const tStem = pillar.stem;
+      const tBr = pillar.branch;
       const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr, targetDate);
 
       daysData.push({
@@ -681,8 +492,8 @@ export const dailyZodiacMagiEngine = {
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
       const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
-      const tStem = pillar.stem || '병';
-      const tBr = pillar.branch || '신';
+      const tStem = pillar.stem;
+      const tBr = pillar.branch;
       const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr, targetDate);
 
       daysData.push({
@@ -714,7 +525,7 @@ export const dailyZodiacMagiEngine = {
    */
   _computePersonalizedDayMetrics(
     targetDate: Date,
-    dayBranch: string,
+    dayBranch: EarthlyBranch | undefined,
     sajuContext: { sajuCore: any; signal?: any; relationship?: any; userName?: string; gender?: 'male' | 'female' },
     isGoldenDay: boolean
   ) {
@@ -722,12 +533,9 @@ export const dailyZodiacMagiEngine = {
     const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
     const tBr = pillar.branch;
 
-    const isClash =
-      CLASH_OF[dayBranch] === tBr;
-
-    const isPenalty =
-      (['인', '사', '신'].includes(dayBranch) && ['인', '사', '신'].includes(tBr) && dayBranch !== tBr) ||
-      (['축', '술', '미'].includes(dayBranch) && ['축', '술', '미'].includes(tBr) && dayBranch !== tBr);
+    const kinds = dayBranch ? branchRelations(dayBranch, tBr as EarthlyBranch) : [];
+    const isClash = kinds.includes('충');
+    const isPenalty = kinds.includes('형');
 
     const scores = DailyFortuneEngine.calculate({
       sajuCore,
@@ -742,16 +550,16 @@ export const dailyZodiacMagiEngine = {
 
     let actionTag = '계획 추진';
     if (isGoldenDay) {
-      actionTag = '성취·도약 대길';
+      actionTag = '움직이기 좋은 날';
     } else if (isWarningDay) {
-      actionTag = '신중·내실 점검';
+      actionTag = '쉬어 가는 날';
     }
 
     let avoidTag = '평온·무탈';
     if (isClash) {
-      avoidTag = '일지충·날인 주의 필요';
+      avoidTag = '큰 결정은 하루 미루기';
     } else if (isPenalty) {
-      avoidTag = '삼형·언쟁 신중 권고';
+      avoidTag = '말과 서류를 한 번 더 살피기';
     }
 
     return {
@@ -782,24 +590,15 @@ export const dailyZodiacMagiEngine = {
     }
   ) {
     const { sajuCore, signal, relationship, userName = '의뢰인', gender = 'male' } = sajuContext;
-    const coreAny = sajuCore as any;
-    const dayPillar = (sajuCore?.four_pillars?.day || coreAny?.pillars?.day) as any;
-    const stemAny = dayPillar?.stem;
-    const branchAny = dayPillar?.branch;
-    const dayStem: string = typeof stemAny === 'object' ? stemAny.char : (stemAny || coreAny?.day_stem || '갑');
-    const dayBranch: string = typeof branchAny === 'object' ? branchAny.char : (branchAny || '자');
-    const dayElement: string = coreAny?.day_element || (typeof stemAny === 'object' ? stemAny.element : '목');
-    const strengthAny = (sajuCore?.day_master_strength || coreAny?.dayMasterStrength) as any;
-    const yongshin = strengthAny?.yongshin || '화';
-    const heeshin = strengthAny?.heeshin || '토';
+    const person = readSajuPerson(sajuCore);
 
     const totalDays = new Date(year, month, 0).getDate();
     const daysData = [];
-    const luckyPicks = getPersonalLuckyPicks(year, month, sajuCore);
+    const luckyPicks = getPersonalLuckyPicks(year, month, person);
 
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
-      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
+      const m = this._computePersonalizedDayMetrics(targetDate, person?.dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
 
       daysData.push({
         date: day,
@@ -815,13 +614,8 @@ export const dailyZodiacMagiEngine = {
     return {
       year,
       month,
-      isPersonalized: true,
+      isPersonalized: Boolean(person),
       userName,
-      dayStem,
-      dayBranch,
-      dayElement,
-      yongshin,
-      heeshin,
       days: daysData,
       bestDays: [...luckyPicks.values()].map(d => d.label),
       luckyPicks: [...luckyPicks.values()],
@@ -845,23 +639,15 @@ export const dailyZodiacMagiEngine = {
     }
   ) {
     const { sajuCore, signal, relationship, userName = '의뢰인', gender = 'male' } = sajuContext;
-    const coreAny = sajuCore as any;
-    const dayPillar = (sajuCore?.four_pillars?.day || coreAny?.pillars?.day) as any;
-    const stemAny = dayPillar?.stem;
-    const branchAny = dayPillar?.branch;
-    const dayStem: string = typeof stemAny === 'object' ? stemAny.char : (stemAny || coreAny?.day_stem || '갑');
-    const dayBranch: string = typeof branchAny === 'object' ? branchAny.char : (branchAny || '자');
-    const dayElement: string = coreAny?.day_element || (typeof stemAny === 'object' ? stemAny.element : '목');
-    const strengthAny = (sajuCore?.day_master_strength || coreAny?.dayMasterStrength) as any;
-    const yongshin = strengthAny?.yongshin || '화';
+    const person = readSajuPerson(sajuCore);
 
     const totalDays = new Date(year, month, 0).getDate();
     const daysData = [];
-    const luckyPicks = getPersonalLuckyPicks(year, month, sajuCore);
+    const luckyPicks = getPersonalLuckyPicks(year, month, person);
 
     for (let day = 1; day <= totalDays; day++) {
       const targetDate = new Date(year, month - 1, day);
-      const m = this._computePersonalizedDayMetrics(targetDate, dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
+      const m = this._computePersonalizedDayMetrics(targetDate, person?.dayBranch, sajuContext, luckyPicks.has(toIsoDate(year, month, day)));
 
       daysData.push({
         date: day,
@@ -878,12 +664,8 @@ export const dailyZodiacMagiEngine = {
     return {
       year,
       month,
-      isPersonalized: true,
+      isPersonalized: Boolean(person),
       userName,
-      dayStem,
-      dayBranch,
-      dayElement,
-      yongshin,
       days: daysData,
       worstDays: daysData.filter(d => d.isWarningDay).map(d => `${month}월 ${d.date}일(${['일','월','화','수','목','금','토'][d.dayOfWeek]})`),
     };

@@ -17,12 +17,7 @@ function resolveMemberCalendarContext(state: AppStateData) {
 
   const session = userSession || (hasSaju ? state?.sessionState : null);
   const adapted = session ? toDashboardOptions(session, { userName, gender }) : null;
-  const sajuCore = adapted?.sajuCore || (hasSaju ? (state?.calcResult?.saju_core || (state?.sessionState as any)?.fact) : null) || {
-    four_pillars: {
-      day: { stem: { char: '갑', element: '목' }, branch: { char: '자', element: '수' } }
-    },
-    day_master_strength: { yongshin: '화', heeshin: '토' }
-  };
+  const sajuCore = adapted?.sajuCore || (hasSaju ? (state?.calcResult?.saju_core || (state?.sessionState as any)?.fact) : null);
 
   return {
     hasSaju,
@@ -38,7 +33,7 @@ function renderCalendarUnregisteredNotice(hasSaju: boolean): string {
   if (hasSaju) return '';
   return `
     <div style="background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-size: 0.8rem; color: #cbd5e1;">
-      <span>현재 기본 천기 기준으로 표시 중입니다. 생년월일시를 등록하면 <strong>1:1 맞춤 달력</strong>으로 전환됩니다.</span>
+      <span>생년월일시를 등록하면 좋은 날과 쉬어 갈 날을 내 사주로 고른 <strong>1:1 맞춤 달력</strong>이 표시됩니다.</span>
       <button type="button" class="btn-open-saju-onboarding" style="background: var(--primary); color: #1a1400; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.76rem; font-weight: 800; cursor: pointer;">사주 입력하기 →</button>
     </div>
   `;

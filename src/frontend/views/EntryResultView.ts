@@ -85,7 +85,7 @@ export function renderEntryResultView(state: AppStateData): string {
   const userName = state.userName || savedProf?.userName || (user.role !== 'guest' ? user.name : '의뢰인');
   const curGender = state.gender || savedProf?.gender || 'female';
   const genderTag = curGender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
-  const birth = resolveBirthDate(state, '1993-08-15');
+  const birth = resolveBirthDate(state, '');
   const bTime = formatBirthTime(resolveBirthTime(state));
   const birthSummary = `${birth.birthDate} ${bTime} · ${birth.calendarLabel}`;
   const dynCharts = buildDynamicVisualChartProps(reportCtx, `${pillars.day.stem}${pillars.day.branch} 일주`);

@@ -32,7 +32,7 @@ function makeState(birthDate: string, birthTime: string | null, userName: string
     gender: 'male',
     userName,
     userTroubleText: '',
-    selectedTier: 'PAID',
+    selectedTier: 'paid_detailed_saju',
     isPaidUser: true,
     selectedSituation: '',
     additionalContext: '',

@@ -5,6 +5,7 @@
  * - 마지막 장은 2027년 양(미)의 해를 풀이한 글이라 다른 해에는 내지 않는다
  */
 
+import { ELEMENT_CONTROLLED_BY } from '../../../modules/saju-core/lookup.js';
 import { STEM_INFO } from '../../../core/constants.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../../core/types.js';
 import { BRANCH_ANIMAL } from '../../../modules/luck/month-kind-engine.js';
@@ -58,7 +59,6 @@ const HELP_TIME: Record<FiveElement, { season: string; short: string; peak: stri
   수: { season: '초겨울', short: '겨울', peak: '물이 가장 깊어지는 때' },
 };
 
-const CONTROLLER: Record<FiveElement, FiveElement> = { 목: '금', 화: '수', 토: '목', 금: '화', 수: '토' };
 const USE_VERB: Record<FiveElement, string> = { 목: '심을', 화: '켤', 토: '다질', 금: '벼릴', 수: '길어 올릴' };
 
 /**
@@ -170,7 +170,7 @@ function wallText(name: string, f: GwimunFacts): string {
 function lackText(name: string, f: GwimunFacts): string {
   const need = ELEMENT_WORD[f.need];
   const seed = f.need === '화' ? '불씨' : need;
-  const press = ELEMENT_WORD[CONTROLLER[f.need]];
+  const press = ELEMENT_WORD[ELEMENT_CONTROLLED_BY[f.need]];
   const { power } = NEED_TEXT[f.needRelation];
   const picture = PICTURE[STEM_INFO[f.dayStem].element][f.need];
   const why = picture ? `${f.dayStem === '신' ? '사주에서는 보석도 쇠로 봅니다. ' : ''}${picture} 그래서 ` : '';
@@ -217,7 +217,7 @@ function doorText(door: DoorMonth, order: 0 | 1, f: GwimunFacts): string {
   const together = f.helps.some(h => h.first.index <= door.index && door.index <= h.last.index);
   const beside = together ? ` 다행히 이달에는 필요한 ${iGa(need)} 곁에 있습니다.` : '';
   if (order === 0) {
-    const press = door.pressing ? `, ${ELEMENT_WORD[CONTROLLER[f.need]]} 기운까지 함께 들어옵니다.` : '.';
+    const press = door.pressing ? `, ${ELEMENT_WORD[ELEMENT_CONTROLLED_BY[f.need]]} 기운까지 함께 들어옵니다.` : '.';
     const opens = door.pressing ? '문이 열리고' : '문이 열립니다';
     const place = door.position === 'day' ? '' : ` ${PLACE[door.position]}입니다.`;
     return `${head} ${BORN_AT[door.position]}의 ${gwaWa(BRANCH_ANIMAL[door.meets])} 만나 ${opens}${press}${place} ${DOOR_SCENE[door.position]} 이 마음은 답이 아니라 날씨입니다. ${CALMS[door.branch] ?? '달이 바뀌면'} 서서히 잦아듭니다.${beside}`;

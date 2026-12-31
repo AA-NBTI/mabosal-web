@@ -3,24 +3,10 @@
  * KASI 표준 음양력 변환(lunar-calendar.ts)을 통해 월별 손없는날 및 방위별 길흉 실시간 산출
  */
 
-import { convertSolarToLunar } from '../modules/phase17_25/lunar-calendar.js';
+import { readSonFree } from '../modules/taekil/index.js';
 
 let viewYear = 2026;
 let viewMonth = 10; // 1~12
-
-const DIRECTION_MAP: Record<number, string> = {
-  1: '동쪽', 2: '동쪽',
-  3: '남쪽', 4: '남쪽',
-  5: '서쪽', 6: '서쪽',
-  7: '북쪽', 8: '북쪽',
-  9: '손없는날 (전 방위 안전)',
-  0: '손없는날 (전 방위 안전)',
-};
-
-function isSonFreeDay(lunarDay: number): boolean {
-  const lastDigit = lunarDay % 10;
-  return lastDigit === 9 || lastDigit === 0;
-}
 
 function initSonFreeApp() {
   const now = new Date();
@@ -87,23 +73,11 @@ function renderCalendar() {
     const isSat = dayOfWeek === 6;
     const isToday = today.getFullYear() === viewYear && today.getMonth() + 1 === viewMonth && today.getDate() === day;
 
-    // 음력 변환
-    let lunarDay = 1;
-    let lunarStr = '';
-    try {
-      const lunar = (convertSolarToLunar as any)(viewYear, viewMonth, day);
-      if (lunar) {
-        lunarDay = lunar.lunarDay || lunar.day;
-        lunarStr = `음력 ${lunar.lunarMonth || lunar.month}.${lunarDay}`;
-      }
-    } catch {
-      lunarDay = (day % 30) || 1;
-      lunarStr = `음력 ${lunarDay}일`;
-    }
-
-    const sonFree = isSonFreeDay(lunarDay);
-    const lastDigit = lunarDay % 10;
-    const dirInfo = DIRECTION_MAP[lastDigit] || '무난';
+    const date = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const son = readSonFree(date);
+    const sonFree = son.free;
+    const lunarStr = `음력 ${son.isLeapMonth ? '윤' : ''}${son.lunarMonth}.${son.lunarDay}`;
+    const dirInfo = son.direction ?? '손없는날 (전 방위 안전)';
 
     if (sonFree) {
       sonFreeList.push({

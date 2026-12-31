@@ -80,136 +80,42 @@ export function setSelectedYear(year: number | undefined): void {
 }
 
 
-/**
- * [오늘의 운세 전용] 선택 전: 대길 띠 및 대박 연도 추천 브리핑 (이모티콘 완전 배제)
- */
-function renderLuckyRecommendationBriefing(): string {
-  const lucky = (dailyZodiacMagiEngine as any).getDailyLuckySummary ? 
-    (dailyZodiacMagiEngine as any).getDailyLuckySummary() : {
-      todayGanjiLabel: '병신(丙申)',
-      luckyZodiac: { animal: '쥐', hanja: '子', reason: '신자진 수국 삼합 - 재물과 귀인 조력', years: [1972, 1984, 1996, 2008] },
-      subLuckyZodiac: { animal: '용', hanja: '辰', years: [1976, 1988, 2000] },
-      message: '오늘 일진은 삼합과 육합의 기운이 모여 성과와 귀인의 기회가 열려 있습니다.',
-    };
+interface ZodiacNote { animal: string; hanja: string; reason: string }
 
-  const luckyYearsStr = lucky.luckyZodiac.years.map((y: number) => `${y}년생`).join(', ');
-  const subYearsStr = lucky.subLuckyZodiac.years.map((y: number) => `${y}년생`).join(', ');
-
+/** 띠를 고르기 전에 보여 주는 오늘의 안내. 값은 엔진이 준 그대로다 */
+function renderBriefing(options: { className: string; icon: string; title: string; ganji: string; notes: ZodiacNote[]; todo: string }): string {
   return `
-  <div class="today-fortune-lucky-briefing" style="background: rgba(20, 24, 35, 0.85); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 12px; padding: 1.15rem; margin-top: 0.9rem;">
+  <div class="${options.className}" style="background: rgba(20, 24, 35, 0.85); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 12px; padding: 1.15rem; margin-top: 0.9rem;">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; padding-bottom: 0.65rem; border-bottom: 1px solid rgba(242, 202, 80, 0.2); flex-wrap: wrap; gap: 0.4rem;">
       <div style="display: inline-flex; align-items: center; gap: 0.45rem; color: var(--primary); font-size: 0.88rem; font-weight: 800;">
-        <span class="material-symbols-outlined" style="font-size: 20px;">stars</span>
-        <span>[오늘의 대길 운세 추천] 특히 기운이 좋은 띠와 대박 연도</span>
+        <span class="material-symbols-outlined" style="font-size: 20px;">${options.icon}</span>
+        <span>${options.title}</span>
       </div>
-      <div style="font-size: 0.75rem; color: #ffffff; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(242, 202, 80, 0.3); padding: 0.2rem 0.65rem; border-radius: 9999px; font-weight: 700;">
-        오늘 일진: ${lucky.todayGanjiLabel}
-      </div>
+      <div style="font-size: 0.8rem; color: #ffffff;">오늘 일진 ${options.ganji}</div>
     </div>
-
-    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 0.95rem;">
-      <div style="background: rgba(242, 202, 80, 0.08); border-left: 3.5px solid var(--primary); border-radius: 0 8px 8px 0; padding: 0.75rem 0.9rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
-          <span style="font-size: 0.86rem; font-weight: 800; color: #ffffff;">
-            [1순위 대길 띠] <strong style="color: var(--primary);">${lucky.luckyZodiac.animal}띠(${lucky.luckyZodiac.hanja})</strong>
-          </span>
-          <span style="font-size: 0.72rem; color: var(--primary); background: rgba(0,0,0,0.4); padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">합(合)의 조화</span>
-        </div>
-        <div style="font-size: 0.8rem; color: #ffffff; line-height: 1.55;">
-          • <strong style="color: var(--primary);">대표 대박 출생연도:</strong> ${luckyYearsStr}
-        </div>
-        <div style="font-size: 0.76rem; color: #dfe2f1; margin-top: 0.25rem;">
-          협상이나 계약이 순조롭게 체결되고, 귀인의 조력으로 실질적인 재물과 성과의 기회가 열립니다.
-        </div>
-      </div>
-
-      <div style="background: rgba(255, 255, 255, 0.03); border-left: 3.5px solid rgba(242, 202, 80, 0.5); border-radius: 0 8px 8px 0; padding: 0.75rem 0.9rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
-          <span style="font-size: 0.86rem; font-weight: 800; color: #ffffff;">
-            [2순위 협력 띠] <strong style="color: var(--primary);">${lucky.subLuckyZodiac.animal}띠(${lucky.subLuckyZodiac.hanja})</strong>
-          </span>
-          <span style="font-size: 0.72rem; color: #dfe2f1; background: rgba(0,0,0,0.4); padding: 0.15rem 0.5rem; border-radius: 4px;">조력과 결실</span>
-        </div>
-        <div style="font-size: 0.8rem; color: #ffffff; line-height: 1.55;">
-          • <strong style="color: var(--primary);">대표 추진 출생연도:</strong> ${subYearsStr}
-        </div>
-      </div>
-    </div>
-
-    <div style="background: rgba(0, 0, 0, 0.4); border-radius: 8px; padding: 0.75rem 0.9rem; text-align: center; border: 1px dashed rgba(242, 202, 80, 0.25);">
-      <p style="font-size: 0.82rem; color: #ffffff; margin: 0; line-height: 1.55;">
-        위의 <strong>[1. 12간지 띠]</strong>와 <strong>[2. 출생연도]</strong>를 선택하시면<br>
-        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 오늘의 판정과 성과 비결, 제1·제2 길시</span>를 즉시 확인하실 수 있습니다.
-      </p>
-    </div>
+    ${options.notes.map(note => `
+    <div style="padding: 0.6rem 0; font-size: 0.9rem; color: #ffffff; line-height: 1.55;">
+      <strong style="color: var(--primary);">${note.animal}띠(${note.hanja})</strong> ${note.reason}
+    </div>`).join('')}
+    <p style="font-size: 0.86rem; color: #dfe2f1; margin: 0.5rem 0 0; line-height: 1.6; word-break: keep-all;">${options.todo} 위에서 띠와 태어난 해를 고르면 오늘이 어떤 날인지 볼 수 있습니다.</p>
   </div>
   `;
 }
 
-/**
- * [오늘의 마기 & 방비 전용] 선택 전: 요주의 띠 및 연도 경고 브리핑 (이모티콘 완전 배제)
- */
+function renderLuckyRecommendationBriefing(): string {
+  const { todayGanjiLabel, luckyZodiac, subLuckyZodiac } = dailyZodiacMagiEngine.getDailyLuckySummary();
+  return renderBriefing({
+    className: 'today-fortune-lucky-briefing', icon: 'stars', title: '오늘과 손을 잡는 띠', ganji: todayGanjiLabel,
+    notes: [luckyZodiac, subLuckyZodiac], todo: '미뤄 둔 연락이나 부탁을 꺼내기 좋은 띠입니다.',
+  });
+}
+
 function renderCautionWarningBriefing(): string {
-  const caution = (dailyZodiacMagiEngine as any).getDailyCautionSummary ? 
-    (dailyZodiacMagiEngine as any).getDailyCautionSummary() : {
-      todayGanjiLabel: '병신(丙申)',
-      cautionZodiac: { animal: '호랑이', hanja: '寅', reason: '인신충(寅申沖) - 역마와 금목의 격돌', years: [1962, 1974, 1986, 1998] },
-      secondaryCautionZodiac: { animal: '뱀', hanja: '巳', reason: '인사신(寅巳申) 삼형 - 관재구설과 계약 위기', years: [1965, 1977, 1989, 2001] },
-      warningMessage: '오늘 일진은 상충과 삼형의 기운이 지배적이므로 충돌과 돌발 행동을 경계해야 합니다.',
-    };
-
-  const cautionYearsStr = caution.cautionZodiac.years.map((y: number) => `${y}년생`).join(', ');
-  const secondaryYearsStr = caution.secondaryCautionZodiac.years.map((y: number) => `${y}년생`).join(', ');
-
-  return `
-  <div class="today-magi-caution-briefing" style="background: rgba(20, 24, 35, 0.85); border: 1.5px solid rgba(242, 202, 80, 0.35); border-radius: 12px; padding: 1.15rem; margin-top: 0.9rem;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; padding-bottom: 0.65rem; border-bottom: 1px solid rgba(242, 202, 80, 0.2); flex-wrap: wrap; gap: 0.4rem;">
-      <div style="display: inline-flex; align-items: center; gap: 0.45rem; color: var(--primary); font-size: 0.88rem; font-weight: 800;">
-        <span class="material-symbols-outlined" style="font-size: 20px;">warning</span>
-        <span>[오늘의 마기 경보] 특히 조심해야 할 띠와 요주의 연도</span>
-      </div>
-      <div style="font-size: 0.75rem; color: #ffffff; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(242, 202, 80, 0.3); padding: 0.2rem 0.65rem; border-radius: 9999px; font-weight: 700;">
-        오늘 일진: ${caution.todayGanjiLabel}
-      </div>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 0.95rem;">
-      <div style="background: rgba(242, 202, 80, 0.08); border-left: 3.5px solid var(--primary); border-radius: 0 8px 8px 0; padding: 0.75rem 0.9rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
-          <span style="font-size: 0.86rem; font-weight: 800; color: #ffffff;">
-            [1순위 요주의 띠] <strong style="color: var(--primary);">${caution.cautionZodiac.animal}띠(${caution.cautionZodiac.hanja})</strong>
-          </span>
-          <span style="font-size: 0.72rem; color: #dfe2f1; background: rgba(0,0,0,0.4); padding: 0.15rem 0.5rem; border-radius: 4px;">${caution.cautionZodiac.reason.split('-')[0].trim()}</span>
-        </div>
-        <div style="font-size: 0.8rem; color: #ffffff; line-height: 1.55;">
-          • <strong style="color: var(--primary);">특히 조심할 출생연도:</strong> ${cautionYearsStr}
-        </div>
-        <div style="font-size: 0.76rem; color: #dfe2f1; margin-top: 0.25rem;">
-          감정적인 언쟁, 이동 중 돌발 사고, 성급한 금전 결정을 각별히 경계해야 합니다.
-        </div>
-      </div>
-
-      <div style="background: rgba(255, 255, 255, 0.03); border-left: 3.5px solid rgba(242, 202, 80, 0.5); border-radius: 0 8px 8px 0; padding: 0.75rem 0.9rem;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
-          <span style="font-size: 0.86rem; font-weight: 800; color: #ffffff;">
-            [2순위 경계 띠] <strong style="color: var(--primary);">${caution.secondaryCautionZodiac.animal}띠(${caution.secondaryCautionZodiac.hanja})</strong>
-          </span>
-          <span style="font-size: 0.72rem; color: #dfe2f1; background: rgba(0,0,0,0.4); padding: 0.15rem 0.5rem; border-radius: 4px;">${caution.secondaryCautionZodiac.reason.split('-')[0].trim()}</span>
-        </div>
-        <div style="font-size: 0.8rem; color: #ffffff; line-height: 1.55;">
-          • <strong style="color: var(--primary);">특히 조심할 출생연도:</strong> ${secondaryYearsStr}
-        </div>
-      </div>
-    </div>
-
-    <div style="background: rgba(0, 0, 0, 0.4); border-radius: 8px; padding: 0.75rem 0.9rem; text-align: center; border: 1px dashed rgba(242, 202, 80, 0.25);">
-      <p style="font-size: 0.82rem; color: #ffffff; margin: 0; line-height: 1.55;">
-        위의 <strong>[1. 12간지 띠]</strong>와 <strong>[2. 출생연도]</strong>를 선택하시면<br>
-        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 오늘의 마기와 위험 트리거, 그리고 필요 시 실전 방비책</span>을 즉시 확인하실 수 있습니다.
-      </p>
-    </div>
-  </div>
-  `;
+  const { todayGanjiLabel, cautionZodiac, secondaryCautionZodiac } = dailyZodiacMagiEngine.getDailyCautionSummary();
+  return renderBriefing({
+    className: 'today-magi-caution-briefing', icon: 'warning', title: '오늘 쉬어 가면 좋은 띠', ganji: todayGanjiLabel,
+    notes: [cautionZodiac, ...(secondaryCautionZodiac ? [secondaryCautionZodiac] : [])], todo: '큰 결정은 하루 미루고 말은 한 번 더 고르세요.',
+  });
 }
 
 /**
@@ -548,9 +454,7 @@ export function renderTodayFortuneAndMagiWidget(
   const solarDateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${['일','월','화','수','목','금','토'][now.getDay()]})`;
   
   const pillar = DailyFortuneEngine.getDailyPillar(now);
-  const lunarMonth = now.getMonth();
-  const lunarDay = now.getDate();
-  const lunarDateStr = `음력 ${lunarMonth}월 ${lunarDay}일`;
+  const lunarDateStr = pillar.lunarDateStr;
   const pillarStr = `${pillar.stem}${pillar.branch}일`;
 
   return `
