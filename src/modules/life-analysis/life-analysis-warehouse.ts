@@ -11,7 +11,7 @@
 
 import { HeavenlyStem, EarthlyBranch, FourPillars, Pillar } from '../../core/types.js';
 import { STEM_INFO, BRANCH_INFO } from '../../core/constants.js';
-import { STEM_MAP, BRANCH_MAP } from '../sinsal/sinsal-core-engine.js';
+import { STEM_MAP, BRANCH_MAP, SinsalCoreEngine } from '../sinsal/sinsal-core-engine.js';
 import { daewoonEngine, DaewoonResult, DaewoonPillar } from '../saju-core/daewoon-engine.js';
 import { CalendarEngine } from '../calendar/calendar-engine.js';
 import { PillarEngine } from '../pillar/pillar-engine.js';
@@ -755,7 +755,10 @@ export class LifeAnalysisWarehouseBuilder {
     if (fourPillars.hour && dayGongmang.includes(fourPillars.hour.branch)) gongmangAffected.push(`시지(${fourPillars.hour.branch})`);
 
     // 신살 길신/특수살 분류
-    const rawSinsals = this.findDaeunSinsals(fourPillars.day.branch, fourPillars);
+    // 타고난 살은 여덟 글자 전체를 살 엔진으로 읽는다 (화면의 살 풀이와 같은 판정)
+    const rawSinsals = new SinsalCoreEngine().calculateNatalSinsals(fourPillars)
+      .filter(s => s.presentInNatal)
+      .map(s => s.name);
     const guiinList = rawSinsals.filter(s => s.includes('귀인') || s.includes('덕'));
     const specialList = rawSinsals.filter(s => !s.includes('귀인') && !s.includes('덕'));
 

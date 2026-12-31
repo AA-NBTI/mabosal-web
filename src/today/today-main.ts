@@ -97,10 +97,6 @@ function buildZodiacFortuneList() {
       baseScore = 54;
     }
 
-    const moneyScore = Math.max(35, Math.min(98, baseScore + ((idx * 3) % 9) - 4));
-    const healthScore = Math.max(40, Math.min(95, baseScore + ((idx * 5) % 7) - 3));
-    const loveScore = Math.max(45, Math.min(99, baseScore + ((idx * 7) % 11) - 5));
-
     // 출생연도 목록 (최근 8개 연도)
     const birthYears: number[] = [];
     for (let y = currentYear; y >= currentYear - 90; y--) {
@@ -143,7 +139,6 @@ function buildZodiacFortuneList() {
         <p class="ddi-meta">${z.name}는 <b>${z.element}(${z.hanja})</b>의 기운이며, ${relDesc}입니다.</p>
         <div class="ddi-score-bar">
           <span class="ddi-score-pill">운세지수 <b>${baseScore}점</b></span>
-          <span class="ddi-sub-score">금전 <b>${moneyScore}</b> · 건강 <b>${healthScore}</b> · 애정 <b>${loveScore}</b></span>
         </div>
         <ul class="ddi-year-list">
           ${yearLines}
