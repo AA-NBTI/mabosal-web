@@ -9,7 +9,7 @@
  */
 
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
-import { getSolarMonthDayPicks, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
+import { getSolarMonthBranch, getSolarMonthDayPicks, readDay, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
 
 export interface ZodiacInfoMeta {
@@ -142,13 +142,14 @@ interface ZodiacDayMetrics {
 /**
  * 오늘의 운세 · 행운달력 · 마기달력이 공통 사용하는 단일 일진 점수 엔진
  * - 행운지수(%) + 마기지수(%) = 100% 제로섬 보장
- * - 지지(육합/삼합/충/형살) + 천간(합/상생/상극) + 천을귀인 + 미세 음양 보정으로 1점 단위 변별력 산출
- * - 90% 이상만 대길(isGoldenDay)로 엄선
+ * - 점수는 날의 규칙(readDay) 하나로 낸다
+ * - 대길(isGoldenDay)은 길일 엔진이 고른 날
  */
 function computeZodiacDayMetrics(
   yearInfo: ReturnType<typeof getYearGanjiData>,
   todayStem: string,
-  todayBranch: string
+  todayBranch: string,
+  targetDate: Date
 ): ZodiacDayMetrics {
   const yStem = yearInfo.stem;
   const yBr = yearInfo.branch;
@@ -184,63 +185,19 @@ function computeZodiacDayMetrics(
     (['인', '사', '신'].includes(yBr) && ['인', '사', '신'].includes(tBr) && yBr !== tBr) ||
     (['축', '술', '미'].includes(yBr) && ['축', '술', '미'].includes(tBr) && yBr !== tBr);
 
-  // 1. 지지 기본 점수
-  let score = 62;
-  if (isClash) {
-    score = 20;
-  } else if (isPenalty && !isSixHarm) {
-    score = 31;
-  } else if (isSixHarm) {
-    score = isPenalty ? 61 : 77;
-  } else if (isThreeHarm) {
-    score = 73;
-  } else if (isSameBranch) {
-    score = 54;
-  }
+  // 띠만 알 때도 날의 규칙은 같다. 모르는 글자는 셈에 넣지 않는다
+  const score = readDay(tStem as HeavenlyStem, tBr as EarthlyBranch, getSolarMonthBranch(targetDate), {
+    dayStem: yStem as HeavenlyStem,
+    dayBranch: yBr as EarthlyBranch,
+  }).score;
 
-  // 2. 천간(10천간) 관계 가감점
-  const yEl = yearInfo.stemElement;
-  const tEl = STEM_ELEMENTS[tStem] || '화';
-  if (STEM_HARMONY_PAIRS[yStem] === tStem) {
-    score += 10;
-  } else if (
-    (tEl === '목' && yEl === '화') || (tEl === '화' && yEl === '토') ||
-    (tEl === '토' && yEl === '금') || (tEl === '금' && yEl === '수') || (tEl === '수' && yEl === '목')
-  ) {
-    score += 8; // 인성 생조
-  } else if (
-    (yEl === '목' && tEl === '화') || (yEl === '화' && tEl === '토') ||
-    (yEl === '토' && tEl === '금') || (yEl === '금' && tEl === '수') || (yEl === '수' && tEl === '목')
-  ) {
-    score += 5; // 식상
-  } else if (
-    (yEl === '목' && tEl === '토') || (yEl === '화' && tEl === '금') ||
-    (yEl === '토' && tEl === '수') || (yEl === '금' && tEl === '목') || (yEl === '수' && tEl === '화')
-  ) {
-    score += 3; // 재성
-  } else if (yEl === tEl) {
-    const yIdx = STEMS.indexOf(yStem);
-    const tIdx = STEMS.indexOf(tStem);
-    score += (yIdx % 2 !== tIdx % 2) ? 2 : -2; // 비겁
-  } else {
-    score -= 5; // 관살 극제
-  }
-
-  // 3. 천을귀인 보정
-  if ((CHEON_EUL_GUIN[yStem] || []).includes(tBr)) {
-    score += isClash ? 3 : 7;
-  }
-
-  // 4. 1점 단위 결정론적 음양/오행 리듬 보정 (-3 ~ +3)
-  const yS = Math.max(0, STEMS.indexOf(yStem));
-  const tS = Math.max(0, STEMS.indexOf(tStem));
-  const tB = Math.max(0, BRANCHES.indexOf(tBr));
-  const fineDelta = ((yS * 3 + tS * 7 + tB * 5) % 7) - 3;
-  score += fineDelta;
-
-  const luckyRate = Math.max(12, Math.min(97, Math.round(score)));
+  const luckyRate = score;
   const magiRate = 100 - luckyRate;
-  const isGoldenDay = luckyRate >= 90 && !isClash && !isPenalty;
+  // 대길일은 유료 길일과 같은 방식(절기월마다 3일)으로 뽑는다
+  const iso = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
+  const isGoldenDay = getSolarMonthDayPicks(targetDate.getFullYear(), targetDate.getMonth() + 1, {
+    dayStem: yStem as HeavenlyStem, dayBranch: yBr as EarthlyBranch, otherBranches: [],
+  }).luckyDays.some(d => d.date === iso);
   const isWarningDay = isClash || isPenalty || magiRate >= 65;
 
   let actionTag = '계획 추진';
@@ -401,7 +358,7 @@ export const dailyZodiacMagiEngine = {
                     (yBr === '진' && tBr === '술') || (yBr === '술' && tBr === '진') ||
                     (yBr === '사' && tBr === '해') || (yBr === '해' && tBr === '사');
 
-    const dayMetrics = computeZodiacDayMetrics(yearInfo, todayStem, todayBranch);
+    const dayMetrics = computeZodiacDayMetrics(yearInfo, todayStem, todayBranch, now);
     const luckyRate = dayMetrics.luckyRate;
     const magiRate = dayMetrics.magiRate; // luckyRate + magiRate === 100
     let firstHour = '09:00 ~ 11:00';
@@ -724,7 +681,7 @@ export const dailyZodiacMagiEngine = {
       const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
       const tStem = pillar.stem || '병';
       const tBr = pillar.branch || '신';
-      const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr);
+      const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr, targetDate);
 
       daysData.push({
         date: day,
@@ -763,7 +720,7 @@ export const dailyZodiacMagiEngine = {
       const pillar = DailyFortuneEngine.getDailyPillar(targetDate);
       const tStem = pillar.stem || '병';
       const tBr = pillar.branch || '신';
-      const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr);
+      const metrics = computeZodiacDayMetrics(yearInfo, tStem, tBr, targetDate);
 
       daysData.push({
         date: day,
@@ -823,13 +780,7 @@ export const dailyZodiacMagiEngine = {
       targetDate,
     });
 
-    let luckyRate = Math.round(scores.celestialScore);
-    if (isClash) {
-      luckyRate = Math.min(luckyRate, 22);
-    } else if (isPenalty) {
-      luckyRate = Math.min(luckyRate, 32);
-    }
-    luckyRate = Math.max(10, Math.min(97, luckyRate));
+    const luckyRate = scores.celestialScore;
     const magiRate = 100 - luckyRate;
 
     // 길일은 엔진에서 일지충·형을 이미 제외했다. 점수만 낮은 날이 길일과 경보일로 동시에 표시되지 않게 막는다.
@@ -837,9 +788,7 @@ export const dailyZodiacMagiEngine = {
 
     let actionTag = '계획 추진';
     if (isGoldenDay) {
-      if (scores.moneyScore >= 80) actionTag = '재물·계약 대길';
-      else if (scores.loveScore >= 80) actionTag = '인연·협상 대길';
-      else actionTag = '성취·도약 대길';
+      actionTag = '성취·도약 대길';
     } else if (luckyRate >= 72) {
       actionTag = '순조로운 진행';
     } else if (isWarningDay || luckyRate < 50) {
@@ -911,9 +860,6 @@ export const dailyZodiacMagiEngine = {
         isGoldenDay: m.isGoldenDay,
         actionTag: m.actionTag,
         gradeBadge: m.scores.gradeBadge,
-        moneyScore: m.scores.moneyScore,
-        loveScore: m.scores.loveScore,
-        vitalityScore: m.scores.vitalityScore,
       });
     }
 

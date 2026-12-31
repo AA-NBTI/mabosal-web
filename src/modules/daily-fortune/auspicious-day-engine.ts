@@ -75,7 +75,8 @@ export interface AuspiciousDayInput {
   dayBranch: EarthlyBranch;
   /** 일지를 제외한 원국 지지 (년·월·시) */
   otherBranches: EarthlyBranch[];
-  yongshin: FiveElement;
+  /** 띠만 알 때는 비운다 */
+  yongshin?: FiveElement;
   heeshin?: FiveElement;
 }
 
@@ -134,55 +135,84 @@ export function formatLuckMonth(periodLabel: string, ganjiHanja: string): string
 const isTripleHarmony = (a: EarthlyBranch, b: EarthlyBranch): boolean =>
   a !== b && TRIPLE_HARMONIES.some(t => [t.birth, t.peak, t.grave].includes(a) && [t.birth, t.peak, t.grave].includes(b));
 
-/** 길일 후보 점수. 충·형·월파로 제외되는 날은 null */
-function scoreLuckyDay(
+/** 날을 재는 데 필요한 나의 글자. 띠만 알 때는 dayBranch에 띠를 넣고 나머지는 비운다 */
+export interface DayRuleInput {
+  dayStem?: HeavenlyStem;
+  dayBranch?: EarthlyBranch;
+  otherBranches?: EarthlyBranch[];
+  yongshin?: FiveElement;
+  heeshin?: FiveElement;
+}
+
+export interface DayReading {
+  /** 화면에 보이는 점수. 모든 화면이 이 값을 쓴다 */
+  score: number;
+  points: number;
+  reasons: string[];
+  /** 태어난 날과 충 */
+  clash: boolean;
+  /** 태어난 날과 형 */
+  penalty: boolean;
+  /** 태어난 달과 충 (월파) */
+  monthBroken: boolean;
+}
+
+/** 하루의 좋고 나쁨을 정하는 단 하나의 규칙 (docs/saju-standard.md 4장) */
+export function readDay(
   stem: HeavenlyStem,
   branch: EarthlyBranch,
-  monthBranch: EarthlyBranch,
-  input: AuspiciousDayInput
-): { score: number; reasons: string[] } | null {
-  const { dayStem, dayBranch, otherBranches, yongshin, heeshin } = input;
-  if (SIX_CLASHES[dayBranch]?.partner === branch) return null;
-  if (PUNISHMENTS[dayBranch]?.includes(branch)) return null;
-  if (SIX_CLASHES[monthBranch]?.partner === branch) return null;
+  monthBranch: EarthlyBranch | null,
+  input: DayRuleInput
+): DayReading {
+  const { dayStem, dayBranch, otherBranches = [], yongshin, heeshin } = input;
+  const clash = !!dayBranch && SIX_CLASHES[dayBranch]?.partner === branch;
+  const penalty = !!dayBranch && !!PUNISHMENTS[dayBranch]?.includes(branch);
+  const monthBroken = !!monthBranch && SIX_CLASHES[monthBranch]?.partner === branch;
 
-  let score = 0;
+  let points = 0;
   const reasons: string[] = [];
   const elements = [STEM_INFO[stem].element, BRANCH_INFO[branch].element];
-
   const yongCount = elements.filter(el => el === yongshin).length;
   const heeCount = heeshin && heeshin !== yongshin ? elements.filter(el => el === heeshin).length : 0;
 
-  if (NOBLE_BRANCHES[dayStem].includes(branch)) {
-    score += 3;
+  if (dayStem && NOBLE_BRANCHES[dayStem].includes(branch)) {
+    points += 3;
     reasons.push('천을귀인');
   }
-  if (SIX_HARMONIES[dayBranch]?.partner === branch) {
-    score += 3;
+  if (dayBranch && SIX_HARMONIES[dayBranch]?.partner === branch) {
+    points += 3;
     reasons.push(`일지와 ${SIX_HARMONIES[dayBranch].name}`);
-  } else if (isTripleHarmony(dayBranch, branch)) {
-    score += 2;
+  } else if (dayBranch && isTripleHarmony(dayBranch, branch)) {
+    points += 2;
     reasons.push('일지와 삼합');
   }
   if (yongCount > 0) {
-    score += yongCount * 3;
+    points += yongCount * 3;
     reasons.push(`용신 ${yongshin} 기운`);
   }
   if (heeCount > 0) {
-    score += heeCount * 2;
+    points += heeCount * 2;
     reasons.push(`희신 ${heeshin} 기운`);
   }
-  if (STEM_COMBINATIONS[dayStem]?.partner === stem) {
-    score += 1;
+  if (dayStem && STEM_COMBINATIONS[dayStem]?.partner === stem) {
+    points += 1;
     reasons.push('일간과 천간합');
   }
 
-  if (STEM_CLASHES[dayStem]?.partner === stem) score -= 2;
-  if (otherBranches.some(b => SIX_CLASHES[b]?.partner === branch)) score -= 2;
-  if (SIX_DESTRUCTIONS[dayBranch]?.partner === branch) score -= 1;
-  if (SIX_HARMS[dayBranch]?.partner === branch) score -= 1;
+  if (dayStem && STEM_CLASHES[dayStem]?.partner === stem) points -= 2;
+  if (otherBranches.some(b => SIX_CLASHES[b]?.partner === branch)) points -= 2;
+  if (dayBranch && SIX_DESTRUCTIONS[dayBranch]?.partner === branch) points -= 1;
+  if (dayBranch && SIX_HARMS[dayBranch]?.partner === branch) points -= 1;
 
-  return reasons.length > 0 && score > 0 ? { score, reasons } : null;
+  const score = clash ? 30 : penalty ? 45 : monthBroken ? 50 : Math.max(40, Math.min(97, 65 + points * 4));
+  return { score, points, reasons, clash, penalty, monthBroken };
+}
+
+/** 양력 날짜가 드는 절기월의 아랫글자 */
+export function getSolarMonthBranch(date: Date): EarthlyBranch | null {
+  const ms = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const periods = [...getMonthPeriods(date.getFullYear() - 1), ...getMonthPeriods(date.getFullYear())];
+  return periods.find(p => p.startMs <= ms && ms <= p.endMs)?.branch ?? null;
 }
 
 /** 절기월 하나의 길일·주의일. baseYear와 다른 해의 날짜에는 연도를 붙여 표시한다 */
@@ -201,8 +231,10 @@ function getPeriodDayPicks(period: MonthPeriod, baseYear: number, input: Auspici
       cautionDays.push({ ...base, reasons: [`일지와 ${clash.name}`] });
       continue;
     }
-    const result = scoreLuckyDay(stem, branch, monthBranch, input);
-    if (result) candidates.push({ ms, score: result.score, pick: { ...base, reasons: result.reasons } });
+    const day = readDay(stem, branch, monthBranch, input);
+    if (!day.penalty && !day.monthBroken && day.points > 0 && day.reasons.length > 0) {
+      candidates.push({ ms, score: day.points, pick: { ...base, reasons: day.reasons } });
+    }
   }
 
   const luckyDays = candidates

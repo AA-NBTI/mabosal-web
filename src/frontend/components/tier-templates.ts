@@ -6,7 +6,7 @@
  */
 
 import { resolveBirthDate } from '../modules/birth-date/index.js';
-import { outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/year-rule.js';
+import { monthRuleFactors, monthScoreOf, outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/luck-rule.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
@@ -170,7 +170,7 @@ export function computeStabilityScore(
 
 export type { YearOutlook };
 
-/** 화면의 해 판정. 규칙 자체는 year-rule에 있고, 여기서는 관계 표시를 규칙의 말로 바꾼다 */
+/** 화면의 해 판정. 규칙 자체는 luck-rule에 있고, 여기서는 관계 표시를 규칙의 말로 바꾼다 */
 export interface YearOutlookParams {
   stemElement: string;
   branchElement: string;
@@ -930,29 +930,26 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
   const dayBranch = pillars?.day?.branch || '';
   const yongshinEl = ctx.yongshin.charAt(0);
   const heeshinEl = ctx.heeshin.charAt(0);
-  const elementPoints = (el: string): number =>
-    el === yongshinEl ? 9 : el === heeshinEl ? 5 : ctx.dominantElement.startsWith(el) ? -5 : 0;
-  const yearShift = Math.max(-8, Math.min(8, (ctx.yearPoints[targetYear] ?? 0) * 2));
-
   const rawPoints = MONTH_BRANCHES.map((branch, idx) => {
     const stem = STEMS_ORDER[(firstMonthStemIdx + idx) % 10];
-    const stemEl = STEM_ELEMENT_MAP[stem];
-    const branchEl = BRANCH_ELEMENT_MAP[branch];
-    const ganjiHanja = toGanjiHanja(stem, branch);
-
-    let branchPoints = elementPoints(branchEl);
-    if (dayBranch && HARMONY_PAIRS[dayBranch] === branch) branchPoints += 8;
-    if (dayBranch && CLASH_PAIRS[dayBranch] === branch) branchPoints -= 11;
-    else if (natalBranches.some(b => CLASH_PAIRS[b] === branch)) branchPoints -= 6;
-    else if (natalBranches.some(b => HARMONY_PAIRS[b] === branch)) branchPoints += 4;
-
-    const raw = 73 + yearShift + elementPoints(stemEl) + branchPoints;
+    const factors = monthRuleFactors({
+      stemElement: STEM_ELEMENT_MAP[stem],
+      branchElement: BRANCH_ELEMENT_MAP[branch],
+      branch: branch as EarthlyBranch,
+      yongshin: yongshinEl,
+      heeshin: heeshinEl,
+      dominant: ctx.dominantElement.charAt(0),
+      dayBranch: dayBranch as EarthlyBranch | '',
+      natalBranches: natalBranches as EarthlyBranch[],
+      yearPoints: ctx.yearPoints[targetYear] ?? 0,
+    });
+    const raw = monthScoreOf(factors);
     return {
       month: idx + 1,
-      stemBranch: ganjiHanja,
+      stemBranch: toGanjiHanja(stem, branch),
       score: Math.max(45, Math.min(97, raw)),
       raw,
-      branchPoints,
+      branchPoints: factors.filter(f => f.onBranch).reduce((sum, f) => sum + f.points, 0),
     };
   });
 

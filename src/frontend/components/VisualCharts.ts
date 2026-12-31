@@ -738,9 +738,6 @@ export interface CheonmyeongwonDailyDashboardOptions {
  gradeBadge?: string;
  summaryTitle?: string;
  summaryDesc?: string;
- moneyScore?: number;
- loveScore?: number;
- vitalityScore?: number;
  targetElement?: string;
  yongshin?: string;
  luckyColor?: string;
@@ -787,11 +784,8 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
  const gradeBadge = options?.gradeBadge || dynamicScores.gradeBadge;
  const summaryTitle = options?.summaryTitle || dynamicScores.summaryTitle;
  const summaryDesc = options?.summaryDesc || dynamicScores.summaryDesc;
- const moneyScore = options?.moneyScore ?? dynamicScores.moneyScore;
  const moneyDesc = dynamicScores.moneyDesc;
- const loveScore = options?.loveScore ?? dynamicScores.loveScore;
  const loveDesc = dynamicScores.loveDesc;
- const vitalityScore = options?.vitalityScore ?? dynamicScores.vitalityScore;
  const vitalityDesc = dynamicScores.vitalityDesc;
  const isPersonalized = dynamicScores.isPersonalized;
 
@@ -900,11 +894,8 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
        data-grade="${gradeBadge}"
        data-title="${summaryTitle}"
        data-desc="${summaryDesc}"
-       data-money-score="${moneyScore}"
        data-money-desc="${moneyDesc}"
-       data-love-score="${loveScore}"
        data-love-desc="${loveDesc}"
-       data-vitality-score="${vitalityScore}"
        data-vitality-desc="${vitalityDesc}"
        style="position: relative; overflow: hidden; border-radius: 16px; background: var(--surface-container); padding: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.3); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 1.25rem; cursor: pointer; transition: all 0.2s ease;" title="클릭하여 오늘의 천기지수 심층 분석 보기">
 
@@ -940,13 +931,12 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
       </div>
     </div>
 
-    <!-- 3대 세부 메트릭 (금전 / 애정 / 활력) - 마보살 명리 엔진 동적 연동 -->
+    <!-- 영역별 근거 (금전 / 애정 / 활력): 점수는 위의 하나뿐이다 -->
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid rgba(255,255,255,0.08); position: relative; z-index: 1;">
       <div class="interactive-metric-item" data-open-score-modal="true" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.5rem; border-radius: 8px; background: rgba(38, 42, 53, 0.6); text-align: center; cursor: pointer; transition: all 0.2s ease;">
         <span style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.15rem;">금전운</span>
         <div style="display: flex; align-items: center; gap: 0.2rem; color: var(--primary);">
           <span class="material-symbols-outlined" style="font-size: 14px; font-variation-settings: 'FILL' 1;">payments</span>
-          <span style="font-family: var(--font-display); font-size: 0.85rem; font-weight: 700;">${moneyScore}점</span>
         </div>
         <span style="font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${moneyDesc}</span>
       </div>
@@ -954,7 +944,6 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
         <span style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.15rem;">애정운</span>
         <div style="display: flex; align-items: center; gap: 0.2rem; color: var(--tertiary);">
           <span class="material-symbols-outlined" style="font-size: 14px; font-variation-settings: 'FILL' 1;">favorite</span>
-          <span style="font-family: var(--font-display); font-size: 0.85rem; font-weight: 700;">${loveScore}점</span>
         </div>
         <span style="font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${loveDesc}</span>
       </div>
@@ -962,7 +951,6 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
         <span style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.15rem;">활력도</span>
         <div style="display: flex; align-items: center; gap: 0.2rem; color: #bec6dd;">
           <span class="material-symbols-outlined" style="font-size: 14px; font-variation-settings: 'FILL' 1;">bolt</span>
-          <span style="font-family: var(--font-display); font-size: 0.85rem; font-weight: 700;">${vitalityScore}점</span>
         </div>
         <span style="font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">${vitalityDesc}</span>
       </div>

@@ -52,6 +52,7 @@ export type EvidenceCode =
   | 'YONGSHIN_IN'      // 억부 주용신 오행 유입
   | 'HEESHIN_IN'       // 억부 희신 오행 유입
   | 'GISHIN_IN'        // 기신 오행 유입
+  | 'YEAR_FLOW'        // 달 점수에 얹는 그해의 흐름
   | 'EXCESS_IN'        // 이미 넘치는 오행 유입
   | 'TENGOD_SUPPORT'   // 길성 십신 (정관·정재·식신·정인)
   | 'TENGOD_PRESSURE'  // 압박 십신 (편관·상관·겁재)

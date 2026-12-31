@@ -66,7 +66,7 @@ export function renderFortuneDetailModals(): string {
         <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 12px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem;">
           <div>
             <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700;">오늘의 총운 등급</span>
-            <div id="modal-fortune-grade-title" style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">귀인조력 성취운 (85점)</div>
+            <div id="modal-fortune-grade-title" style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">오늘의 천기지수</div>
             <div id="modal-fortune-grade-desc" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">천간과 지지가 빚어내는 자연의 조화 속에 중요한 결정을 내리기 유익한 시간입니다.</div>
           </div>
           <div id="modal-fortune-score-circle" style="width: 58px; height: 58px; border-radius: 50%; background: rgba(242,202,80,0.15); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 900; color: var(--primary);">
@@ -81,7 +81,7 @@ export function renderFortuneDetailModals(): string {
         <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
           <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 0.85rem 1rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-              <span id="modal-fortune-money-title" style="font-weight: 700; color: var(--primary); font-size: 0.88rem;">💰 금전운 (88점 / 최상급)</span>
+              <span id="modal-fortune-money-title" style="font-weight: 700; color: var(--primary); font-size: 0.88rem;">💰 금전운</span>
               <span style="font-size: 0.72rem; color: #50c878; font-weight: 700;">투자 및 결실 유리</span>
             </div>
             <p id="modal-fortune-money-desc" style="margin: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.55;">
@@ -91,7 +91,7 @@ export function renderFortuneDetailModals(): string {
 
           <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 0.85rem 1rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-              <span id="modal-fortune-love-title" style="font-weight: 700; color: #ff3385; font-size: 0.88rem;">💖 애정운 (85점 / 순항)</span>
+              <span id="modal-fortune-love-title" style="font-weight: 700; color: #ff3385; font-size: 0.88rem;">💖 애정운</span>
               <span style="font-size: 0.72rem; color: #ff3385; font-weight: 700;">솔직한 대화 추천</span>
             </div>
             <p id="modal-fortune-love-desc" style="margin: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.55;">
@@ -101,7 +101,7 @@ export function renderFortuneDetailModals(): string {
 
           <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 0.85rem 1rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-              <span id="modal-fortune-vitality-title" style="font-weight: 700; color: #bec6dd; font-size: 0.88rem;">⚡ 활력도 (82점 / 안정)</span>
+              <span id="modal-fortune-vitality-title" style="font-weight: 700; color: #bec6dd; font-size: 0.88rem;">⚡ 활력도</span>
               <span style="font-size: 0.72rem; color: #93c5fd; font-weight: 700;">신체 리듬 쾌조</span>
             </div>
             <p id="modal-fortune-vitality-desc" style="margin: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.55;">

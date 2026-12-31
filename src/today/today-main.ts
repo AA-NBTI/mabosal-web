@@ -4,6 +4,8 @@
  * 백세인생 사주 입력창(시간 입력 제외)을 통해 1:1 맞춤 오늘의 운세를 즉시 산출합니다.
  */
 
+import { getSolarMonthBranch, readDay } from '../modules/daily-fortune/auspicious-day-engine.js';
+import type { EarthlyBranch, HeavenlyStem } from '../core/types.js';
 import { resolveYongshinFromFact } from '../modules/saju-core/yongshin-resolver.js';
 import { CalendarEngine } from '../modules/calendar/calendar-engine.js';
 import { PillarEngine } from '../modules/pillar/pillar-engine.js';
@@ -82,20 +84,17 @@ function buildZodiacFortuneList() {
   let html = '';
 
   ZODIAC_LIST.forEach((z, idx) => {
-    // 합/충/평 관계
-    let relType: 'hap' | 'chung' | 'py' = 'py';
-    let relDesc = '오늘의 일지와 특별한 합·충 없이 무난하게 흐르는 날';
-    let baseScore = 72;
-
-    if ((idx + todayBranchIdx) % 12 === 1) {
-      relType = 'hap';
-      relDesc = '오늘의 일지와 합(合)이 되어 도움과 협력이 따르는 날';
-      baseScore = 88;
-    } else if ((idx - todayBranchIdx + 12) % 12 === 6) {
-      relType = 'chung';
-      relDesc = '오늘의 일지와 충(沖)이 되어 변화와 마찰에 유의할 날';
-      baseScore = 54;
-    }
+    // 합/충/평 관계. 점수는 날의 규칙으로 낸다 (띠만 알므로 띠 글자만 넣는다)
+    const day = readDay(todayPillar.stem as HeavenlyStem, todayPillar.branch as EarthlyBranch, getSolarMonthBranch(todayDate), {
+      dayBranch: z.branch.charAt(0) as EarthlyBranch,
+    });
+    const relType: 'hap' | 'chung' | 'py' = day.clash ? 'chung' : day.reasons.some(r => r.includes('합')) && (idx + todayBranchIdx) % 12 === 1 ? 'hap' : 'py';
+    const relDesc = relType === 'hap'
+      ? '오늘의 일지와 합(合)이 되어 도움과 협력이 따르는 날'
+      : relType === 'chung'
+        ? '오늘의 일지와 충(沖)이 되어 변화와 마찰에 유의할 날'
+        : '오늘의 일지와 특별한 합·충 없이 무난하게 흐르는 날';
+    const baseScore = day.score;
 
     // 출생연도 목록 (최근 8개 연도)
     const birthYears: number[] = [];
@@ -292,9 +291,7 @@ function renderResult(data: ReturnType<typeof runMabosalEngine>, params: {
         <div class="sub-score-head">
           <span class="sub-icon">💰</span>
           <span class="sub-name">금전운</span>
-          <span class="sub-val">${scores.moneyScore}점</span>
         </div>
-        <div class="sub-bar"><div class="sub-bar-fill" style="width: ${scores.moneyScore}%"></div></div>
         <p class="sub-desc">${scores.moneyDesc}</p>
       </div>
 
@@ -302,9 +299,7 @@ function renderResult(data: ReturnType<typeof runMabosalEngine>, params: {
         <div class="sub-score-head">
           <span class="sub-icon">❤️</span>
           <span class="sub-name">애정운</span>
-          <span class="sub-val">${scores.loveScore}점</span>
         </div>
-        <div class="sub-bar"><div class="sub-bar-fill" style="width: ${scores.loveScore}%"></div></div>
         <p class="sub-desc">${scores.loveDesc}</p>
       </div>
 
@@ -312,9 +307,7 @@ function renderResult(data: ReturnType<typeof runMabosalEngine>, params: {
         <div class="sub-score-head">
           <span class="sub-icon">🌿</span>
           <span class="sub-name">활력·건강</span>
-          <span class="sub-val">${scores.vitalityScore}점</span>
         </div>
-        <div class="sub-bar"><div class="sub-bar-fill" style="width: ${scores.vitalityScore}%"></div></div>
         <p class="sub-desc">${scores.vitalityDesc}</p>
       </div>
     </div>

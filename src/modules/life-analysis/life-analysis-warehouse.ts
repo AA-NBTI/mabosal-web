@@ -18,7 +18,7 @@ import { PillarEngine } from '../pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../saju-core/saju-core-engine.js';
 import { toKSTComponents } from '../calendar/solar-term-engine.js';
 import { resolveYongshinFromFact, type YongshinResult } from '../saju-core/yongshin-resolver.js';
-import { YEAR_POINT_SCALE, outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors, type YearRuleFactor } from '../saju-core/year-rule.js';
+import { YEAR_POINT_SCALE, outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors, type YearRuleFactor } from '../saju-core/luck-rule.js';
 import { SajuDynamicAnalyzer, DynamicSajuAnalysis } from '../production/saju-dynamic-analyzer.js';
 import { TenGodsEngine } from '../saju-core/ten-gods.js';
 import { normalizeBirthTime } from '../../frontend/modules/saju-profile/profile-core.js';

@@ -1,4 +1,7 @@
 
+import { MONTH_FACTOR_LABEL, YEAR_POINT_SCALE, monthRuleFactors } from '../../modules/saju-core/luck-rule.js';
+import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
+import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
 import { renderUnifiedSajuGrid } from '../components/UnifiedSajuForm.js';
 
 /**
@@ -287,14 +290,10 @@ export interface MonthWoonRecord {
 export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear: number): MonthWoonRecord[] {
   const natal = wh.natalLayer;
   const dayPillar = natal.pillars?.find((p: any) => p.position === '일주') || natal.pillars?.[2];
-  const monthPillar = natal.pillars?.find((p: any) => p.position === '월주') || natal.pillars?.[1];
   const dayStem = natal.dayMaster?.stem || (dayPillar ? dayPillar.stem : '기');
   const dayBranch = dayPillar ? dayPillar.branch : '축';
-  const monthBranch = monthPillar ? monthPillar.branch : '진';
   const primaryYongshin = natal.yongshin?.yongshin || '금';
   const secondaryYongshin = natal.yongshin?.heeshin || '수';
-  const gishin = natal.yongshin?.gishin || '목';
-
   // 천간 10간 & 지지 12지
   const stems = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
   const branches = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
@@ -306,11 +305,8 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
   // 인월(1월 입춘)의 첫 천간 인덱스
   const firstStemIdx = ((yearStemIdx % 5) * 2 + 2) % 10;
 
-  // 지지 충·파·해·원진 맵
-  const clashes: Record<string, string> = { '자': '오', '축': '미', '인': '신', '묘': '유', '진': '술', '사': '해', '오': '자', '미': '축', '신': '인', '유': '묘', '술': '진', '해': '사' };
-  const harms: Record<string, string> = { '자': '미', '축': '오', '인': '사', '묘': '진', '신': '해', '유': '술', '미': '자', '오': '축', '사': '인', '진': '묘', '해': '신', '술': '유' };
-  const destructions: Record<string, string> = { '자': '유', '축': '진', '인': '해', '묘': '오', '사': '신', '술': '미', '유': '자', '진': '축', '해': '인', '오': '묘', '신': '사', '미': '술' };
-  const wonjin: Record<string, string> = { '자': '미', '축': '오', '인': '유', '묘': '신', '진': '해', '사': '술', '미': '자', '오': '축', '유': '인', '신': '묘', '해': '진', '술': '사' };
+  const natalBranches = (natal.pillars ?? []).map(p => p.branch).filter(Boolean) as EarthlyBranch[];
+  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / YEAR_POINT_SCALE;
 
   // 12운성 약식 조견표
   const twelveStageMap: Record<string, Record<string, string>> = {
@@ -338,62 +334,26 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
     const upwardFactors: Array<{ name: string; weight: number; category: string }> = [];
     const downwardFactors: Array<{ name: string; weight: number; category: string }> = [];
 
-    // 12운성
     const dayMap = twelveStageMap[dayStem] || twelveStageMap['기'];
     const stage = dayMap[branch] || '평';
-    if (['건록', '제왕', '장생'].includes(stage)) {
-      upwardFactors.push({ category: '12운성', name: `12운성 ${stage}`, weight: stage === '제왕' ? 22 : 18 });
-    } else if (['사', '묘', '절'].includes(stage)) {
-      downwardFactors.push({ category: '12운성', name: `12운성 ${stage}`, weight: -15 });
+    const factors = monthRuleFactors({
+      stemElement: STEM_INFO[stem as HeavenlyStem].element,
+      branchElement: BRANCH_INFO[branch as EarthlyBranch].element,
+      branch: branch as EarthlyBranch,
+      yongshin: primaryYongshin.charAt(0), heeshin: secondaryYongshin.charAt(0), dominant: natal.yongshin?.dominant ?? '',
+      dayBranch: dayBranch as EarthlyBranch,
+      natalBranches,
+      yearPoints,
+    });
+    for (const f of factors) {
+      const factor = { category: MONTH_FACTOR_LABEL[f.kind], name: `${MONTH_FACTOR_LABEL[f.kind]} ${f.element ?? ''}`.trim(), weight: f.points };
+      (f.points > 0 ? upwardFactors : downwardFactors).push(factor);
     }
 
-    // 일지/월지와의 충/파/해/원진
-    if (clashes[branch] === dayBranch) {
-      downwardFactors.push({ category: '충', name: `일지 충(${branch}${dayBranch}충)`, weight: -25 });
-    } else if (clashes[branch] === monthBranch) {
-      downwardFactors.push({ category: '충', name: `월지 충(${branch}${monthBranch}충)`, weight: -18 });
-    }
-
-    if (harms[branch] === dayBranch) {
-      downwardFactors.push({ category: '해', name: `일지 해(${branch}${dayBranch}해)`, weight: -12 });
-    }
-    if (destructions[branch] === dayBranch) {
-      downwardFactors.push({ category: '파', name: `일지 파(${branch}${dayBranch}파)`, weight: -10 });
-    }
-    if (wonjin[branch] === dayBranch) {
-      downwardFactors.push({ category: '원진', name: `일지 원진(${branch}${dayBranch}원진)`, weight: -15 });
-    }
-
-    // 공망
-    if (wh.deepStructure?.gongmang?.dayBased?.includes(branch)) {
-      downwardFactors.push({ category: '공망', name: `월운 ${branch} 공망`, weight: -15 });
-    }
-
-    // 용신/희신
-    const stemElem = stem === '갑' || stem === '을' ? '목' : stem === '병' || stem === '정' ? '화' : stem === '무' || stem === '기' ? '토' : stem === '경' || stem === '신' ? '금' : '수';
-    const branchElem = ['인', '묘'].includes(branch) ? '목' : ['사', '오'].includes(branch) ? '화' : ['진', '술', '축', '미'].includes(branch) ? '토' : ['신', '유'].includes(branch) ? '금' : '수';
-
-    if (stemElem === primaryYongshin || branchElem === primaryYongshin) {
-      upwardFactors.push({ category: '용신', name: `주용신 ${primaryYongshin} 유입`, weight: 24 });
-    } else if (stemElem === secondaryYongshin || branchElem === secondaryYongshin) {
-      upwardFactors.push({ category: '희신', name: `희신 ${secondaryYongshin} 유입`, weight: 14 });
-    }
-
-    if (stemElem === gishin && branchElem === gishin) {
-      downwardFactors.push({ category: '기신', name: `기신 ${gishin} 중첩`, weight: -16 });
-    }
-
-    // 종합 가중치 -> stepHeight (-80 ~ +80)
     const upSum = upwardFactors.reduce((a, b) => a + b.weight, 0);
     const downSum = downwardFactors.reduce((a, b) => a + b.weight, 0);
     const net = upSum + downSum;
-
-    let stepH = 0;
-    if (net >= 0) {
-      stepH = Math.min(80, Math.round((net / 40) * 65));
-    } else {
-      stepH = Math.max(-80, Math.round((net / 40) * 65));
-    }
+    const stepH = Math.max(-80, Math.min(80, net * 2));
 
     const finalConverted = toConvertedLifeScore(stepH).text;
     const formulaText = `상승(+${upSum}점) + 하강(${downSum}점) = 순수 ${net > 0 ? '+' + net : net}점 ➔ 최종 ${finalConverted}`;

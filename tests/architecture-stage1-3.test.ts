@@ -154,12 +154,12 @@ describe('[Architecture 3단계] fortune-adapter & personal score engine', () =>
     // 서로 다른 사주 원국이므로 일간 오행과 용신이 달라야 함
     expect(adaptedA?.input.sajuCore?.day_element).not.toEqual(adaptedB?.input.sajuCore?.day_element);
 
-    // 금전운, 애정운, 활력도 중 최소 하나 이상의 지수가 1:1 맞춤 연산으로 점수 차이가 발생해야 함
+    // 점수는 하나이고, 점수나 영역별 근거 가운데 하나는 사주에 따라 달라야 함
     const hasDifference =
       scoresA.celestialScore !== scoresB.celestialScore ||
-      scoresA.moneyScore !== scoresB.moneyScore ||
-      scoresA.loveScore !== scoresB.loveScore ||
-      scoresA.vitalityScore !== scoresB.vitalityScore;
+      scoresA.moneyDesc !== scoresB.moneyDesc ||
+      scoresA.loveDesc !== scoresB.loveDesc ||
+      scoresA.vitalityDesc !== scoresB.vitalityDesc;
 
     expect(hasDifference).toBe(true);
   });

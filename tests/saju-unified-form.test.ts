@@ -242,7 +242,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     expect(ctx.sinsalTableMarkdown).toContain('| 살 | 있는 자리 | 뜻 |');
   });
 
-  it('오늘의 운세 · 행운달력 · 마기달력이 단일 점수 엔진으로 100% 연동되고 1점 단위 및 90점↑ 대길 변별력을 갖는다', () => {
+  it('오늘의 운세 · 행운달력 · 마기달력이 날의 규칙 하나로 연동되고 대길일은 길일 엔진이 고른 날이다', () => {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
@@ -258,7 +258,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     for (let i = 0; i < luckyCal.days.length; i++) {
       expect(luckyCal.days[i].luckyRate + magiCal.days[i].magiRate).toBe(100);
       if (luckyCal.days[i].isGoldenDay) {
-        expect(luckyCal.days[i].luckyRate).toBeGreaterThanOrEqual(90);
+        expect(luckyCal.days[i].luckyRate).toBeGreaterThanOrEqual(69);
       }
     }
 
@@ -267,10 +267,9 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     expect(todayLucky.luckyRate).toBe(reading.fortune.luckyRate);
     expect(todayMagi.magiRate).toBe(reading.fortune.magiRate);
 
-    // 1점 단위 다양성 및 대길일(90%+) 변별력 (한 달 0~5일 수준)
-    const uniqueScores = new Set(luckyCal.days.map(d => d.luckyRate));
-    expect(uniqueScores.size).toBeGreaterThanOrEqual(8);
-    expect(luckyCal.bestDays.length).toBeLessThanOrEqual(5);
+    // 점수는 글자에서만 나온다 (보기 좋으라고 넣는 흔들림이 없다). 대길일은 절기월마다 최대 3일
+    expect(new Set(luckyCal.days.map(d => d.luckyRate)).size).toBeGreaterThanOrEqual(3);
+    expect(luckyCal.bestDays.length).toBeLessThanOrEqual(6);
 
     // 회원용 1:1 개인화 행운달력·마기달력도 모든 날짜에서 합산 100% 보장
     const mockSajuCore = {

@@ -37,7 +37,7 @@ const reportYongshin = (session: ReturnType<typeof createSession>) => {
     gishin: resolveYongshinFromFact(session.fact).gishin,
   };
 };
-import { YEAR_POINT_SCALE, pointsOf, readYearRelations, yearRuleFactors } from '../src/modules/saju-core/year-rule.js';
+import { YEAR_POINT_SCALE, pointsOf, readYearRelations, yearRuleFactors } from '../src/modules/saju-core/luck-rule.js';
 
 describe('용신·희신은 모든 화면에서 같다', () => {
   it.each(Object.entries(BY_STRENGTH))('%s 사주의 회원 행운지수 용신이 리포트와 같다', (classification, birthDate) => {

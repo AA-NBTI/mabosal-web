@@ -2069,11 +2069,11 @@ ${content}
         titleEl.textContent = `${grade}${title} (${card.dataset.score}점)`;
       }
       if (descEl && card.dataset.desc) descEl.textContent = card.dataset.desc;
-      if (mTitleEl && card.dataset.moneyScore) mTitleEl.textContent = `💰 금전운 (${card.dataset.moneyScore}점)`;
+      if (mTitleEl) mTitleEl.textContent = '💰 금전운';
       if (mDescEl && card.dataset.moneyDesc) mDescEl.textContent = card.dataset.moneyDesc;
-      if (lTitleEl && card.dataset.loveScore) lTitleEl.textContent = `💖 애정운 (${card.dataset.loveScore}점)`;
+      if (lTitleEl) lTitleEl.textContent = '💖 애정운';
       if (lDescEl && card.dataset.loveDesc) lDescEl.textContent = card.dataset.loveDesc;
-      if (vTitleEl && card.dataset.vitalityScore) vTitleEl.textContent = `⚡ 활력도 (${card.dataset.vitalityScore}점)`;
+      if (vTitleEl) vTitleEl.textContent = '⚡ 활력도';
       if (vDescEl && card.dataset.vitalityDesc) vDescEl.textContent = card.dataset.vitalityDesc;
     }
     const scoreModal = document.getElementById('modal-fortune-score-detail');

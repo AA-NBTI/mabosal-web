@@ -4,7 +4,7 @@
  * CanonicalLifeDataWarehouse(L0) → SajuEvidencePacket(L1) 변환.
  * - 세운: 창고 빌더와 동일 규칙·동일 가중치로 요인을 재구성하되, 참여자·궁위·지장간 기전을 추가로 기록
  *   (테스트에서 창고 요인 합계와 1:1 대조)
- * - 점수에 드는 요인은 세운·대운 모두 year-rule(기준서 4장)이며 inScore, 나머지 뱃지 요인은 배경(inScore=false)
+ * - 점수에 드는 요인은 세운·대운 모두 luck-rule(기준서 4장)이며 inScore, 나머지 뱃지 요인은 배경(inScore=false)
  * - 월운: 기존 관리자 패널 계산을 모듈로 이전 (용신 오행 문자열 비교 버그 수정, 십신 실제 산출)
  */
 
@@ -18,7 +18,7 @@ import { STEM_INFO, BRANCH_INFO, HIDDEN_STEMS } from '../../../core/constants.js
 import { HeavenlyStem, EarthlyBranch } from '../../../core/types.js';
 import { STEM_MAP, BRANCH_MAP } from '../../sinsal/sinsal-core-engine.js';
 import { TenGodsEngine } from '../../saju-core/ten-gods.js';
-import { YEAR_POINT_SCALE, readYearRelations, yearRuleFactors } from '../../saju-core/year-rule.js';
+import { MONTH_FACTOR_LABEL, YEAR_POINT_SCALE, monthRuleFactors, readYearRelations, yearRuleFactors } from '../../saju-core/luck-rule.js';
 import { SIX_CLASHES } from '../../relationship/branch-clash.js';
 import { SIX_DESTRUCTIONS, SIX_HARMS, WONJIN_PAIRS } from '../../relationship/branch-harm-destruction.js';
 import { SIX_HARMONIES } from '../../relationship/branch-harmony.js';
@@ -210,7 +210,7 @@ const sumInScore = (items: EvidenceItem[]) => {
   return { up, down, raw: up + down };
 };
 
-/** 점수에 드는 요인. 창고 빌더와 같은 규칙(year-rule)과 같은 눈금을 쓴다 */
+/** 점수에 드는 요인. 창고 빌더와 같은 규칙(luck-rule)과 같은 눈금을 쓴다 */
 function addRuleFactors(col: EvidenceCollector, source: ScopeType, stem: string, branch: string, ctx: NatalContext) {
   const natal = ctx.branches.map(({ pos, spec }): [string, EarthlyBranch] => [POSITION_LABEL[pos], spec.branch as EarthlyBranch]);
   const factors = yearRuleFactors({
@@ -297,7 +297,7 @@ function buildSewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
       }
     }
 
-    // 6) 점수에 드는 것: 창고와 같은 규칙 (year-rule)
+    // 6) 점수에 드는 것: 창고와 같은 규칙 (luck-rule)
     addRuleFactors(col, 'sewoon', s, b, ctx);
 
     const sum = sumInScore(col.items);
@@ -334,7 +334,7 @@ function buildDaewoon(wh: CanonicalLifeDataWarehouse, ctx: NatalContext) {
     const prefix = `DW${String(d.order).padStart(2, '0')}`;
     const col = new EvidenceCollector(prefix, { type: 'daewoon', daewoonOrder: d.order });
 
-    // [점수 구성 요인] 창고와 같은 규칙 (year-rule)
+    // [점수 구성 요인] 창고와 같은 규칙 (luck-rule)
     addRuleFactors(col, 'daewoon', d.stem, d.branch, ctx);
 
     // [배경 요인] 그래프 대운 뱃지 규칙 (extractDaewoonFactors 와 동일 가중치, 점수 미반영)
@@ -409,6 +409,7 @@ export function buildWolwoonForYear(wh: CanonicalLifeDataWarehouse, targetYear: 
   const monthSpec = ctx.branches.find(x => x.pos === 'month');
   const now = new Date();
   const curYear = wh.sewoonLayer.currentYear;
+  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / YEAR_POINT_SCALE;
 
   for (let m = 0; m < 12; m++) {
     const s = STEMS[(firstStemIdx + m) % 10];
@@ -421,52 +422,44 @@ export function buildWolwoonForYear(wh: CanonicalLifeDataWarehouse, targetYear: 
     const bElem = elemOfBranch(b);
     const bp = () => incomingBranchP('wolwoon', b, ctx);
 
-    // 12운성
+    // 12운성·파·해·원진·공망은 배경으로만 남기고, 점수는 기준서의 달 규칙 하나로 낸다
     const stage = getTwelveStage(ctx.dayStem, b);
     if (['건록', '제왕', '장생'].includes(stage)) {
-      col.add({ code: 'STAGE_STRONG', key: stage, polarity: 'up', weight: stage === '제왕' ? 22 : 18, inScore: true, participants: [bp()], legacyLabel: `12운성 ${stage}` });
+      col.add({ code: 'STAGE_STRONG', key: stage, polarity: 'up', weight: stage === '제왕' ? 22 : 18, inScore: false, participants: [bp()], legacyLabel: `12운성 ${stage}` });
     } else if (['사', '묘', '절'].includes(stage)) {
-      col.add({ code: 'STAGE_WEAK', key: stage, polarity: 'down', weight: -15, inScore: true, participants: [bp()], legacyLabel: `12운성 ${stage}` });
-    }
-
-    // 일지 / 월지 충 (일지 우선)
-    if (daySpec && SIX_CLASHES[b]?.partner === daySpec.spec.branch) {
-      addRelation(col, 'wolwoon', 'REL_CHUNG', SIX_CLASHES[b].name, 'down', -25, true, b, 'day', daySpec.spec, ctx, `일지 충(${b}${daySpec.spec.branch}충)`);
-    } else if (monthSpec && SIX_CLASHES[b]?.partner === monthSpec.spec.branch) {
-      addRelation(col, 'wolwoon', 'REL_CHUNG', SIX_CLASHES[b].name, 'down', -18, true, b, 'month', monthSpec.spec, ctx, `월지 충(${b}${monthSpec.spec.branch}충)`);
+      col.add({ code: 'STAGE_WEAK', key: stage, polarity: 'down', weight: -15, inScore: false, participants: [bp()], legacyLabel: `12운성 ${stage}` });
     }
     if (daySpec) {
       const db = daySpec.spec.branch;
-      if (SIX_HARMS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_HAE', SIX_HARMS[b].name, 'down', -12, true, b, 'day', daySpec.spec, ctx, `일지 해(${b}${db}해)`);
-      if (SIX_DESTRUCTIONS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_PA', SIX_DESTRUCTIONS[b].name, 'down', -10, true, b, 'day', daySpec.spec, ctx, `일지 파(${b}${db}파)`);
-      if (WONJIN_PAIRS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_WONJIN', WONJIN_PAIRS[b].name, 'down', -15, true, b, 'day', daySpec.spec, ctx, `일지 원진(${b}${db}원진)`);
+      if (SIX_HARMS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_HAE', SIX_HARMS[b].name, 'down', -12, false, b, 'day', daySpec.spec, ctx, `일지 해(${b}${db}해)`);
+      if (SIX_DESTRUCTIONS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_PA', SIX_DESTRUCTIONS[b].name, 'down', -10, false, b, 'day', daySpec.spec, ctx, `일지 파(${b}${db}파)`);
+      if (WONJIN_PAIRS[b]?.partner === db) addRelation(col, 'wolwoon', 'REL_WONJIN', WONJIN_PAIRS[b].name, 'down', -15, false, b, 'day', daySpec.spec, ctx, `일지 원진(${b}${db}원진)`);
     }
-
-    // 공망
     if (ctx.gongmang.includes(b)) {
-      col.add({ code: 'GONGMANG', key: b, polarity: 'down', weight: -15, inScore: true, participants: [bp()], legacyLabel: `월운 ${b} 공망` });
+      col.add({ code: 'GONGMANG', key: b, polarity: 'down', weight: -15, inScore: false, participants: [bp()], legacyLabel: `월운 ${b} 공망` });
     }
 
-    // 용신 / 희신 / 기신 (오행 한 글자 기준 비교)
-    const elemParticipants = (target: string): EvidenceParticipant[] => {
-      const ps: EvidenceParticipant[] = [];
-      if (sElem === target) ps.push(incomingStemP('wolwoon', s, ctx));
-      if (bElem === target) ps.push(bp());
-      return ps;
-    };
-    if (sElem === ctx.primary || bElem === ctx.primary) {
-      col.add({ code: 'YONGSHIN_IN', key: ctx.primary, polarity: 'up', weight: 24, inScore: true, participants: elemParticipants(ctx.primary), legacyLabel: `주용신 ${ctx.primary} 유입` });
-    } else if (sElem === ctx.secondary || bElem === ctx.secondary) {
-      col.add({ code: 'HEESHIN_IN', key: ctx.secondary, polarity: 'up', weight: 14, inScore: true, participants: elemParticipants(ctx.secondary), legacyLabel: `희신 ${ctx.secondary} 유입` });
-    }
-    if (sElem === ctx.gishin && bElem === ctx.gishin) {
-      col.add({ code: 'GISHIN_IN', key: ctx.gishin, polarity: 'down', weight: -16, inScore: true, participants: elemParticipants(ctx.gishin), legacyLabel: `기신 ${ctx.gishin} 중첩` });
+    const factors = monthRuleFactors({
+      stemElement: sElem, branchElement: bElem, branch: b as EarthlyBranch,
+      yongshin: ctx.primary, heeshin: ctx.secondary, dominant: ctx.dominant,
+      dayBranch: (daySpec?.spec.branch ?? '') as EarthlyBranch | '',
+      natalBranches: ctx.branches.map(x => x.spec.branch as EarthlyBranch),
+      yearPoints,
+    });
+    for (const f of factors) {
+      const element = f.element ?? '';
+      const code: EvidenceCode = f.kind === 'yongshin' ? 'YONGSHIN_IN' : f.kind === 'heeshin' ? 'HEESHIN_IN'
+        : f.kind === 'excess' ? 'EXCESS_IN' : f.kind === 'year' ? 'YEAR_FLOW'
+          : f.kind === 'dayClash' || f.kind === 'clash' ? 'REL_CHUNG' : 'REL_YUKHAP';
+      col.add({
+        code, key: element || MONTH_FACTOR_LABEL[f.kind], polarity: f.points > 0 ? 'up' : 'down', weight: f.points, inScore: true,
+        participants: [f.onBranch ? bp() : incomingStemP('wolwoon', s, ctx)],
+        legacyLabel: `${MONTH_FACTOR_LABEL[f.kind]} ${element}`.trim(),
+      });
     }
 
     const sum = sumInScore(col.items);
-    const display = sum.raw >= 0
-      ? Math.min(80, Math.round((sum.raw / 40) * 65))
-      : Math.max(-80, Math.round((sum.raw / 40) * 65));
+    const display = Math.max(-80, Math.min(80, sum.raw * 2));
 
     nodes.push({
       nodeId: prefix,

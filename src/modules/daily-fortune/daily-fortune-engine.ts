@@ -5,14 +5,16 @@
  * 1. 기존 명리 원천 계산(Phase 1~13)은 일체 변경하지 않고 보존한다.
  * 2. SajuCore(일간, 오행, 용신), SignalEngine(5대 축, 재성/관성/식상 신호), RelationshipEngine(합/충)을
  *    당일 일진(오늘의 간지)과 명리학적으로 결합하여,
- *    [천기지수 (Celestial Score)], [금전운 지수], [애정운 지수], [활력도 지수]를
- *    0~100점 점수 및 명리적 근거 요약으로 정밀 산출한다.
+ *    점수는 [천기지수] 하나이며 날의 규칙(auspicious-day-engine의 readDay)에서 나온다.
+ *    금전·애정·활력은 점수를 따로 매기지 않고 그날의 근거 문장만 보여 준다.
  * 3. 사주 미입력 시에는 당일 천기 기본 기운을 산출하되, 사주 입력 시 1:1 맞춤 정밀 지수로 동적 전환된다.
  */
 
 import { SajuCoreOutput } from '../saju-core/saju-core-engine.js';
 import { SignalOutput } from '../signal/signal-engine.js';
 import { RelationshipOutput } from '../relationship/relationship-engine.js';
+import { getSolarMonthBranch, readDay } from './auspicious-day-engine.js';
+import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
 
 export interface DailyFortuneInput {
   sajuCore?: SajuCoreOutput;
@@ -30,12 +32,9 @@ export interface DailyFortuneScores {
   summaryTitle: string;
   summaryDesc: string;
 
-  // 2. 3대 세부 지수
-  moneyScore: number;
+  // 2. 영역별 근거 문장 (점수는 따로 매기지 않는다)
   moneyDesc: string;
-  loveScore: number;
   loveDesc: string;
-  vitalityScore: number;
   vitalityDesc: string;
 
   // 3. 당일 천기 달력 맥락
@@ -153,35 +152,20 @@ export class DailyFortuneEngine {
     const yongshin = strengthAny?.yongshin || '화';
     const heeshin = strengthAny?.heeshin || '토';
 
-    // 1. [천기지수 계산]
-    // 베이스 점수: 72점
-    let celestialScore = 72;
-
-    // A. 5대 축 신호 반영 (기회도 +, 완화도 +, 압박도 -)
-    if (signal && (signal as any).axis5_baseline) {
-      const base = (signal as any).axis5_baseline;
-      const opp = base.opportunity ?? 50;
-      const mit = base.mitigation ?? 50;
-      const press = base.pressure ?? 50;
-      const oppBonus = ((opp - 50) * 0.18);
-      const mitBonus = ((mit - 50) * 0.12);
-      const pressPenalty = ((press - 50) * 0.20);
-      celestialScore += Math.round(oppBonus + mitBonus - pressPenalty);
-    }
-
-    // B. 오늘 일진과 용신/희신 일치 여부
-    const isYongshinDay = todayStemEl === yongshin || todayBranchEl === yongshin;
-    const isHeeshinDay = todayStemEl === heeshin || todayBranchEl === heeshin;
-    if (isYongshinDay) celestialScore += 9;
-    else if (isHeeshinDay) celestialScore += 5;
-
-    // C. 일지(본원궁)와 당일 일진의 지지 합/충
+    // 1. [천기지수 계산] 날의 좋고 나쁨은 한 규칙(readDay)으로만 잰다
+    const date = input.targetDate || new Date();
+    const pillarsAny = (core.four_pillars || coreAny?.pillars) as any;
+    const branchOf = (p: any): EarthlyBranch | undefined => (typeof p?.branch === 'object' ? p.branch.char : p?.branch) || undefined;
+    const day = readDay(today.stem as HeavenlyStem, today.branch as EarthlyBranch, getSolarMonthBranch(date), {
+      dayStem: dayStem as HeavenlyStem,
+      dayBranch: dayBranch as EarthlyBranch,
+      otherBranches: [pillarsAny?.year, pillarsAny?.month, pillarsAny?.hour].map(branchOf).filter((b): b is EarthlyBranch => !!b),
+      yongshin: String(yongshin).charAt(0) as FiveElement,
+      heeshin: String(heeshin).charAt(0) as FiveElement,
+    });
+    const celestialScore = day.score;
     const isHarmonious = SIX_HARMONIES[dayBranch] === today.branch;
     const isClashing = SIX_CLASHES[dayBranch] === today.branch;
-    if (isHarmonious) celestialScore += 7;
-    if (isClashing) celestialScore -= 11;
-
-    celestialScore = Math.max(42, Math.min(98, celestialScore));
 
     // 천기지수 등급 및 텍스트 매핑
     let gradeBadge = '평 (平)';
@@ -208,17 +192,7 @@ export class DailyFortuneEngine {
 
     // 2. [금전운 지수 계산]
     // 명리 근거: 재성 구조점수(structureScore) + 식상생재(sikSangProduceJae) - 비겁분산(biGeopDispersion)
-    let moneyScore = 70;
     let moneyDesc = '평이한 자금 흐름';
-    if (signal && (signal as any).wealth) {
-      const wealthSignal = (signal as any).wealth;
-      const struct = wealthSignal.structureScore ?? 60;
-      const sik = wealthSignal.sikSangProduceJae ?? 50;
-      const biGeop = wealthSignal.biGeopDispersion ?? 40;
-      const baseWealth = struct * 0.45 + sik * 0.35;
-      const biGeopRisk = biGeop * 0.25;
-      moneyScore = Math.round(baseWealth - biGeopRisk + 25);
-    }
     // 오늘 일진이 재성(내가 극하는 오행) 또는 식상(재물을 낳는 오행)인지 대조
     const WEALTH_ELEMENT_MAP: Record<string, string> = { 목: '토', 화: '금', 토: '수', 금: '목', 수: '화' };
     const OUTPUT_ELEMENT_MAP: Record<string, string> = { 목: '화', 화: '토', 토: '금', 금: '수', 수: '목' };
@@ -226,29 +200,19 @@ export class DailyFortuneEngine {
     const myOutputEl = OUTPUT_ELEMENT_MAP[dayElement];
 
     if (todayStemEl === myWealthEl || todayBranchEl === myWealthEl) {
-      moneyScore += 8;
       moneyDesc = '현금성 결실과 이익 기회 포착';
     } else if (todayStemEl === myOutputEl || todayBranchEl === myOutputEl) {
-      moneyScore += 5;
       moneyDesc = '재능과 실행력이 재물로 연결';
     } else if (isClashing) {
-      moneyScore -= 8;
       moneyDesc = '충동 지출 및 미검증 투자 주의';
     }
-    moneyScore = Math.max(35, Math.min(99, moneyScore));
 
     // 3. [애정운 지수 계산]
     // 명리 근거: 일지(배우자궁) 안정도 + 오늘 일진과의 합/충 + 성별 인연 기운
-    let loveScore = 70;
     let loveDesc = '온화하고 무탈한 관계';
-    const clashScore = rel ? rel.summary?.total_clash_score ?? 10 : 10;
-    loveScore = Math.round(85 - clashScore * 0.4);
-
     if (isHarmonious) {
-      loveScore += 14;
       loveDesc = '일지 육합 작용, 애정운 급상승';
     } else if (isClashing) {
-      loveScore -= 15;
       loveDesc = '감정 마찰 및 사소한 언쟁 주의';
     } else {
       // 남자는 재성, 여자는 관성이 올 때 인연 기운 상승
@@ -258,43 +222,29 @@ export class DailyFortuneEngine {
         ? (todayStemEl === myOfficerEl || todayBranchEl === myOfficerEl)
         : (todayStemEl === myWealthEl || todayBranchEl === myWealthEl);
       if (isLoveStarDay) {
-        loveScore += 7;
         loveDesc = '호감과 공감대가 깊어지는 흐름';
       }
     }
-    loveScore = Math.max(35, Math.min(98, loveScore));
 
     // 4. [활력도 지수 계산]
     // 명리 근거: 일간 감당력(dayMasterCapacity) + 추진력(executionDrive) + 신강약 안정성
-    let vitalityScore = 70;
     let vitalityDesc = '균형 잡힌 생체 리듬';
-    if (signal && (signal as any).wealth && (signal as any).output) {
-      const cap = ((signal as any).wealth.dayMasterCapacity ?? 60) * 0.5;
-      const drive = ((signal as any).output.executionDrive ?? 60) * 0.4;
-      vitalityScore = Math.round(cap + drive + 10);
-    }
     // 오늘 일진이 일간을 생조(인성/비겁)하는 기운이면 활력 보충
     const RESOURCE_ELEMENT_MAP: Record<string, string> = { 목: '수', 화: '목', 토: '화', 금: '토', 수: '금' };
     const myResourceEl = RESOURCE_ELEMENT_MAP[dayElement];
     if (todayStemEl === myResourceEl || todayBranchEl === myResourceEl || todayStemEl === dayElement) {
-      vitalityScore += 8;
       vitalityDesc = '기운을 북돋는 원기 충전일';
     } else if (isClashing) {
-      vitalityScore -= 9;
       vitalityDesc = '과로 경계 및 충분한 수면 필요';
     }
-    vitalityScore = Math.max(38, Math.min(98, vitalityScore));
 
     return {
       celestialScore,
       gradeBadge,
       summaryTitle,
       summaryDesc,
-      moneyScore,
       moneyDesc,
-      loveScore,
       loveDesc,
-      vitalityScore,
       vitalityDesc,
       todayStem: today.stem,
       todayBranch: today.branch,
@@ -313,7 +263,7 @@ export class DailyFortuneEngine {
     todayStemEl: '목' | '화' | '토' | '금' | '수',
     todayBranchEl: '목' | '화' | '토' | '금' | '수'
   ): DailyFortuneScores {
-    // 60갑자 당일 간지의 음양오행 상생상극 기본 분석
+    // 내 글자를 모르면 더하거나 뺄 것이 없어 가운데 점수다
     const isBranchHelpStem = (
       (todayStemEl === '목' && todayBranchEl === '수') ||
       (todayStemEl === '화' && todayBranchEl === '목') ||
@@ -322,8 +272,8 @@ export class DailyFortuneEngine {
       (todayStemEl === '수' && todayBranchEl === '금')
     );
 
-    const baseScore = isBranchHelpStem ? 85 : 78;
-    const gradeBadge = isBranchHelpStem ? '대길 (大吉)' : '길 (吉)';
+    const baseScore = readDay(today.stem as HeavenlyStem, today.branch as EarthlyBranch, null, {}).score;
+    const gradeBadge = '평 (平)';
     const summaryTitle = isBranchHelpStem
       ? `${today.pillarName}일 지지가 천간을 생하는 길조의 기운`
       : `${today.pillarName}일 맑고 차분하게 정돈되는 천기의 흐름`;
@@ -334,11 +284,8 @@ export class DailyFortuneEngine {
       gradeBadge,
       summaryTitle,
       summaryDesc,
-      moneyScore: isBranchHelpStem ? 88 : 80,
       moneyDesc: '실속 있는 관리 흐름',
-      loveScore: isBranchHelpStem ? 85 : 79,
       loveDesc: '원만한 유대감 형성',
-      vitalityScore: isBranchHelpStem ? 82 : 76,
       vitalityDesc: '안정적인 생체 리듬',
       todayStem: today.stem,
       todayBranch: today.branch,
