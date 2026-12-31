@@ -1,19 +1,20 @@
 /**
- * Daily Fortune Score Engine (천기지수 및 일일 3대 지수 정밀 파생 모듈)
+ * Daily Fortune Engine (오늘의 판정과 금전·애정·활력 풀이)
  * 
  * 마보살 엔진 원칙:
  * 1. 기존 명리 원천 계산(Phase 1~13)은 일체 변경하지 않고 보존한다.
  * 2. SajuCore(일간, 오행, 용신), SignalEngine(5대 축, 재성/관성/식상 신호), RelationshipEngine(합/충)을
  *    당일 일진(오늘의 간지)과 명리학적으로 결합하여,
- *    점수는 [천기지수] 하나이며 날의 규칙(auspicious-day-engine의 readDay)에서 나온다.
+ *    날의 판정은 길일 엔진(auspicious-day-engine의 judgeDay)에서 나오며 점수는 없다.
  *    금전·애정·활력은 점수를 따로 매기지 않고 그날의 근거 문장만 보여 준다.
  * 3. 사주 미입력 시에는 당일 천기 기본 기운을 산출하되, 사주 입력 시 1:1 맞춤 정밀 지수로 동적 전환된다.
  */
 
+import { CLASH_OF, UNION_OF } from '../saju-ledger/relations.js';
 import { SajuCoreOutput } from '../saju-core/saju-core-engine.js';
 import { SignalOutput } from '../signal/signal-engine.js';
 import { RelationshipOutput } from '../relationship/relationship-engine.js';
-import { getSolarMonthBranch, readDay } from './auspicious-day-engine.js';
+import { DAY_VERDICT_LABEL, judgeDay, type DayVerdict } from './auspicious-day-engine.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
 
 export interface DailyFortuneInput {
@@ -26,8 +27,10 @@ export interface DailyFortuneInput {
 }
 
 export interface DailyFortuneScores {
-  // 1. 천기지수 (종합 길흉 지수)
-  celestialScore: number;
+  // 1. 그날의 판정
+  verdict: DayVerdict;
+  /** 판정의 까닭 (길일 엔진의 근거) */
+  reasons: string[];
   gradeBadge: string;
   summaryTitle: string;
   summaryDesc: string;
@@ -58,14 +61,8 @@ const BRANCH_ELEMENTS: Record<string, '목' | '화' | '토' | '금' | '수'> = {
 };
 
 // 지지 6합
-const SIX_HARMONIES: Record<string, string> = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘', 진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
 
 // 지지 6충
-const SIX_CLASHES: Record<string, string> = {
-  자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인', 묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
-};
 
 export class DailyFortuneEngine {
   /**
@@ -112,7 +109,7 @@ export class DailyFortuneEngine {
   }
 
   /**
-   * 천기지수 및 3대 운세 지수 정밀 계산
+   * 오늘의 판정과 세 가지 풀이
    */
   public static calculate(input: DailyFortuneInput): DailyFortuneScores {
     const today = this.getDailyPillar(input.targetDate || new Date());
@@ -152,41 +149,28 @@ export class DailyFortuneEngine {
     const yongshin = strengthAny?.yongshin || '화';
     const heeshin = strengthAny?.heeshin || '토';
 
-    // 1. [천기지수 계산] 날의 좋고 나쁨은 한 규칙(readDay)으로만 잰다
-    const date = input.targetDate || new Date();
+    // 1. [그날의 판정] 길일 엔진 그대로
     const pillarsAny = (core.four_pillars || coreAny?.pillars) as any;
     const branchOf = (p: any): EarthlyBranch | undefined => (typeof p?.branch === 'object' ? p.branch.char : p?.branch) || undefined;
-    const day = readDay(today.stem as HeavenlyStem, today.branch as EarthlyBranch, getSolarMonthBranch(date), {
+    const { verdict, reasons } = judgeDay(input.targetDate || new Date(), {
       dayStem: dayStem as HeavenlyStem,
       dayBranch: dayBranch as EarthlyBranch,
       otherBranches: [pillarsAny?.year, pillarsAny?.month, pillarsAny?.hour].map(branchOf).filter((b): b is EarthlyBranch => !!b),
       yongshin: String(yongshin).charAt(0) as FiveElement,
       heeshin: String(heeshin).charAt(0) as FiveElement,
     });
-    const celestialScore = day.score;
-    const isHarmonious = SIX_HARMONIES[dayBranch] === today.branch;
-    const isClashing = SIX_CLASHES[dayBranch] === today.branch;
+    const isHarmonious = UNION_OF[dayBranch] === today.branch;
+    const isClashing = CLASH_OF[dayBranch] === today.branch;
 
-    // 천기지수 등급 및 텍스트 매핑
-    let gradeBadge = '평 (平)';
+    const gradeBadge = DAY_VERDICT_LABEL[verdict];
     let summaryTitle = '순리와 안정을 도모하는 평온한 하루';
     let summaryDesc = '무리한 확장보다는 현재의 흐름을 단정히 점검하고 내실을 다지기에 적합한 시간입니다.';
 
-    if (celestialScore >= 86) {
-      gradeBadge = '대길 (大吉)';
-      summaryTitle = isHarmonious
-        ? '귀인이 화합하고 결실이 맺히는 최상의 길일'
-        : '청룡의 기운이 비추니 뜻밖의 기쁜 소식이 당도합니다';
-      summaryDesc = '그동안 공들였던 계획이 수월하게 풀리고 조력자의 협조를 얻기에 가장 이로운 타이밍입니다.';
-    } else if (celestialScore >= 72) {
-      gradeBadge = '길 (吉)';
-      summaryTitle = '순풍에 돛을 단 듯 매끄러운 진행';
-      summaryDesc = '사소한 막힘이 풀려나가며 주변과의 긍정적인 교류를 통해 실속을 챙기기 좋습니다.';
-    } else if (celestialScore < 56) {
-      gradeBadge = '주의 (愼)';
-      summaryTitle = isClashing
-        ? '일지와 충돌하니 서두름을 경계하고 한 템포 쉬어갈 때'
-        : '외풍이 거칠 수 있으니 방어와 안정을 최우선할 날';
+    if (verdict === 'good') {
+      summaryTitle = isHarmonious ? '손 맞잡을 사람이 생기기 쉬운 좋은 날' : '미뤄 둔 일을 움직이기 좋은 날';
+      summaryDesc = `${reasons.join(', ')}이 드는 날입니다. 공들였던 일을 꺼내 놓기에 좋습니다.`;
+    } else if (verdict === 'rest') {
+      summaryTitle = '일지와 충돌하니 서두름을 경계하고 한 템포 쉬어갈 때';
       summaryDesc = '새로운 계약이나 감정적인 즉흥 대응을 삼가고, 확실히 검증된 일에만 집중하는 것이 현명합니다.';
     }
 
@@ -239,7 +223,8 @@ export class DailyFortuneEngine {
     }
 
     return {
-      celestialScore,
+      verdict,
+      reasons,
       gradeBadge,
       summaryTitle,
       summaryDesc,
@@ -272,15 +257,15 @@ export class DailyFortuneEngine {
       (todayStemEl === '수' && todayBranchEl === '금')
     );
 
-    const baseScore = readDay(today.stem as HeavenlyStem, today.branch as EarthlyBranch, null, {}).score;
-    const gradeBadge = '평 (平)';
+    const gradeBadge = DAY_VERDICT_LABEL.plain;
     const summaryTitle = isBranchHelpStem
       ? `${today.pillarName}일 지지가 천간을 생하는 길조의 기운`
       : `${today.pillarName}일 맑고 차분하게 정돈되는 천기의 흐름`;
     const summaryDesc = '천간과 지지가 빚어내는 자연의 조화 속에 중요한 결정을 내리기 유익한 시간입니다.';
 
     return {
-      celestialScore: baseScore,
+      verdict: 'plain',
+      reasons: [],
       gradeBadge,
       summaryTitle,
       summaryDesc,

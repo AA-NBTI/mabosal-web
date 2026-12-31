@@ -41,7 +41,7 @@ import { renderYear2027TwelveMonthAlmanacSection } from './Year2027StoryEngine.j
 import {
   renderDaewunLifeCycleChart,
   renderYearFlowChart,
-  renderGoldProgressRing,
+  renderYearVerdictCard,
   renderCheonmyeongwonFiveElementsMultiBar,
 } from '../components/VisualCharts.js';
 
@@ -163,7 +163,7 @@ export function renderPaidResultView(state: AppStateData): string {
     <!-- ══ PART 01: 원국 · 오행 · 격국·용신 (차트 + 1~3장 직결) ══ -->
     <section id="pr-act-1" class="paid-act-section" style="scroll-margin-top:68px;">
       ${renderActDivider('01', '타고난 원국과 오행의 판', '4주 8자 설계도 · 오행 에너지 균형 · 격국과 용신')}
-      ${renderGoldProgressRing(reportCtx.yearScore2027, '2027 흐름', outlook2027.badge, outlook2027.title, outlook2027.short)}
+      ${renderYearVerdictCard(outlook2027.badge, outlook2027.title, outlook2027.short)}
       ${renderIntroSectorMabosalCard('pillars', userName)}
       ${renderMiniSajuPillarsCard({
         year: pillars.year,

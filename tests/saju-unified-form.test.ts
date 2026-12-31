@@ -252,26 +252,22 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const luckyCal = dailyZodiacMagiEngine.getMonthlyLuckyCalendarData(year, month, '자', 1984);
     const magiCal = dailyZodiacMagiEngine.getMonthlyMagiCalendarData(year, month, '자', 1984);
 
-    expect(reading.fortune.luckyRate + reading.fortune.magiRate).toBe(100);
     expect(luckyCal.days.length).toBe(magiCal.days.length);
 
     for (let i = 0; i < luckyCal.days.length; i++) {
-      expect(luckyCal.days[i].luckyRate + magiCal.days[i].magiRate).toBe(100);
-      if (luckyCal.days[i].isGoldenDay) {
-        expect(luckyCal.days[i].luckyRate).toBeGreaterThanOrEqual(69);
-      }
+      expect(luckyCal.days[i].verdict).toBe(magiCal.days[i].verdict);
+      expect(luckyCal.days[i].isGoldenDay).toBe(luckyCal.days[i].verdict === 'good');
+      expect(magiCal.days[i].isWarningDay).toBe(magiCal.days[i].verdict === 'rest');
+      expect(luckyCal.days[i]).not.toHaveProperty('luckyRate');
     }
 
-    const todayLucky = luckyCal.days.find(d => d.date === todayDate)!;
-    const todayMagi = magiCal.days.find(d => d.date === todayDate)!;
-    expect(todayLucky.luckyRate).toBe(reading.fortune.luckyRate);
-    expect(todayMagi.magiRate).toBe(reading.fortune.magiRate);
+    expect(luckyCal.days.find(d => d.date === todayDate)!.verdict).toBe(reading.fortune.verdict);
 
-    // 점수는 글자에서만 나온다 (보기 좋으라고 넣는 흔들림이 없다). 대길일은 절기월마다 최대 3일
-    expect(new Set(luckyCal.days.map(d => d.luckyRate)).size).toBeGreaterThanOrEqual(3);
+    // 좋은 날은 길일 엔진이 고른 날뿐이다 (절기월마다 최대 3일)
     expect(luckyCal.bestDays.length).toBeLessThanOrEqual(6);
+    expect(luckyCal.days.filter(d => d.isGoldenDay).length).toBe(luckyCal.bestDays.length);
 
-    // 회원용 1:1 개인화 행운달력·마기달력도 모든 날짜에서 합산 100% 보장
+    // 회원용 1:1 개인화 행운달력·마기달력도 모든 날짜에서 같은 판정
     const mockSajuCore = {
       four_pillars: {
         year: { stem: { char: '을', element: '목' }, branch: { char: '묘', element: '목' } },
@@ -285,7 +281,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     const pMagi = dailyZodiacMagiEngine.getPersonalizedMonthlyMagiCalendarData(year, month, { sajuCore: mockSajuCore });
     expect(pLucky.days.length).toBe(pMagi.days.length);
     for (let i = 0; i < pLucky.days.length; i++) {
-      expect(pLucky.days[i].luckyRate + pMagi.days[i].magiRate).toBe(100);
+      expect(pLucky.days[i].verdict).toBe(pMagi.days[i].verdict);
     }
   });
 });

@@ -154,9 +154,9 @@ describe('[Architecture 3단계] fortune-adapter & personal score engine', () =>
     // 서로 다른 사주 원국이므로 일간 오행과 용신이 달라야 함
     expect(adaptedA?.input.sajuCore?.day_element).not.toEqual(adaptedB?.input.sajuCore?.day_element);
 
-    // 점수는 하나이고, 점수나 영역별 근거 가운데 하나는 사주에 따라 달라야 함
+    // 점수는 없고, 판정이나 영역별 근거 가운데 하나는 사주에 따라 달라야 함
     const hasDifference =
-      scoresA.celestialScore !== scoresB.celestialScore ||
+      scoresA.verdict !== scoresB.verdict ||
       scoresA.moneyDesc !== scoresB.moneyDesc ||
       scoresA.loveDesc !== scoresB.loveDesc ||
       scoresA.vitalityDesc !== scoresB.vitalityDesc;

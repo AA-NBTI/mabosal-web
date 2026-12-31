@@ -9,6 +9,7 @@
  * 5. 독자적인 임의 휴리스틱을 전면 배제하고 프로젝트 공인 엔진 결과와 100% 동일한 Ground Truth를 보존합니다.
  */
 
+import { CLASH_OF, NOBLE_BRANCHES } from '../saju-ledger/relations.js';
 import { HeavenlyStem, EarthlyBranch, FourPillars, Pillar } from '../../core/types.js';
 import { STEM_INFO, BRANCH_INFO } from '../../core/constants.js';
 import { STEM_MAP, BRANCH_MAP, SinsalCoreEngine } from '../sinsal/sinsal-core-engine.js';
@@ -276,14 +277,7 @@ export function detectBranchSinsals(b: string, dayStem: string, yearBranch: stri
   const hwagaeMap: Record<string, string> = { '인': '술', '오': '술', '술': '술', '사': '축', '유': '축', '축': '축', '신': '진', '자': '진', '진': '진', '해': '미', '묘': '미', '미': '미' };
   if (hwagaeMap[yearBranch] === b) sins.push('화개살(華蓋)');
 
-  const guiinMap: Record<string, string[]> = {
-    '갑': ['축', '미'], '무': ['축', '미'], '경': ['축', '미'],
-    '을': ['자', '신'], '기': ['자', '신'],
-    '병': ['해', '유'], '정': ['해', '유'],
-    '임': ['사', '묘'], '계': ['사', '묘'],
-    '신': ['오', '인']
-  };
-  if (guiinMap[dayStem]?.includes(b)) sins.push('천을귀인(天乙貴人)');
+  if (NOBLE_BRANCHES[dayStem as HeavenlyStem]?.includes(b as EarthlyBranch)) sins.push('천을귀인(天乙貴人)');
 
   return sins;
 }
@@ -762,10 +756,6 @@ export class LifeAnalysisWarehouseBuilder {
       ['시지', fourPillars.hour],
     ];
 
-    const clashes: Record<string, string> = {
-      '자': '오', '축': '미', '인': '신', '묘': '유', '진': '술', '사': '해',
-      '오': '자', '미': '축', '신': '인', '유': '묘', '술': '진', '해': '사'
-    };
 
     const combines: Record<string, string> = {
       '자': '축', '축': '자', '인': '해', '해': '인', '묘': '술', '술': '묘',
@@ -774,7 +764,7 @@ export class LifeAnalysisWarehouseBuilder {
 
     pEntries.forEach(([name, p]) => {
       if (!p) return;
-      if (clashes[b] === p.branch) list.push(`${name}(${p.branch})와 충(沖)`);
+      if (CLASH_OF[b] === p.branch) list.push(`${name}(${p.branch})와 충(沖)`);
       if (combines[b] === p.branch) list.push(`${name}(${p.branch})와 육합(六合)`);
     });
 

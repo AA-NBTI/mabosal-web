@@ -4,6 +4,8 @@
  * - 여기서는 지어내지 않는다. 계산한 값과 그 뜻 한 줄만 둔다
  */
 
+import { NOBLE_BRANCHES } from './relations.js';
+export { NOBLE_BRANCHES };
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import type { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem } from '../../core/types.js';
 import { calculateGongmang, getTwelveStage } from '../life-analysis/life-analysis-warehouse.js';
@@ -172,10 +174,6 @@ export function buildNatalLedger(input: FourPillars, strengthText: string): Ledg
   ];
 }
 
-/** 태어난 날의 윗글자마다 천을귀인이 되는 아랫글자 */
-export const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
-  갑: ['축', '미'], 을: ['자', '신'], 병: ['해', '유'], 정: ['해', '유'], 무: ['축', '미'], 기: ['자', '신'], 경: ['축', '미'], 신: ['인', '오'], 임: ['사', '묘'], 계: ['사', '묘'],
-};
 
 /** 태어난 해의 띠를 기준으로, 같은 무리마다 삼재 세 해와 도화·역마·화개의 글자 */
 const GROUPS: Array<{ members: string; samjae: string; dohwa: EarthlyBranch; yeokma: EarthlyBranch; hwagae: EarthlyBranch }> = [

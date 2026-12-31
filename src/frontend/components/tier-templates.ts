@@ -5,6 +5,7 @@
  * 사용자 예시 텍스트의 구조, 톤앤매너, 섹션 및 서술 체계를 100% 충실하게 구현
  */
 
+import { CLASH_OF, UNION_OF } from '../../modules/saju-ledger/relations.js';
 import { resolveBirthDate } from '../modules/birth-date/index.js';
 import { monthRuleFactors, monthScoreOf, outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/luck-rule.js';
 import { AppStateData } from '../state/app-state.js';
@@ -101,7 +102,6 @@ export interface ReportMetaContext {
   outlook2027: YearOutlook;
   outlook2028: YearOutlook;
   /** 2027년 판정 점수 (45~96) */
-  yearScore2027: number;
   /** 연도별 판정 합계. 달 점수도 이 값만큼 함께 오르내린다 */
   yearPoints: Readonly<Record<number, number>>;
   currentDaewunAdvice: string;
@@ -192,10 +192,6 @@ export function judgeYearOutlook(params: YearOutlookParams): YearOutlook {
   return outlookOfPoints(sumYearPoints(params));
 }
 
-/** 화면에 보이는 한 해 점수. 판정과 같은 합계를 쓰므로 문장과 점수가 어긋나지 않는다 */
-export function scoreYearOutlook(params: YearOutlookParams): number {
-  return Math.max(45, Math.min(96, 68 + sumYearPoints(params) * 7));
-}
 
 export const YEAR_OUTLOOK_TEXT: Record<YearOutlook, { badge: string; short: string; advice: string; title: string; signs: string[] }> = {
   good: {
@@ -530,7 +526,6 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   };
   const outlook2026 = judgeYearOutlook(yearParams('병', '오', r2026));
   const outlook2027 = judgeYearOutlook(yearParams('정', '미', r2027));
-  const yearScore2027 = scoreYearOutlook(yearParams('정', '미', r2027));
   const outlook2028 = judgeYearOutlook(yearParams('무', '신', r2028));
 
   const year2026Summary = `2026년 병오년(丙午年)은 화(火) 기운이 강해지며 **${r2026.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2026].short}`;
@@ -712,7 +707,6 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     outlook2026,
     outlook2027,
     outlook2028,
-    yearScore2027,
     yearPoints,
     currentDaewunAdvice,
     primarySinsalName: primarySinsal.name,
@@ -891,14 +885,6 @@ export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOpt
 
 const STEMS_ORDER = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
 const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
-const CLASH_PAIRS: Record<string, string> = {
-  자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인',
-  묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
-};
-const HARMONY_PAIRS: Record<string, string> = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘',
-  진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
 
 /** 열두 달을 행운달·마기달·평달로 나눈다. 해가 달라도 달의 아랫글자는 같아 결과가 같다 */
 export function buildYearMonthKinds(state: AppStateData): YearMonthKinds | null {

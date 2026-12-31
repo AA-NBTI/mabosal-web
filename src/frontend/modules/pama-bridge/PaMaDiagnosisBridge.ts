@@ -6,6 +6,7 @@
  *   순서로 100% 개인화된 진단 패킷을 생성합니다.
  */
 
+import { CLASH_OF, UNION_OF } from '../../../modules/saju-ledger/relations.js';
 import type { MabosalSessionState } from '../../../modules/phase13/phase13-types.js';
 import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
 import { appState } from '../../state/app-state.js';
@@ -138,15 +139,7 @@ const NATURAL_MA_BY_DOMAIN: Record<string, string> = {
   가족마: '가까운 식구와 터전 문제로 마음이 편치 않은 마(魔)',
 };
 
-const CLASH_PAIRS: Record<string, string> = {
-  자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인',
-  묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
-};
 
-const HARMONY_PAIRS: Record<string, string> = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘',
-  진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
 
 /** 무작위 생년월일시 3,000건에서 잰 10%~90% 지점 값 (신살 정의가 바뀌면 다시 재야 한다) */
 const RISK_DECILES = {
@@ -183,13 +176,13 @@ const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', 
 function describeDipReason(session: MabosalSessionState, month: number): string {
   const { day, month: natalMonth, year, hour } = session.fact.four_pillars;
   const branch = MONTH_BRANCHES[month - 1];
-  if (CLASH_PAIRS[day.branch] === branch) {
+  if (CLASH_OF[day.branch] === branch) {
     return `내 중심 자리인 일지(${day.branch})와 그달의 지지(${branch})가 정면으로 부딪혀(충) 계획과 관계가 흔들리기 쉬운 달`;
   }
-  if (CLASH_PAIRS[natalMonth.branch] === branch) {
+  if (CLASH_OF[natalMonth.branch] === branch) {
     return `사회·일 자리인 월지(${natalMonth.branch})와 그달의 지지(${branch})가 부딪혀 일터와 거래에서 변수가 생기기 쉬운 달`;
   }
-  if ([year.branch, hour?.branch].some(b => b && CLASH_PAIRS[b] === branch)) {
+  if ([year.branch, hour?.branch].some(b => b && CLASH_OF[b] === branch)) {
     return `원국의 지지와 그달의 지지(${branch})가 부딪혀 주변 환경에 변수가 생기기 쉬운 달`;
   }
   const hit = buildYearMonthKinds({ ...appState.getState(), sessionState: session, productOutputSet: null })

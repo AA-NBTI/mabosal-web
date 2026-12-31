@@ -3,13 +3,14 @@
  * 
  * [개선 원칙]
  * 1. 100세 이하 (80세~99세) 출생연도 전수 지원.
- * 2. 행운지수(%)와 마기지수(%) 합산 100% 제로섬/상호보완 시스템 (행운% + 마기% = 100%).
+ * 2. 점수는 없고 좋은 날·보통 날·쉬어 갈 날로만 가른다 (길일 엔진).
  * 3. 방비책에 괄호나 사족 없는 오행/물상 기반 순수 단일 핵심 키워드 제공 (예: '말조심', '물조심', '차조심', '서쪽주의').
  * 4. 한글 우선 표기 및 한자 병기 [한글(漢字)], 명리 원리 고대비 화이트(#FFFFFF) 처리 지원.
  */
 
+import { CLASH_OF, NOBLE_BRANCHES } from '../../modules/saju-ledger/relations.js';
 import { DailyFortuneEngine } from '../../modules/daily-fortune/daily-fortune-engine.js';
-import { getSolarMonthBranch, getSolarMonthDayPicks, readDay, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
+import { getSolarMonthDayPicks, judgeDay, type DayVerdict, type AuspiciousDayInput, type DayPick } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
 
 export interface ZodiacInfoMeta {
@@ -52,8 +53,8 @@ export interface DailyReadingResult {
     coreMechanic: string;
   };
   fortune: {
-    luckyRate: number;            // 행운지수 (%)
-    magiRate: number;             // 마기지수 (%) -> luckyRate + magiRate = 100%
+    /** 오늘의 판정 (길일 엔진) */
+    verdict: DayVerdict;
     opportunityArea: string;
     theme: string;
     summary: string;
@@ -66,7 +67,6 @@ export interface DailyReadingResult {
     riskDetail: string;
   };
   magi: {
-    magiRate: number;             // 마기지수 (%)
     name: string;
     trigger: string;
     risk: string;
@@ -113,21 +113,13 @@ function getYearGanjiData(year: number) {
   };
 }
 
-const CHEON_EUL_GUIN: Record<string, string[]> = {
-  갑: ['축', '미'], 무: ['축', '미'], 경: ['축', '미'],
-  을: ['자', '신'], 기: ['자', '신'],
-  병: ['해', '유'], 정: ['해', '유'],
-  임: ['사', '묘'], 계: ['사', '묘'],
-  신: ['인', '오'],
-};
 
 const STEM_HARMONY_PAIRS: Record<string, string> = {
   갑: '기', 기: '갑', 을: '경', 경: '을', 병: '신', 신: '병', 정: '임', 임: '정', 무: '계', 계: '무',
 };
 
 interface ZodiacDayMetrics {
-  luckyRate: number;
-  magiRate: number;
+  verdict: DayVerdict;
   isSixHarm: boolean;
   isThreeHarm: boolean;
   isClash: boolean;
@@ -141,9 +133,8 @@ interface ZodiacDayMetrics {
 
 /**
  * 오늘의 운세 · 행운달력 · 마기달력이 공통 사용하는 단일 일진 점수 엔진
- * - 행운지수(%) + 마기지수(%) = 100% 제로섬 보장
- * - 점수는 날의 규칙(readDay) 하나로 낸다
- * - 대길(isGoldenDay)은 길일 엔진이 고른 날
+ * - 점수는 없고 좋은 날·보통 날·쉬어 갈 날만 낸다
+ * - 판정은 길일 엔진(judgeDay) 그대로
  */
 function computeZodiacDayMetrics(
   yearInfo: ReturnType<typeof getYearGanjiData>,
@@ -174,37 +165,20 @@ function computeZodiacDayMetrics(
   );
 
   const isClash =
-    (yBr === '자' && tBr === '오') || (yBr === '오' && tBr === '자') ||
-    (yBr === '축' && tBr === '미') || (yBr === '미' && tBr === '축') ||
-    (yBr === '인' && tBr === '신') || (yBr === '신' && tBr === '인') ||
-    (yBr === '묘' && tBr === '유') || (yBr === '유' && tBr === '묘') ||
-    (yBr === '진' && tBr === '술') || (yBr === '술' && tBr === '진') ||
-    (yBr === '사' && tBr === '해') || (yBr === '해' && tBr === '사');
+    CLASH_OF[yBr] === tBr;
 
   const isPenalty =
     (['인', '사', '신'].includes(yBr) && ['인', '사', '신'].includes(tBr) && yBr !== tBr) ||
     (['축', '술', '미'].includes(yBr) && ['축', '술', '미'].includes(tBr) && yBr !== tBr);
 
-  // 띠만 알 때도 날의 규칙은 같다. 모르는 글자는 셈에 넣지 않는다
-  const score = readDay(tStem as HeavenlyStem, tBr as EarthlyBranch, getSolarMonthBranch(targetDate), {
-    dayStem: yStem as HeavenlyStem,
-    dayBranch: yBr as EarthlyBranch,
-  }).score;
-
-  const luckyRate = score;
-  const magiRate = 100 - luckyRate;
-  // 대길일은 유료 길일과 같은 방식(절기월마다 3일)으로 뽑는다
-  const iso = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
-  const isGoldenDay = getSolarMonthDayPicks(targetDate.getFullYear(), targetDate.getMonth() + 1, {
-    dayStem: yStem as HeavenlyStem, dayBranch: yBr as EarthlyBranch, otherBranches: [],
-  }).luckyDays.some(d => d.date === iso);
-  const isWarningDay = isClash || isPenalty || magiRate >= 65;
+  // 띠만 알아도 판정은 길일 엔진 그대로다. 모르는 글자는 넣지 않는다
+  const { verdict } = judgeDay(targetDate, { dayStem: yStem as HeavenlyStem, dayBranch: yBr as EarthlyBranch, otherBranches: [] });
+  const isGoldenDay = verdict === 'good';
+  const isWarningDay = verdict === 'rest';
 
   let actionTag = '계획 추진';
   if (isGoldenDay) {
     actionTag = isSixHarm ? '계약·협상 대길' : '귀인·성과 대길';
-  } else if (luckyRate >= 75) {
-    actionTag = '협업·확장 유리';
   } else if (isWarningDay) {
     actionTag = '신중·방어 우선';
   }
@@ -214,13 +188,10 @@ function computeZodiacDayMetrics(
     avoidTag = '날인·이동 주의 필요';
   } else if (isPenalty) {
     avoidTag = '언쟁·계약 신중 권고';
-  } else if (magiRate >= 50) {
-    avoidTag = '무리한 결정 자제';
   }
 
   return {
-    luckyRate,
-    magiRate,
+    verdict,
     isSixHarm,
     isThreeHarm,
     isClash,
@@ -351,16 +322,10 @@ export const dailyZodiacMagiEngine = {
                         (['인', '오', '술'].includes(yBr) && ['인', '오', '술'].includes(tBr)) ||
                         (['사', '유', '축'].includes(yBr) && ['사', '유', '축'].includes(tBr));
 
-    const isClash = (yBr === '자' && tBr === '오') || (yBr === '오' && tBr === '자') ||
-                    (yBr === '축' && tBr === '미') || (yBr === '미' && tBr === '축') ||
-                    (yBr === '인' && tBr === '신') || (yBr === '신' && tBr === '인') ||
-                    (yBr === '묘' && tBr === '유') || (yBr === '유' && tBr === '묘') ||
-                    (yBr === '진' && tBr === '술') || (yBr === '술' && tBr === '진') ||
-                    (yBr === '사' && tBr === '해') || (yBr === '해' && tBr === '사');
+    const isClash = CLASH_OF[yBr] === tBr;
 
     const dayMetrics = computeZodiacDayMetrics(yearInfo, todayStem, todayBranch, now);
-    const luckyRate = dayMetrics.luckyRate;
-    const magiRate = dayMetrics.magiRate; // luckyRate + magiRate === 100
+    const { verdict } = dayMetrics;
     let firstHour = '09:00 ~ 11:00';
     let firstHourAct = '오전 기획 및 제안';
     let secondHour = '14:00 ~ 16:00';
@@ -463,8 +428,7 @@ export const dailyZodiacMagiEngine = {
         coreMechanic,
       },
       fortune: {
-        luckyRate,
-        magiRate,
+        verdict,
         opportunityArea: stemTheme,
         theme: `${yearInfo.ganjiName} 오늘의 기회: ${stemTheme}`,
         summary: `${ageContext}${stemOpportunity} 지지의 흐름 또한 ${branchRelation.split(':')[0]} 구조로 뒷받침되므로 순리에 맞게 행동하면 순탄히 풀립니다.`,
@@ -477,7 +441,6 @@ export const dailyZodiacMagiEngine = {
         riskDetail: magiRisk,
       },
       magi: {
-        magiRate,
         name: magiType,
         trigger: magiTrigger,
         risk: magiRisk,
@@ -490,19 +453,19 @@ export const dailyZodiacMagiEngine = {
         let cStrategy = defensePlan;
         let cKeyword = defenseKeyword || '신중처신';
 
-        if (magiRate >= 40) {
+        if (verdict === 'rest') {
           pType = '마기 소멸 방비';
-          cBasis = `오늘 ${branchRelation.split(':')[0]}의 영향으로 마기 지수 ${magiRate}%(${magiType})가 감지되었습니다. ${magiRisk}`;
+          cBasis = `오늘 ${branchRelation.split(':')[0]}의 영향으로 ${magiType}를 조심할 날입니다. ${magiRisk}`;
           cStrategy = `[${cKeyword} 실천] ${defensePlan} 이를 통해 일진의 불운 마기를 사전에 안전하게 흘려보내십시오.`;
-        } else if (luckyRate >= 60) {
+        } else if (verdict === 'good') {
           pType = '행운 극대화 처방';
           cKeyword = (branchRelation.includes('합') ? '선제협력' : '기회선점');
-          cBasis = `오늘 ${branchRelation.split(':')[0]} 및 천간 ${stemTheme}의 조력으로 행운 지수 ${luckyRate}%의 강력한 호운이 유입되었습니다. ${stemOpportunity}`;
+          cBasis = `오늘 ${branchRelation.split(':')[0]} 및 천간 ${stemTheme}의 조력이 드는 좋은 날입니다. ${stemOpportunity}`;
           cStrategy = `[${cKeyword} 실천] 오늘의 호운을 온전히 수렴하기 위해 망설이지 말고 적극적으로 기회를 선점하고 소통을 확대하십시오.`;
         } else {
           pType = '내실 안정 처방';
           cKeyword = '루틴준수';
-          cBasis = `행운지수(${luckyRate}%)와 마기(${magiRate}%)가 대등하게 균형을 이루어 무리한 변동보다는 일상의 안정이 유리한 날입니다.`;
+          cBasis = '크게 밀어주지도 막지도 않는 보통 날이라 무리한 변동보다는 일상의 안정이 유리합니다.';
           cStrategy = `[${cKeyword} 실천] 새로운 일을 벌이기보다 기존 업무의 완성도를 높이고 정해진 시간표를 지키십시오.`;
         }
 
@@ -572,7 +535,7 @@ export const dailyZodiacMagiEngine = {
         years: subYears,
       },
       message: `오늘 ${todayGanjiLabel} 일진은 ${target.reason}의 길한 기운이 충만합니다. 특히 ${target.luckyAnimal}띠와 ${target.subAnimal}띠 분들에게 성과와 귀인의 기회가 열려 있습니다.`,
-      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 1:1 개인 맞춤 행운지수와 제1·제2 길시를 확인하실 수 있습니다.'
+      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 오늘이 어떤 날인지와 제1·제2 길시를 확인하실 수 있습니다.'
     };
   },
 
@@ -645,7 +608,7 @@ export const dailyZodiacMagiEngine = {
         years: penaltyYears,
       },
       warningMessage: `오늘 ${todayGanjiLabel} 일진은 ${targetClash.reason}의 기운이 지배적입니다. 특히 ${targetClash.animal}띠와 ${targetPenalty.animal}띠 분들의 기운 변동폭이 크므로 충돌과 돌발 행동을 경계해야 합니다.`,
-      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 1:1 개인 맞춤 마기지수와 현실적 리스크를 즉시 확인하실 수 있습니다.'
+      actionGuide: '아래에서 [12간지 띠]와 [출생연도]를 선택하시면 오늘 조심할 일를 즉시 확인하실 수 있습니다.'
     };
   },
 
@@ -687,7 +650,7 @@ export const dailyZodiacMagiEngine = {
         date: day,
         dayOfWeek: targetDate.getDay(),
         pillarName: pillar.pillarName || `${tStem}${tBr}`,
-        luckyRate: metrics.luckyRate,
+        verdict: metrics.verdict,
         isGoldenDay: metrics.isGoldenDay,
         actionTag: metrics.actionTag,
       });
@@ -705,7 +668,7 @@ export const dailyZodiacMagiEngine = {
 
   /**
    * [월간 마기 달력 전용 데이터 생성]
-   * 해당 월의 1일~말일까지 각 날짜의 마기지수와 요주의 경보일(피결정일) 산출
+   * 해당 월의 1일~말일까지 각 날짜의 판정과 요주의 경보일(피결정일) 산출
    */
   getMonthlyMagiCalendarData(year: number, month: number, zodiacKey: string = '자', birthYear?: number) {
     const meta = ZODIAC_INFOS.find(z => z.key === zodiacKey || z.animal === zodiacKey) || ZODIAC_INFOS[0];
@@ -726,7 +689,7 @@ export const dailyZodiacMagiEngine = {
         date: day,
         dayOfWeek: targetDate.getDay(),
         pillarName: pillar.pillarName || `${tStem}${tBr}`,
-        magiRate: metrics.magiRate,
+        verdict: metrics.verdict,
         isWarningDay: metrics.isWarningDay,
         avoidTag: metrics.avoidTag,
         isClash: metrics.isClash,
@@ -746,8 +709,8 @@ export const dailyZodiacMagiEngine = {
 
   /**
    * [1:1 개인 사주 원국 맞춤 일진 지표 공통 산출]
-   * 개인화 행운달력·마기달력이 동일 지표를 공유하여 항상 행운% + 마기% = 100% 보장
-   * 길일 여부(isGoldenDay)는 점수가 아니라 길일 엔진의 판정을 그대로 받는다
+   * 개인화 행운달력·마기달력이 같은 판정을 공유한다
+   * 판정은 길일 엔진의 것을 그대로 받는다
    */
   _computePersonalizedDayMetrics(
     targetDate: Date,
@@ -760,12 +723,7 @@ export const dailyZodiacMagiEngine = {
     const tBr = pillar.branch;
 
     const isClash =
-      (dayBranch === '자' && tBr === '오') || (dayBranch === '오' && tBr === '자') ||
-      (dayBranch === '축' && tBr === '미') || (dayBranch === '미' && tBr === '축') ||
-      (dayBranch === '인' && tBr === '신') || (dayBranch === '신' && tBr === '인') ||
-      (dayBranch === '묘' && tBr === '유') || (dayBranch === '유' && tBr === '묘') ||
-      (dayBranch === '진' && tBr === '술') || (dayBranch === '술' && tBr === '진') ||
-      (dayBranch === '사' && tBr === '해') || (dayBranch === '해' && tBr === '사');
+      CLASH_OF[dayBranch] === tBr;
 
     const isPenalty =
       (['인', '사', '신'].includes(dayBranch) && ['인', '사', '신'].includes(tBr) && dayBranch !== tBr) ||
@@ -779,19 +737,13 @@ export const dailyZodiacMagiEngine = {
       gender,
       targetDate,
     });
-
-    const luckyRate = scores.celestialScore;
-    const magiRate = 100 - luckyRate;
-
-    // 길일은 엔진에서 일지충·형을 이미 제외했다. 점수만 낮은 날이 길일과 경보일로 동시에 표시되지 않게 막는다.
-    const isWarningDay = isClash || isPenalty || (magiRate >= 65 && !isGoldenDay);
+    const { verdict } = scores;
+    const isWarningDay = verdict === 'rest';
 
     let actionTag = '계획 추진';
     if (isGoldenDay) {
       actionTag = '성취·도약 대길';
-    } else if (luckyRate >= 72) {
-      actionTag = '순조로운 진행';
-    } else if (isWarningDay || luckyRate < 50) {
+    } else if (isWarningDay) {
       actionTag = '신중·내실 점검';
     }
 
@@ -800,15 +752,12 @@ export const dailyZodiacMagiEngine = {
       avoidTag = '일지충·날인 주의 필요';
     } else if (isPenalty) {
       avoidTag = '삼형·언쟁 신중 권고';
-    } else if (isWarningDay) {
-      avoidTag = '기운상극·결정 신중 권고';
     }
 
     return {
       pillar,
       scores,
-      luckyRate,
-      magiRate,
+      verdict,
       isGoldenDay,
       isWarningDay,
       isClash,
@@ -856,7 +805,7 @@ export const dailyZodiacMagiEngine = {
         date: day,
         dayOfWeek: targetDate.getDay(),
         pillarName: m.pillar.pillarName,
-        luckyRate: m.luckyRate,
+        verdict: m.verdict,
         isGoldenDay: m.isGoldenDay,
         actionTag: m.actionTag,
         gradeBadge: m.scores.gradeBadge,
@@ -918,7 +867,7 @@ export const dailyZodiacMagiEngine = {
         date: day,
         dayOfWeek: targetDate.getDay(),
         pillarName: m.pillar.pillarName,
-        magiRate: m.magiRate,
+        verdict: m.verdict,
         isWarningDay: m.isWarningDay,
         avoidTag: m.avoidTag,
         isClash: m.isClash,

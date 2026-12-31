@@ -3,6 +3,7 @@
  * 신년운 본문은 YearStoryView.ts가 맡는다
  */
 
+import { CLASH_OF, UNION_OF } from '../../modules/saju-ledger/relations.js';
 import { AppStateData } from '../state/app-state.js';
 import { TenGodsEngine } from '../../modules/saju-core/ten-gods.js';
 import type { MonthKind } from '../../modules/luck/month-kind-engine.js';
@@ -87,14 +88,6 @@ export interface Year2027MonthDetail {
   oneLineAction: string;
 }
 
-const CLASH_MAP: Record<string, string> = {
-  자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인',
-  묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
-};
-const HARMONY_MAP: Record<string, string> = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘',
-  진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
 
 const TENGOD_MONTH_WEALTH: Record<TenGod, string> = {
   비견: '주체적 지출 통제가 필요한 달입니다. 공동 구매·동업성 지출보다 내 명의의 핵심 저축 비중을 높이십시오.',
@@ -166,8 +159,8 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
       // default safe
     }
 
-    const clashTarget = CLASH_MAP[branchKor];
-    const harmoTarget = HARMONY_MAP[branchKor];
+    const clashTarget = CLASH_OF[branchKor];
+    const harmoTarget = UNION_OF[branchKor];
     let natalNote = `월운 ${stemKor}${branchKor}(${pt.stemBranch})의 ${STEM_EL[stemKor]}·${BRANCH_EL[branchKor]} 기운이 원국에 안정적으로 유입`;
     let natalTouch: MonthTouch = 'none';
     if (dayBranch === clashTarget) {

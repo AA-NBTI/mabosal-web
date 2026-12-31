@@ -11,6 +11,7 @@
  * 5. Zero-Gender Leakage: 결혼마, 연애마는 오직 SpouseFactLayer만 소비
  */
 
+import { NOBLE_BRANCHES } from '../saju-ledger/relations.js';
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import { EarthlyBranch, FiveElement, HeavenlyStem, TenGod } from '../../core/types.js';
 import { sinsalCoreEngine } from '../sinsal/sinsal-core-engine.js';
@@ -107,19 +108,7 @@ function countDohwaBranches(fact: MaModuleInputFact): number {
 /** 천을귀인 지지 보유 여부 (일간 기준 고전 천을귀인 지지) */
 function hasCheonEulGuiIn(fact: MaModuleInputFact): boolean {
   const dayStem = fact.day_stem;
-  const nobleBranchesMap: Record<HeavenlyStem, EarthlyBranch[]> = {
-    갑: ['축', '미'],
-    을: ['자', '신'],
-    병: ['해', '유'],
-    정: ['해', '유'],
-    무: ['축', '미'],
-    기: ['자', '신'],
-    경: ['축', '미'],
-    신: ['인', '오'],
-    임: ['사', '묘'],
-    계: ['사', '묘'],
-  };
-  const targets = nobleBranchesMap[dayStem] ?? [];
+  const targets = NOBLE_BRANCHES[dayStem] ?? [];
   const fp = fact.four_pillars;
   return (
     targets.includes(fp.year.branch) ||

@@ -1,3 +1,4 @@
+import { DAY_VERDICT_LABEL, type DayVerdict } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import { dailyZodiacMagiEngine } from '../services/DailyZodiacMagiEngine.js';
 import { AuthService } from '../state/auth-service.js';
 import { AppStateData } from '../state/app-state.js';
@@ -92,7 +93,7 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
               </div>
             </div>
             <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : '#dfe2f1'}; font-weight: 700; margin: 2px 0; word-break: keep-all; text-align: center;">
-              행운<wbr>지수 ${d.luckyRate}%
+              ${DAY_VERDICT_LABEL[d.verdict as DayVerdict]}
             </div>
             <div style="font-size: 0.65rem; color: ${isToday ? '#93c5fd' : d.isGoldenDay ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 600; line-height: 1.2; text-align: center;">
               ${d.actionTag}
@@ -109,7 +110,7 @@ export function renderMemberLuckyCalendarWidget(state: AppStateData): string {
         ${year}년 ${month}월 행운 달력
       </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
-        대길일은 그날의 일진이 내 사주의 용신·합·귀인과 맞는지로 고르고, 행운지수는 하루 전체의 흐름을 점수로 나타냅니다. 그래서 지수가 더 높은 날이 대길일이 아닐 수도 있습니다.
+        대길일은 그날의 일진이 내 사주의 용신·합·귀인과 맞는지로 고르고, 태어난 날과 충이 드는 날은 쉬어 갈 날로, 나머지는 보통 날로 보여 드립니다.
       </p>
     </div>
 
@@ -188,7 +189,7 @@ export function renderMemberMagiCalendarWidget(state: AppStateData): string {
               </div>
             </div>
             <div style="font-size: 0.72rem; color: ${isToday ? '#93c5fd' : isCriticalClash ? '#fca5a5' : '#dfe2f1'}; font-weight: 700; margin: 2px 0; word-break: keep-all; text-align: center;">
-              마기 ${d.magiRate}%
+              ${DAY_VERDICT_LABEL[d.verdict as DayVerdict]}
             </div>
             <div style="font-size: 0.65rem; color: ${isToday ? '#93c5fd' : isCriticalClash ? '#f87171' : d.isWarningDay ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 600; line-height: 1.2; text-align: center;">
               ${d.avoidTag}
@@ -205,7 +206,7 @@ export function renderMemberMagiCalendarWidget(state: AppStateData): string {
         ${year}년 ${month}월 마기 달력
       </h2>
       <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">
-        이달의 피해야 할 요주의 결정일과 마기지수를 확인하여 리스크를 사전에 예방하세요.
+        이달의 피해야 할 요주의 결정일을 확인하여 리스크를 사전에 예방하세요.
       </p>
     </div>
 

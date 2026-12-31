@@ -2048,10 +2048,10 @@ ${content}
     return;
   }
 
-  // 0-6. 행운지수 (천기지수) 심층 분석 모달 열기
+  // 0-6. 오늘의 운세 상세 모달 열기
   if (target.closest('.interactive-fortune-score-card, [data-open-score-modal]')) {
     const card = (target.closest('.interactive-fortune-score-card') || target.closest('[data-open-score-modal]')) as HTMLElement;
-    if (card && card.dataset.score) {
+    if (card && card.dataset.verdict) {
       const scoreEl = document.getElementById('modal-fortune-score-circle');
       const titleEl = document.getElementById('modal-fortune-grade-title');
       const descEl = document.getElementById('modal-fortune-grade-desc');
@@ -2062,11 +2062,9 @@ ${content}
       const vTitleEl = document.getElementById('modal-fortune-vitality-title');
       const vDescEl = document.getElementById('modal-fortune-vitality-desc');
 
-      if (scoreEl) scoreEl.textContent = card.dataset.score;
+      if (scoreEl) scoreEl.textContent = card.dataset.verdict;
       if (titleEl) {
-        const grade = card.dataset.grade ? `${card.dataset.grade} · ` : '';
-        const title = card.dataset.title || '길조의 기운';
-        titleEl.textContent = `${grade}${title} (${card.dataset.score}점)`;
+        titleEl.textContent = card.dataset.title || '오늘의 운세';
       }
       if (descEl && card.dataset.desc) descEl.textContent = card.dataset.desc;
       if (mTitleEl) mTitleEl.textContent = '💰 금전운';

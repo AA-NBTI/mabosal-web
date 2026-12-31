@@ -8,6 +8,7 @@
  * 4. 명리 분석 근거: 오늘 일진(日辰)과 각 띠/출생연도 간지의 합·충·오행 생극에 기반하여 1:1:1 세트로 도출.
  */
 
+import { CLASH_OF, UNION_OF } from '../saju-ledger/relations.js';
 import { DailyFortuneEngine } from './daily-fortune-engine.js';
 
 export interface ZodiacInfo {
@@ -70,13 +71,7 @@ export const ZODIAC_LIST: ZodiacInfo[] = [
 const STEMS = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
 const BRANCHES = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
 
-const SIX_HARMONIES: Record<string, string> = {
-  자: '축', 축: '자', 인: '해', 해: '인', 묘: '술', 술: '묘', 진: '유', 유: '진', 사: '신', 신: '사', 오: '미', 미: '오',
-};
 
-const SIX_CLASHES: Record<string, string> = {
-  자: '오', 오: '자', 축: '미', 미: '축', 인: '신', 신: '인', 묘: '유', 유: '묘', 진: '술', 술: '진', 사: '해', 해: '사',
-};
 
 const THREE_HARMONIES: Record<string, string[]> = {
   해: ['묘', '미'], 묘: ['해', '미'], 미: ['해', '묘'], // 목국
@@ -113,11 +108,11 @@ export class DailyZodiacMagaEngine {
     const tBranch = today.branch;
 
     let relationType: DailyZodiacFortuneResult['relationType'] = '상생(순풍)';
-    if (SIX_HARMONIES[zBranch] === tBranch) {
+    if (UNION_OF[zBranch] === tBranch) {
       relationType = '육합(화합)';
     } else if (THREE_HARMONIES[zBranch]?.includes(tBranch)) {
       relationType = '삼합(추진)';
-    } else if (SIX_CLASHES[zBranch] === tBranch) {
+    } else if (CLASH_OF[zBranch] === tBranch) {
       relationType = '충(전환/주의)';
     } else if (zBranch === tBranch) {
       relationType = '비겁(경쟁/동행)';

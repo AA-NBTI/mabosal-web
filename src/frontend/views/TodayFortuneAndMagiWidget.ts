@@ -1,3 +1,4 @@
+import { DAY_VERDICT_LABEL } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import { AuthService } from '../state/auth-service.js';
 /**
  * [오늘의 운세 & 마기 방비] 통합 위젯
@@ -78,42 +79,6 @@ export function setSelectedYear(year: number | undefined): void {
   currentSelectedYear = year;
 }
 
-/**
- * [첨부 이미지 형식] 원형 도넛 게이지 (오른쪽 배치용, 이모티콘 일체 미사용)
- */
-function renderCircularGauge(score: number, label: string, color: string = '#f2ca50'): string {
-  const r = 40;
-  const circumference = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(100, Math.round(score)));
-  const offset = circumference * (1 - clamped / 100);
-
-  return `
-  <div class="circular-donut-gauge-right" style="display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; width: 104px; height: 104px; flex-shrink: 0;">
-    <svg width="104" height="104" viewBox="0 0 104 104" style="transform: rotate(-90deg); display: block;">
-      <circle 
-        cx="52" cy="52" r="${r}" 
-        fill="none" 
-        stroke="#222736" 
-        stroke-width="8" 
-      />
-      <circle 
-        cx="52" cy="52" r="${r}" 
-        fill="none" 
-        stroke="${color}" 
-        stroke-width="8" 
-        stroke-dasharray="${circumference.toFixed(2)}" 
-        stroke-dashoffset="${offset.toFixed(2)}" 
-        stroke-linecap="round" 
-        style="transition: stroke-dashoffset 0.8s ease;"
-      />
-    </svg>
-    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;">
-      <span style="font-size: 1.65rem; font-weight: 900; color: ${color}; line-height: 1; letter-spacing: -0.02em;">${clamped}</span>
-      <span style="font-size: 0.72rem; font-weight: 700; color: #dfe2f1; margin-top: 4px; letter-spacing: 0.02em;">${label}</span>
-    </div>
-  </div>
-  `;
-}
 
 /**
  * [오늘의 운세 전용] 선택 전: 대길 띠 및 대박 연도 추천 브리핑 (이모티콘 완전 배제)
@@ -174,7 +139,7 @@ function renderLuckyRecommendationBriefing(): string {
     <div style="background: rgba(0, 0, 0, 0.4); border-radius: 8px; padding: 0.75rem 0.9rem; text-align: center; border: 1px dashed rgba(242, 202, 80, 0.25);">
       <p style="font-size: 0.82rem; color: #ffffff; margin: 0; line-height: 1.55;">
         위의 <strong>[1. 12간지 띠]</strong>와 <strong>[2. 출생연도]</strong>를 선택하시면<br>
-        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 행운지수와 성과 비결, 제1·제2 길시</span>를 즉시 확인하실 수 있습니다.
+        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 오늘의 판정과 성과 비결, 제1·제2 길시</span>를 즉시 확인하실 수 있습니다.
       </p>
     </div>
   </div>
@@ -240,7 +205,7 @@ function renderCautionWarningBriefing(): string {
     <div style="background: rgba(0, 0, 0, 0.4); border-radius: 8px; padding: 0.75rem 0.9rem; text-align: center; border: 1px dashed rgba(242, 202, 80, 0.25);">
       <p style="font-size: 0.82rem; color: #ffffff; margin: 0; line-height: 1.55;">
         위의 <strong>[1. 12간지 띠]</strong>와 <strong>[2. 출생연도]</strong>를 선택하시면<br>
-        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 마기지수와 위험 트리거, 그리고 필요 시 실전 방비책</span>을 즉시 확인하실 수 있습니다.
+        <span style="color: var(--primary); font-weight: 700;">귀하의 1:1 맞춤형 오늘의 마기와 위험 트리거, 그리고 필요 시 실전 방비책</span>을 즉시 확인하실 수 있습니다.
       </p>
     </div>
   </div>
@@ -382,20 +347,17 @@ export function renderTodayFortuneWidget(zodiacKey?: string, birthYear?: number)
           <div style="margin-bottom: 0.45rem;">
             <span style="display: inline-flex; align-items: center; gap: 0.3rem; background: rgba(242, 202, 80, 0.15); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); font-size: 0.74rem; font-weight: 800; padding: 0.2rem 0.55rem; border-radius: 6px;">
               <span class="material-symbols-outlined" style="font-size: 14px;">auto_awesome</span>
-              <span>대길의 기운</span>
+              <span>${DAY_VERDICT_LABEL[reading.fortune.verdict]}</span>
             </span>
           </div>
           <h4 style="font-size: 1.08rem; font-weight: 900; color: #ffffff; margin: 0 0 0.5rem 0; line-height: 1.4;">
-            ${reading.info.animal}띠 ${birthYear ? `${birthYear}년생` : ''} — ${reading.fortune.opportunityArea}의 호조
+            ${reading.info.animal}띠 ${birthYear ? `${birthYear}년생` : ''} — ${reading.fortune.verdict === 'rest' ? '서두르지 않을 날' : `${reading.fortune.opportunityArea}의 흐름`}
           </h4>
           <p style="font-size: 0.86rem; color: #dfe2f1; line-height: 1.6; margin: 0;">
             ${reading.fortune.summary}
           </p>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: center;">
-          ${renderCircularGauge(reading.fortune.luckyRate, '행운지수', '#f2ca50')}
-        </div>
       </div>
 
       <!-- 명리 팩트 근거 -->
@@ -455,8 +417,8 @@ export function renderTodayMagiAndDefenseWidget(zodiacKey?: string, birthYear?: 
     reading = dailyZodiacMagiEngine.getReading(zodiacKey, birthYear);
   }
 
-  // 마기 수준 판별: 30% 이상일 때만 방비책 노출
-  const isMagiHigh = reading ? (reading.magi.magiRate >= 30) : false;
+  // 좋은 날이 아니면 방비책을 함께 보인다
+  const isMagiHigh = reading ? reading.fortune.verdict !== 'good' : false;
 
   return `
   <div class="today-accordion-item today-magi-defense-card" data-card-key="magi_defense" style="background: var(--surface-container); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-sm); transition: all 0.2s ease;">
@@ -516,12 +478,9 @@ export function renderTodayMagiAndDefenseWidget(zodiacKey?: string, birthYear?: 
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: center;">
-          ${renderCircularGauge(reading.magi.magiRate, '마기지수', '#f2ca50')}
-        </div>
       </div>
 
-      <!-- 2. 조건부 방비책 노출 영역: 마기가 30% 이상일 때만 방비책 노출 -->
+      <!-- 2. 조건부 방비책 노출 영역: 좋은 날이 아닐 때 방비책 노출 -->
       ${isMagiHigh ? `
       <!-- [실전 방비 비책] -->
       <div style="margin-bottom: 1rem; background: rgba(0, 0, 0, 0.45); border: 1.5px solid var(--primary); border-radius: 12px; padding: 1.15rem; text-align: center;">

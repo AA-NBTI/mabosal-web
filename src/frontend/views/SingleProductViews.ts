@@ -33,7 +33,6 @@ import { gunghapEngine, GunghapAnalysisResult } from '../../modules/chemistry/gu
 
 import { AppStateData } from '../state/app-state.js';
 import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
-import { renderGoldProgressRing } from '../components/VisualCharts.js';
 import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
 import { renderYearStoryView } from './YearStoryView.js';
 import { renderTopicYearReport } from './TopicYearReport.js';

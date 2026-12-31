@@ -10,6 +10,8 @@
  * - 길일 선정: 용신·희신 일진, 일지와의 합, 천을귀인, 일간합 점수를 더해 높은 순으로 3일
  */
 
+import { NOBLE_BRANCHES } from '../saju-ledger/relations.js';
+export { NOBLE_BRANCHES };
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import type { SolarTermName } from '../../core/constants.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../core/types.js';
@@ -32,14 +34,6 @@ const MONTH_START_TERMS: { term: SolarTermName; branch: EarthlyBranch }[] = [
   { term: '입동', branch: '해' }, { term: '대설', branch: '자' }, { term: '소한', branch: '축' },
 ];
 
-/** 일간별 천을귀인 지지 (sinsal-core-engine의 조견표와 동일) */
-export const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
-  갑: ['축', '미'], 무: ['축', '미'], 경: ['축', '미'],
-  을: ['자', '신'], 기: ['자', '신'],
-  병: ['해', '유'], 정: ['해', '유'],
-  임: ['사', '묘'], 계: ['사', '묘'],
-  신: ['오', '인'],
-};
 
 /** 일지와 형(刑)이 되는 지지 */
 export const PUNISHMENTS: Partial<Record<EarthlyBranch, EarthlyBranch[]>> = {
@@ -145,8 +139,6 @@ export interface DayRuleInput {
 }
 
 export interface DayReading {
-  /** 화면에 보이는 점수. 모든 화면이 이 값을 쓴다 */
-  score: number;
   points: number;
   reasons: string[];
   /** 태어난 날과 충 */
@@ -204,8 +196,7 @@ export function readDay(
   if (dayBranch && SIX_DESTRUCTIONS[dayBranch]?.partner === branch) points -= 1;
   if (dayBranch && SIX_HARMS[dayBranch]?.partner === branch) points -= 1;
 
-  const score = clash ? 30 : penalty ? 45 : monthBroken ? 50 : Math.max(40, Math.min(97, 65 + points * 4));
-  return { score, points, reasons, clash, penalty, monthBroken };
+  return { points, reasons, clash, penalty, monthBroken };
 }
 
 /** 양력 날짜가 드는 절기월의 아랫글자 */
@@ -279,4 +270,19 @@ export function getSolarMonthDayPicks(
     luckyDays: picks.flatMap(p => p.luckyDays).filter(inMonth),
     cautionDays: picks.flatMap(p => p.cautionDays).filter(inMonth),
   };
+}
+
+/** 하루의 판정. 점수는 손님에게 보이지 않는다 */
+export type DayVerdict = 'good' | 'plain' | 'rest';
+
+export const DAY_VERDICT_LABEL: Record<DayVerdict, string> = { good: '좋은 날', plain: '보통 날', rest: '쉬어 갈 날' };
+
+/** 유료 길일·주의일과 같은 판정: 길일로 뽑힌 날은 좋은 날, 태어난 날과 충이면 쉬어 갈 날 */
+export function judgeDay(date: Date, input: AuspiciousDayInput): { verdict: DayVerdict; reasons: string[] } {
+  const iso = toIso(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const { luckyDays, cautionDays } = getSolarMonthDayPicks(date.getFullYear(), date.getMonth() + 1, input);
+  const rest = cautionDays.find(d => d.date === iso);
+  if (rest) return { verdict: 'rest', reasons: rest.reasons };
+  const good = luckyDays.find(d => d.date === iso);
+  return good ? { verdict: 'good', reasons: good.reasons } : { verdict: 'plain', reasons: [] };
 }

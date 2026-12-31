@@ -225,7 +225,7 @@ export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): st
     <line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="152" stroke="rgba(242, 202, 80, 0.4)" stroke-width="0.85" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" />
     <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="none" stroke="rgba(242, 202, 80, 0.42)" stroke-width="0.9" vector-effect="non-scaling-stroke" />
     <circle cx="${pt.x}" cy="${pt.y}" r="3.4" fill="#f5df8b" stroke="#0b0f19" stroke-width="1.15" vector-effect="non-scaling-stroke" />
-    <text x="${pt.x}" y="${Math.max(16, Number((pt.y - 14).toFixed(1)))}" fill="#f5df8b" font-size="11" font-weight="700" text-anchor="middle">현재 (${pt.score}점)</text>
+    <text x="${pt.x}" y="${Math.max(16, Number((pt.y - 14).toFixed(1)))}" fill="#f5df8b" font-size="11" font-weight="700" text-anchor="middle">현재</text>
     <text x="${pt.x}" y="171" fill="#f5df8b" font-size="11" font-weight="700" text-anchor="middle">${pt.ageLabel}</text>
    `;
   }
@@ -248,16 +248,11 @@ export function renderDaewunLifeCycleChart(options?: DaewunLifeCycleOptions): st
 }
 
 /**
- * 3. 골드 프로그레스 링 & 성취 지수 컴포넌트
+ * 3. 그해의 판정 카드 (점수 없이 판정과 까닭만)
  */
-export function renderGoldProgressRing(score: number = 92, title: string = '성취 지수', sub: string = '도약과 결실의 해', headline: string = '', description: string = ''): string {
- const radius = 38;
- const circumference = 2 * Math.PI * radius; // ~238.76
- const offset = circumference - (circumference * (score / 100));
-
+export function renderYearVerdictCard(sub: string, headline: string, description: string): string {
  return `
- <div class="gold-ring-card" style="background: rgba(15, 20, 34, 0.85); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 14px; padding: 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem;">
- <div style="flex: 1;">
+ <div class="gold-ring-card" style="background: rgba(15, 20, 34, 0.85); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 14px; padding: 1.1rem; margin-bottom: 1.25rem;">
  <div style="display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.25rem;">
  <span style="background: rgba(212, 175, 55, 0.2); color: var(--text-gold); font-size: 0.68rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">丁未 2027</span>
  <span style="font-size: 0.75rem; color: var(--text-muted);">${sub}</span>
@@ -268,23 +263,6 @@ export function renderGoldProgressRing(score: number = 92, title: string = '성�
  <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 0; line-height: 1.45;">
  ${description}
  </p>
- </div>
-
- <!-- 골드 링 SVG (세련된 슬림 링) -->
- <div style="position: relative; width: 84px; height: 84px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
- <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
- <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="rgba(255,255,255,0.07)" stroke-width="3.4" />
- <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#e8c455" stroke-width="3.4"
- stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
- stroke-linecap="round" style="transition: stroke-dashoffset 1s ease-out;" />
- </svg>
- <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
- <span style="font-size: 1.15rem; font-weight: 900; color: var(--text-gold); line-height: 1;">
- ${score}<span style="font-size: 0.75rem; font-weight: 600;">점</span>
- </span>
- <span style="font-size: 0.62rem; color: var(--text-muted); margin-top: 0.15rem;">${title}</span>
- </div>
- </div>
  </div>
  `;
 }
@@ -764,7 +742,7 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
  const relationship = options?.relationship || options?.calcResult?.relationships;
  const userName = options?.userName || '의뢰인';
 
- // 마보살 DailyFortuneEngine을 통한 실시간 천기지수 & 3대 세부 지수 정밀 산출
+ // 마보살 DailyFortuneEngine을 통한 오늘의 판정과 세 가지 풀이
  const dynamicScores = DailyFortuneEngine.calculate({
  sajuCore,
  signal,
@@ -780,17 +758,13 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
  const lunarDate = rawLunar.includes('음력') ? rawLunar : `음력 ${rawLunar}`;
  const combinedDateBadge = `양력 ${solarDateStr} · ${lunarDate}`;
  const ganjiDate = options?.ganjiDate || `${dynamicScores.ganjiDateStr} (오늘의 일진)`;
- const score = options?.score ?? dynamicScores.celestialScore;
- const gradeBadge = options?.gradeBadge || dynamicScores.gradeBadge;
+  const gradeBadge = options?.gradeBadge || dynamicScores.gradeBadge;
  const summaryTitle = options?.summaryTitle || dynamicScores.summaryTitle;
  const summaryDesc = options?.summaryDesc || dynamicScores.summaryDesc;
  const moneyDesc = dynamicScores.moneyDesc;
  const loveDesc = dynamicScores.loveDesc;
  const vitalityDesc = dynamicScores.vitalityDesc;
  const isPersonalized = dynamicScores.isPersonalized;
-
- // 원형 게이지 둘레 계산 (둘레: 263.89)
- const strokeOffset = Math.max(0, Math.min(263.89, 263.89 * (1 - score / 100)));
 
  // 정통 명리학 오행·하도낙서 기반 실시간 행운 코드 산출
  const stemObj = sajuCore?.pillars?.day?.stem || sajuCore?.four_pillars?.day?.stem;
@@ -888,16 +862,16 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
     </div>
   </div>
 
-  <!-- [2. 중간 배치] 행운지수 게이지 카드 (클릭 시 심층 분석 모달 오픈 - 그라데이션 제거 단색 배경) -->
+  <!-- [2. 중간 배치] 오늘의 판정 카드 (클릭 시 심층 분석 모달 오픈 - 그라데이션 제거 단색 배경) -->
   <div class="interactive-fortune-score-card" data-open-score-modal="true" 
-       data-score="${score}"
+       data-verdict="${gradeBadge}"
        data-grade="${gradeBadge}"
        data-title="${summaryTitle}"
        data-desc="${summaryDesc}"
        data-money-desc="${moneyDesc}"
        data-love-desc="${loveDesc}"
        data-vitality-desc="${vitalityDesc}"
-       style="position: relative; overflow: hidden; border-radius: 16px; background: var(--surface-container); padding: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.3); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 1.25rem; cursor: pointer; transition: all 0.2s ease;" title="클릭하여 오늘의 천기지수 심층 분석 보기">
+       style="position: relative; overflow: hidden; border-radius: 16px; background: var(--surface-container); padding: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.3); border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 1.25rem; cursor: pointer; transition: all 0.2s ease;" title="클릭하여 오늘의 운세 자세히 보기">
 
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 1.15rem; position: relative; z-index: 1;">
       <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
@@ -918,16 +892,9 @@ export function renderCheonmyeongwonDailyDashboard(options?: CheonmyeongwonDaily
         </p>
       </div>
 
-      <!-- SVG Circle Gauge (우측 배치) -->
-      <div style="position: relative; width: 88px; height: 88px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
-        <svg viewBox="0 0 100 100" style="width: 100%; height: 100%; transform: rotate(-90deg);">
-          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--surface-container-highest)" stroke-width="7" />
-          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--primary)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="${strokeOffset.toFixed(1)}" style="transition: stroke-dashoffset 1s ease-out;" />
-        </svg>
-        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-          <span style="font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; color: var(--primary); line-height: 1;">${score}</span>
-          <span style="font-family: var(--font-display); font-size: 0.62rem; color: var(--text-muted); letter-spacing: 0.05em; margin-top: 2px;">행운지수</span>
-        </div>
+      <!-- 오늘의 판정 (우측 배치) -->
+      <div style="width: 88px; height: 88px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 0.4rem;">
+        <span style="font-family: var(--font-display); font-size: 0.95rem; font-weight: 800; color: var(--primary); line-height: 1.3; word-break: keep-all;">${gradeBadge}</span>
       </div>
     </div>
 

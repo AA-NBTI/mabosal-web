@@ -3,6 +3,7 @@
  * 마보살 DailyZodiacMagiEngine을 직접 연동하여 12간지 및 출생연도별 실시간 운세 산출
  */
 
+import { DAY_VERDICT_LABEL } from '../modules/daily-fortune/auspicious-day-engine.js';
 import { dailyZodiacMagiEngine, ZODIAC_INFOS } from '../frontend/services/DailyZodiacMagiEngine.js';
 import { DailyFortuneEngine } from '../modules/daily-fortune/daily-fortune-engine.js';
 
@@ -92,9 +93,8 @@ function renderResultCard() {
   const reading = dailyZodiacMagiEngine.getReading(selectedZodiacKey, birthYear);
   const { fortune, evidence } = reading;
 
-  const isLuckyHigh = fortune.luckyRate >= 65;
-  const badgeClass = isLuckyHigh ? 'badge-lucky' : fortune.magiRate >= 50 ? 'badge-caution' : 'badge-neutral';
-  const badgeText = isLuckyHigh ? '대길(大吉) 상승세' : fortune.magiRate >= 50 ? '방비(防備) 주의일' : '순탄(順坦) 평온일';
+  const badgeClass = fortune.verdict === 'good' ? 'badge-lucky' : fortune.verdict === 'rest' ? 'badge-caution' : 'badge-neutral';
+  const badgeText = DAY_VERDICT_LABEL[fortune.verdict];
 
   resultCard.innerHTML = `
     <div class="ddi-res-header">
@@ -104,18 +104,6 @@ function renderResultCard() {
       </div>
       <div class="ddi-res-meta">
         오늘 일진: <b>${todayPillar.pillarName}일</b> | 본원: <b>${evidence.yearGanji}년</b> (${evidence.stemRelation})
-      </div>
-    </div>
-
-    <!-- 게이지 바 (행운 vs 마기) -->
-    <div class="rate-gauge-section">
-      <div class="rate-numbers">
-        <span class="rate-lucky">행운 지수 <b>${fortune.luckyRate}%</b></span>
-        <span class="rate-magi">마기·리스크 <b>${fortune.magiRate}%</b></span>
-      </div>
-      <div class="gauge-bar">
-        <div class="gauge-fill-lucky" style="width: ${fortune.luckyRate}%;"></div>
-        <div class="gauge-fill-magi" style="width: ${fortune.magiRate}%;"></div>
       </div>
     </div>
 
@@ -169,7 +157,7 @@ function renderAllZodiacOverview() {
       <div class="z-card-mini ${isCur ? 'active' : ''}" data-zodiac="${z.key}">
         <div class="z-mini-head">
           <strong>${z.animal}띠 (${z.hanja})</strong>
-          <span class="z-mini-score">${reading.fortune.luckyRate}점</span>
+          <span class="z-mini-score">${DAY_VERDICT_LABEL[reading.fortune.verdict]}</span>
         </div>
         <p class="z-mini-text">${reading.fortune.summary}</p>
         <div class="z-mini-years">

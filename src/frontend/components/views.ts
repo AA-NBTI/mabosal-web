@@ -64,7 +64,6 @@ import {
 } from './common-components.js';
 import {
  renderDaewunLifeCycleChart,
- renderGoldProgressRing,
  renderDailyAuspiciousHoursWidget,
  renderCheonmyeongwonDailyDashboard,
 } from './VisualCharts.js';

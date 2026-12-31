@@ -5,6 +5,7 @@
  * 산출 근거(calculationEvidence), 신뢰도 및 상태를 명시적 Rule 기반으로 판정.
  */
 
+import { NOBLE_BRANCHES } from '../saju-ledger/relations.js';
 import { FourPillars, HeavenlyStem, EarthlyBranch, Pillar } from '../../core/types.js';
 import { SINSAL_DEFINITIONS } from './sinsal-db.js';
 import { 
@@ -285,17 +286,10 @@ export class SinsalCoreEngine {
     // (14) 천을귀인 (cheoneul_guiin)
     {
       const def = SINSAL_DEFINITIONS['cheoneul_guiin'];
-      const cheoneulMap: Record<string, string[]> = {
-        '갑': ['축', '미'], '무': ['축', '미'], '경': ['축', '미'],
-        '을': ['자', '신'], '기': ['자', '신'],
-        '병': ['해', '유'], '정': ['해', '유'],
-        '임': ['사', '묘'], '계': ['사', '묘'],
-        '신': ['오', '인'],
-      };
-      const targets = cheoneulMap[dayStem] || [];
+      const targets = NOBLE_BRANCHES[dayStem as HeavenlyStem] || [];
       const matchingLocations: PillarLocation[] = [];
       for (const pb of pillarBranches) {
-        if (targets.includes(pb.branch)) {
+        if (targets.includes(pb.branch as EarthlyBranch)) {
           matchingLocations.push(pb.loc);
         }
       }
@@ -796,7 +790,7 @@ export class SinsalCoreEngine {
       const targets = hongyeomMap[dayStem] || [];
       const matchingLocations: PillarLocation[] = [];
       for (const pb of pillarBranches) {
-        if (targets.includes(pb.branch)) matchingLocations.push(pb.loc);
+        if (targets.includes(pb.branch as EarthlyBranch)) matchingLocations.push(pb.loc);
       }
 
       const presentInNatal = matchingLocations.length > 0;

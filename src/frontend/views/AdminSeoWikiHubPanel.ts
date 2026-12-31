@@ -43,7 +43,7 @@ export const FIRST_TIER_SEO_PAGES: SeoKeywordPageItem[] = [
     status: 'active',
     crossLinks: ['page-zodiac', 'page-son-free', 'page-free-fortune'],
     metaTitle: '오늘의 운세 - 사주로 보는 무료 오늘의 운세 | 마보살',
-    metaDescription: '오늘의 일진과 생년월일 사주 명리 분석으로 확인하는 무료 오늘의 운세. 천기지수, 3대 세부지수, 길한 시간.',
+    metaDescription: '오늘의 일진과 생년월일 사주 명리 분석으로 확인하는 무료 오늘의 운세. 오늘의 판정, 금전·애정·활력 풀이, 길한 시간.',
     lastUpdated: '2026-10-24',
   },
   {

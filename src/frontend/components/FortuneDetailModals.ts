@@ -1,6 +1,6 @@
 /**
  * FortuneDetailModals.ts
- * 이용자 대시보드 및 메인 화면의 행운처방, 행운지수, 황금 길시, 심층 타로 인터랙티브 상세 모달 모음
+ * 이용자 대시보드 및 메인 화면의 행운처방, 오늘의 운세, 황금 길시, 심층 타로 인터랙티브 상세 모달 모음
  * - 정통 오리엔탈 디자인 시스템 적용 (다크 네이비 + 앤티크 골드 글로우)
  */
 import { renderUnifiedSajuGrid } from './UnifiedSajuForm.js';
@@ -42,7 +42,7 @@ export function renderFortuneDetailModals(): string {
   </div>
 
   <!-- ======================================================= -->
-  <!-- 2. 행운지수 (천기지수) 심층 분석 모달 -->
+  <!-- 2. 오늘의 운세 상세 모달 -->
   <!-- ======================================================= -->
   <div id="modal-fortune-score-detail" class="mabosal-interactive-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box;">
     <div style="background: #0f131d; border: 1px solid rgba(242, 202, 80, 0.4); border-radius: 18px; width: 100%; max-width: 580px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0,0,0,0.9); overflow: hidden;">
@@ -53,7 +53,7 @@ export function renderFortuneDetailModals(): string {
           <span class="material-symbols-outlined" style="font-size: 22px; color: var(--primary);">auto_awesome</span>
           <div>
             <span style="font-size: 0.68rem; color: var(--primary); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;">DAILY CELESTIAL SCORE</span>
-            <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0.1rem 0 0 0;">오늘의 천기(天氣) 행운지수 심층 분석</h3>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0.1rem 0 0 0;">오늘의 운세 자세히 보기</h3>
           </div>
         </div>
         <button type="button" class="btn-close-fortune-modal" data-modal-id="modal-fortune-score-detail" style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 0.4rem; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
@@ -65,12 +65,12 @@ export function renderFortuneDetailModals(): string {
       <div style="padding: 1.5rem; overflow-y: auto; color: #cbd5e1; font-size: 0.88rem; line-height: 1.7; flex: 1;">
         <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(242, 202, 80, 0.08); border: 1px solid rgba(242, 202, 80, 0.3); border-radius: 12px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem;">
           <div>
-            <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700;">오늘의 총운 등급</span>
-            <div id="modal-fortune-grade-title" style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">오늘의 천기지수</div>
+            <span style="font-size: 0.72rem; color: var(--primary); font-weight: 700;">오늘의 판정</span>
+            <div id="modal-fortune-grade-title" style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-top: 0.2rem;">오늘의 운세</div>
             <div id="modal-fortune-grade-desc" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">천간과 지지가 빚어내는 자연의 조화 속에 중요한 결정을 내리기 유익한 시간입니다.</div>
           </div>
-          <div id="modal-fortune-score-circle" style="width: 58px; height: 58px; border-radius: 50%; background: rgba(242,202,80,0.15); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 900; color: var(--primary);">
-            85
+          <div id="modal-fortune-score-circle" style="width: 64px; height: 64px; text-align: center; word-break: keep-all; border-radius: 50%; background: rgba(242,202,80,0.15); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 900; color: var(--primary);">
+            보통 날
           </div>
         </div>
 

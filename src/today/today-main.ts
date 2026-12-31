@@ -94,7 +94,6 @@ function buildZodiacFortuneList() {
       : relType === 'chung'
         ? '오늘의 일지와 충(沖)이 되어 변화와 마찰에 유의할 날'
         : '오늘의 일지와 특별한 합·충 없이 무난하게 흐르는 날';
-    const baseScore = day.score;
 
     // 출생연도 목록 (최근 8개 연도)
     const birthYears: number[] = [];
@@ -136,9 +135,6 @@ function buildZodiacFortuneList() {
           <span class="ddi-badge ddi-badge-${relType}">${relType === 'hap' ? '합(合)' : relType === 'chung' ? '충(沖)' : '평(平)'}</span>
         </div>
         <p class="ddi-meta">${z.name}는 <b>${z.element}(${z.hanja})</b>의 기운이며, ${relDesc}입니다.</p>
-        <div class="ddi-score-bar">
-          <span class="ddi-score-pill">운세지수 <b>${baseScore}점</b></span>
-        </div>
         <ul class="ddi-year-list">
           ${yearLines}
         </ul>
@@ -249,10 +245,8 @@ function renderResult(data: ReturnType<typeof runMabosalEngine>, params: {
 
   const { scores, dayMaster, dayMasterElement, strength, pillarsFormatted, solarDateStr } = data;
 
-  // 점수별 배지 색상
-  const isHigh = scores.celestialScore >= 80;
-  const isCaution = scores.celestialScore < 60;
-  const badgeClass = isHigh ? 'badge-high' : isCaution ? 'badge-caution' : 'badge-normal';
+  // 판정별 배지 색상
+  const badgeClass = scores.verdict === 'good' ? 'badge-high' : scores.verdict === 'rest' ? 'badge-caution' : 'badge-normal';
 
   const genderStr = params.gender === 'female' ? '여성' : '남성';
   const calStr = params.calendarType === 'lunar' ? `음력 (${solarDateStr} 양력 환산)` : '양력';
@@ -269,15 +263,14 @@ function renderResult(data: ReturnType<typeof runMabosalEngine>, params: {
       </div>
     </div>
 
-    <!-- 천기지수 메인 게이지 -->
+    <!-- 오늘의 판정 -->
     <div class="score-hero">
       <div class="score-circle-box">
-        <div class="score-number">${scores.celestialScore}</div>
-        <div class="score-unit">점</div>
+        <div class="score-verdict">${scores.gradeBadge}</div>
       </div>
       <div class="score-summary-box">
         <div class="score-badge-row">
-          <span class="celestial-badge ${badgeClass}">${scores.gradeBadge}</span>
+          <span class="celestial-badge ${badgeClass}">${scores.reasons.join(' · ') || '특별한 합·충 없음'}</span>
           <span class="score-date">${todayPillar.ganjiDateStr} (${todayPillar.lunarDateStr})</span>
         </div>
         <h3 class="score-title">${scores.summaryTitle}</h3>

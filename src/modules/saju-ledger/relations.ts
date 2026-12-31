@@ -24,16 +24,37 @@ export const RELATION_MEANING: Record<RelationKind, string> = {
 /** 막는 쪽으로 읽는 관계 */
 export const HARD_KINDS: readonly RelationKind[] = ['천간충', '충', '형', '파', '해', '원진', '귀문'];
 
+/** 여섯 충. 충을 따지는 곳은 모두 이 표를 쓴다 */
+const CLASH_TEXT = '자오 축미 인신 묘유 진술 사해';
+export const CLASH_OF: Readonly<Record<string, string>> = Object.fromEntries(
+  CLASH_TEXT.split(' ').flatMap(([a, b]) => [[a, b], [b, a]])
+);
+
+/** 육합 짝 */
+const UNION_TEXT = '자축 인해 묘술 진유 사신 오미';
+export const UNION_OF: Readonly<Record<string, string>> = Object.fromEntries(
+  UNION_TEXT.split(' ').flatMap(([a, b]) => [[a, b], [b, a]])
+);
+
+/** 일간별 천을귀인 글자. 귀인을 따지는 곳은 모두 이 표를 쓴다 */
+export const NOBLE_BRANCHES: Record<HeavenlyStem, EarthlyBranch[]> = {
+  갑: ['축', '미'], 무: ['축', '미'], 경: ['축', '미'],
+  을: ['자', '신'], 기: ['자', '신'],
+  병: ['해', '유'], 정: ['해', '유'],
+  임: ['사', '묘'], 계: ['사', '묘'],
+  신: ['오', '인'],
+};
+
 const pairs = (text: string): Set<string> => new Set(text.split(' ').flatMap(p => [p, p[1] + p[0]]));
 const STEM_PAIRS: Array<[RelationKind, Set<string>]> = [
   ['천간합', pairs('갑기 을경 병신 정임 무계')],
   ['천간충', pairs('갑경 을신 병임 정계')],
 ];
 const BRANCH_PAIRS: Array<[RelationKind, Set<string>]> = [
-  ['육합', pairs('자축 인해 묘술 진유 사신 오미')],
+  ['육합', pairs(UNION_TEXT)],
   ['삼합(반합)', pairs('신자 자진 신진 해묘 묘미 해미 인오 오술 인술 사유 유축 사축')],
   ['방합(반합)', pairs('인묘 묘진 인진 사오 오미 사미 신유 유술 신술 해자 자축 해축')],
-  ['충', pairs('자오 축미 인신 묘유 진술 사해')],
+  ['충', pairs(CLASH_TEXT)],
   ['형', pairs('인사 사신 인신 축술 술미 축미 자묘')],
   ['파', pairs('자유 축진 인해 묘오 사신 술미')],
   ['해', pairs('자미 축오 인사 묘진 신해 유술')],

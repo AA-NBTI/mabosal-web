@@ -1,3 +1,4 @@
+import { DAY_VERDICT_LABEL, type DayVerdict } from '../../modules/daily-fortune/auspicious-day-engine.js';
 import { dailyZodiacMagiEngine, ZODIAC_INFOS } from '../services/DailyZodiacMagiEngine.js';
 import { getSelectedZodiac, getSelectedYear, setSelectedZodiac, setSelectedYear } from './TodayFortuneAndMagiWidget.js';
 
@@ -138,7 +139,7 @@ export function renderLuckyCalendarView(state: any): string {
               ${d.isGoldenDay ? '<span style="font-size: 0.65rem; color: var(--primary); font-weight: 800; background: rgba(0,0,0,0.5); padding: 1px 4px; border-radius: 3px;">대길</span>' : ''}
             </div>
             <div style="font-size: 0.72rem; color: #dfe2f1; font-weight: 700; margin: 2px 0;">
-              행운지수 ${d.luckyRate}%
+              ${DAY_VERDICT_LABEL[d.verdict as DayVerdict]}
             </div>
             <div style="font-size: 0.65rem; color: ${d.isGoldenDay ? 'var(--primary)' : 'var(--text-muted)'}; font-weight: 600; line-height: 1.2; text-align: center;">
               ${d.actionTag}
