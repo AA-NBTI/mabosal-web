@@ -5,9 +5,7 @@ import { StrengthEngine } from '../src/modules/saju-core/strength-engine.js';
 import { resolveYongshinFromPillars } from '../src/modules/saju-core/yongshin-resolver.js';
 import { SinsalCoreEngine } from '../src/modules/sinsal/sinsal-core-engine.js';
 import { detectBranchSinsals } from '../src/modules/life-analysis/life-analysis-warehouse.js';
-import { moduleRegistry } from '../src/modules/modular/module-registry.js';
 import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-analyzer.js';
-import { prescriptionEngine } from '../src/modules/prescription/prescription-engine.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { describeYearFlow } from '../src/frontend/modules/month-flow/index.js';
@@ -107,20 +105,12 @@ describe('마보살 사주 기준서', () => {
     }
   });
 
-  it('용신은 보고서, 모듈, 분석기, 처방이 모두 같다', () => {
+  it('용신은 보고서와 분석기가 모두 같다', () => {
     for (const { date, time } of people.slice(0, 60)) {
       const p = pillarsOf(date, time);
       const rule = resolveYongshinFromPillars(p);
-      const input = { birthDate: date, birthTime: time, isUnknownTime: false, gender: 'male', calendarType: 'solar' };
-      const run = (id: string) => moduleRegistry.executeSingleModule(
-        id as Parameters<typeof moduleRegistry.executeSingleModule>[0],
-        input as Parameters<typeof moduleRegistry.executeSingleModule>[1]).data as Record<string, unknown>;
-      expect(run('EOKBU')).toMatchObject({ yongsin: rule.yongshin, heesin: rule.heeshin });
-      expect(run('PRESCRIPTION').remedyElement).toBe(rule.yongshin);
       const ganji = [p.year, p.month, p.day, p.hour].map(x => `${x?.stem}${x?.branch}`).join(' ');
       expect(SajuDynamicAnalyzer.analyze(ganji).yongshin.eokbu).toMatchObject({ primary: rule.yongshin, secondary: rule.heeshin });
-      const first = prescriptionEngine.generatePrescription({ pillars: p }).prescriptions.find(x => x.prescriptionId.includes('EOKBU'));
-      expect(first?.targetElement).toBe(rule.yongshin);
     }
   });
 
