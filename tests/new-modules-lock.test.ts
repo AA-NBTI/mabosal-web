@@ -81,6 +81,23 @@ describe('궁합', () => {
 });
 
 describe('감정서', () => {
+  it('성격·재물·직업·연애 네 장은 누구에게나 넉넉한 길이로 나오고, 같은 문장을 되풀이하지 않는다', () => {
+    for (let i = 0; i < 40; i++) {
+      const birthDate = new Date(Date.UTC(1950 + (i * 7) % 56, (i * 5) % 12, 1 + (i * 11) % 28)).toISOString().slice(0, 10);
+      const { text } = buildSajuReport({ name: '손님', birthDate, birthTime: i % 6 === 0 ? null : `${String((i * 5) % 24).padStart(2, '0')}:20`, gender: i % 2 ? 'male' : 'female', year: 2027 });
+      const parts = text.split(/={46}\n/);
+      for (const title of ['9. 성격과 기질', '10. 재물', '11. 직업과 명예', '12. 연애와 배우자']) {
+        const body = parts[parts.indexOf(`${title}\n`) + 1]!;
+        const size = body.replace(/\s/g, '').length;
+        expect(size, `${birthDate} ${title}`).toBeGreaterThanOrEqual(1050);
+        expect(size, `${birthDate} ${title}`).toBeLessThanOrEqual(1600);
+        expect(body).not.toMatch(/undefined|NaN|반드시|무조건|점수/);
+        const sentences = body.split(/(?<=[.?])\s+/).filter(t => t.length > 15);
+        expect(new Set(sentences).size, `${birthDate} ${title} 겹치는 문장`).toBe(sentences.length);
+      }
+    }
+  });
+
   it('스카이의 감정서 글이 한 글자도 바뀌지 않는다', async () => {
     const report = buildSajuReport({ name: '스카이', birthDate: '1975-12-04', birthTime: '23:40', gender: 'male', year: 2027 });
     expect(report.summary).toEqual({ pillars: ['을묘', '정해', '갑신', '병자'], strength: '신강', geokguk: '편인격', yongshin: '화' });

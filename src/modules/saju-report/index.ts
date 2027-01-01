@@ -29,6 +29,7 @@ import { compareBirthPlaceTime } from '../birth-place-time/index.js';
 import { convertSolarToLunar } from '../phase17_25/lunar-calendar.js';
 import { UNION_OF } from '../saju-ledger/relations.js';
 import { TAEKIL_PURPOSES, TAEKIL_PURPOSE_LABEL, pickPurposeDays } from '../taekil/index.js';
+import { readLove, readNature, readWealth, readWork, type LifeArea, type LifeDecade, type LifeFacts } from './life-areas.js';
 import { reportCss } from './style.js';
 
 export interface SajuReportInput {
@@ -348,12 +349,43 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   if (goods.length) { sub(`귀인 ${goods.length}가지`); star(goods); }
   if (hards.length) { sub(`살 ${hards.length}가지`); star(hards); }
 
+  // 네 장을 깊이 푸는 데 쓰는 값. 해와 달의 기운도 여기서 먼저 구한다
+  const groupOf = (god: string): X.Group => X.GROUP_OF[god]!;
+  const yg = groupOf(stemGod(me, Y.s as HeavenlyStem)), yb = groupOf(branchGod(me, Y.b as EarthlyBranch));
+  const sched = annual.getYearMonthlyLuckSchedule(YEAR, `${YEAR}-01-01`);
+  const kinds = classifyLuckMonths({ pillars: P as never, yongshin: y.yongshin as never, gishin: y.gishin as never });
+  const monthLabel = (i: number): string => getSolarPeriodLabel(YEAR, i + 1).replace('양력 ', '').replace(NEXT, '이듬해 ').replaceAll(NEXT, '');
+  const pickMonths = (fits: (m: { stem: string; branch: string }) => boolean): string[] => sched
+    .map((m, i) => ({ i, kind: kinds.months.find(x => x.branch === m.branch)!.kind, fits: fits(m) }))
+    .filter(m => m.fits && m.kind !== 'magi')
+    .sort((a, b) => Number(b.kind === 'lucky') - Number(a.kind === 'lucky') || a.i - b.i)
+    .slice(0, 2).sort((a, b) => a.i - b.i).map(m => monthLabel(m.i));
+  const spouse = GENDER === 'male' ? '재성' as const : '관성' as const, child: X.Group = GENDER === 'male' ? '관성' : '식상';
+  const dayRel = uniq(natal.filter(r => r.positions.includes('day') && !r.kind.startsWith('천간')).map(r => r.kind));
+  const lifeDecade = (d: (typeof decades)[number]): LifeDecade => ({ ages: `${d.startAge}~${d.endAge}세`, sky: groupOf(stemGod(me, d.stem)), ground: groupOf(branchGod(me, d.branch)), verdict: verdictOf(d.stem, d.branch) });
+  const life: LifeFacts = {
+    element: elOf(me), strength, dominant: domGroup, yongshin: y.yongshin, spouse, seatRelations: dayRel,
+    gods: letters.filter(l => l.god).map(l => ({ god: l.god, group: groupOf(l.god), seat: l.k })),
+    monthSky: groupOf(stemGod(me, month.stem)), monthGround: groupOf(branchGod(me, month.branch)),
+    seatGroup: groupOf(branchGod(me, seat.branch)), hourGroup: hour ? groupOf(branchGod(me, hour.branch)) : null,
+    year: YEAR, yearSky: yg, yearGround: yb,
+    now: nowD ? lifeDecade(nowD) : null,
+    coming: decades.filter(d => d.startYear > YEAR && d.startAge < 90).map(lifeDecade),
+    monthsOf: groups => pickMonths(m => groups.includes(groupOf(stemGod(me, m.stem as HeavenlyStem))) || groups.includes(groupOf(branchGod(me, m.branch as EarthlyBranch)))),
+    unionMonths: pickMonths(m => UNION_OF[seat.branch] === m.branch),
+  };
+  const passages = (area: LifeArea): void => {
+    for (const [title, body] of area.passages) p(`<b>${title}</b> ${body}`);
+    if (area.steps.length) { sub('먼저 할 일'); add(`<ol class="steps">${area.steps.map(t => `<li>${t}</li>`).join('')}</ol>`); }
+  };
+
   // 9. 성격
   sec('9', '성격과 기질', '', false);
   basis([['보는 글자', `일간 ${me}(${T.SH[me]}) · 일주 ${gz(me, seat.branch)} · 태어난 달 ${month.branch}(${T.BH[month.branch]})`], ['가장 힘이 실린 십성', `${X.GROUP[domGroup].what}`]]);
   p(`<b>겉으로 보이는 모습</b> ${S.core}`);
   p(`<b>속마음</b> ${X.INNER[branchGod(me, seat.branch)]} 일주의 십이운성은 ${getTwelveStage(me, seat.branch)}, 곧 ${X.STAGE[getTwelveStage(me, seat.branch)]}입니다.`);
   p(`<b>일할 때의 모습</b> ${X.GROUP[X.GROUP_OF[branchGod(me, month.branch)]!][level(groupCount(X.GROUP_OF[branchGod(me, month.branch)]!))]}`);
+  passages(readNature(life));
   add(`<div class="two"><div><h4>돋보이는 점</h4><ul>${[...S.good.split(', '), ...uniq(letters.filter(l => l.god).map(l => l.god)).slice(0, 4).map(g => X.GOD[g]!.good)].map(t => `<li>${t}</li>`).join('')}</ul></div><div><h4>살필 점</h4><ul>${uniq(letters.filter(l => l.god).map(l => l.god)).slice(0, 5).map(g => `<li>${X.GOD[g]!.over}</li>`).join('')}</ul></div></div>`);
   tip(S.watch, '조심할 버릇');
 
@@ -365,7 +397,8 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   p(`<b>돈의 샘</b> ${X.WEALTH.source[groupCount('식상') ? 'yes' : 'no']}`);
   p(`<b>담는 그릇</b> ${X.WEALTH.strength[strength]}`);
   p(`<b>지키는 법</b> ${X.WEALTH.leak[domGroup]}`);
-  tip(`들어온 돈은 쓸 곳과 모을 곳을 먼저 나누어 두세요. 재성이 드는 해에는 모아 둘 그릇(통장, 문서, 제도)을 미리 갖추는 것이 순서입니다. 구체적인 투자는 전문가와 의논해 주세요.`);
+  passages(readWealth(life));
+  tip('사주는 돈의 크기를 맞히지 않습니다. 벌고 쓰는 버릇을 알아보는 자리로 읽어 주세요. 구체적인 투자는 전문가와 의논해 주세요.', '읽는 법');
 
   // 11. 직업
   sec('11', '직업과 명예', '', false);
@@ -374,19 +407,19 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   p(`<b>자리와 책임</b> ${X.JOB.star[level(groupCount('관성'))]} ${X.JOB.helper[level(groupCount('인성'))]}`);
   p(`<b>일터의 자리</b> ${X.SEAT_GOD.month![stemGod(me, month.stem)]}`);
   table(['', '어울리는 분야'], [[`격국으로 본 길 (${geok})`, geokText.path], [`용신으로 본 길 (${EL(y.yongshin)})`, X.JOB.field[y.yongshin]!], [`돕는 기운으로 본 길 (${EL(y.heeshin)})`, X.JOB.field[y.heeshin]!]]);
+  passages(readWork(life));
   tip('격국과 용신 두 줄에 함께 걸치는 일, 곧 타고난 틀의 재주를 용신의 방식으로 쓰는 일이 가장 오래갑니다. 직업을 새로 고르기보다 지금 하는 일의 방식을 이쪽으로 옮겨 보세요.');
 
   // 12. 연애와 배우자
-  const spouse: X.Group = GENDER === 'male' ? '재성' : '관성', child: X.Group = GENDER === 'male' ? '관성' : '식상';
-  sec('12', '연애와 배우자', '', false);
+  sec('12', '연애와 배우자');
   const unionYears = Array.from({ length: 12 }, (_, i) => YEAR + i).filter(yr => nameOfYear(yr).b === UNION_OF[seat.branch]);
   basis([['배우자의 자리', `${seat.branch}(${T.BH[seat.branch]}) · ${branchGod(me, seat.branch)} · ${getTwelveStage(me, seat.branch)}`], ['배우자를 뜻하는 글자', `${spouse} — ${groupBasis(spouse)}`], ['그 글자가 드는 해', whenGroup([spouse])], ['배우자 자리와 합하는 해', unionYears.join(', ')]]);
   p(`<b>인연의 모습</b> ${X.LOVE.star[level(groupCount(spouse))]}`);
   p(`<b>맞는 짝</b> ${X.LOVE.seat[branchGod(me, seat.branch)]}`);
-  const dayRel = uniq(natal.filter(r => r.positions.includes('day') && !r.kind.startsWith('천간')).map(r => r.kind));
   if (dayRel.length) p(`<b>배우자 자리에 걸린 관계</b> ${dayRel.filter(k => !k.includes('합')).length ? `${dayRel.filter(k => !k.includes('합')).join(', ')}${jong(dayRel.filter(k => !k.includes('합')).slice(-1)[0]!) ? '이' : '가'} 걸려 있습니다.` : `${dayRel.map(k => k.replace('(반합)', '')).join(', ')}이 있어 서로 끌어 주는 자리입니다.`} ${dayRel.some(k => ['원진', '귀문', '해', '충', '형'].includes(k)) ? '정이 없어서가 아니라 가까울수록 바라는 것이 커지는 자리라는 뜻입니다. 서운한 말은 짧게, 그날 안에 하는 것이 약입니다.' : ''}`);
   else p('<b>배우자 자리에 걸린 관계</b> 두드러진 합이나 충이 없어 조용한 자리입니다. 말하지 않으면 모르고 지나가니 표현을 아끼지 마세요.');
   if (dayRel.some(k => k.includes('합')) && dayRel.some(k => !k.includes('합'))) p('같은 자리에 서로 끌어 주는 합도 함께 있습니다. 공동의 목표를 하나 세우면 사이가 단단해집니다.');
+  passages(readLove(life));
   tip('전통에서는 남성은 재성, 여성은 관성으로 배우자를 봅니다. 만남과 헤어짐을 맞히는 자리가 아니라, 내가 관계에서 되풀이하는 모습을 알아보는 자리로 읽어 주세요.', '읽는 법');
 
   // 13. 자녀 14. 부모 형제
@@ -443,7 +476,6 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   p('<small>관계의 앞 글자는 만나는 자리입니다. 년은 태어난 해, 월은 태어난 달, 일은 태어난 날, 시는 태어난 시간입니다.</small>');
 
   // 19. 새해
-  const yg = X.GROUP_OF[stemGod(me, Y.s as HeavenlyStem)]!, yb = X.GROUP_OF[branchGod(me, Y.b as EarthlyBranch)]!;
   sec('19', `${YEAR}년 ${gz(Y.s, Y.b)}년`, `입춘인 ${YEAR}년 ${ipchun.month}월 ${ipchun.day}일부터 한 해를 봅니다.`);
   const sj = getSamjae(P.year.branch, YEAR);
   basis([['하늘 글자', `${Y.s}(${T.SH[Y.s]}) — ${stemGod(me, Y.s as HeavenlyStem)}, ${EL(elOf(Y.s))}${elOf(Y.s) === y.yongshin ? ' · 용신' : elOf(Y.s) === y.heeshin ? ' · 희신' : ''}`], ['땅 글자', `${Y.b}(${T.BH[Y.b]}) — ${branchGod(me, Y.b as EarthlyBranch)}, ${EL(elOfB(Y.b))}${elOfB(Y.b) === y.yongshin ? ' · 용신' : elOfB(Y.b) === y.heeshin ? ' · 희신' : ''}`], ['십이운성', `${getTwelveStage(me, Y.b as EarthlyBranch)} — ${X.STAGE[getTwelveStage(me, Y.b as EarthlyBranch)]}`], ['함께 드는 것', [...starMarks(Y.b), sj ? SAMJAE_PHASE_NAME[sj.phase] : ''].filter(Boolean).join(' · ') || '없음'], ['판정', tag(yv)]]);
@@ -461,8 +493,6 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
     if (k.kind === 'lucky' && k.helps.length) return `<b>${uniq(k.helps.map(h => ({ yongshin: '용신이 드는 달', noble: '천을귀인이 드는 달', harmony: '타고난 글자와 합' } as Record<string, string>)[h.type])).join(', ')}</b> 미뤄 둔 일을 앞으로 당겨 보세요. `;
     return '';
   };
-  const sched = annual.getYearMonthlyLuckSchedule(YEAR, `${YEAR}-01-01`);
-  const kinds = classifyLuckMonths({ pillars: P as never, yongshin: y.yongshin as never, gishin: y.gishin as never });
   table(['때', '월운', '구분', '하늘 / 땅', '타고난 글자와', '풀이'], sched.map((m, i) => { const k = kinds.months.find(x => x.branch === m.branch)!.kind; return [getSolarPeriodLabel(YEAR, i + 1).replace('양력 ', '').replaceAll(NEXT, '').replace('~', ' ~<br>'), gz(m.stem, m.branch), `<i class="v ${k === 'lucky' ? 'good' : k === 'magi' ? 'caution' : 'steady'}">${X.KIND[k]!.label}</i>`, `${stemGod(me, m.stem as HeavenlyStem)} / ${branchGod(me, m.branch as EarthlyBranch)}`, relShort(m.stem, m.branch), `${why1(kinds.months.find(x => x.branch === m.branch)!)}${X.MONTH_SKY[stemGod(me, m.stem as HeavenlyStem)]}. ${X.MONTH_GROUND[branchGod(me, m.branch as EarthlyBranch)]}.`]; }), 'years months');
   p(`<small>${Object.values(X.KIND).map(k => `${J(k.label, '은는')} ${k.text}`).join(', ')}입니다.</small>`);
 
