@@ -19,7 +19,7 @@ export class SeunModule extends BaseModularEngine {
   private luckEngine = new AnnualMonthlyDailyEngine();
 
   protected calculate(input: ModularInput, pillars: FourPillars): ModularOutput['calculation'] {
-    const targetYear = input.targetYear || 2026;
+    const targetYear = input.targetYear || new Date().getFullYear();
     const yearGanji = this.luckEngine.getAnnualLuck(targetYear).name;
 
     const peakPeriod = `${targetYear}년 4월 ~ 6월 (정점 구간)`;

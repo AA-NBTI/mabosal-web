@@ -107,7 +107,6 @@ describe('Phase 28: 종합 검증 및 무결성 감사', () => {
       expect(saju.themes.marriage.summary.length).toBeGreaterThan(10);
       expect(saju.themes.interpersonal.summary.length).toBeGreaterThan(10);
       expect(saju.themes.health.summary.length).toBeGreaterThan(10);
-      expect(saju.daewoon.current_daewoon.flow_summary).toBeTruthy();
       expect(saju.sewoon.current_pillar).toBeTruthy();
     });
   });

@@ -77,7 +77,7 @@ export class AnnualMonthlyDailyEngine {
   /**
    * 1개년 12개 월운 정밀 일정 및 PAST/CURRENT/FUTURE 분류
    */
-  public getYearMonthlyLuckSchedule(year: number, currentDateStr: string = '2026-10-03'): SolarTermMonthLuck[] {
+  public getYearMonthlyLuckSchedule(year: number, currentDateStr: string): SolarTermMonthLuck[] {
     const annualPillar = this.getAnnualLuck(year);
     const startStem = YEAR_STEM_TO_START_MONTH_STEM[annualPillar.stem];
     const startStemIdx = HEAVENLY_STEMS.indexOf(startStem);

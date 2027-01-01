@@ -28,7 +28,7 @@ export class MagaDiagnosisModule extends BaseModularEngine {
       gender: input.gender,
       currentEvent: text,
       userTrouble: text,
-      targetYear: input.targetYear || 2026,
+      targetYear: input.targetYear || new Date().getFullYear(),
     };
 
     // 가상 모듈 맵 구성 (원국 정보 전달)
@@ -70,7 +70,7 @@ export class MagaDiagnosisModule extends BaseModularEngine {
         punchline,
         severity: diagnosisResult.overallSeverity,
         priority: 1,
-        rootCause: pm.evidence.join(' / ') || `${pillars.month.branch}월령과 2026년 세운의 상호작용`,
+        rootCause: pm.evidence.join(' / ') || `${pillars.month.branch}월령과 ${input.targetYear || new Date().getFullYear()}년 세운의 상호작용`,
         primaryMaga: pm,
         complexDiagnosis: diagnosisResult.complexDiagnosis,
         allCandidates: diagnosisResult.allCandidates,

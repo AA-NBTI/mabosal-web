@@ -66,7 +66,7 @@ export class EventModuleMapper {
         timeAxisContext: {
           relation: trigger,
           source: 'NATAL',
-          year: userProblem.targetYear || 2026,
+          year: userProblem.targetYear || new Date().getFullYear(),
         },
       });
     }
@@ -97,7 +97,7 @@ export class EventModuleMapper {
     // 3. SEUN 모듈 매핑 (세운 및 시간축)
     const seunMod = executedModules['SEUN'];
     if (seunMod && seunMod.success) {
-      const targetYear = seunMod.calculation.rawMetrics?.targetYear || seunMod.calculation.rawMetrics?.year || userProblem.targetYear || 2026;
+      const targetYear = seunMod.calculation.rawMetrics?.targetYear || seunMod.calculation.rawMetrics?.year || userProblem.targetYear || new Date().getFullYear();
       const pillar = seunMod.calculation.rawMetrics?.yearGanji || seunMod.calculation.rawMetrics?.pillar || '병오';
 
       mappings.push({
@@ -130,7 +130,7 @@ export class EventModuleMapper {
         timeAxisContext: {
           relation: '대운 환경',
           source: 'DAEWUN',
-          year: userProblem.targetYear || 2026,
+          year: userProblem.targetYear || new Date().getFullYear(),
           daewun: ganzi,
         },
       });

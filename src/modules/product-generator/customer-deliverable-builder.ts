@@ -254,7 +254,7 @@ export class CustomerDeliverableBuilder {
       (executedModules['DAEWUN']?.calculation?.rawMetrics?.currentDaeun ? `${executedModules['DAEWUN'].calculation.rawMetrics.currentDaeun.stem}${executedModules['DAEWUN'].calculation.rawMetrics.currentDaeun.branch}` : undefined);
 
     const seunMetrics = executedModules['SEUN']?.calculation?.rawMetrics;
-    const seunGanzi = seunMetrics ? `${seunMetrics.targetYear || 2026}년 [${seunMetrics.yearGanji || '세운'}]` : undefined;
+    const seunGanzi = seunMetrics ? `${seunMetrics.targetYear || new Date().getFullYear()}년 [${seunMetrics.yearGanji || '세운'}]` : undefined;
 
     const rawActiveSal = magaDiagnosis?.activeSal || magaDiagnosis?.detectedSals || [];
     const magaActive = rawActiveSal.map((s: any) => typeof s === 'string' ? s : (s.name || s.salName));
@@ -865,7 +865,7 @@ export class CustomerDeliverableBuilder {
     );
 
     // [10] 현재 운과 시기 (시간축) (현재 연월과 사건 분석 연도 엄격 분리)
-    const currentYear = new Date().getFullYear() || 2026;
+    const currentYear = new Date().getFullYear();
     const currentMonth = new Date().getMonth() + 1;
     const currentYearSeun = this.luckEngine.getAnnualLuck(currentYear).name;
     const eventYear = userInput.targetYear && userInput.targetYear < currentYear ? userInput.targetYear : undefined;

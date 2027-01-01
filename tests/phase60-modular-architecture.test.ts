@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   moduleRegistry,
-  productCombiner,
   integratedAnalyzer,
   BaseModularEngine,
   ModularInput,
@@ -77,107 +76,9 @@ describe('Phase 60: Modular Product Architecture Test Suite', () => {
   });
 
   // --------------------------------------------------------------------------
-  // 2. 단독 상품화 (SINGLE Tier) 검증
+  // 2. 비계산 통합 분석기(Integrated Analyzer) 무결성 검증
   // --------------------------------------------------------------------------
-  describe('2. 개별 전문 모듈 단독 상품화 (SINGLE Tier)', () => {
-    it('RELATION 단독 모듈 상품이 독립적으로 조립되고 가격 및 리포트가 생성된다', () => {
-      const single = productCombiner.assembleSingle('RELATION', sampleInput);
-
-      expect(single.tier).toBe('SINGLE');
-      expect(single.totalModules).toBe(1);
-      expect(single.moduleResults['RELATION']).toBeDefined();
-      expect(single.customerSummaryReport).toContain('지지의 관계는');
-    });
-
-    it('SINSAL 단독 모듈 상품이 독립적으로 조립된다', () => {
-      const single = productCombiner.assembleSingle('SINSAL', sampleInput);
-
-      expect(single.tier).toBe('SINGLE');
-      expect(single.moduleResults['SINSAL'].data.items.length).toBeGreaterThan(0);
-      expect(single.customerSummaryReport).toContain('신살은');
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 3. 2개 모듈 및 다중 모듈 조합 (COMBINATION Tier) 검증
-  // --------------------------------------------------------------------------
-  describe('3. 모듈 조합 상품화 (COMBINATION Tier)', () => {
-    it('2개 모듈 조합 (RELATION + SINSAL)이 교차 분석과 함께 정상 조립된다', () => {
-      const combo = productCombiner.assembleCombination(['RELATION', 'SINSAL'], sampleInput);
-
-      expect(combo.tier).toBe('COMBINATION');
-      expect(combo.totalModules).toBe(2);
-      expect(combo.moduleResults['RELATION']).toBeDefined();
-      expect(combo.moduleResults['SINSAL']).toBeDefined();
-      expect(combo.integratedAnalysis).toBeDefined();
-      expect(combo.customerSummaryReport).toContain('통합 교차 소견');
-    });
-
-    it('3개 모듈 조합 (CORE_ORIGINAL + RELATION + DAEWUN)이 정상 조립된다', () => {
-      const combo = productCombiner.assembleCombination(
-        ['CORE_ORIGINAL', 'RELATION', 'DAEWUN'],
-        sampleInput
-      );
-
-      expect(combo.totalModules).toBe(3);
-      expect(combo.moduleResults['CORE_ORIGINAL']).toBeDefined();
-      expect(combo.moduleResults['RELATION']).toBeDefined();
-      expect(combo.moduleResults['DAEWUN']).toBeDefined();
-    });
-
-    it('4개 모듈 비즈니스 조합 (BUSINESS + MONEY + DAEWUN + SEUN)이 정상 조립된다', () => {
-      const combo = productCombiner.assembleCombination(
-        ['BUSINESS', 'MONEY', 'DAEWUN', 'SEUN'],
-        sampleInput
-      );
-
-      expect(combo.totalModules).toBe(4);
-      expect(combo.moduleResults['BUSINESS']).toBeDefined();
-      expect(combo.moduleResults['MONEY']).toBeDefined();
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 4. 현실 고민 결합 상품 (SAL Tier) 및 마 진단 검증
-  // --------------------------------------------------------------------------
-  describe('4. 현실 고민 결합 (SAL Tier) 및 마 진단', () => {
-    it('연애 고민 결합 (LOVE + RELATION + SINSAL + SEUN)이 정상 조립되고 마 진단이 도출된다', () => {
-      const sal = productCombiner.assembleSal(
-        'LOVE',
-        ['RELATION', 'SINSAL', 'SEUN'],
-        sampleInput
-      );
-
-      expect(sal.tier).toBe('SAL');
-      expect(sal.magaDiagnosis).toBeDefined();
-      expect(sal.magaDiagnosis.category).toBe('연애 / 관계');
-      expect(sal.magaDiagnosis.punchline).toContain('마가 낀 시기');
-      expect(sal.packageName).toContain('살');
-      expect(sal.customerSummaryReport).toContain('마(魔) 진단');
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 5. 최고급 종합 솔루션 (PREMIUM Tier) 및 행동 처방 검증
-  // --------------------------------------------------------------------------
-  describe('5. 종합 분석 및 처방 (PREMIUM Tier)', () => {
-    it('PREMIUM 티어는 전수 모듈 + 통합 분석 + 마 진단 + Do/Don’t 처방을 완벽히 포함한다', () => {
-      const prem = productCombiner.assemblePremium(sampleInput, 'LOVE');
-
-      expect(prem.tier).toBe('PREMIUM');
-      expect(prem.totalModules).toBeGreaterThanOrEqual(12);
-      expect(prem.prescription).toBeDefined();
-      expect(prem.prescription.doList.length).toBeGreaterThan(0);
-      expect(prem.prescription.dontList.length).toBeGreaterThan(0);
-      expect(prem.prescription.timeline.coolingPeriod).toBeDefined();
-      expect(prem.customerSummaryReport).toContain('마보살 프리미엄 통합 솔루션');
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 6. 비계산 통합 분석기(Integrated Analyzer) 무결성 검증
-  // --------------------------------------------------------------------------
-  describe('6. 통합 분석기(Integrated Analyzer) 비계산 무결성', () => {
+  describe('2. 통합 분석기(Integrated Analyzer) 비계산 무결성', () => {
     it('통합 분석기는 모듈 결과를 취합하여 사슬 분석(Chain Analysis)을 도출한다', () => {
       const moduleResults = moduleRegistry.executeModules(
         ['CORE_ORIGINAL', 'STRENGTH', 'GEOKGUK', 'RELATION', 'SINSAL', 'DAEWUN', 'SEUN', 'LOVE'],
@@ -197,9 +98,9 @@ describe('Phase 60: Modular Product Architecture Test Suite', () => {
   });
 
   // --------------------------------------------------------------------------
-  // 7. 신규 모듈 플러그인 동적 등록 (OCP 비파괴 확장성) 검증
+  // 3. 신규 모듈 플러그인 동적 등록 (OCP 비파괴 확장성) 검증
   // --------------------------------------------------------------------------
-  describe('7. 신규 모듈 추가 시 기존 기능 비파괴 (OCP 플러그인 확장)', () => {
+  describe('3. 신규 모듈 추가 시 기존 기능 비파괴 (OCP 플러그인 확장)', () => {
     class CustomAuraModule extends BaseModularEngine {
       public readonly moduleId = 'CUSTOM_AURA';
       public readonly moduleName = '커스텀 오라 에너지 모듈';
@@ -239,14 +140,10 @@ describe('Phase 60: Modular Product Architecture Test Suite', () => {
       expect(out.success).toBe(true);
       expect(out.data.auraColor).toBe('황금색');
 
-      // 신규 모듈과 기존 모듈 조합
-      const combo = productCombiner.assembleCombination(
-        ['RELATION', 'CUSTOM_AURA'],
-        sampleInput
-      );
-      expect(combo.totalModules).toBe(2);
-      expect(combo.moduleResults['CUSTOM_AURA']).toBeDefined();
-      expect(combo.moduleResults['RELATION']).toBeDefined();
+      // 새 모듈과 기존 모듈을 함께 돌려도 서로 영향을 주지 않는다
+      const both = moduleRegistry.executeModules(['RELATION', 'CUSTOM_AURA'], sampleInput);
+      expect(both['CUSTOM_AURA']).toBeDefined();
+      expect({ ...both['RELATION'], timestamp: '' }).toEqual({ ...moduleRegistry.executeSingleModule('RELATION', sampleInput), timestamp: '' });
     });
   });
 });

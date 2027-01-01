@@ -4,7 +4,6 @@ import { PillarEngine } from '../src/modules/pillar/pillar-engine.js';
 import { StrengthEngine } from '../src/modules/saju-core/strength-engine.js';
 import { resolveYongshinFromPillars } from '../src/modules/saju-core/yongshin-resolver.js';
 import { SinsalCoreEngine } from '../src/modules/sinsal/sinsal-core-engine.js';
-import { SinsalActivationEngine } from '../src/modules/sinsal/sinsal-activation-engine.js';
 import { detectBranchSinsals } from '../src/modules/life-analysis/life-analysis-warehouse.js';
 import { moduleRegistry } from '../src/modules/modular/module-registry.js';
 import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-analyzer.js';
@@ -39,10 +38,7 @@ describe('마보살 사주 기준서', () => {
   });
 
   it('스카이: 5월 6일부터의 사월은 띠 기준 역마살이다', () => {
-    const active = new SinsalActivationEngine().evaluateActivation(sinsal.calculateNatalSinsals(SKY), SKY, {
-      month: { stem: '을', branch: '사' },
-    } as Parameters<SinsalActivationEngine['evaluateActivation']>[2]);
-    expect(active.filter(s => s.activationByMonth).map(s => s.name)).toEqual(['역마살']);
+    expect(detectBranchSinsals('사', SKY.day.stem, SKY.year.branch)).toEqual(['역마살(驛馬)']);
   });
 
   it('스카이: 행운달 다섯, 마기달 다섯이고 마기달은 모두 원숭이나 토끼를 건드린다', () => {

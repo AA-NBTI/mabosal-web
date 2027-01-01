@@ -8,7 +8,6 @@ export * from './types.js';
 export * from './base-modular-engine.js';
 export * from './module-registry.js';
 export * from './integrated-analyzer.js';
-export * from './product-combiner.js';
 
 // Core Modules
 export * from './core-modules/core-original-module.js';

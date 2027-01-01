@@ -2,14 +2,13 @@
  * Phase 7: Signal Engine (명리학적 원천 신호 추출 엔진)
  * 
  * 모듈 원칙:
- * INPUT (SajuCoreOutput + RelationshipOutput + LuckOutput) → PROCESS → OUTPUT (SignalOutput)
+ * INPUT (SajuCoreOutput + RelationshipOutput) → PROCESS → OUTPUT (SignalOutput)
  * 명세서 6번의 세부 산식(재성구조, 일간감당력, 비겁분산, 식상생재 등)을
  * 0~100 연속 신호군으로 정밀 산출하여 21개 마(Ma) 모듈에 독립 공급합니다.
  */
 
 import { BaseEngineModule } from '../../core/base-module.js';
 import { Score5Axis, TimeDependencyInfo } from '../../core/types.js';
-import { LuckOutput } from '../luck/luck-engine.js';
 import { RelationshipOutput } from '../relationship/relationship-engine.js';
 import { SajuCoreOutput } from '../saju-core/saju-core-engine.js';
 
@@ -69,7 +68,6 @@ export interface SignalOutput {
 export interface SignalInput {
   saju_core: SajuCoreOutput;
   relationship: RelationshipOutput;
-  luck?: LuckOutput;
 }
 
 export class SignalEngine extends BaseEngineModule<SignalInput, SignalOutput> {
@@ -96,7 +94,6 @@ export class SignalEngine extends BaseEngineModule<SignalInput, SignalOutput> {
     const spec_gaps: string[] = [];
     const core = input.saju_core;
     const rel = input.relationship;
-    const luck = input.luck;
 
     // 1. 재성 신호군 (명세서 6번 재물마 산식)
     // 재성 구조: 월령25 + 통근20 + 투출15 + 생조15 + 존재량15 + 극제10
@@ -192,7 +189,7 @@ export class SignalEngine extends BaseEngineModule<SignalInput, SignalOutput> {
     const yeokmaCount = activeBranches.filter(b => yeokmaBranches.includes(b!)).length;
     const yeokmaMovementScore = Math.min(100.0, yeokmaCount * 30.0 + (rel.branch_clashes.some(c => c.clashCategory.includes('역마')) ? 35.0 : 0.0));
 
-    const suddenShiftRisk = luck ? Math.min(100.0, (luck.activation.clashTriggerCount * 25.0) + (luck.activation.volatilityTrigger ? 30.0 : 10.0)) : 15.0;
+    const suddenShiftRisk = 15.0;
 
     const movementClashSignals: ClashMovementSignalSet = {
       yeokmaMovementScore,
@@ -217,7 +214,7 @@ export class SignalEngine extends BaseEngineModule<SignalInput, SignalOutput> {
       mitigation: Math.round(baseMitigation * 100) / 100,
     };
 
-    const luckMultiplier = luck ? luck.activation.finalActivationScore / 100.0 : 1.0;
+    const luckMultiplier = 1.0;
 
     const timeDependency: TimeDependencyInfo = {
       requires_hour: core.four_pillars.hour === null,

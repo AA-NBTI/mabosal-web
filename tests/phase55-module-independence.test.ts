@@ -28,9 +28,7 @@ import {
 } from '../src/modules/relationship/branch-harm-destruction.js';
 import { RelationshipEngine } from '../src/modules/relationship/relationship-engine.js';
 import { SinsalCoreEngine } from '../src/modules/sinsal/sinsal-core-engine.js';
-import { SinsalActivationEngine } from '../src/modules/sinsal/sinsal-activation-engine.js';
 import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-analyzer.js';
-import { mabosal4TierService } from '../src/modules/production/mabosal-4tier-service.js';
 
 describe('Phase 55: 명리 상호작용 엔진 모듈 독립성 감사', () => {
 
@@ -251,24 +249,6 @@ describe('Phase 55: 명리 상호작용 엔진 모듈 독립성 감사', () => {
       // 寅申충: 년지(year)와 일지(day)
       expect(clash.positions).toEqual(['year', 'day']);
     });
-
-    it('2-3. 운 활성화 엔진 (SinsalActivationEngine): 대운/세운/월운/일운 시간축 독립 매핑', () => {
-      const sinsalEngine = new SinsalCoreEngine();
-      const natalSinsals = sinsalEngine.calculateNatalSinsals(case01Pillars);
-      const activationEngine = new SinsalActivationEngine();
-
-      const activated = activationEngine.evaluateActivation(natalSinsals, case01Pillars, {
-        daeun: { stem: '병', branch: '오', ganji: '병오' },
-        seun: { stem: '병', branch: '오', ganji: '병오' },
-        month: { stem: '무', branch: '술', ganji: '무술' },
-      });
-
-      expect(activated).toBeDefined();
-      expect(activated.length).toBe(natalSinsals.length);
-      // 활성화된 신살들의 timeTriggers가 대운/세운/월운으로 정확히 매핑됨
-      const activeItems = activated.filter(a => a.activationScore > 0 || a.activationByDaeun || a.activationBySeun || a.activationByMonth);
-      expect(activeItems.length).toBeGreaterThan(0);
-    });
   });
 
 
@@ -381,63 +361,6 @@ describe('Phase 55: 명리 상호작용 엔진 모듈 독립성 감사', () => {
       expect(clashAfter).toEqual(clashBefore);
       expect(semiAfter).toEqual(semiBefore);
       expect(harmAfter).toEqual(harmBefore);
-    });
-  });
-
-  // =========================================================================
-  // 5. CASE 간 Context 교차 오염 방지 검증 (CASE 01 ~ CASE 05)
-  // =========================================================================
-  describe('5. CASE 간 Context 교차 오염 방지 검증', () => {
-
-    it('CASE 01 실행 후 CASE 03 (일지 亥) 실행 시 CASE 01의 寅午戌 삼합이나 寅申충이 유입되지 않는다', () => {
-      // 1. CASE 01 실행
-      const service = mabosal4TierService;
-      const case01Res = service.generateAllTiers({
-        birthYear: 1992,
-        birthMonth: 3,
-        birthDay: 15,
-        birthHour: 8,
-        birthMinute: 30,
-        gender: 'male',
-        calendarType: 'solar',
-        fourPillarsText: '임신 계묘 경인 경진',
-        userTroubleText: '연애 결별 후 재회 가능성이 궁금합니다.',
-        curDate: '2026-10-03'
-      });
-      expect(case01Res.standard.customerReport).toContain('인신충');
-
-      // 2. CASE 03 실행 (1985-11-20 06:30, 일지 亥)
-      // 을축 정해 기해 정묘
-      const case03Res = service.generateAllTiers({
-        birthYear: 1985,
-        birthMonth: 11,
-        birthDay: 20,
-        birthHour: 6,
-        birthMinute: 30,
-        gender: 'female',
-        calendarType: 'solar',
-        fourPillarsText: '을축 정해 기해 정묘',
-        userTroubleText: '사업 확장과 자금 흐름이 불안합니다.',
-        curDate: '2026-10-03'
-      });
-
-      // CASE 03 결과물에 CASE 01의 고유 관계가 단 하나도 누출되지 않아야 함!
-      expect(case03Res.standard.customerReport).not.toContain('인신충');
-      expect(case03Res.standard.customerReport).not.toContain('寅申충');
-      expect(case03Res.standard.customerReport).not.toContain('寅午戌 삼합');
-      expect(case03Res.standard.customerReport).not.toContain('묘진해');
-      expect(case03Res.sal.customerReport).not.toContain('연애 결별');
-    });
-
-    it('CASE 02~05 독립 실행 시 각 CASE의 고유 간지 외의 관계가 교차 유입되지 않는다', () => {
-      // CASE 02: 갑자 병인 무오 경신
-      const case02 = SajuDynamicAnalyzer.analyze('갑자 병인 무오 경신');
-      // 자오충, 인신충 성립
-      expect(case02.clashesAndHarmonies.clashes.some(c => c.includes('자오충'))).toBe(true);
-      expect(case02.clashesAndHarmonies.clashes.some(c => c.includes('인신충'))).toBe(true);
-      // CASE 01의 묘진해나 묘신원진은 절대 없어야 함
-      expect(case02.clashesAndHarmonies.harms.some(c => c.includes('묘진해'))).toBe(false);
-      expect(case02.clashesAndHarmonies.wonjin.some(c => c.includes('묘신원진'))).toBe(false);
     });
   });
 

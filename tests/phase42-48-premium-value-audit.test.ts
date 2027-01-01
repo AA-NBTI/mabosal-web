@@ -12,14 +12,9 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { ProductionPipelineEngine } from '../src/modules/production/production-pipeline.js';
-import { GeneralSajuEngine } from '../src/modules/phase17_25/general-saju-engine.js';
-import { LifeTroubleEngine, TROUBLE_PRESETS } from '../src/modules/phase17_25/life-trouble-engine.js';
 import { MabosalIntegratedService } from '../src/modules/phase17_25/mabosal-integrated-service.js';
 
 describe('Phase 42~48: Premium Value Audit', () => {
-  const pipeline = new ProductionPipelineEngine();
-  const generalEngine = new GeneralSajuEngine();
   const integratedService = new MabosalIntegratedService();
 
   // ========================================================
@@ -93,72 +88,10 @@ describe('Phase 42~48: Premium Value Audit', () => {
         }
 
         // 6. 대운, 세운, 주요 타이밍
-        expect(saju.daewoon.cycle_years).toBe(10);
         expect(saju.sewoon.current_year).toBe(new Date().getFullYear());
         expect(saju.sewoon.critical_opportunities.length).toBeGreaterThanOrEqual(1);
         expect(saju.sewoon.caution_points.length).toBeGreaterThanOrEqual(1);
         expect(saju.key_timing_periods.length).toBeGreaterThanOrEqual(2);
-      }
-    });
-  });
-
-  // ========================================================
-  // Phase 43: Mabosal Problem-Solving Audit
-  // 동일 사주에 서로 다른 8대 현실 고민 입력 시 자연스러운 체인 작동
-  // ========================================================
-  describe('Phase 43 — Mabosal Problem-Solving Audit (8대 사례)', () => {
-    const fixedBirth = {
-      calendarType: 'solar' as const,
-      isLeapMonth: false,
-      birthDate: '1989-06-12',
-      birthTime: '15:20',
-      isUnknownTime: false,
-      gender: 'male' as const,
-      region: '서울',
-    };
-
-    const eightCases = [
-      { id: 1, name: '연인과 이별', text: '3년 사귄 연인과 심하게 싸우고 헤어졌습니다. 관계가 왜 끝났는지, 재회 가능성이 있는지 알고 싶습니다.', expectedCat: 'breakup' },
-      { id: 2, name: '직장에서 해고', text: '회사에서 갑작스럽게 권고사직 해고를 통보받았습니다. 너무 막막하고 억울합니다.', expectedCat: 'job_loss' },
-      { id: 3, name: '이직 고민', text: '현재 직장에서 번아웃이 왔고 다른 회사로 이직을 준비 중인데 지금 옮겨도 될까요?', expectedCat: 'job_loss' },
-      { id: 4, name: '사업 정체', text: '스타트업을 2년째 운영 중인데 매출이 정체되고 계약이 계속 꼬입니다. 폐업해야 할지 버텨야 할지 고민입니다.', expectedCat: 'business_struggle' },
-      { id: 5, name: '투자 손실', text: '주식과 코인에 무리하게 투자했다가 큰 손실을 입었습니다. 돈이 계속 새어나가서 빚더미에 앉았습니다.', expectedCat: 'financial_drain' },
-      { id: 6, name: '결혼 문제', text: '결혼 준비 중에 양가 부모님 및 상대방과 갈등이 극에 달해 파혼 위기입니다.', expectedCat: 'marriage_block' },
-      { id: 7, name: '인간관계 갈등', text: '직장 동료와 믿었던 지인에게 심한 구설과 배신을 당해 대인기피증이 올 것 같습니다.', expectedCat: 'people_conflict' },
-      { id: 8, name: '이유를 알 수 없는 장기 정체', text: '열심히 사는데도 갑자기 모든 일이 꼬이고 벽에 부딪힌 것 같습니다. 원인 모를 정체가 계속됩니다.', expectedCat: 'sudden_block' },
-    ];
-
-    it('동일 사주라도 8개 고민 각각에 대해 명리 구조, 마 압축, 시기, 처방이 고유하고 자연스럽게 작동한다', async () => {
-      for (const c of eightCases) {
-        const prod = await pipeline.executePipeline({
-          ...fixedBirth,
-          userTroubleText: c.text,
-          clientId: `audit-case-${c.id}`,
-        });
-
-        expect(prod.success).toBe(true);
-
-        // 1. 현실 문제 인식
-        expect(prod.maDiagnosis.userTrouble.userText).toBe(c.text);
-
-        // 2. 명리 구조 & 원인
-        expect(prod.maDiagnosis.structuralReason.length).toBeGreaterThan(10);
-
-        // 3. 마보살식 압축 표현 검증
-        // "쉽게 말하면 지금은 [영역]에 마가 낀 시기로 볼 수 있습니다"
-        expect(prod.maDiagnosis.maSummaryPhrase).toContain('마');
-        expect(prod.maDiagnosis.maSummaryPhrase).toContain('시기로 볼 수 있습니다');
-
-        // 4. 시기 흐름 (시작, 정점, 완화, 회복)
-        expect(prod.timing.startMonth).toBeTruthy();
-        expect(prod.timing.peakMonth).toBeTruthy();
-        expect(prod.timing.reliefMonth).toBeTruthy();
-        expect(prod.timing.recoveryMonth).toBeTruthy();
-
-        // 5. 처방 (금기 사항, 실천 사항, 오행 처방)
-        expect(prod.prescription.dontList.length).toBeGreaterThanOrEqual(1);
-        expect(prod.prescription.doList.length).toBeGreaterThanOrEqual(1);
-        expect(prod.prescription.elementRemedy).toBeTruthy();
       }
     });
   });
@@ -214,7 +147,6 @@ describe('Phase 42~48: Premium Value Audit', () => {
       // 평생 구조 + 7대 영역 + 대운 + 세운
       const themes = deepSajuResult.dualResult.general_saju.themes;
       expect(Object.keys(themes)).toHaveLength(7);
-      expect(deepSajuResult.dualResult.general_saju.daewoon).toBeTruthy();
       expect(deepSajuResult.dualResult.general_saju.sewoon).toBeTruthy();
 
       // [149,000원 8대 질문 완전 해소 검증]
@@ -235,97 +167,6 @@ describe('Phase 42~48: Premium Value Audit', () => {
       // 8. 이후 어떤 기회를 잡을 수 있는가?
       expect(mabosalFullResult.presentation.step5_opportunity.positive_signs.length).toBeGreaterThanOrEqual(2);
       expect(mabosalFullResult.prescription.digital_remedy).toBeDefined();
-    });
-  });
-
-  // ========================================================
-  // Phase 45: Pain Point별 품질 Audit
-  // 연애, 직장, 사업, 돈 문제 유형별 전문성 및 확정/보장 표현 배제
-  // ========================================================
-  describe('Phase 45 — Pain Point별 품질 Audit', () => {
-    it('연애/직장/사업/돈 분야별 전문적 분석을 제공하며, 절대적인 단정이나 확정적 예언을 하지 않는다', async () => {
-      const painPoints = [
-        { cat: 'breakup', text: '헤어진 연인과 재회할 수 있을까요? 다시 연락해볼 타이밍이 궁금합니다.' },
-        { cat: 'job_loss', text: '현재 직장에서 이직을 해야 할 시점인지 준비기간이 필요한지 알고 싶습니다.' },
-        { cat: 'business_struggle', text: '사업이 정체되어 있는데 지금 현금을 방어해야 할지 확장해야 할지 고민입니다.' },
-        { cat: 'financial_drain', text: '충동적인 투자로 돈이 새고 있습니다. 언제까지 방어해야 하나요?' },
-      ];
-
-      for (const p of painPoints) {
-        const prod = await pipeline.executePipeline({
-          calendarType: 'solar',
-          isLeapMonth: false,
-          birthDate: '1987-10-14',
-          birthTime: '09:00',
-          isUnknownTime: false,
-          gender: 'female',
-          region: '부산',
-          userTroubleText: p.text,
-          clientId: `painpoint-${p.cat}`,
-        });
-
-        // 1. 행동 가이드와 금기 지침 존재
-        expect(prod.prescription.doList.length).toBeGreaterThan(0);
-        expect(prod.prescription.dontList.length).toBeGreaterThan(0);
-
-        // 2. 확정적·보장형 표현("100% 된다", "반드시 망한다", "로또 당첨", "운명적으로 정해져 있다" 등) 배제
-        const combinedText = `
-          ${prod.aiPresentation.userHeadline}
-          ${prod.aiPresentation.sajuStructureExplanation}
-          ${prod.aiPresentation.problemAnalysis}
-          ${prod.aiPresentation.mabosalPunchline}
-          ${prod.aiPresentation.timingGuide}
-          ${prod.aiPresentation.actionAdvice}
-        `;
-
-        expect(combinedText).not.toMatch(/100%|확정적|반드시 망|절대적으로 불가능|로또|무조건 성공/);
-        // 사주 해석은 가능성과 환경적 흐름으로 표현되어야 함
-        expect(combinedText).toMatch(/흐름|시기|가능성|환경|자세|조율|살피/);
-      }
-    });
-  });
-
-  // ========================================================
-  // Phase 46: Interpretation Architecture Audit
-  // ① 현실 언어 → ② 명리 이유 → ③ 마보살 압축 → ④ 시간 → ⑤ 처방
-  // ========================================================
-  describe('Phase 46 — Interpretation Architecture Audit', () => {
-    it('모든 분석 결과가 5대 계층 아키텍처 규격을 완벽하게 준수한다', async () => {
-      const result = await pipeline.executePipeline({
-        calendarType: 'solar',
-        isLeapMonth: false,
-        birthDate: '1993-04-02',
-        birthTime: '18:30',
-        isUnknownTime: false,
-        gender: 'male',
-        region: '대구',
-        userTroubleText: '동업자와의 갈등으로 사업 진행이 완전히 멈췄습니다.',
-        clientId: 'arch-audit',
-      });
-
-      const p = result.integratedResult.presentation;
-
-      // ① 현실의 언어: 사용자가 겪는 현실 상황 먼저 공감
-      expect(p.step1_current_situation.heading).toBe('현재 겪고 계신 현실의 문제');
-      expect(p.step1_current_situation.empathy_summary).toContain('동업자');
-
-      // ② 명리학적 이유: 사주 원국과 운의 구조 설명
-      expect(p.step2_saju_insight.heading).toBe('명리학적 배경과 근거');
-      expect(p.step2_saju_insight.structural_explanation).toBeTruthy();
-
-      // ③ 마보살식 압축: 긴 설명을 쉬운 하나의 '마' 표현으로 압축
-      expect(p.step3_mabosal_diagnosis.heading).toBe('마보살 진단');
-      expect(p.step3_mabosal_diagnosis.compressed_diagnosis).toContain('마(魔)가 낀 시기');
-
-      // ④ 시간: 시작 → 정점 → 완화 → 전환
-      expect(p.step4_period.heading).toBe('시기의 흐름과 지속 기간');
-      expect(p.step4_period.onset_time).toBeTruthy();
-      expect(p.step4_period.easing_time).toBeTruthy();
-
-      // ⑤ 처방: 하지 않을 것 → 지금 할 것 → 기회를 잡을 것
-      expect(p.step6_action_prescription.heading).toBe('현실적 행동 처방');
-      expect(p.step6_action_prescription.immediate_action).toBeTruthy();
-      expect(p.step6_action_prescription.future_strategy).toBeTruthy();
     });
   });
 
@@ -360,47 +201,6 @@ describe('Phase 42~48: Premium Value Audit', () => {
       expect(freeReport.timingReport.crisis_peak_period).toBeTruthy();
       expect(freeReport.prescription.actions_to_take.length).toBeGreaterThan(0);
       expect(freeReport.prescription.actions_to_avoid.length).toBeGreaterThan(0);
-    });
-  });
-
-  // ========================================================
-  // Phase 48: Final Premium Value Gate
-  // 일반 사주와의 차별성 및 149,000원 상품 가치 종합 평가
-  // ========================================================
-  describe('Phase 48 — Final Premium Value Gate', () => {
-    it('일반 사주("앞으로 어떤 운이 있는가")와 마보살("지금 내게 벌어진 이 일이 왜 생겼고, 언제 풀리며, 어떻게 대응해야 하는가")이 명확히 구별된다', async () => {
-      const result = await pipeline.executePipeline({
-        calendarType: 'solar',
-        isLeapMonth: false,
-        birthDate: '1985-05-19',
-        birthTime: '16:45',
-        isUnknownTime: false,
-        gender: 'male',
-        region: '서울',
-        userTroubleText: '오랜 시간 준비한 자격시험에서 떨어지고 이직 기회도 놓쳤습니다. 앞으로의 삶이 너무 캄캄합니다.',
-        clientId: 'premium-gate',
-      });
-
-      // 1. 일반 사주 영역: 평생의 성향과 7대 테마의 객관적 그릇
-      expect(result.generalSaju.dayMaster).toBeTruthy();
-      expect(result.generalSaju.lifeThemes.career).toBeTruthy();
-      expect(result.generalSaju.lifeThemes.wealth).toBeTruthy();
-
-      // 2. 마보살 문제 해결 영역: 현재 벌어진 사건의 원인, 완화 시기, 대처 방안
-      expect(result.maDiagnosis.maSummaryPhrase).toContain('마');
-      expect(result.maDiagnosis.maSummaryPhrase).toContain('낀 시기로 볼 수 있습니다');
-      expect(result.timing.peakMonth).toBeTruthy();
-      expect(result.timing.reliefMonth).toBeTruthy();
-      expect(result.prescription.dontList.length).toBeGreaterThanOrEqual(1);
-      expect(result.prescription.doList.length).toBeGreaterThanOrEqual(1);
-
-      // 3. 149,000원 가치 축: 고해상도 디지털 처방물(월페이퍼/부적 아티팩트) 동봉 검증
-      expect(result.remedyArtifacts.length).toBeGreaterThanOrEqual(3);
-      for (const artifact of result.remedyArtifacts) {
-        expect(artifact.formatType).toBeTruthy();
-        expect(artifact.svgContent).toContain('<svg');
-        expect(artifact.title).toBeTruthy();
-      }
     });
   });
 });

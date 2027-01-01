@@ -32,7 +32,6 @@ import { describe, it, expect } from 'vitest';
 import { CalendarEngine } from '../src/modules/calendar/calendar-engine.js';
 import { PillarEngine } from '../src/modules/pillar/pillar-engine.js';
 import { DaewoonEngine as CoreDaewoonEngine } from '../src/modules/saju-core/daewoon-engine.js';
-import { DaewoonEngine as LegacyDaewoonEngine } from '../src/modules/luck/daewoon-engine.js';
 import { AnnualMonthlyDailyEngine } from '../src/modules/luck/annual-monthly-daily.js';
 import { standardRelationAuditor } from '../src/modules/relationship/standard-relation-auditor.js';
 import { moduleRegistry } from '../src/modules/modular/module-registry.js';
@@ -45,7 +44,6 @@ describe('Phase 67: 시간축 최종 검증 Test Suite', () => {
   const calendarEngine = new CalendarEngine();
   const pillarEngine = new PillarEngine();
   const coreDaewoonEngine = new CoreDaewoonEngine();
-  const legacyDaewoonEngine = new LegacyDaewoonEngine();
   const luckEngine = new AnnualMonthlyDailyEngine();
   const generator = new ProductGenerator();
 
@@ -185,6 +183,7 @@ describe('Phase 67: 시간축 최종 검증 Test Suite', () => {
       const [h, min] = c.birthTime.split(':').map(Number);
 
       const dw = coreDaewoonEngine.calculateDaewoon({
+        currentDate: '2026-10-03',
         birthYear: y,
         birthMonth: m,
         birthDay: d,
@@ -209,6 +208,7 @@ describe('Phase 67: 시간축 최종 검증 Test Suite', () => {
       const [h, min] = c.birthTime.split(':').map(Number);
 
       const dw = coreDaewoonEngine.calculateDaewoon({
+        currentDate: '2026-10-03',
         birthYear: y,
         birthMonth: m,
         birthDay: d,
@@ -235,6 +235,7 @@ describe('Phase 67: 시간축 최종 검증 Test Suite', () => {
       const [h, min] = c.birthTime.split(':').map(Number);
 
       const dw = coreDaewoonEngine.calculateDaewoon({
+        currentDate: '2026-10-03',
         birthYear: y,
         birthMonth: m,
         birthDay: d,
@@ -692,6 +693,7 @@ describe('Phase 67: 시간축 최종 검증 Test Suite', () => {
   it('TIME-16: 대운 전환 경계값(시작 직전 vs 시작일 vs 시작 직후) 정밀 분기 검증', () => {
     // CASE 01: 대운수 7 (1대운 7세 갑진, 2대운 17세 을사, 3대운 27세 병오, 4대운 37세 정미)
     const dw = coreDaewoonEngine.calculateDaewoon({
+      currentDate: '2026-10-03',
       birthYear: 1992, birthMonth: 3, birthDay: 15, birthHour: 8, birthMinute: 30,
       gender: 'male', yearStem: '임', monthStem: '계', monthBranch: '묘',
     });

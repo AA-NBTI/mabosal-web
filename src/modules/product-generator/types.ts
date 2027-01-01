@@ -41,7 +41,7 @@ export interface UserProblemInput {
   targetDomain?: ProblemDomain;
   domain?: any;      // 호환성 필드 (테스트 및 레거시 입력 지원)
   eventDate?: string;          // YYYY-MM-DD (선택적 사건 발생 시점)
-  targetYear?: number;         // 기준 세운 연도 (기본: 2026)
+  targetYear?: number;         // 기준 세운 연도 (기본: 올해)
   targetMonth?: number;        // 기준 월 (기본: 10)
   targetPrice?: number;        // 테스트 지정 가격 호환성
   characterId?: string;        // Phase 76 캐릭터 표현 ID ('default' | 'direct' | 'warm' | 'analytical')

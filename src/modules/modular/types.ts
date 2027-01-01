@@ -55,7 +55,7 @@ export interface ModularInput {
   calendarType?: 'solar' | 'lunar';
   isLeapMonth?: boolean;
   region?: string;
-  targetYear?: number;  // 기준 세운 연도 (기본: 2026)
+  targetYear?: number;  // 기준 세운 연도 (기본: 올해)
   targetMonth?: number; // 기준 월 (기본: 10)
   userTroubleText?: string;
   contextData?: Record<string, any>; // 타 모듈 연계 시 선택적 캐시/컨텍스트

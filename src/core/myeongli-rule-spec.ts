@@ -373,7 +373,6 @@ export interface JohuYongshinResult {
   secondary?: FiveElement;
   tertiary?: FiveElement;
   reason: string;
-  luckNote: string;
 }
 
 export interface DualYongshinResult {

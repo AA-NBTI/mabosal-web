@@ -107,7 +107,6 @@ export interface DynamicSajuAnalysis {
       secondary?: '목' | '화' | '토' | '금' | '수';
       tertiary?: '목' | '화' | '토' | '금' | '수';
       reason: string;
-      luckNote: string;
     };
     reason: string;
   };
@@ -366,7 +365,6 @@ export class SajuDynamicAnalyzer {
     let johuSecondary: '목' | '화' | '토' | '금' | '수' | undefined = undefined;
     let johuTertiary: '목' | '화' | '토' | '금' | '수' | undefined = undefined;
     let johuReason = '';
-    let johuLuckNote = '';
 
     if (['인', '묘', '진'].includes(pMonth.branch)) {
       johuSeason = '춘절(봄)';
@@ -375,10 +373,8 @@ export class SajuDynamicAnalyzer {
       johuTertiary = '금';
       if (myElem === '금') {
         johuReason = '궁통보감 춘월경금론에 의거하여, 봄철의 한랭한 수기를 녹이고 목을 배양하기 위해 따뜻한 丙火의 조후가 원국의 생명력을 살리는 필수 요소입니다.';
-        johuLuckNote = '원국 자체는 표면에 화(火)가 없어 丙火 온기를 갈망하나, 2026년 丙午 대운 및 세운에서는 화기(火氣)가 극도로 태과해지므로 운의 관점에서는 과열된 열기를 식혀주는 수기(水氣)의 윤습함이 실전 조후 완충제가 됩니다.';
       } else {
         johuReason = '봄철의 목기를 따스하게 북돋우기 위해 화(火)의 조후가 조화를 돕습니다.';
-        johuLuckNote = '운의 흐름에 따라 화열과 수기의 균형을 맞추는 것이 중요합니다.';
       }
     } else if (['사', '오', '미'].includes(pMonth.branch)) {
       johuSeason = '하절(여름)';
@@ -386,21 +382,18 @@ export class SajuDynamicAnalyzer {
       johuSecondary = '금';
       johuTertiary = '화';
       johuReason = '여름철의 극심한 화열과 조열함을 식히기 위해 수(水)의 윤택함이 가장 도움이 되는 생활 기운입니다.';
-      johuLuckNote = '수기운이 들어올 때 정서적 안정과 문제 해결의 실마리가 열립니다.';
     } else if (['해', '자', '축'].includes(pMonth.branch)) {
       johuSeason = '동절(겨울)';
       johuPrimary = '화';
       johuSecondary = '목';
       johuTertiary = '수';
       johuReason = '겨울철의 한습하고 얼어붙은 대지를 녹이기 위해 화(火)의 따뜻한 온기가 가장 도움이 되는 생활 기운입니다.';
-      johuLuckNote = '화기운이 동반될 때 얼어붙었던 운세의 물꼬가 풀립니다.';
     } else {
       johuSeason = '추절(가을)';
       johuPrimary = '화';
       johuSecondary = '목';
       johuTertiary = '금';
       johuReason = '가을철의 숙살지기를 다스리고 조화롭게 이끌기 위해 화(火)와 수(水)의 적절한 온습 조율이 요구됩니다.';
-      johuLuckNote = '한난의 치우침을 보완하는 시기에 안정성이 증대됩니다.';
     }
 
     // 5. 십신 동적 계산
@@ -626,7 +619,6 @@ export class SajuDynamicAnalyzer {
           secondary: johuSecondary,
           tertiary: johuTertiary,
           reason: johuReason,
-          luckNote: johuLuckNote
         },
         reason: `[억부 용신] ${elemK[eokbuPrimary]}(용신) / ${elemK[eokbuSecondary]}(희신) / ${elemK[eokbuTertiary]}(기신) — ${eokbuReason} | [계절을 고르는 생활 기운] ${(johuPrimary as string) === '중화' ? '중화' : elemK[johuPrimary]} — ${johuReason}`
       },

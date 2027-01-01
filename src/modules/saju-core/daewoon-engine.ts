@@ -77,9 +77,7 @@ export class DaewoonEngine {
     yearStem: HeavenlyStem;
     monthStem: HeavenlyStem;
     monthBranch: EarthlyBranch;
-    currentDate?: string; // 'YYYY-MM-DD'
-    currentYear?: number;
-  }): DaewoonResult {
+  } & ({ currentDate: string /* 'YYYY-MM-DD' */; currentYear?: undefined } | { currentYear: number; currentDate?: undefined })): DaewoonResult {
     const isYangYear = YANG_STEMS.includes(params.yearStem);
     const isMale = params.gender === 'male';
 
@@ -200,7 +198,7 @@ export class DaewoonEngine {
     }
 
     // 4. 현재 대운 및 다음 대운 판정
-    const targetDateStr = params.currentDate || (params.currentYear ? `${params.currentYear}-01-01` : '2026-10-03');
+    const targetDateStr = params.currentDate ?? `${params.currentYear}-01-01`;
     let currentIdx = pillars.findIndex(p => targetDateStr >= p.startDate && targetDateStr < p.endDate);
     if (currentIdx === -1) {
       currentIdx = targetDateStr < pillars[0].startDate ? 0 : pillars.length - 1;

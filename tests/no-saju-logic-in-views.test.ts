@@ -22,23 +22,14 @@ const FORBIDDEN: Array<[string, RegExp]> = [
   ['생일이 없을 때 지어낸 날짜', /(resolveBirthDate|readDaewoonRecords)\([^\n]*'(19|20)\d\d-/],
 ];
 
-/** 고객 화면에 연결되지 않은 옛 화면. 고쳐 쓰지 말고, 다시 연결하지도 않는다 */
-const QUARANTINED = ['src/frontend/views/pages/FunnelResultView.ts', 'src/frontend/views/pages/FunnelLandingView.ts'];
-
 const slash = (p: string): string => p.split('\\').join('/');
 const files = (folder: string): string[] => readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).map(f => slash(join(folder, f)));
 
 describe('화면에서 사주를 계산하지 않는다', () => {
-  const all = FOLDERS.flatMap(files).filter(f => !QUARANTINED.includes(f)).map(path => ({ path, lines: readFileSync(path, 'utf8').split(/\r?\n/) }));
+  const all = FOLDERS.flatMap(files).map(path => ({ path, lines: readFileSync(path, 'utf8').split(/\r?\n/) }));
 
   it.each(FORBIDDEN)('%s', (_name, pattern) => {
     const found = all.flatMap(({ path, lines }) => lines.flatMap((line, i) => (pattern.test(line) ? [`${path}:${i + 1} ${line.trim().slice(0, 90)}`] : [])));
     expect(found).toEqual([]);
-  });
-
-  it('가짜 값이 박힌 옛 화면을 다시 연결하지 않는다', () => {
-    const names = QUARANTINED.map(p => p.split('/').pop()!.replace('.ts', '.js'));
-    const linked = files('src').filter(f => !QUARANTINED.includes(f)).filter(f => { const body = readFileSync(f, 'utf8'); return names.some(n => body.includes(`/${n}'`)); });
-    expect(linked).toEqual([]);
   });
 });

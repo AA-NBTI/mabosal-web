@@ -130,7 +130,7 @@ export class MagaDiagnosisEngine {
     // 2. 원국 및 시간축 데이터 수집
     const rawNatalPillars = this.extractPillars(executedModules, userProblem);
     const targetDomain = (userProblem.targetDomain || this.inferDomain(userProblem.currentEvent || userProblem.userTrouble)).toUpperCase();
-    const targetYear = userProblem.targetYear || 2026;
+    const targetYear = userProblem.targetYear || new Date().getFullYear();
 
     // 3. 후보 탐지 (8대 마·살 + 확장 마·살)
     const candidates: MagaDiagnosisResultItem[] = [];
@@ -224,8 +224,8 @@ export class MagaDiagnosisEngine {
   private detectMoneyMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['MONEY'];
@@ -304,8 +304,8 @@ export class MagaDiagnosisEngine {
   private detectBusinessMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['BUSINESS'];
@@ -369,8 +369,8 @@ export class MagaDiagnosisEngine {
   private detectJobMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['JOB'];
@@ -432,8 +432,8 @@ export class MagaDiagnosisEngine {
   private detectLoveMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['LOVE'];
@@ -495,8 +495,8 @@ export class MagaDiagnosisEngine {
   private detectMarriageMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = ['일지 부부궁의 긴장성 기류'];
     const relatedModules: ModularId[] = ['MARRIAGE'];
@@ -535,8 +535,8 @@ export class MagaDiagnosisEngine {
   private detectRelationshipMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['RELATIONSHIP'];
@@ -590,8 +590,8 @@ export class MagaDiagnosisEngine {
   private detectHealthMaga(
     userProblem: UserProblemInput,
     modules: Record<string, ModularOutput>,
-    pillars?: FourPillars,
-    targetYear: number = 2026
+    pillars: FourPillars | undefined,
+    targetYear: number
   ): MagaDiagnosisResultItem {
     const evidences: string[] = [];
     const relatedModules: ModularId[] = ['HEALTH'];

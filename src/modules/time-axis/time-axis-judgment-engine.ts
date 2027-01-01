@@ -65,7 +65,7 @@ export class TimeAxisJudgmentEngine {
     const dayStem = pillars.day.stem;
     const dayElem = STEM_INFO[dayStem].element;
 
-    const currentYear = new Date().getFullYear() || 2026;
+    const currentYear = new Date().getFullYear();
     // 과거 사건 발단 연도 (사용자가 2024년 등 과거 연도를 지정했을 경우)
     const incidentYear = userProblem.targetYear && userProblem.targetYear < currentYear ? userProblem.targetYear : undefined;
     // 시계열 미래 시뮬레이션 기준 연도: 무조건 현재 상담 연도(오늘 시점) 기준!

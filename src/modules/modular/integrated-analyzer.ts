@@ -103,7 +103,7 @@ export class IntegratedAnalyzer {
     // 4. 운의 활성
     const dwGanji = daewun?.data?.currentGanji || '대운';
     const dwOrder = daewun?.data?.currentOrder || 1;
-    const seunGanji = seun?.data?.ganji || '2026 丙午';
+    const seunGanji = seun?.data?.ganji || '올해';
     const luckDesc = `제${dwOrder}대운 [${dwGanji}] 및 세운 [${seunGanji}]의 강력한 화열이 원국 구조를 직접 활성화함`;
 
     // 5. 현실 고민 모듈 추출

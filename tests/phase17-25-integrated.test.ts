@@ -107,7 +107,6 @@ describe('Phase 17: 일반 사주 해석 엔진 고도화 검증', () => {
     expect(saju.themes.marriage.title).toContain('결혼');
     expect(saju.themes.interpersonal.title).toContain('인간관계');
     expect(saju.themes.health.title).toContain('건강');
-    expect(saju.daewoon.cycle_years).toBe(10);
     expect(saju.sewoon.flow_summary).toBeTruthy();
     expect(saju.key_timing_periods.length).toBeGreaterThanOrEqual(2);
   });

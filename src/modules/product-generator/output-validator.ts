@@ -177,7 +177,7 @@ export class OutputValidator {
     if (ctx.userInput.targetYear) allowedYears.push(ctx.userInput.targetYear);
     const seunYear = ctx.executedModules?.['SEUN']?.calculation?.rawMetrics?.targetYear;
     if (seunYear) allowedYears.push(seunYear);
-    const currentYear = new Date().getFullYear() || 2026;
+    const currentYear = new Date().getFullYear();
     allowedYears.push(currentYear);
     allowedYears.push(currentYear + 1);
     allowedYears.push(currentYear - 1);

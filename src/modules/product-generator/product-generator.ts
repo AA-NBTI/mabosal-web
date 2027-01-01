@@ -75,7 +75,7 @@ export class ProductGenerator {
       desiredQuestion: userInput.desiredQuestion,
       targetDomain: userInput.targetDomain,
       eventDate: userInput.eventDate,
-      targetYear: userInput.targetYear || 2026,
+      targetYear: userInput.targetYear || new Date().getFullYear(),
       targetMonth: userInput.targetMonth || 10,
       characterId: userInput.characterId,
       characterProfile: userInput.characterProfile,
@@ -126,7 +126,7 @@ export class ProductGenerator {
       birthTime: normalizedInput.birthTime,
       isUnknownTime: normalizedInput.isUnknownTime,
       gender: normalizedInput.gender!,
-      targetYear: normalizedInput.targetYear || 2026,
+      targetYear: normalizedInput.targetYear || new Date().getFullYear(),
       targetMonth: normalizedInput.targetMonth || 10,
       userTroubleText: [
         normalizedInput.currentEvent,
@@ -211,6 +211,7 @@ export class ProductGenerator {
           },
           integratedAnalysis,
           executedModules,
+          analysisYear: normalizedInput.targetYear,
         });
       } catch (e) {
         // Safe fallback
@@ -524,7 +525,7 @@ export class ProductGenerator {
         : '지금은 무리한 확장을 멈추고 현상을 보전하는 소극적 방어가 가장 효과적인 대응책입니다.';
 
       if (modules['SEUN']) {
-        responseText += `\n\n[시기별 활성 타이밍]:\n2026년 세운의 절정기에는 감정적 분출이 극에 달하므로 2~3개월간 충동적 결단을 유보해야 합니다.`;
+        responseText += `\n\n[시기별 활성 타이밍]:\n${modules['SEUN'].calculation?.rawMetrics?.targetYear ?? new Date().getFullYear()}년 세운의 절정기에는 감정적 분출이 극에 달하므로 2~3개월간 충동적 결단을 유보해야 합니다.`;
       }
 
       sections.push({

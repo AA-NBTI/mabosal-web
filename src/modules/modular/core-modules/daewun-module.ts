@@ -33,7 +33,7 @@ export class DaewunModule extends BaseModularEngine {
       yearStem: pillars.year.stem,
       monthStem: pillars.month.stem,
       monthBranch: pillars.month.branch,
-      currentYear: input.targetYear || 2026,
+      currentYear: input.targetYear || new Date().getFullYear(),
     });
 
     return {

@@ -55,10 +55,8 @@ export interface GeneralSajuReport {
     dominant: string;
     dominantByPower?: string;
     dominantByCount?: string;
-    dominantDefinition?: string;
     lacking: string[];
     lackingElement?: string;
-    lackingDefinition?: string;
     temperature_balance: string; // 조후 및 균형 상태
     commentary: string;
   };
@@ -79,15 +77,6 @@ export interface GeneralSajuReport {
     marriage: GeneralThemeDetail;     // 결혼
     interpersonal: GeneralThemeDetail;// 인간관계
     health: GeneralThemeDetail;       // 건강
-  };
-  daewoon: {
-    cycle_years: number;             // 대운수
-    direction: '순행' | '역행';
-    current_daewoon: {
-      pillar: string;
-      age_range: string;
-      flow_summary: string;
-    };
   };
   sewoon: {
     current_year: number;

@@ -27,9 +27,9 @@ export const CONFLICT_MALSAL_SECTION_TITLES = [
   '현재 고민과 직접 연결되는 관계',
   '마·살',
   '현재 대운과 관계 변화',
-  '2026 흐름',
-  '2027 흐름',
-  '2028 흐름',
+  '첫째 해 흐름',
+  '둘째 해 흐름',
+  '셋째 해 흐름',
   '핵심 위험/주의 구간',
   '상충·마살 종합 판단',
   '대응 처방',
@@ -62,21 +62,21 @@ export function buildConflictMalSalSections(cr: CommonResultData): OutputSection
       daewunLuckActivation(cr),
     ]),
 
-    // ④ 2026 흐름 (flow0)
+    // ④ 첫째 해 (flow0)
     section('cms.year1', 4, y1Title, [
       ...yearBlocks(flow0, y1Title),
       monthlyTable(flow0, true),
       relationAvailabilityNote(flow0),
     ]),
 
-    // ⑤ 2027 흐름 (flow1)
+    // ⑤ 둘째 해 (flow1)
     section('cms.year2', 5, y2Title, [
       ...yearBlocks(flow1, y2Title),
       monthlyTable(flow1, true),
       relationAvailabilityNote(flow1),
     ]),
 
-    // ⑥ 2028 흐름 (flow2)
+    // ⑥ 셋째 해 (flow2)
     section('cms.year3', 6, y3Title, [
       ...yearBlocks(flow2, y3Title),
       monthlyTable(flow2, true),

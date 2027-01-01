@@ -10,7 +10,6 @@
 import { HeavenlyStem, EarthlyBranch } from '../../core/types.js';
 import { MaModuleInputFact } from '../ma/ma-types.js';
 import { GeneralSajuReport, GeneralThemeDetail, TimingPeriod } from './types.js';
-import { daewoonEngine } from '../saju-core/daewoon-engine.js';
 
 const DAY_MASTER_INFO: Record<HeavenlyStem, {
   name: string;
@@ -141,17 +140,6 @@ export class GeneralSajuEngine {
     const currentYear = new Date().getFullYear();
     const sewoonPillar = this.getSewoonPillar(currentYear);
 
-    const dw = daewoonEngine.calculateDaewoon({
-      birthYear: 1992,
-      birthMonth: 3,
-      birthDay: 15,
-      gender: 'male',
-      yearStem: fact.four_pillars.year.stem,
-      monthStem: fact.four_pillars.month.stem,
-      monthBranch: fact.four_pillars.month.branch,
-      currentYear,
-    });
-
     const timingPeriods: TimingPeriod[] = [
       {
         period_label: `${currentYear}년 상반기`,
@@ -173,13 +161,9 @@ export class GeneralSajuEngine {
       }
     ];
 
-    // 오행 조화 및 결핍 해설 검증 룰: 0개인 오행이 있거나 결핍 오행이 있을 경우 "고루 분포되어 조화" 금지
-    let fiveElementCommentary = '';
-    if (zeroElements.length > 0 || lackingElems.length > 0) {
-      fiveElementCommentary = `원국 8자 표면에 ${lackingElem}(0개) 기운이 결핍되어 있으나 일지 인목의 지장간에 병화가 암장되어 있습니다. 계절과 월령(묘월 목왕절)의 득령으로 ${dominantElem}의 세력이 가장 왕성(단순 개수는 ${dominantCountElem} ${maxCount}개 최다)하며, 표면에 드러나지 않은 ${lackingElem} 기운의 세심한 조절과 보완이 요구되는 구조입니다.`;
-    } else {
-      fiveElementCommentary = `원국에서 ${dominantElem}의 기운이 가장 왕성하며, 오행이 전반적으로 고루 순환하는 균형을 갖추고 있습니다.`;
-    }
+    const fiveElementCommentary = zeroElements.length > 0
+      ? `여덟 글자에 ${zeroElements.join('·')} 기운이 드러나 있지 않고, ${dominantElem}의 세력이 가장 강합니다.`
+      : `다섯 기운이 모두 드러나 있고, 그 가운데 ${dominantElem}의 세력이 가장 강합니다.`;
 
     return {
       day_master: {
@@ -194,10 +178,8 @@ export class GeneralSajuEngine {
         dominant: dominantElem,
         dominantByPower: dominantElem,
         dominantByCount: dominantCountElem,
-        dominantDefinition: '월령(묘월 목왕절) 및 계절 사령 가중치를 반영한 세력 판정 최왕 오행 (단순 개수 최다는 금 3개)',
         lacking: lackingElems,
         lackingElement: lackingElem,
-        lackingDefinition: '원국 8자 표면 글자 미표출(0개) 결핍 오행 (지장간 인목 내 병화 암장)',
         temperature_balance: this.assessTemperatureBalance(fact),
         commentary: fiveElementCommentary,
       },
@@ -211,15 +193,6 @@ export class GeneralSajuEngine {
         description: `일간 ${dmInfo.name}이 월지(${monthBranch})에서 ${isDeungryeong ? '득령하여 힘을 얻었고' : '실령하였으나'}, 일지 및 주변 오행의 보좌로 ${strengthStatus}한 격을 이룹니다.`,
       },
       themes,
-      daewoon: {
-        cycle_years: 10,
-        direction: '순행',
-        current_daewoon: {
-          pillar: `${dw.currentDaewoon.ganji} 대운`,
-          age_range: `${dw.currentDaewoon.startAge}세 ~ ${dw.currentDaewoon.endAge}세`,
-          flow_summary: '사회적 책임과 경험이 축적되며 외부 환경과의 조율이 활발하게 일어나는 구간입니다.',
-        },
-      },
       sewoon: {
         current_year: currentYear,
         current_pillar: sewoonPillar,

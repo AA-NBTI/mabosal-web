@@ -49,6 +49,8 @@ export class EventDiagnosisEngine {
     magaDiagnosis?: MagaDiagnosisComprehensiveResult;
     executedModules?: Record<string, ModularOutput>;
     pillars?: FourPillars;
+    /** 사건 날짜를 모를 때 기준으로 삼는 해 */
+    analysisYear?: number;
   }): EventDiagnosisResult {
     const { userEvent, integratedAnalysis, magaDiagnosis, executedModules, pillars } = params;
 
@@ -57,7 +59,7 @@ export class EventDiagnosisEngine {
 
     // 2. 사건 발생 연도 및 기준 연도 판정
     const eventYear = this.extractEventYear(userEvent.eventDate);
-    const analysisYear = eventYear || 2026;
+    const analysisYear = eventYear ?? params.analysisYear ?? new Date().getFullYear();
 
     // 3. 시간축 컨텍스트 4단계 수집 (NATAL, DAEWUN, SEUN, DAEWUN×SEUN)
     const timeAxisContext = this.buildTimeAxisContext({
@@ -209,26 +211,17 @@ export class EventDiagnosisEngine {
     const [y, m, d] = params.birthData.birthDate.split('-').map(Number);
     const [h, min] = (params.birthData.birthTime || '12:00').split(':').map(Number);
 
-    let p = params.pillars || params.executedModules?.['CORE_ORIGINAL']?.data?.pillars;
+    let p: FourPillars | undefined = params.pillars || params.executedModules?.['CORE_ORIGINAL']?.data?.pillars;
     if (!p) {
-      try {
-        const cal = new CalendarEngine().execute({
-          birth_date: params.birthData.birthDate,
-          birth_time: params.birthData.birthTime || '12:00',
-          calendar_type: 'solar',
-          is_leap_month: false,
-          region: 'Seoul',
-        });
-        const pil = new PillarEngine().execute(cal.data);
-        p = pil.data.four_pillars;
-      } catch (e) {
-        // fallback
-      }
+      const cal = new CalendarEngine().execute({
+        birth_date: params.birthData.birthDate,
+        birth_time: params.birthData.birthTime || '12:00',
+        calendar_type: 'solar',
+        is_leap_month: false,
+        region: 'Seoul',
+      });
+      p = new PillarEngine().execute(cal.data).data.four_pillars;
     }
-
-    const yearStem = (p?.year.stem || '임') as HeavenlyStem;
-    const monthStem = (p?.month.stem || '계') as HeavenlyStem;
-    const monthBranch = (p?.month.branch || '묘') as EarthlyBranch;
 
     const dw = daewoonEngine.calculateDaewoon({
       birthYear: y,
@@ -237,9 +230,9 @@ export class EventDiagnosisEngine {
       birthHour: isNaN(h) ? 12 : h,
       birthMinute: isNaN(min) ? 0 : min,
       gender: params.birthData.gender,
-      yearStem,
-      monthStem,
-      monthBranch,
+      yearStem: p.year.stem,
+      monthStem: p.month.stem,
+      monthBranch: p.month.branch,
       currentYear: params.analysisYear,
     });
 
@@ -380,7 +373,7 @@ export class EventDiagnosisEngine {
     candidates.push({
       id: 'CAUSAL_02',
       title: `${seunCtx?.year || '당해'}년 세운 유입에 따른 현실적 변동성 확대`,
-      evidence: `${seunCtx?.year || 2026}년 [${seunCtx?.seunGanji || '세운'}]의 강한 에너지 유입`,
+      evidence: `${seunCtx ? `${seunCtx.year}년` : "올해"} [${seunCtx?.seunGanji || '세운'}]의 강한 에너지 유입`,
       source: 'SEUN',
       confidence: 78,
       explanation: '시간축의 변화로 인해 수면 아래 잠재되어 있던 구조적 불균형이 구체적인 사건으로 표면화된 환경',
