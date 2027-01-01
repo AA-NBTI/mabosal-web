@@ -686,7 +686,7 @@ export class LifeAnalysisWarehouseBuilder {
       metadata: {
         calculatedAt: new Date().toISOString(),
         engineVersion: '2026.1-MabosalTruthEngine (Unified)',
-        ruleSet: 'KASI_ASTRONOMICAL_STANDARD',
+        ruleSet: 'MABOSAL_ENGINE_STANDARD',
         input: {
           birthDate: params.calendarType === 'lunar' ? `${params.birthYear}-${pad(params.birthMonth)}-${pad(params.birthDay)} (양력 ${effectiveSolarDateStr})` : effectiveSolarDateStr,
           birthTime: normalizedTime,

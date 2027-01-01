@@ -5,8 +5,8 @@
 
 import { readSonFree } from '../modules/taekil/index.js';
 
-let viewYear = 2026;
-let viewMonth = 10; // 1~12
+let viewYear = 0;
+let viewMonth = 0; // 1~12, 열 때 오늘 달로 정한다
 
 function initSonFreeApp() {
   const now = new Date();
