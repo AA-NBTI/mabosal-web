@@ -2,7 +2,7 @@
  * DaewoonEngine: 정통 명리학 기준 정밀 대운 계산기
  * 
  * [단일 권위 천문력/절기 데이터 기준 명시]
- * - 사용 데이터셋: 한국천문연구원(KASI) 역서(曆書) 및 NASA JPL DE405 / VSOP87 천문력 기준 데이터셋
+ * - 사용 데이터셋: calendar/solar-term-engine.ts 의 절기 시각
  * - 기준 시간대: KST (대한민국 표준시, UTC+9, 동경 135° 자오선)
  * - 천문 계산 기준: 태양의 겉보기 황경(Apparent Ecliptic Longitude)이 절기 기준각(청명: 15°00'00")에 정확히 도달하는 순간
  *   (예: 1992년 청명 시각 = 1992-04-04 12:44:54 UTC = 1992-04-04 21:44:54 KST)
@@ -20,7 +20,8 @@
  */
 
 import { HeavenlyStem, EarthlyBranch } from '../../core/types.js';
-import { getSurroundingSolarTerms, getYearSolarTerms, toKSTComponents } from '../calendar/solar-term-engine.js';
+import { readKoreanClock } from '../calendar/korea-timezone.js';
+import { getYearSolarTerms, toKSTComponents } from '../calendar/solar-term-engine.js';
 import { MAJOR_SOLAR_TERMS } from '../../core/constants.js';
 import { MYEONGLI_RULE_VERSIONS } from '../../core/myeongli-rule-spec.js';
 
@@ -86,11 +87,11 @@ export class DaewoonEngine {
     const isForward = (isMale && isYangYear) || (!isMale && !isYangYear);
     const direction: '순행' | '역행' = isForward ? '순행' : '역행';
 
-    const bHour = params.birthHour ?? 12;
-    const bMinute = params.birthMinute ?? 0;
-    // UTC Date representing KST birth time
-    const birthKstMs = Date.UTC(params.birthYear, params.birthMonth - 1, params.birthDay, bHour - 9, bMinute, 0);
-    const birthDateUtc = new Date(birthKstMs);
+    const two = (n: number): string => String(n).padStart(2, '0');
+    const birthDateUtc = readKoreanClock(
+      `${params.birthYear}-${two(params.birthMonth)}-${two(params.birthDay)}`,
+      `${two(params.birthHour ?? 12)}:${two(params.birthMinute ?? 0)}`,
+    ).utc;
 
     // 2. 절기 기준 정밀 일수 및 시간차 계산
     // 12절(월의 시작을 알리는 절기) 목록을 수집
@@ -220,7 +221,7 @@ export class DaewoonEngine {
       nextDaewoon,
       birthDateTimeKST: `${birthKst.year}-${pad(birthKst.month)}-${pad(birthKst.day)} ${pad(birthKst.hour)}:${pad(birthKst.minute)}`,
       targetTermName: targetTerm.termName,
-      targetTermDateTimeKST: targetTerm.appliedDateTimeKST,
+      targetTermDateTimeKST: targetTerm.kst.formatted,
       elapsedDays: Number(elapsedDays.toFixed(2)),
       offsetYears,
       offsetMonths,

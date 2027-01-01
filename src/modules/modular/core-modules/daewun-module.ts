@@ -51,7 +51,7 @@ export class DaewunModule extends BaseModularEngine {
         })),
       },
       basis: [
-        `한국천문연구원(KASI) 역서 및 천문력 12절기 입절 시각 정밀 시간차 기준`,
+        `천문 계산으로 구한 12절기 시각과의 차이 기준`,
         `양남음녀(순행) / 음남양녀(역행) 판정 및 대운수 ${dw.daewoonNumber} 산출`,
       ],
       ruleId: this.version,

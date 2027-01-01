@@ -276,11 +276,11 @@ describe('PHASE 7: Full E2E Real-World Pipeline Validation', () => {
   });
 
   describe('시나리오 5: 경계조건 사주 (Boundary Case - 24절기 입춘 경계 및 시간 미상)', () => {
-    it('1990년 입춘 시각(10:15) 직전(10:14)과 직후(10:16) 경계 전환이 정확하고 파이프라인이 무결하다', () => {
-      // 1990-02-04 10:14: 입춘 직전 (기사년 정축월)
-      const resBefore = runFullPipeline('1990-02-04', '10:14');
-      // 1990-02-04 10:16: 입춘 직후 (경오년 무인월)
-      const resAfter = runFullPipeline('1990-02-04', '10:16');
+    it('1990년 입춘 시각(11:14) 직전(11:13)과 직후(11:15) 경계 전환이 정확하고 파이프라인이 무결하다', () => {
+      // 1990-02-04 11:13: 입춘 직전 (기사년 정축월)
+      const resBefore = runFullPipeline('1990-02-04', '11:13');
+      // 1990-02-04 11:15: 입춘 직후 (경오년 무인월)
+      const resAfter = runFullPipeline('1990-02-04', '11:15');
 
       // 년주/월주 전환 검증
       expect(resBefore.pillar.four_pillars.year.stem).toBe('기');

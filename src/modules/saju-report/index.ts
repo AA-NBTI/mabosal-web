@@ -22,6 +22,7 @@ import { getSamjae, SAMJAE_PHASE_NAME } from '../year-signs/samjae.js';
 import { AnnualMonthlyDailyEngine } from '../luck/annual-monthly-daily.js';
 import { classifyLuckMonths } from '../luck/month-kind-engine.js';
 import { getSolarPeriodLabel, getYearlyDayPicks, listYearDays } from '../daily-fortune/auspicious-day-engine.js';
+import { readKoreanClock } from '../calendar/korea-timezone.js';
 import { getIpchun, getSurroundingSolarTerms } from '../calendar/solar-term-engine.js';
 import * as T from './tables.js';
 import * as X from './texts.js';
@@ -259,7 +260,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   ${natRow('공망', s => [voidA, voidB].includes(s.branch) ? '공망' : '—')}
   ${natRow('납음', s => T.napeum(s.stem, s.branch))}
   </tbody></table>`);
-  const sur = getSurroundingSolarTerms(new Date(Date.UTC(by, bm - 1, bd, bh - 9, bmin)));
+  const sur = getSurroundingSolarTerms(readKoreanClock(SOLAR, TIME ?? '12:00').utc);
   const term = (t: { termName: string; kst: { year: number; month: number; day: number; hour: number; minute: number } }): string => `${t.termName} ${t.kst.year}. ${t.kst.month}. ${t.kst.day}. ${String(t.kst.hour).padStart(2, '0')}:${String(t.kst.minute).padStart(2, '0')}`;
   const mi = T.S.indexOf(P.month.stem), mj = T.B.indexOf(P.month.branch);
   const place = compareBirthPlaceTime(SOLAR, TIME, input.region);

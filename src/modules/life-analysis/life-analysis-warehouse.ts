@@ -333,7 +333,7 @@ export class LifeAnalysisWarehouseBuilder {
     }
 
     // 2. [공인 역법 표준화 레이어 Phase 18 standardizeBirthDate 직결]
-    // 음력(lunar)/윤달 여부를 판별하여 KASI 천문 양력 일자로 정확히 표준화 (SSOT 준수)
+    // 음력(lunar)/윤달 여부를 판별하여 양력 날짜로 바꿈 (SSOT 준수)
     const calType = params.calendarType || 'solar';
     const standardDate = standardizeBirthDate({
       calendar_type: calType,

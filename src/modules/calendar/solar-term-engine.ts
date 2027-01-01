@@ -1,14 +1,10 @@
 /**
- * 24절기 정밀 계산 엔진 (SolarTermEngine)
- * 
- * 원칙 (지시서 지침):
- * 1. 한국 서비스의 절기 판정 기준은 KASI(한국천문연구원) 공식 역서 데이터를 최우선으로 적용합니다.
- * 2. 공식 데이터가 등록되지 않은 연도는 Jean Meeus의 고정밀 천문 계산 알고리즘을 fallback으로 사용합니다.
- * 3. 절기마다 공식값(KASI) / 계산값(Astro) / 차이(diffMinutes) / 최종 적용값을 투명하게 보존합니다.
+ * 24절기 엔진
+ * 모든 해를 태양의 자리 계산 하나로 셈한다(sun-position.ts). 손으로 적은 절기 표는 두지 않는다.
  */
 
 import { MAJOR_SOLAR_TERMS, SolarTermName } from '../../core/constants.js';
-import { getKasiOfficialSolarTerm } from './kasi-solar-terms-table.js';
+import { findSolarLongitudeTime } from './sun-position.js';
 
 export interface KSTDateComponents {
   year: number;
@@ -46,64 +42,6 @@ export interface SolarTermRecord {
   solarLongitudeDeg: number;
   exactDateTimeUTC: Date;
   kst: KSTDateComponents;
-  source: 'kasi_official_table' | 'astronomical_calculation';
-  kasiDateTimeKST?: string;
-  astronomicalDateTimeKST: string;
-  diffMinutes?: number;
-  appliedDateTimeKST: string;
-}
-
-/**
- * 율리우스일 (Julian Day) 계산 (UT 기준)
- */
-export function getJulianDay(date: Date): number {
-  let y = date.getUTCFullYear();
-  let m = date.getUTCMonth() + 1;
-  const d = date.getUTCDate() +
-    date.getUTCHours() / 24 +
-    date.getUTCMinutes() / 1440 +
-    date.getUTCSeconds() / 86400;
-
-  if (m <= 2) {
-    y -= 1;
-    m += 12;
-  }
-
-  const a = Math.floor(y / 100);
-  const b = 2 - a + Math.floor(a / 4);
-
-  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524.5;
-}
-
-/**
- * 특정 율리우스일에서의 태양 겉보기 황경(도 단위, 0~360) 계산
- */
-export function getSolarLongitude(jd: number): number {
-  const T = (jd - 2451545.0) / 36525.0; // J2000.0 기준 율리우스 세기
-
-  // 태양의 기하학적 평균 황경 (L0)
-  let L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
-  L0 = ((L0 % 360) + 360) % 360;
-
-  // 태양의 평균 근점이각 (M)
-  let M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
-  const Mrad = (M * Math.PI) / 180;
-
-  // 중심차 (C)
-  const C =
-    (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(Mrad) +
-    (0.019993 - 0.000101 * T) * Math.sin(2 * Mrad) +
-    0.000289 * Math.sin(3 * Mrad);
-
-  // 태양의 진황경
-  const trueLong = L0 + C;
-
-  // 장동(nutation) 및 광행차 보정 (겉보기 황경 lambda)
-  const omega = 125.04 - 1934.136 * T;
-  const omegaRad = (omega * Math.PI) / 180;
-  let lambda = trueLong - 0.00569 - 0.00478 * Math.sin(omegaRad);
-
-  return ((lambda % 360) + 360) % 360;
 }
 
 // 24절기별 목표 태양 황경
@@ -134,56 +72,6 @@ export const SOLAR_TERM_DEGREES: Record<SolarTermName, number> = {
   경칩: 345,
 };
 
-/**
- * 이분법(Bisection) 및 뉴턴-랩슨 반복으로 목표 황경에 도달하는 정확한 Date 계산
- */
-export function findSolarTermDateTime(year: number, targetDeg: number, approxMonth: number, approxDay: number): Date {
-  const approxDate = new Date(Date.UTC(year, approxMonth, approxDay, 12, 0, 0));
-  let jd = getJulianDay(approxDate);
-
-  for (let iter = 0; iter < 15; iter++) {
-    const currentDeg = getSolarLongitude(jd);
-    let diff = targetDeg - currentDeg;
-
-    if (diff > 180) diff -= 360;
-    if (diff < -180) diff += 360;
-
-    const dtDays = diff / 0.9856473;
-    jd += dtDays;
-
-    if (Math.abs(dtDays * 86400) < 1) {
-      break;
-    }
-  }
-
-  const z = Math.floor(jd + 0.5);
-  const f = (jd + 0.5) - z;
-
-  let alpha = z;
-  if (z >= 2299161) {
-    const alphaFrac = Math.floor((z - 1867216.25) / 36524.25);
-    alpha = z + 1 + alphaFrac - Math.floor(alphaFrac / 4);
-  }
-
-  const b = alpha + 1524;
-  const c = Math.floor((b - 122.1) / 365.25);
-  const d = Math.floor(365.25 * c);
-  const e = Math.floor((b - d) / 30.6001);
-
-  const day = b - d - Math.floor(30.6001 * e) + f;
-  const month = e < 14 ? e - 1 : e - 13;
-  const resYear = month > 2 ? c - 4716 : c - 4715;
-
-  const dayInt = Math.floor(day);
-  const dayFrac = day - dayInt;
-  const totalSeconds = Math.round(dayFrac * 86400);
-  const hour = Math.floor(totalSeconds / 3600);
-  const min = Math.floor((totalSeconds % 3600) / 60);
-  const sec = totalSeconds % 60;
-
-  return new Date(Date.UTC(resYear, month - 1, dayInt, hour, min, sec));
-}
-
 // 절기 대략 일자 맵
 const APPROX_TERM_DATES: Record<SolarTermName, { month: number; day: number }> = {
   입춘: { month: 1, day: 4 }, // 2월 4일
@@ -212,46 +100,20 @@ const APPROX_TERM_DATES: Record<SolarTermName, { month: number; day: number }> =
   대한: { month: 0, day: 20 },
 };
 
-/**
- * 특정 연도의 모든 24절기 계산 (KASI 공식 데이터 우선 + 천문 계산 fallback)
- */
+const termsByYear = new Map<number, SolarTermRecord[]>();
+
+/** 그해(양력)의 24절기를 시각 차례로 준다 */
 export function getYearSolarTerms(year: number): SolarTermRecord[] {
-  const result: SolarTermRecord[] = [];
-
-  for (const [name, deg] of Object.entries(SOLAR_TERM_DEGREES) as [SolarTermName, number][]) {
-    const approx = APPROX_TERM_DATES[name];
-    const astroUtc = findSolarTermDateTime(year, deg, approx.month, approx.day);
-    const astroKst = toKSTComponents(astroUtc);
-
-    const kasiEntry = getKasiOfficialSolarTerm(year, name);
-    let finalUtc = astroUtc;
-    let source: SolarTermRecord['source'] = 'astronomical_calculation';
-    let diffMinutes: number | undefined = undefined;
-
-    if (kasiEntry) {
-      finalUtc = kasiEntry.utcDate;
-      source = 'kasi_official_table';
-      diffMinutes = Math.round((astroUtc.getTime() - kasiEntry.utcDate.getTime()) / 60000);
-    }
-
-    const appliedKst = toKSTComponents(finalUtc);
-
-    result.push({
-      termName: name,
-      solarLongitudeDeg: deg,
-      exactDateTimeUTC: finalUtc,
-      kst: appliedKst,
-      source,
-      kasiDateTimeKST: kasiEntry?.kstDateTimeStr,
-      astronomicalDateTimeKST: astroKst.formatted,
-      diffMinutes,
-      appliedDateTimeKST: appliedKst.formatted,
-    });
+  let terms = termsByYear.get(year);
+  if (!terms) {
+    terms = (Object.entries(SOLAR_TERM_DEGREES) as [SolarTermName, number][]).map(([termName, solarLongitudeDeg]) => {
+      const approx = APPROX_TERM_DATES[termName];
+      const exactDateTimeUTC = findSolarLongitudeTime(solarLongitudeDeg, Date.UTC(year, approx.month, approx.day));
+      return { termName, solarLongitudeDeg, exactDateTimeUTC, kst: toKSTComponents(exactDateTimeUTC) };
+    }).sort((a, b) => a.exactDateTimeUTC.getTime() - b.exactDateTimeUTC.getTime());
+    termsByYear.set(year, terms);
   }
-
-  // KST 시각 기준 오름차순 정렬 (UTC getTime() 기준)
-  result.sort((a, b) => a.exactDateTimeUTC.getTime() - b.exactDateTimeUTC.getTime());
-  return result;
+  return [...terms];
 }
 
 /**
@@ -309,43 +171,7 @@ export function getSurroundingSolarTerms(targetDateUTC: Date): {
   };
 }
 
-
-/**
- * 입춘 시각 구하기 (KASI 공식 테이블 우선 + 천문 계산 fallback)
- */
-export function getIpchun(year: number): {
-  utcDate: Date;
-  kst: KSTDateComponents;
-  source: 'kasi_official_table' | 'astronomical_calculation';
-  kasiDateTimeKST?: string;
-  astronomicalDateTimeKST: string;
-  diffMinutes?: number;
-  appliedDateTimeKST: string;
-} {
-  const approx = APPROX_TERM_DATES['입춘'];
-  const astroUtc = findSolarTermDateTime(year, 315, approx.month, approx.day);
-  const astroKst = toKSTComponents(astroUtc);
-
-  const kasiEntry = getKasiOfficialSolarTerm(year, '입춘');
-  let finalUtc = astroUtc;
-  let source: 'kasi_official_table' | 'astronomical_calculation' = 'astronomical_calculation';
-  let diffMinutes: number | undefined = undefined;
-
-  if (kasiEntry) {
-    finalUtc = kasiEntry.utcDate;
-    source = 'kasi_official_table';
-    diffMinutes = Math.round((astroUtc.getTime() - kasiEntry.utcDate.getTime()) / 60000);
-  }
-
-  const appliedKst = toKSTComponents(finalUtc);
-
-  return {
-    utcDate: finalUtc,
-    kst: appliedKst,
-    source,
-    kasiDateTimeKST: kasiEntry?.kstDateTimeStr,
-    astronomicalDateTimeKST: astroKst.formatted,
-    diffMinutes,
-    appliedDateTimeKST: appliedKst.formatted,
-  };
+/** 그해의 입춘 시각 */
+export function getIpchun(year: number): SolarTermRecord {
+  return getYearSolarTerms(year).find(t => t.termName === '입춘')!;
 }

@@ -67,7 +67,7 @@ export const FIRST_TIER_SEO_PAGES: SeoKeywordPageItem[] = [
     monthlySearchVolume: { pc: 14000, mobile: 75600, total: 89600 },
     competition: '중간',
     sajuFormType: 'none',
-    engineModule: 'LunarCalendarEngine (KASI 천문연구원 표준)',
+    engineModule: 'LunarCalendarEngine (한국천문연구원 음력 기준)',
     status: 'active',
     crossLinks: ['page-today', 'page-zodiac'],
     metaTitle: '이번 달 손없는날 달력 - 이사·개업 길일 안내 | 마보살',

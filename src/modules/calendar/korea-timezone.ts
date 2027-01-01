@@ -23,12 +23,13 @@ export const KOREA_HISTORICAL_TIMEZONES: TimezonePeriod[] = [
   { startDate: '1961-08-10', endDate: '2099-12-31', offsetMinutes: 540, name: '현행 대한민국 표준시 (UTC+9:00)' },
 ];
 
-// 한국 서머타임(일광절약시간) 실시 이력
+// 한국 서머타임(일광절약시간) 실시 이력. 세계 시간대 자료(tz, Asia/Seoul)를 따른다
+// 끝나는 시각부터는 서머타임이 아니다
 export const KOREA_DST_PERIODS: DstPeriod[] = [
   // 1948~1951
   { startDate: '1948-06-01 00:00', endDate: '1948-09-13 00:00', offsetMinutes: 60 },
-  { startDate: '1949-05-01 00:00', endDate: '1949-09-11 00:00', offsetMinutes: 60 },
-  { startDate: '1950-05-01 00:00', endDate: '1950-09-10 00:00', offsetMinutes: 60 },
+  { startDate: '1949-04-03 00:00', endDate: '1949-09-11 00:00', offsetMinutes: 60 },
+  { startDate: '1950-04-01 00:00', endDate: '1950-09-10 00:00', offsetMinutes: 60 },
   { startDate: '1951-05-06 00:00', endDate: '1951-09-09 00:00', offsetMinutes: 60 },
   // 1955~1960
   { startDate: '1955-05-05 00:00', endDate: '1955-09-09 00:00', offsetMinutes: 60 },
@@ -61,3 +62,40 @@ export const KOREA_REGIONS: Record<string, { longitude: number; latitude: number
   경남: { longitude: 128.6922, latitude: 35.2383 },
   제주: { longitude: 126.5312, latitude: 33.4996 },
 };
+
+export interface KoreanClockTime {
+  /** 태어난 순간 */
+  utc: Date;
+  /** 그때의 표준시 (서머타임을 뺀 UTC 대비 분) */
+  standardOffsetMinutes: number;
+  standardName: string;
+  /** 서머타임이면 60, 아니면 0 */
+  dstOffsetMinutes: number;
+  dst: DstPeriod | null;
+  /** 서머타임을 뺀 날짜와 시각 */
+  standardDate: string;
+  standardMinutes: number;
+}
+
+/**
+ * 출생 기록의 시계 시각을 실제 순간으로 바꾼다. 태어난 순간은 모두 이 함수 하나로 만든다.
+ * 절기처럼 순간을 견주는 계산에는 utc를, 시간 기둥에는 서머타임만 뺀 standardMinutes를 쓴다.
+ */
+export function readKoreanClock(date: string, time: string): KoreanClockTime {
+  const stamp = `${date} ${time}`;
+  const standard = KOREA_HISTORICAL_TIMEZONES.find(t => date >= t.startDate && date <= t.endDate) ?? KOREA_HISTORICAL_TIMEZONES[KOREA_HISTORICAL_TIMEZONES.length - 1];
+  const dst = KOREA_DST_PERIODS.find(d => stamp >= d.startDate && stamp < d.endDate) ?? null;
+  const dstOffsetMinutes = dst?.offsetMinutes ?? 0;
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = time.split(':').map(Number);
+  const wall = new Date(Date.UTC(y, m - 1, d, hh, mm - dstOffsetMinutes));
+  return {
+    utc: new Date(wall.getTime() - standard.offsetMinutes * 60_000),
+    standardOffsetMinutes: standard.offsetMinutes,
+    standardName: standard.name,
+    dstOffsetMinutes,
+    dst,
+    standardDate: wall.toISOString().slice(0, 10),
+    standardMinutes: wall.getUTCHours() * 60 + wall.getUTCMinutes(),
+  };
+}

@@ -156,24 +156,16 @@ export function convertSolarToLunar(solarYear: number, solarMonth: number, solar
 
   const lunarYear = iYear;
   const leap = getLeapMonth(lunarYear);
-  let isLeap = false;
-  let iMonth = 1;
-
-  for (; iMonth <= 12 && offset >= 0; iMonth++) {
-    let daysOfMonth = getLunarMonthDays(lunarYear, iMonth);
-    if (leap > 0 && iMonth === (leap + 1) && !isLeap) {
-      --iMonth;
-      isLeap = true;
-      daysOfMonth = getLeapMonthDays(lunarYear);
+  // 그해의 달을 차례로 센다. 윤달은 같은 번호의 평달 바로 뒤에 한 번만 온다
+  for (let month = 1; month <= 12; month++) {
+    const days = getLunarMonthDays(lunarYear, month);
+    if (offset < days) return { lunarYear, lunarMonth: month, lunarDay: offset + 1, isLeapMonth: false };
+    offset -= days;
+    if (month === leap) {
+      const leapDays = getLeapMonthDays(lunarYear);
+      if (offset < leapDays) return { lunarYear, lunarMonth: month, lunarDay: offset + 1, isLeapMonth: true };
+      offset -= leapDays;
     }
-
-    if (offset < daysOfMonth) break;
-    offset -= daysOfMonth;
-    if (isLeap && iMonth === (leap + 1)) isLeap = false;
   }
-
-  const lunarMonth = iMonth;
-  const lunarDay = offset + 1;
-
-  return { lunarYear, lunarMonth, lunarDay, isLeapMonth: isLeap };
+  throw new Error(`음력 변환 지원 범위를 벗어났습니다: ${solarYear}-${solarMonth}-${solarDay}`);
 }

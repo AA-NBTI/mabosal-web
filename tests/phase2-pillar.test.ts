@@ -156,8 +156,8 @@ describe('Phase 2: Pillar Engine (4주 산출 및 경계/시간미상) Tests', (
     expect(candB?.pillars.hour?.name).toBe('신사');
   });
 
-  it('Phase 2 수정 검증 3: M06 입춘 24분 전 출생자 절기 Candidate A(갑술년 정축월)와 B(을해년 무인월)가 생성되어야 한다', () => {
-    // 1995-02-04 16:00 출생 (KASI 입춘: 1995-02-04 16:24, 24분 전)
+  it('Phase 2 수정 검증 3: M06 입춘 13분 전 출생자 절기 Candidate A(갑술년 정축월)와 B(을해년 무인월)가 생성되어야 한다', () => {
+    // 1995-02-04 16:00 출생 (입춘: 1995-02-04 16:13, 13분 전)
     // Candidate A: 기준 절기 (입춘 전 -> 1994년 갑술년, 정축월, 병인일, 병신시)
     // Candidate B: 대안 절기 (입춘 후 -> 1995년 을해년, 무인월, 병인일, 병신시)
     const calResult = calendarEngine.execute({
@@ -166,7 +166,7 @@ describe('Phase 2: Pillar Engine (4주 산출 및 경계/시간미상) Tests', (
     });
     expect(calResult.data.solar_term.isNearSolarTermBoundary).toBe(true);
     expect(calResult.data.year_boundary.isNearBoundary).toBe(true);
-    expect(calResult.data.year_boundary.boundaryDiffMinutes).toBe(24);
+    expect(calResult.data.year_boundary.boundaryDiffMinutes).toBe(13);
 
     const pillarResult = pillarEngine.execute(calResult.data);
     const boundary = pillarResult.data.boundary_analysis;

@@ -3,7 +3,6 @@ export * from './core/constants.js';
 export * from './core/base-module.js';
 
 export * from './modules/calendar/korea-timezone.js';
-export * from './modules/calendar/kasi-solar-terms-table.js';
 export * from './modules/calendar/solar-term-engine.js';
 export * from './modules/calendar/calendar-engine.js';
 

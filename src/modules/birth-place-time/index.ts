@@ -4,7 +4,7 @@
  */
 
 import type { EarthlyBranch } from '../../core/types.js';
-import { KOREA_DST_PERIODS, KOREA_HISTORICAL_TIMEZONES, KOREA_REGIONS } from '../calendar/korea-timezone.js';
+import { KOREA_REGIONS, readKoreanClock } from '../calendar/korea-timezone.js';
 
 const BRANCHES: readonly EarthlyBranch[] = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
 const MINUTES_PER_DEGREE = 4;
@@ -37,10 +37,7 @@ export function compareBirthPlaceTime(solarDate: string, birthTime: string | nul
   const time = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(birthTime ?? '');
   if (!time) return null;
 
-  const stamp = `${solarDate} ${birthTime}`;
-  const dst = KOREA_DST_PERIODS.find(d => stamp >= d.startDate && stamp <= d.endDate)?.offsetMinutes ?? 0;
-  const standard = Number(time[1]) * 60 + Number(time[2]) - dst;
-  const offset = KOREA_HISTORICAL_TIMEZONES.find(t => solarDate >= t.startDate && solarDate <= t.endDate)?.offsetMinutes ?? 540;
+  const { standardMinutes: standard, standardOffsetMinutes: offset } = readKoreanClock(solarDate, time[0]);
 
   const known = region ? KOREA_REGIONS[region] : undefined;
   const longitudes = known ? [known.longitude] : Object.values(KOREA_REGIONS).map(r => r.longitude);

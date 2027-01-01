@@ -13,9 +13,8 @@ describe('Phase 1: Calendar Engine & Solar Term Engine Tests', () => {
     const ipchun = terms2024.find(t => t.termName === '입춘');
     expect(ipchun).toBeDefined();
     expect(ipchun?.solarLongitudeDeg).toBe(315);
-    // 2024년 입춘은 KASI 공식 기준 2월 4일 17:27
-    expect(ipchun?.appliedDateTimeKST).toBe('2024-02-04 17:27:00');
-    expect(ipchun?.source).toBe('kasi_official_table');
+    // 2024년 입춘은 공인 기관 값으로 2월 4일 17:27
+    expect(ipchun?.kst.formatted).toBe('2024-02-04 17:27:00');
 
     // 춘분은 0도
     const chunbun = terms2024.find(t => t.termName === '춘분');
@@ -23,25 +22,9 @@ describe('Phase 1: Calendar Engine & Solar Term Engine Tests', () => {
     expect(chunbun?.kst.month).toBe(3); // 3월
   });
 
-  it('KASI 공식 역서 기준 우선 적용: 1984년 입춘(23:19) 및 1988년 망종(16:47) 공식 시각이 정확히 적용되어야 한다', () => {
-    // 1984년 입춘 검증
-    const ipchun1984 = getIpchun(1984);
-    expect(ipchun1984.source).toBe('kasi_official_table');
-    expect(ipchun1984.kasiDateTimeKST).toBe('1984-02-04 23:19');
-    expect(ipchun1984.appliedDateTimeKST).toBe('1984-02-04 23:19:00');
-    expect(ipchun1984.diffMinutes).toBeDefined();
-
-    // 1988년 망종 검증
-    const terms1988 = getYearSolarTerms(1988);
-    const mangjong1988 = terms1988.find(t => t.termName === '망종');
-    expect(mangjong1988).toBeDefined();
-    expect(mangjong1988?.source).toBe('kasi_official_table');
-    expect(mangjong1988?.appliedDateTimeKST).toBe('1988-06-05 16:47:00');
-  });
-
   it('절기 시각 ±2시간(120분) 이내 출생 시 연주·월주 경계 민감도를 자동 감지해야 한다', () => {
-    // 1995년 입춘 공식 시각: 1995-02-04 16:24
-    // 16:00 출생자는 입춘 24분 전이므로 ±2시간 이내 경계 민감도에 해당
+    // 1995년 입춘: 1995-02-04 16:13
+    // 16:00 출생자는 입춘 13분 전이므로 ±2시간 이내 경계 민감도에 해당
     const input: CalendarInput = {
       birth_date: '1995-02-04',
       birth_time: '16:00',

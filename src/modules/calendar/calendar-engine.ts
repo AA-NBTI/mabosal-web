@@ -11,11 +11,7 @@
 import { BaseEngineModule } from '../../core/base-module.js';
 import { EarthlyBranch } from '../../core/types.js';
 import { SolarTermName } from '../../core/constants.js';
-import {
-  KOREA_DST_PERIODS,
-  KOREA_HISTORICAL_TIMEZONES,
-  KOREA_REGIONS,
-} from './korea-timezone.js';
+import { KOREA_REGIONS, readKoreanClock } from './korea-timezone.js';
 import {
   getIpchun,
   getSurroundingSolarTerms,
@@ -48,12 +44,6 @@ export interface CalendarOutput {
     exactDateTimeKST: string;
     currentMajorTerm: SolarTermName;
     monthBranch: EarthlyBranch;
-    // 신규 메타데이터 (KASI 우선 적용 및 추적 기록)
-    source: 'kasi_official_table' | 'astronomical_calculation';
-    kasiDateTimeKST?: string;
-    astronomicalDateTimeKST: string;
-    diffMinutes?: number;
-    appliedDateTimeKST: string;
     isNearSolarTermBoundary: boolean; // ±2시간(120분) 이내 여부
     solarTermBoundaryDiffMinutes: number;
     boundaryTermName?: string;
@@ -145,60 +135,27 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
       notes.push('출생시간이 제공되지 않아 기본 정오(12:00) 기준으로 계산하며, 시주는 확정되지 않습니다.');
     }
 
-    // 2. 역사적 표준시 및 서머타임 판정
+    // 2. 그때의 표준시와 서머타임으로 태어난 순간을 만든다
     const dateStr = `${yearStr}-${monthStr}-${dayStr}`;
-    const dtStr = `${dateStr} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-
-    let tzOffset = 540; // 기본 KST (UTC+9)
-    let tzName = '현행 대한민국 표준시 (UTC+9:00)';
-    for (const tz of KOREA_HISTORICAL_TIMEZONES) {
-      if (dateStr >= tz.startDate && dateStr <= tz.endDate) {
-        tzOffset = tz.offsetMinutes;
-        tzName = tz.name;
-        break;
-      }
+    const clock = readKoreanClock(dateStr, `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
+    const birthUtcDate = clock.utc;
+    const isDst = clock.dst !== null;
+    if (clock.dst) {
+      notes.push(`서머타임(DST) 적용 구간에 해당합니다: ${clock.dst.startDate} ~ ${clock.dst.endDate} (-${clock.dstOffsetMinutes}분 보정 적용)`);
     }
 
-    let isDst = false;
-    let dstOffset = 0;
-    for (const dst of KOREA_DST_PERIODS) {
-      if (dtStr >= dst.startDate && dtStr <= dst.endDate) {
-        isDst = true;
-        dstOffset = dst.offsetMinutes;
-        notes.push(`서머타임(DST) 적용 구간에 해당합니다: ${dst.startDate} ~ ${dst.endDate} (-${dst.offsetMinutes}분 보정 적용)`);
-        break;
-      }
-    }
+    // 시간 기둥과 밤 11시대는 서머타임을 뺀 시계 시각으로 본다. 시간을 모르면 날짜만 쓴다
+    const effectiveDateStr = isMissingHour ? dateStr : clock.standardDate;
+    const effectiveTotalMinutes = clock.standardMinutes;
+    const effectiveHour = Math.floor(effectiveTotalMinutes / 60);
+    const effectiveMinute = effectiveTotalMinutes % 60;
 
-    // 최종 KST 기준 시각을 UTC 절대 시점으로 생성 (KST = UTC + 9h -> UTC = KST - 9h)
-    const effectiveMinutes = minute - dstOffset;
-    const birthUtcDate = new Date(Date.UTC(year, month - 1, day, hour - 9, Math.round(effectiveMinutes), 0));
-
-    // DST 보정 후의 실질 표준시각 (KST 기준)
-    // DST가 적용되는 출생자는 표기 시각이 아닌 실질 표준시각을 시진·경계거리·자시 판정에 동일하게 적용합니다.
-    let effectiveDateStr = dateStr;
-    let effectiveHour = hour;
-    let effectiveMinute = minute;
-    let effectiveTotalMinutes = hour * 60 + minute;
-
-    if (!isMissingHour) {
-      const effectiveDstTotalMinutes = hour * 60 + minute - dstOffset;
-      const effectiveKstDate = new Date(Date.UTC(year, month - 1, day, 0, effectiveDstTotalMinutes, 0));
-      const effYear = effectiveKstDate.getUTCFullYear();
-      const effMonth = String(effectiveKstDate.getUTCMonth() + 1).padStart(2, '0');
-      const effDay = String(effectiveKstDate.getUTCDate()).padStart(2, '0');
-      effectiveDateStr = `${effYear}-${effMonth}-${effDay}`;
-      effectiveHour = effectiveKstDate.getUTCHours();
-      effectiveMinute = effectiveKstDate.getUTCMinutes();
-      effectiveTotalMinutes = effectiveHour * 60 + effectiveMinute;
-    }
-
-    // 3. 24절기 계산 (KASI 공식 데이터 우선 + 천문 계산 fallback)
+    // 3. 24절기 계산
     const surroundingTerms = getSurroundingSolarTerms(birthUtcDate);
     const ipchun = getIpchun(year);
 
     // 연주 경계 (입춘 기준) 판정
-    const isBeforeIpchun = birthUtcDate.getTime() < ipchun.utcDate.getTime();
+    const isBeforeIpchun = birthUtcDate.getTime() < ipchun.exactDateTimeUTC.getTime();
     const sajuYear = isBeforeIpchun ? year - 1 : year;
 
     // 월지 결정용 12절기
@@ -222,7 +179,7 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
 
     // 4. 절기 시각 ±2시간(120분) 이내 출생자 연주·월주 경계 민감도 자동 검사
     const birthTimeMs = birthUtcDate.getTime();
-    const ipchunDiffMinutes = Math.abs(birthTimeMs - ipchun.utcDate.getTime()) / 60000;
+    const ipchunDiffMinutes = Math.abs(birthTimeMs - ipchun.exactDateTimeUTC.getTime()) / 60000;
     const majorTermDiffMinutes = Math.abs(birthTimeMs - currentMajorTerm.exactDateTimeUTC.getTime()) / 60000;
     const nextTermDiffMinutes = Math.abs(birthTimeMs - surroundingTerms.nextTerm.exactDateTimeUTC.getTime()) / 60000;
 
@@ -324,22 +281,17 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
     const outputData: CalendarOutput = {
       solar_datetime: birthUtcDate,
       solar_datetime_formatted: `${dateStr} ${isMissingHour ? '(시간미상)' : `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`}`,
-      timezone: tzName,
-      timezone_offset_minutes: tzOffset,
+      timezone: clock.standardName,
+      timezone_offset_minutes: clock.standardOffsetMinutes,
       longitude: coords.longitude,
       latitude: coords.latitude,
       is_dst_applied: isDst,
-      dst_offset_minutes: dstOffset,
+      dst_offset_minutes: clock.dstOffsetMinutes,
       solar_term: {
         currentTerm: surroundingTerms.previousTerm.termName,
         exactDateTimeKST: surroundingTerms.previousTerm.kst.formatted,
         currentMajorTerm: currentMajorTerm.termName,
         monthBranch: monthBranch,
-        source: surroundingTerms.previousTerm.source,
-        kasiDateTimeKST: surroundingTerms.previousTerm.kasiDateTimeKST,
-        astronomicalDateTimeKST: surroundingTerms.previousTerm.astronomicalDateTimeKST,
-        diffMinutes: surroundingTerms.previousTerm.diffMinutes,
-        appliedDateTimeKST: surroundingTerms.previousTerm.appliedDateTimeKST,
         isNearSolarTermBoundary,
         solarTermBoundaryDiffMinutes: Math.round(minTermDiffMinutes),
         boundaryTermName: boundaryTermName || undefined,
@@ -399,9 +351,6 @@ export class CalendarEngine extends BaseEngineModule<CalendarInput, CalendarOutp
         exactDateTimeKST: '2026-02-04 05:02:00',
         currentMajorTerm: '입춘',
         monthBranch: '인',
-        source: 'kasi_official_table',
-        astronomicalDateTimeKST: '2026-02-04 05:02:00',
-        appliedDateTimeKST: '2026-02-04 05:02:00',
         isNearSolarTermBoundary: false,
         solarTermBoundaryDiffMinutes: 9999,
       },

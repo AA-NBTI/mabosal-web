@@ -168,7 +168,7 @@ export const INITIAL_MODULES: SystemModuleItem[] = [
     category: 'core_engine',
     status: 'ready',
     enabled: true,
-    description: 'KASI 천문연구원 데이터 기반 4주 8자 및 실시간 음력/간지 산출',
+    description: '천문 계산 절기와 한국 음력 기준 4주 8자 및 실시간 음력/간지 산출',
     tags: ['만세력', '절기', '음력'],
   },
   {

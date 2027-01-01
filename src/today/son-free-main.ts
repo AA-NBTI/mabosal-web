@@ -1,6 +1,6 @@
 /**
  * 손없는날 실시간 달력 웹서비스 스크립트 (src/today/son-free-main.ts)
- * KASI 표준 음양력 변환(lunar-calendar.ts)을 통해 월별 손없는날 및 방위별 길흉 실시간 산출
+ * 음양력 변환(lunar-calendar.ts)을 통해 월별 손없는날 및 방위별 길흉 실시간 산출
  */
 
 import { readSonFree } from '../modules/taekil/index.js';
