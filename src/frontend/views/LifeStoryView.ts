@@ -19,7 +19,7 @@ const EXTRA_ART = [1, 17, 7, 8, 9];
 const NOTICE = '사주는 앞날을 보장하지 않습니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.';
 
 export function readLifeStory(state: AppStateData): LifeStory | null {
-  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return null;
   const fact = (state.sessionState?.fact ?? { four_pillars: pillars }) as YearSignsFact;
   const { solarDate } = resolveBirthDate(state, '');

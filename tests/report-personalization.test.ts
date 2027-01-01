@@ -39,7 +39,7 @@ function makeStates(count: number): any[] {
       birthDate, birthTime, gender: i % 2 ? 'male' : 'female', region: '서울', depthMode: 'STANDARD',
     } as any);
     return {
-      ...appState.getState(), userName: '홍길동', sessionState: (result as any).data, productOutputSet: null,
+      ...appState.getState(), userName: '홍길동', sessionState: (result as any).data,
     };
   });
 }

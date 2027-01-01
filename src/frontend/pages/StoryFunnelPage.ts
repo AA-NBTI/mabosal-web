@@ -15,8 +15,6 @@ import {
 } from './GradeFunnelPage.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
-import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
-import { generateAllProductOutputs, type CommonCaseInput } from '../../modules/product-output/index.js';
 import { appState, type ProductTierTab } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
@@ -83,7 +81,6 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
   rememberStoryConcern(res.data, currentConcern);
   currentStage = 'loading';
   const displayName = formState.userName.trim() || '손님';
-  const concernLabel = STORY_CONCERNS.find(c => c.id === currentConcern)?.label ?? '그냥 다';
 
   try {
     UserSajuStore.saveProfile({
@@ -103,38 +100,6 @@ function runStoryAnalysisAndLoading(container: HTMLElement): void {
     appState.setCalendarType(formState.calendarType);
     appState.setLeapMonth(formState.isLeapMonth);
     appState.setSession(res.data);
-
-    try {
-      const generator = new ProductGenerator();
-      const latestProduct = generator.generateProduct(
-        {
-          birthDate: resolved.solarDate,
-          birthTime: birthTimeVal || undefined,
-          gender: formState.gender,
-          currentEvent: '당기시오 — 막힌 이유와 2027년 열리기 쉬운 때',
-          userTrouble: `요즘 가장 안 풀리는 것: ${concernLabel}`,
-          targetYear: new Date().getFullYear(),
-        },
-        { insightDepth: 5, prescription: true }
-      );
-      appState.setLatestProduct(latestProduct);
-
-      const commonInput: CommonCaseInput = {
-        solarBirthDate: resolved.solarDate,
-        birthTime: birthTimeVal,
-        isUnknownTime: formState.isUnknownTime,
-        gender: formState.gender,
-        calendarType: formState.calendarType,
-        isLeapMonth: formState.isLeapMonth,
-        birthRegion: '서울',
-        coreTrouble: `열심히 사는데 막히는 이유를 알고 싶습니다. (가장 안 풀리는 것: ${concernLabel})`,
-        desiredQuestion: '2027년에 언제 풀리기 쉽고, 그때까지 무엇을 하면 좋을까요?',
-        targetYear: new Date().getFullYear(),
-      };
-      appState.setProductOutputSet(generateAllProductOutputs(commonInput));
-    } catch {
-      // ignore secondary output failure
-    }
 
     createDestinySnapshot({
       userName: displayName,

@@ -6,13 +6,8 @@
  * 2. Landing View (핵심 메시지, CTA, 특징)
  * 3. Birth Input View (필수값, 시간 미상, 성별, 유효성 검사)
  * 4. Analysis Flow & 5단계 로딩 연출
- * 5. Core Result View (4주 테이블, 일간, 강약, 주도 오행, RSI)
- * 6. 6대 핵심 테마 카드 완비
- * 7. 21개 Ma 세부 신호 및 ActivationState 현황판
- * 8. Evidence Trace (근거 역추적 모달)
+ * 5. 결과 화면 (길마다 같은 화면인지는 tests/result-screen.test.ts)
  * 9. Consultation View (채팅 버블, 4단 답변 구조, 추천 질문)
- * 10. Time Axis (원국 고정 및 계절 파도 분리 안내)
- * 11. Report Modes (QUICK / STANDARD / DEEP 동일 판단 일관성)
  * 12. Error Handling & PII 방어
  * 13. Data Immutability (상담 중 원국 불변성)
  */
@@ -22,22 +17,15 @@ import { frontendAdapter } from '../src/frontend/adapter/engine-adapter.js';
 import {
   renderBirthInputView,
   renderConsultationView,
-  renderEvidenceTraceModal,
   renderHeader,
   renderLandingView,
   renderLoadingView,
-  renderReportView,
   renderResultView,
 } from '../src/frontend/components/views.js';
 import { appState } from '../src/frontend/state/app-state.js';
-import { MabosalSessionRequest } from '../src/modules/phase13/index.js';
 
 describe('Phase 14: Complete Frontend Blueprint Audit Suite', () => {
-  const sampleRequest: MabosalSessionRequest = {
-    birthDate: '1992-05-15',
-    birthTime: '10:30',
-    region: 'Seoul',
-  };
+  const sampleRequest = { birthDate: '1992-05-15', birthTime: '10:30', gender: 'male', calendarType: 'solar' } as const;
 
   // ========================================================
   // 1. Design System & Header
@@ -112,83 +100,18 @@ describe('Phase 14: Complete Frontend Blueprint Audit Suite', () => {
   });
 
   // ========================================================
-  // 5. Core Result View (E2E 연동)
+  // 5. 결과 화면
   // ========================================================
-  describe('5. Core Result View', () => {
-    it('출생정보 분석 후 한눈에 보는 사주 구조(4주, 일간, 강약, 오행, RSI)를 렌더링한다', async () => {
+  describe('5. Result View', () => {
+    it('출생정보를 분석하면 그 사주로 결과 화면을 연다', async () => {
       const session = await frontendAdapter.analyzeBirthInfo(sampleRequest);
-      expect(session).toBeDefined();
-
       const state = appState.getState();
+      expect(state.currentView).toBe('result');
+
       const html = renderResultView(state);
-
-      // 사주 4주
-      expect(html).toContain('년주 (Year)');
-      expect(html).toContain('월주 (Month)');
-      expect(html).toContain('일주 (Day · 나)');
-      expect(html).toContain('시주 (Hour)');
-
-      // 지표
-      expect(html).toContain('일간 본질');
-      expect(html).toContain('일간 강약');
-      expect(html).toContain('주도 오행');
-      expect(html).toContain('통합 안정도 (RSI)');
-      expect(html).toContain('마보살이 발견한 핵심 구조');
-    });
-  });
-
-  // ========================================================
-  // 6. 6 Themes View
-  // ========================================================
-  describe('6. 6 Themes View', () => {
-    it('재물, 직장, 사업, 관계, 건강, 안전 6개 테마 카드가 완비된다', () => {
-      const state = appState.getState();
-      const html = renderResultView(state);
-
-      expect(html).toContain('재물과 자산의 흐름');
-      expect(html).toContain('직장과 사회적 성취');
-      expect(html).toContain('독립 사업과 실행 기회');
-      expect(html).toContain('애정과 배우자 관계');
-      expect(html).toContain('신체 기혈과 오행 균형');
-      expect(html).toContain('이동과 안전 관리');
-      expect(html).toContain('근거 보기 🔍');
-    });
-  });
-
-  // ========================================================
-  // 7. 21 Ma Signal Dashboard
-  // ========================================================
-  describe('7. 21 Ma Signal Dashboard', () => {
-    it('21개 전체 Ma의 한국어 이름 및 ActivationState 뱃지가 정확히 렌더링된다', () => {
-      const state = appState.getState();
-      const html = renderResultView(state);
-
-      expect(html).toContain('21개 마(Ma) 세부 신호 현황판');
-      expect(html).toContain('재물마');
-      expect(html).toContain('직장마');
-      expect(html).toContain('사업마');
-      expect(html).toContain('건강마');
-      expect(html).toContain('state-badge');
-    });
-  });
-
-  // ========================================================
-  // 8. Evidence Trace Modal
-  // ========================================================
-  describe('8. Evidence Trace Modal', () => {
-    it('해석 → MaSignal → 2차 상호작용 → RSI → 원천 Fact 역추적 트리를 렌더링한다', () => {
-      const session = appState.getState().sessionState!;
-      const traceData = frontendAdapter.getTraceInfoForTheme(session, 'WEALTH_FLOW');
-      appState.openTraceModal(traceData);
-
-      const html = renderEvidenceTraceModal(appState.getState());
-      expect(html).toContain('명리적 근거 추적');
-      expect(html).toContain('1단계: 최종 해석');
-      expect(html).toContain('2단계: 활성화된 마(魔) 신호');
-      expect(html).toContain('3단계: 2차 상호작용 및 안정도');
-      expect(html).toContain('4단계: 원국 정보');
-
-      appState.closeTraceModal();
+      expect(html).toContain('free-result-view');
+      const { day } = session.fact.four_pillars;
+      expect(html).toContain(`${day.stem}${day.branch}`);
     });
   });
 
@@ -223,36 +146,6 @@ describe('Phase 14: Complete Frontend Blueprint Audit Suite', () => {
       expect(html).toContain('💰 재물운 구조');
       expect(html).toContain('🏢 직장 적합도');
       expect(html).toContain('⚖️ 직장 vs 사업 비교');
-    });
-  });
-
-  // ========================================================
-  // 10. Time Axis View
-  // ========================================================
-  describe('10. Time Axis View', () => {
-    it('원국 고정 원칙과 계절적 파도를 명확히 격리 안내한다', () => {
-      const state = appState.getState();
-      const html = renderResultView(state);
-
-      expect(html).toContain('시간의 흐름과 운의 파도');
-      expect(html).toContain('원국 자체가 바뀌는 것이 아니라');
-      expect(html).toContain('계절과 환경적 자극이 달라지는 것입니다');
-    });
-  });
-
-  // ========================================================
-  // 11. Report Modes (QUICK / STANDARD / DEEP)
-  // ========================================================
-  describe('11. Report Modes Consistency', () => {
-    it('모드 전환에 따라 정보 깊이가 달라지되 핵심 판단은 100% 일치한다', () => {
-      frontendAdapter.updateReportDepthMode('QUICK');
-      const htmlQuick = renderReportView(appState.getState());
-      expect(htmlQuick).toContain('[QUICK 모드 분석 리포트]');
-
-      frontendAdapter.updateReportDepthMode('DEEP');
-      const htmlDeep = renderReportView(appState.getState());
-      expect(htmlDeep).toContain('[DEEP 모드 분석 리포트]');
-      expect(htmlDeep).toContain('원천 십신:');
     });
   });
 

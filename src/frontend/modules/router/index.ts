@@ -295,9 +295,9 @@ function mapParamToView(param: string): AppViewType {
     case 'checkout': return 'checkout';
     case 'analyze': return 'analyze';
     case 'loading': return 'loading';
-    case 'result': return 'result';
+    case 'result':
+    case 'report': return 'result';
     case 'consult': return 'consult';
-    case 'report': return 'report';
     case 'partner': return 'partner';
     case 'reader':
     case 'ebook-reader': return 'ebook-reader';
@@ -334,7 +334,6 @@ export function getViewPath(view: AppViewType): string {
     case 'loading': return '/analyze';
     case 'result': return '/result';
     case 'consult': return '/consult';
-    case 'report': return '/result';
     case 'partner': return '/partner';
     case 'ebook-reader': return '/reader';
     case 'destiny-report':

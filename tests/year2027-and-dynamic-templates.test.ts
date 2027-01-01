@@ -97,7 +97,10 @@ describe('2027 정미년 신년운세 완결판 8막 스토리 & 정통 템플�
     expect(html).toContain('나의 사주 보물함');
 
     // 4. 소장용 TXT에 화면과 같은 글이 빠짐없이 실린다
+    // (산 사람에게만 주므로 관리자로 연다)
+    const admin = vi.spyOn(AuthService, 'getCurrentUser').mockReturnValue({ id: 'admin', username: 'admin', name: '관리자', role: 'admin' } as ReturnType<typeof AuthService.getCurrentUser>);
     const txt = generateDownloadableReportText(stateA);
+    admin.mockRestore();
     const story = readYearStory(stateA)!;
     const plain = (t: string) => t.replace(/\*\*/g, '');
     for (const p of [...story.chapters.flatMap(c => c.paragraphs), ...story.year.months.map(m => m.text)]) {

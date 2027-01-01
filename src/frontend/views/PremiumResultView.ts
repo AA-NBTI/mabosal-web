@@ -76,7 +76,7 @@ export function renderPremiumResultView(state: AppStateData): string {
   }
 
   const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = session?.fact?.four_pillars;
   if (!pillars) {
     return renderEmptySajuGuideView('마보살 VIP 심층 사주 리포트');
   }

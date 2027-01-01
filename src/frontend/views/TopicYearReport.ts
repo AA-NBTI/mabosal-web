@@ -66,24 +66,54 @@ const box = (id: string, title: string, body: string): string => `
   </section>`;
 
 function renderMonthRow(m: MonthStory, lineLabel: string): string {
-  const line = m.lines.find(l => l.label === lineLabel)?.text ?? m.headline;
-  return `<li class="is-${m.flow}"><b>${m.periodText}</b><span>${m.flowLabel}</span><p>${line}</p></li>`;
+  return `<li class="is-${m.flow}"><b>${m.periodText}</b><span>${m.flowLabel}</span><p>${monthLine(m, lineLabel)}</p></li>`;
 }
 
-export function renderTopicYearReport(state: AppStateData, topic: ReportTopic, footer: string): string {
+function readTopicYear(state: AppStateData, topic: ReportTopic) {
   const meta = TOPICS[topic];
-  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
-  if (!pillars) return renderEmptySajuGuideView(meta.title);
+  const pillars = state.sessionState?.fact?.four_pillars;
+  if (!pillars) return null;
 
   const ctx = extractReportContext(state);
   const guide: YearGuide = buildYearGuide(new TenGodsEngine().getTenGodForStem(pillars.day.stem as HeavenlyStem, '정'), ctx);
   const outlook = YEAR_OUTLOOK_TEXT[ctx.outlook2027];
   const story = buildTwelveMonthsStory(state, ctx, buildYear2027MonthDetails(state, ctx, buildDynamicMonthlyScores(state, 2027)));
   const months = story.seasons.flatMap(season => season.months);
-  const best = months.find(m => m.flow === 'best');
-  const careful = months.find(m => m.flow === 'careful');
-  const periodsOf = (flows: MonthStory['flow'][]): string =>
-    months.filter(m => flows.includes(m.flow)).map(m => `<li>${m.periodText}</li>`).join('');
+  return {
+    meta, pillars, ctx, guide, outlook, months,
+    best: months.find(m => m.flow === 'best'),
+    careful: months.find(m => m.flow === 'careful'),
+    periodsOf: (flows: MonthStory['flow'][]): string[] => months.filter(m => flows.includes(m.flow)).map(m => m.periodText),
+  };
+}
+
+const monthLine = (m: MonthStory, lineLabel: string): string => m.lines.find(l => l.label === lineLabel)?.text ?? m.headline;
+
+/** 받아 두는 글 */
+export function getTopicYearMarkdown(state: AppStateData, topic: ReportTopic): string {
+  const read = readTopicYear(state, topic);
+  if (!read) return '';
+  const { meta, guide, outlook, months, best, careful, periodsOf } = read;
+  return [
+    `## ${meta.title}`, guide.yearHeadline,
+    `## 2027년은 ${outlook.badge}`, guide.overviewDeep,
+    `## ${meta.happensTitle}`, guide[meta.guideKey],
+    '## 좋은 때와 할 일',
+    `### ${meta.moveLabel}`, periodsOf(['best', 'push']).map(p => `- ${p}`).join('\n'),
+    `### ${meta.waitLabel}`, periodsOf(['careful', 'slow']).map(p => `- ${p}`).join('\n'),
+    ...(best ? [`그중 가장 수월한 때는 ${best.periodText}입니다. 좋은 날: ${best.goodDays.map(d => d.label).join(', ')}`] : []),
+    ...(careful ? [`가장 조심할 때는 ${careful.periodText}입니다.${careful.avoidDays.length > 0 ? ` 피할 날: ${careful.avoidDays.join(', ')}` : ''}`] : []),
+    '## 열두 달 흐름',
+    months.map(m => `- ${m.periodText} (${m.flowLabel}) ${monthLine(m, meta.lineLabel)}`).join('\n'),
+    meta.notice,
+  ].join('\n\n').replace(/<[^>]+>/g, '');
+}
+
+export function renderTopicYearReport(state: AppStateData, topic: ReportTopic, footer: string): string {
+  const read = readTopicYear(state, topic);
+  if (!read) return renderEmptySajuGuideView(TOPICS[topic].title);
+  const { meta, pillars, ctx, guide, outlook, months, best, careful } = read;
+  const periodsOf = (flows: MonthStory['flow'][]): string => read.periodsOf(flows).map(p => `<li>${p}</li>`).join('');
 
   return `
   <div class="result-view-container single-product-view ty-report">

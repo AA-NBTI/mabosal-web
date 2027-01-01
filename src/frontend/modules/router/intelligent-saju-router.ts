@@ -126,9 +126,9 @@ export class IntelligentSajuRouter {
   /**
    * 상단 네비게이션 '분석 결과' 클릭 시 안전한 세션 복원
    */
-  public static ensureSessionForNavigation(targetView: 'result' | 'report'): void {
+  public static ensureSessionForNavigation(targetView: 'result'): void {
     const state = appState.getState();
-    if (!state.sessionState && !state.productOutputSet) {
+    if (!state.sessionState) {
       if (UserSajuStore.hasSajuProfile()) {
         UserSajuStore.restoreLastActiveAnalysis();
       } else {

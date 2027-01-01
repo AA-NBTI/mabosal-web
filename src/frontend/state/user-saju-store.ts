@@ -4,13 +4,12 @@
  * 원칙:
  * 1. 사용자가 사주 정보를 한 번이라도 입력하면 LocalStorage('mm_user_saju_profile')에 영구 보존합니다.
  * 2. 결제 완료 후 또는 마이페이지에서 '리포트 열람' 클릭 시, 사주 입력창으로 되돌아가지 않고
- *    보존된 사주 정보를 바탕으로 즉시 리포트(Phase 83 4단계 결과물 및 세션)를 동기 복원하여 결과 화면을 표시합니다.
+ *    보존된 사주 정보를 바탕으로 즉시 사주 세션을 다시 계산하여 결과 화면을 표시합니다.
  */
 
 import { restoreEnteredDate, toSolarBirthDate } from '../modules/birth-date/convert.js';
 import { appState, type PartnerInfo, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
-import { generateAllProductOutputs, CommonCaseInput } from '../../modules/product-output/index.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
@@ -18,7 +17,7 @@ import { getStorage, readJson, writeJson, removeKey, PersistenceKeys } from '../
 import { getIdentity } from '../modules/identity/index.js';
 import { profileStorageKey, resolveProfileOwnerId, normalizeBirthDate, normalizeBirthTime } from '../modules/saju-profile/profile-core.js';
 import { findGuestReceiptOrder } from '../modules/entitlement/guest-receipt.js';
-import { resolveOrderForView, getViewableReportOrders, hasEntitlement } from '../modules/entitlement/entitlement-core.js';
+import { resolveOrderForView, getViewableReportOrders } from '../modules/entitlement/entitlement-core.js';
 
 export interface UserSajuProfile {
   userName: string;
@@ -34,7 +33,6 @@ export interface UserSajuProfile {
   isLeapMonth: boolean;
   birthRegion: string;
   userTroubleText: string;
-  desiredQuestion: string;
   /** 궁합에서 입력한 상대방. 저장해 두어야 다시 열었을 때 같은 사람으로 풀이한다 */
   partner?: PartnerInfo;
   updatedAt: string;
@@ -56,7 +54,6 @@ export const DEFAULT_USER_SAJU_PROFILE: UserSajuProfile = {
   isLeapMonth: false,
   birthRegion: '서울',
   userTroubleText: '특별한 문제는 없고 올해 전체적인 운의 흐름과 기회를 알고 싶어요.',
-  desiredQuestion: '앞으로 어떤 선택을 하는 것이 가장 유리할까요?',
   updatedAt: new Date().toISOString(),
 };
 
@@ -108,7 +105,6 @@ export class UserSajuStore {
       if (merged.calendarType) appState.setCalendarType(merged.calendarType);
       if (merged.isLeapMonth !== undefined) appState.setLeapMonth(merged.isLeapMonth);
       if (merged.userTroubleText) appState.setUserTroubleText(merged.userTroubleText);
-      if (merged.desiredQuestion) appState.setDesiredQuestion(merged.desiredQuestion);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('mm-saju-updated', { detail: merged }));
       }
@@ -331,12 +327,6 @@ export class UserSajuStore {
     if (profile.isLeapMonth !== undefined) appState.setLeapMonth(profile.isLeapMonth);
     if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
     appState.setPartnerInfo(profile.partner);
-    appState.setGunghapResult(null);
-
-    const paidOrders = readJson<any[]>(PersistenceKeys.orders, []);
-    const entitled = targetTier === 'FREE' ? false : guestReceiptVerified || hasEntitlement(paidOrders, getIdentity(), (o: any) =>
-      ReportRouterMapper.tiersOf(o.productId, o.reportTier).includes(targetTier));
-    appState.setPaidUser(entitled);
     appState.setActiveTierTab(targetTier);
 
     // 생일을 모르면 풀이하지 않는다. 결과 화면이 사주 입력을 안내한다
@@ -345,112 +335,51 @@ export class UserSajuStore {
       return;
     }
 
-    try {
-      // 1. 고객 전용 4단계 상품 출력 세트 생성
-      const commonInput: CommonCaseInput = {
-        solarBirthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
-        birthTime: profile.birthTime || null,
-        isUnknownTime: profile.isUnknownTime,
-        gender: profile.gender,
-        calendarType: profile.calendarType,
-        isLeapMonth: profile.isLeapMonth,
-        birthRegion: profile.birthRegion || '서울',
-        coreTrouble: profile.userTroubleText || `${customerName} 님의 평생 사주 운의 흐름과 기회를 알고 싶어요.`,
-        desiredQuestion: profile.desiredQuestion || '앞으로 어떤 선택을 하는 것이 가장 유리할까요?',
-        targetYear: new Date().getFullYear(),
-      };
-
-      const productSet = generateAllProductOutputs(commonInput);
-      appState.setProductOutputSet(productSet);
-
-      // 2. 고객 전용 Phase 13 세션 엔진 구동
-      const sessionEngine = new MabosalSessionEngine();
-      const sessionRes = sessionEngine.createSession({
-        birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
-        birthTime: profile.birthTime || undefined,
-        gender: profile.gender,
-        region: profile.birthRegion,
-        depthMode: 'DEEP',
-      });
-
-      if (sessionRes.success && sessionRes.data) {
-        appState.setSession(sessionRes.data);
-      }
-    } catch (err) {
-      console.warn('[UserSajuStore] 주문 맞춤 리포트 생성 경고:', err);
-    }
+    this.openSessionOf(profile);
   }
 
   /**
-   * 리포트 열람을 위해 분석 데이터(SessionState 및 Phase 83 ProductOutputSet)가
-   * appState에 완전히 적재되어 있는지 검사하고, 비어 있으면 저장된 사주를 바탕으로 즉시 복원 생성
+   * 고른 상품의 결과를 열 수 있게 사주 세션을 준비한다
    */
   public static ensureAnalysisReady(targetTier: ProductTierTab = 'PAID'): void {
     const state = appState.getState();
-    const saved = this.getProfileOrDefault();
-    // 저장된 생일이 없으면 방금 계산한 사주의 생일(이미 양력)을 쓴다
-    const asked = saved.solarBirthDate ? null : state.sessionState?.request;
-    const profile: UserSajuProfile = asked
-      ? { ...saved, solarBirthDate: asked.birthDate, birthTime: asked.birthTime || null, isUnknownTime: !asked.birthTime, gender: asked.gender || saved.gender, calendarType: 'solar', isLeapMonth: false }
-      : saved;
+    const profile = this.getProfileOrDefault();
 
-    // 프로필의 기본 인적 정보 동기화
-    if (!state.userName && profile.userName) appState.setUserName(profile.userName);
-    if (profile.gender) appState.setGender(profile.gender);
-    if (profile.calendarType) appState.setCalendarType(profile.calendarType);
-    if (profile.isLeapMonth !== undefined) appState.setLeapMonth(profile.isLeapMonth);
-    if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
-    if (!state.partnerInfo && profile.partner) appState.setPartnerInfo(profile.partner);
-
-    // 유료 열람 권한 및 티어 탭 설정
-    appState.setPaidUser(true);
+    // 열람 권한은 결과 화면이 결제 내역으로 가린다
     appState.setActiveTierTab(targetTier);
 
-    // 만약 이미 세션과 상품 출력 세트가 온전히 존재한다면 추가 연산 없이 완료
-    if (state.productOutputSet && state.sessionState) {
-      return;
-    }
+    // 저장된 생일이 없으면 방금 계산한 사주를 그대로 쓴다. 그것도 없으면 결과 화면이 입력을 안내한다
+    if (!profile.solarBirthDate) return;
 
-    // 생일을 모르면 풀이하지 않는다. 결과 화면이 사주 입력을 안내한다
-    if (!profile.solarBirthDate) {
-      appState.clearSession();
-      return;
-    }
+    // 저장된 생일이 있으면 늘 그 생일로 연다. 남의 공유 링크를 보던 사주와 섞이지 않는다
+    appState.setUserName(profile.userName);
+    appState.setGender(profile.gender);
+    appState.setCalendarType(profile.calendarType);
+    appState.setLeapMonth(profile.isLeapMonth);
+    if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
+    if (!state.partnerInfo && profile.partner) appState.setPartnerInfo(profile.partner);
+    this.openSessionOf(profile);
+  }
 
+  /** 저장된 생일로 사주 세션을 만든다. 결과 화면의 모든 상품이 이 세션 하나를 읽는다 */
+  private static openSessionOf(profile: UserSajuProfile): void {
     try {
-      // 1. Phase 83 4단계 상품 출력 세트 생성
-      const commonInput: CommonCaseInput = {
-        solarBirthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
-        birthTime: profile.birthTime || null,
-        isUnknownTime: profile.isUnknownTime,
-        gender: profile.gender,
-        calendarType: profile.calendarType,
-        isLeapMonth: profile.isLeapMonth,
-        birthRegion: profile.birthRegion || '서울',
-        coreTrouble: profile.userTroubleText || '올해 전반적인 운의 흐름과 기회를 알고 싶어요.',
-        desiredQuestion: profile.desiredQuestion || '앞으로 어떤 선택을 하는 것이 가장 유리할까요?',
-        targetYear: new Date().getFullYear(),
-      };
-
-      const productSet = generateAllProductOutputs(commonInput);
-      appState.setProductOutputSet(productSet);
-
-      // 2. Phase 13 세션 엔진 구동
-      const sessionEngine = new MabosalSessionEngine();
-      const sessionRes = sessionEngine.createSession({
+      const res = new MabosalSessionEngine().createSession({
         birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
         birthTime: profile.birthTime || undefined,
         gender: profile.gender,
         region: profile.birthRegion,
         depthMode: 'DEEP',
       });
-
-      if (sessionRes.success && sessionRes.data) {
-        appState.setSession(sessionRes.data);
+      if (res.success && res.data) {
+        appState.setSession(res.data);
+        return;
       }
     } catch (err) {
-      console.warn('[UserSajuStore] 자동 복원 엔진 구동 중 경고:', err);
+      console.warn('[UserSajuStore] 저장된 사주를 다시 계산하지 못했습니다:', err);
     }
+    // 계산하지 못했으면 앞서 보던 다른 사람의 사주를 남겨 두지 않는다
+    appState.clearSession();
   }
 
   /**

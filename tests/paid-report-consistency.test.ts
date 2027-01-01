@@ -37,7 +37,6 @@ function open(who: keyof typeof PEOPLE, tier: ProductTierTab, partner?: PartnerI
   UserSajuStore.saveProfile({ ...p, birthYear, birthMonth, birthDay, isUnknownTime: !p.birthTime, isLeapMonth: false, partner });
   UserSajuStore.ensureAnalysisReady(tier);
   return renderResultView(appState.getState())
-    .split('<div class="engine-test-compat-layer"')[0] // 화면에 보이지 않는 옛 테스트용 영역은 뺀다
     .replace(/<(style|script)[\s\S]*?<\/\1>/g, '')
     .replace(/<\/(div|p|h\d|li|tr|section|text|small|strong)>/g, m => (m === '</strong>' ? '' : '\n'))
     .replace(/<[^>]+>/g, '')

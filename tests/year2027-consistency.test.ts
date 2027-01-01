@@ -14,7 +14,7 @@ function stateOf(birthDate: string, birthTime: string): AppStateData {
   const result = new MabosalSessionEngine().createSession({
     birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD',
   } as Parameters<MabosalSessionEngine['createSession']>[0]) as unknown as { data: MabosalSessionState };
-  return { ...appState.getState(), sessionState: result.data, userName: '지은', productOutputSet: null };
+  return { ...appState.getState(), sessionState: result.data, userName: '지은' };
 }
 
 const people = Array.from({ length: 60 }, (_, i) =>
@@ -87,7 +87,7 @@ describe('직장·재물·연애 단품', () => {
   });
 
   it('사주가 없으면 남의 사주 대신 입력 안내를 보여 준다', () => {
-    const empty: AppStateData = { ...appState.getState(), sessionState: null, productOutputSet: null };
+    const empty: AppStateData = { ...appState.getState(), sessionState: null };
     expect(renderTopicYearReport(empty, 'career', '')).not.toContain('ty-report');
   });
 });

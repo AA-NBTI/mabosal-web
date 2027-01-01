@@ -36,7 +36,7 @@ const RIGHT = '계유 신유 갑인';
 const lunarState = (): AppStateData => {
   const r = new MabosalSessionEngine().createSession({ birthDate: SOLAR, birthTime: '10:15', gender: 'female', region: '서울', depthMode: 'STANDARD' });
   if (!r.success || !r.data) throw new Error('세션 생성 실패');
-  return { ...appState.getState(), userName: '테스트', gender: 'female', calendarType: 'lunar', isLeapMonth: false, isPaidUser: true, productOutputSet: null, sessionState: r.data };
+  return { ...appState.getState(), userName: '테스트', gender: 'female', calendarType: 'lunar', isLeapMonth: false, sessionState: r.data };
 };
 
 beforeEach(() => {
@@ -81,7 +81,7 @@ describe('음력 생일은 양력으로 바꿔 계산한다', () => {
 
     UserSajuStore.ensureAnalysisReady('PAID');
     expect(pillarsOf(appState.getState().sessionState)).toBe(RIGHT);
-    expect(appState.getState().productOutputSet?.common.input.solarBirthDate).toBe(SOLAR);
+    expect(appState.getState().sessionState?.request.birthDate).toBe(SOLAR);
     expect(UserSajuStore.getProfile()?.solarBirthDate).toBe(LUNAR);
 
     const admin = await frontendAdapter.analyzeBirthInfoInBackground({ birthDate: LUNAR, birthTime: '10:15', gender: 'female', calendarType: 'lunar' });
@@ -120,7 +120,7 @@ describe('음력 생일은 양력으로 바꿔 계산한다', () => {
   it('양력으로 저장된 회원 사주는 그대로 계산한다', () => {
     UserSajuStore.saveProfile({ solarBirthDate: SOLAR, birthTime: '10:15', gender: 'female', calendarType: 'solar' });
     expect(pillarsOf(UserSajuStore.calculateSessionForUser())).toBe(RIGHT);
-    const empty = { ...appState.getState(), sessionState: null, productOutputSet: null };
+    const empty = { ...appState.getState(), sessionState: null };
     expect(resolveBirthDate(empty, '1990-01-01')).toMatchObject({ solarDate: SOLAR, birthDate: SOLAR, calendarLabel: '양력' });
   });
 

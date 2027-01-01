@@ -66,7 +66,7 @@ export function renderEntryResultView(state: AppStateData): string {
   }
 
   const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = session?.fact?.four_pillars;
   if (!pillars) {
     return renderEmptySajuGuideView('정통 입문 사주 진단서');
   }

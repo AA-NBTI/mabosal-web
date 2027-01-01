@@ -10,13 +10,10 @@ import { UserSajuStore } from '../../state/user-saju-store.js';
 export const UNKNOWN_BIRTH_TIME_LABEL = '시간 미상';
 
 /** 출생 시간. 모르면 null */
-export function resolveBirthTime(state: Pick<AppStateData, 'sessionState' | 'productOutputSet'>): string | null {
+export function resolveBirthTime(state: Pick<AppStateData, 'sessionState'>): string | null {
   // 지금 보고 있는 사주에 시간이 없으면 그것이 답이다. 저장된 회원 사주의 시간으로 메우지 않는다.
   const request = state.sessionState?.request;
   if (request?.birthDate) return request.birthTime || null;
-
-  const input = state.productOutputSet?.common?.input;
-  if (input?.solarBirthDate) return input.birthTime || null;
 
   const saved = UserSajuStore.getProfile();
   if (!saved || saved.isUnknownTime) return null;

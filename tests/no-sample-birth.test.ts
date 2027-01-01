@@ -30,14 +30,13 @@ describe('생일이 없으면 풀이하지 않는다', () => {
 
   it('결제한 주문에 생일이 없으면 결과 대신 입력 안내를 보인다', () => {
     UserSajuStore.ensureAnalysisReadyFromOrder(order, true);
-    expect(appState.getState().productOutputSet).toBeNull();
     expect(appState.getState().sessionState).toBeNull();
     expect(renderResultView(appState.getState())).toContain('사주 분석 정보가 필요합니다');
   });
 
   it('바로 열기도 생일이 없으면 입력 안내를 보인다', () => {
     UserSajuStore.ensureAnalysisReady('PAID');
-    expect(appState.getState().productOutputSet).toBeNull();
+    expect(appState.getState().sessionState).toBeNull();
     expect(renderResultView(appState.getState())).toContain('사주 분석 정보가 필요합니다');
     expect(getEvidencePacketFromState(appState.getState())).toBeNull();
   });
@@ -46,7 +45,6 @@ describe('생일이 없으면 풀이하지 않는다', () => {
     const made = new MabosalSessionEngine().createSession({ birthDate: '1975-12-04', birthTime: '23:40', gender: 'male', region: '서울' });
     appState.setSession(made.data!);
     UserSajuStore.ensureAnalysisReady('PAID');
-    expect(appState.getState().productOutputSet).toBeTruthy();
     expect(appState.getState().sessionState?.request.birthDate).toBe('1975-12-04');
   });
 });

@@ -3,6 +3,7 @@ import { AuthService } from '../src/frontend/state/auth-service.js';
 import { appState } from '../src/frontend/state/app-state.js';
 import { setStorageBackend, createMemoryStorage, getStorage } from '../src/frontend/modules/persistence/index.js';
 import { renderMemberDashboardView, setMemberActiveTab, getMemberActiveTab } from '../src/frontend/views/MemberDashboardView.js';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { AdminPage } from '../src/frontend/pages/AdminPage.js';
 
 describe('Logout & Session Isolation Audit', () => {
@@ -18,11 +19,8 @@ describe('Logout & Session Isolation Audit', () => {
     expect(loginRes.success).toBe(true);
 
     appState.setUserName('홍길동');
-    appState.setPaidUser(true);
+    appState.setSession(new MabosalSessionEngine().createSession({ birthDate: '1990-05-15', birthTime: '12:00', gender: 'male' }).data!);
     appState.setView('member-dashboard');
-    appState.setLatestProduct({ id: 'mock-product' });
-    appState.setDeepResult({ summary: 'mock-deep' });
-    appState.setProductOutputSet({ free: 'mock' });
     appState.setActiveTierTab('PREMIUM');
     appState.addChatMessage({
       id: 'msg-1',
@@ -41,15 +39,8 @@ describe('Logout & Session Isolation Audit', () => {
     expect(AuthService.getCurrentUser().role).toBe('guest');
     expect(state.currentView).toBe('landing');
     expect(state.userName).toBe('');
-    expect(state.isPaidUser).toBe(false);
     expect(state.sessionState).toBeNull();
-    expect(state.integratedResult).toBeNull();
-    expect(state.latestProduct).toBeNull();
-    expect(state.deepResult).toBeNull();
-    expect(state.productOutputSet).toBeNull();
-    expect(state.gunghapResult).toBeNull();
     expect(state.partnerInfo).toBeUndefined();
-    expect(state.calcResult).toBeUndefined();
     expect(state.chatMessages).toEqual([]);
     expect(state.activeTierTab).toBe('FREE');
     expect(storage.getItem('mabosal_auth_session')).toBeNull();

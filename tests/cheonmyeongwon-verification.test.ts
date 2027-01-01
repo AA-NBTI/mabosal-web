@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateDownloadableReportText } from '../src/frontend/components/tier-templates.js';
+import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { CatalogStore } from '../src/frontend/state/catalog-store.js';
 
 describe('천명원 고도화 및 최고 관리자 카탈로그 검증', () => {
@@ -9,13 +10,7 @@ describe('천명원 고도화 및 최고 관리자 카탈로그 검증', () => {
       gender: 'female',
       calendarType: 'solar',
       activeTierTab: 'FREE',
-      sessionState: {
-        request: {
-          birthDate: '1993-08-15',
-          birthTime: '14:30',
-          gender: 'female',
-        },
-      },
+      sessionState: new MabosalSessionEngine().createSession({ birthDate: '1993-08-15', birthTime: '14:30', gender: 'female' }).data,
     };
 
     const txt = generateDownloadableReportText(sampleState as any);

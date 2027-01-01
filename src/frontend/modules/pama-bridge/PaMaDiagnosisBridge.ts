@@ -185,7 +185,7 @@ function describeDipReason(session: MabosalSessionState, month: number): string 
   if ([year.branch, hour?.branch].some(b => b && CLASH_OF[b] === branch)) {
     return `원국의 지지와 그달의 지지(${branch})가 부딪혀 주변 환경에 변수가 생기기 쉬운 달`;
   }
-  const hit = buildYearMonthKinds({ ...appState.getState(), sessionState: session, productOutputSet: null })
+  const hit = buildYearMonthKinds({ ...appState.getState(), sessionState: session })
     ?.months[month - 1].hits.find(h => h.type === 'gwimun' || h.type === 'wonjin');
   if (hit) {
     return `타고난 글자(${hit.branch})와 그달의 지지(${branch})가 ${hit.type === 'gwimun' ? '귀문관살이 되어 생각이 많아지고 결정이 늦어지기' : '원진이 되어 가까운 사람에게 서운해지기'} 쉬운 달`;
@@ -196,7 +196,7 @@ function describeDipReason(session: MabosalSessionState, month: number): string 
 /** 유료 보고서와 같은 월별 점수에서 가장 좋은 달과 가장 약한 달을 고른다 */
 function resolve2027PeakAndDip(session: MabosalSessionState): { dip: FreeMonth; peak: FreeMonth } {
   const scores = buildDynamicMonthlyScores(
-    { ...appState.getState(), sessionState: session, productOutputSet: null },
+    { ...appState.getState(), sessionState: session },
     2027
   );
   const toFreeMonth = (point: MonthlyScorePoint): FreeMonth => ({

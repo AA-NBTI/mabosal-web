@@ -17,7 +17,7 @@ function resolveMemberCalendarContext(state: AppStateData) {
 
   const session = userSession || (hasSaju ? state?.sessionState : null);
   const adapted = session ? toDashboardOptions(session, { userName, gender }) : null;
-  const sajuCore = adapted?.sajuCore || (hasSaju ? (state?.calcResult?.saju_core || (state?.sessionState as any)?.fact) : null);
+  const sajuCore = adapted?.sajuCore || (hasSaju ? (state?.sessionState as any)?.fact : null);
 
   return {
     hasSaju,

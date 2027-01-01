@@ -186,7 +186,7 @@ export function renderResultHtmlByTier(tier: string, state: AppStateData, includ
   }
 
   const sess = state.sessionState;
-  const pillars = sess?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = sess?.fact?.four_pillars;
   const row = getAllCodeProductRows().find(r => r.meta.previewTier === tier);
   const coverHtml = renderPdfReportCover({
     tierLabel: `${tier} · 테마 집중 리포트`,
@@ -236,7 +236,7 @@ function renderCodeProductOverlay(preview: CodePreviewState, state: AppStateData
 export function renderAdminCodeProductsPanel(): string {
   const cur = appState.getState();
   const sess = cur.sessionState;
-  const pillars = sess?.fact?.four_pillars || cur.productOutputSet?.common?.pillars;
+  const pillars = sess?.fact?.four_pillars;
   const curName = cur.userName || '김마보';
   const curGender = cur.gender || 'female';
   const curCal = cur.calendarType || 'solar';

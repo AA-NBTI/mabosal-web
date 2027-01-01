@@ -81,7 +81,7 @@ export function renderPaidResultView(state: AppStateData): string {
   }
 
   const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = session?.fact?.four_pillars;
   if (!pillars) {
     return renderEmptySajuGuideView('유료 심층 사주 리포트');
   }

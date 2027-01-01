@@ -8,10 +8,9 @@
  * 3. 패킷 데이터가 없거나 에러가 나면 1초의 오차도 없이 기존 원본 결과지로 100% 자동 폴백(Fallback)합니다.
  */
 
-import { resolveBirthDate } from '../birth-date/index.js';
-import { formatBirthTime, resolveBirthTime } from '../birth-time/index.js';
+import { resolveBirthTime } from '../birth-time/index.js';
 import { AppStateData } from '../../state/app-state.js';
-import { extractReportContext, getFreeReportMarkdown, getPaidReportMarkdown, renderNarrativeReport, ReportMetaContext } from '../../components/tier-templates.js';
+import { extractReportContext, getFreeReportMarkdown } from '../../components/tier-templates.js';
 import { CanonicalLifeDataWarehouse, LifeAnalysisWarehouseBuilder } from '../../../modules/life-analysis/life-analysis-warehouse.js';
 import { buildEvidencePacket } from '../../../modules/life-analysis/evidence/evidence-packet-builder.js';
 import { SajuEvidencePacket, TimelineNode, EvidenceItem } from '../../../modules/life-analysis/evidence/evidence-schema.js';
@@ -257,89 +256,4 @@ ${downFactors2026.map((f: EvidenceItem) => `  • **${f.legacyLabel} (${f.weight
 `;
 
   return md;
-}
-
-/**
- * [V2 무료 결과지 HTML 렌더러]
- * 기존 FreeResultView의 레이아웃, 상단 프로필, 미니 원국표, 시각화 차트를 100% 동일하게 사용하되
- * 중간 텍스트 서술 영역만 getEnrichedFreeReportMarkdown으로 풍성하게 교체
- */
-export function renderEnrichedFreeResultView(state: AppStateData): string {
-  try {
-    const session = state.sessionState;
-    const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars || {
-      year: { stem: '무', branch: '인' },
-      month: { stem: '병', branch: '진' },
-      day: { stem: '기', branch: '축' },
-      hour: { stem: '기', branch: '사' },
-    };
-
-    const narrativeMarkdown = getEnrichedFreeReportMarkdown(state);
-    const narrativeHtml = renderNarrativeReport(narrativeMarkdown);
-
-    const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
-    const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
-    const birthSummary = state.sessionState?.request?.birthDate
-      ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
-      : '1998.04.12 09:20 · 양력 (기축일주)';
-
-    return `
-    <div class="result-view-container free-result-view v2-enriched-result" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
-      
-      <!-- [V2 비교 모드 뱃지 알림바] -->
-      <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 0.65rem 1rem; margin-bottom: 1.25rem; font-size: 0.8rem; color: #38bdf8;">
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <span class="material-symbols-outlined" style="font-size: 18px;">auto_awesome</span>
-          <span><strong>백세인생 근거 패킷(V2) 연동 모드</strong>: 기존 서술 문체에 100년 대운·2026년 정밀 팩트가 안전하게 주입되었습니다.</span>
-        </div>
-      </div>
-
-      <!-- 상단 사용자 프로필 -->
-      <section style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 14px; background: var(--surface-container-high); border: 1px solid var(--border-subtle); margin-bottom: 1.5rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3);">
-        <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0;">
-          <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--surface-container-highest); display: flex; align-items: center; justify-content: center; color: var(--primary); box-shadow: inset 0 1px 3px rgba(0,0,0,0.4);">
-            <span class="material-symbols-outlined" style="font-size: 20px;">person</span>
-          </div>
-          <div style="display: flex; flex-direction: column; min-width: 0;">
-            <div style="display: flex; align-items: center; gap: 0.4rem;">
-              <span style="font-size: 1rem; font-weight: 700; color: #dfe2f1;">${userName}</span>
-              <span style="font-family: var(--font-display); font-size: 0.68rem; color: var(--primary); padding: 0.1rem 0.4rem; border-radius: 9999px; background: var(--surface-container-lowest); font-weight: 600;">${genderTag}</span>
-            </div>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">${birthSummary}</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 최상단 타이틀 -->
-      <div style="margin-bottom: 1.5rem; text-align: left;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
-          <span class="card-badge gold-badge" style="font-size: 0.82rem; padding: 0.2rem 0.65rem; background: rgba(242, 202, 80, 0.15); color: var(--primary); border: 1px solid rgba(242, 202, 80, 0.35); border-radius: 6px; font-weight: 700;">
-            무료 사주 진단 리포트 (V2)
-          </span>
-          <span style="font-size: 0.82rem; color: #38bdf8; font-weight: 600;">
-            백세인생 100년 타임라인 정밀 분석 포함
-          </span>
-        </div>
-        <h1 style="font-size: 1.85rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.35rem 0;">
-          마보살 무료 사주 진단서
-        </h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
-          의뢰인의 4주 원천 기운과 오행 기본 구조, 2026 병오년 핵심 전환점을 요약 정리한 진단서입니다.
-        </p>
-      </div>
-
-      <!-- 정통 서술형 리포트 영역 -->
-      <article class="narrative-article-card" style="margin-top: 1.5rem; background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 2rem 1.75rem; box-shadow: 0 8px 32px rgba(0,0,0,0.4);">
-        <div class="narrative-body" style="font-size: 1rem; line-height: 1.8; color: var(--text-primary);">
-          ${narrativeHtml}
-        </div>
-      </article>
-
-    </div>
-    `;
-  } catch (err) {
-    console.error('[renderEnrichedFreeResultView] 렌더링 에러, 원본 뷰로 안전 폴백:', err);
-    // 에러 발생 시 기존 원본 뷰 모듈을 동적 임포트하거나 안전 복구
-    return `<div style="padding: 2rem; color: #fff;">리포트 렌더링 중 오류가 발생하여 안전 모드로 복구합니다.</div>`;
-  }
 }

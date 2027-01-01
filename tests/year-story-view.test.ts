@@ -61,7 +61,7 @@ describe('신년운 화면', () => {
   });
 
   it('사주가 없으면 빈 화면이다', () => {
-    expect(renderYearStoryView({ ...appState.getState(), sessionState: null, productOutputSet: null })).toBe('');
+    expect(renderYearStoryView({ ...appState.getState(), sessionState: null })).toBe('');
   });
 
   it('태어난 시간을 모르면 그렇게 적는다', () => {

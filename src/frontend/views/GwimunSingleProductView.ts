@@ -313,11 +313,23 @@ function renderNoGwimunGuide(
   `;
 }
 
+/** 받아 두는 글. 화면과 같은 이야기와 달력이다 */
+export function getGwimunStoryMarkdown(state: AppStateData): string {
+  const fact = state.sessionState?.fact as SelfIntroFact | undefined;
+  const story = fact && buildGwimunStory(fact, state.userName || '의뢰인', GWIMUN_STORY_YEAR);
+  if (!story) return '## 타고난 귀문관살이 없습니다\n\n태어난 해·달·날에서 귀문관살을 이루는 짝이 보이지 않습니다. 없는 마를 지어내지 않습니다.';
+  return [
+    ...story.chapters.flatMap(ch => [`## ${ch.title}(${ch.hanja})`, ...ch.paragraphs]),
+    `## 붙임. ${GWIMUN_STORY_YEAR}년 귀문 흐름의 달력`,
+    story.calendar.map(row => `- ${row.period}: ${row.text}`).join('\n'),
+  ].join('\n\n');
+}
+
 export function renderGwimunSingleProductView(state: AppStateData, options: GwimunViewOptions = {}): string {
   const { previewOnly = false, showBackToInput = false } = options;
   const session = state.sessionState;
   const fact = session?.fact as SelfIntroFact | undefined;
-  const pillars = fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = fact?.four_pillars;
   if (!pillars || !fact) {
     return renderEmptySajuGuideView('2027 정미년 귀문관살');
   }

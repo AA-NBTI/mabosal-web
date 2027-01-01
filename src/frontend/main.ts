@@ -60,11 +60,9 @@ import { frontendAdapter } from './adapter/engine-adapter.js';
 import {
  renderBirthInputView,
  renderConsultationView,
- renderEvidenceTraceModal,
  renderHeader,
  renderLandingView,
  renderLoadingView,
- renderReportView,
  renderResultView,
  renderMemberDashboardView,
   setMemberActiveTab,
@@ -75,8 +73,6 @@ import {
 import { renderLegalAndSupportModals } from './components/LegalAndSupportModals.js';
 import { renderFortuneDetailModals } from './components/FortuneDetailModals.js';
 import { appState, AppStateData, AppViewType } from './state/app-state.js';
-import { ReportDepthMode } from '../modules/phase10/phase10-types.js';
-import { ProductTier } from '../modules/phase17_25/index.js';
 import { PartnerTracker } from './modules/partner-tracker.js';
 import {
   setAdminActiveTab,
@@ -633,7 +629,7 @@ class MabosalApp {
       };
       window.addEventListener('mabosal:products-updated', createScopedAsyncRerender(['store', 'cart', 'checkout', 'admin']));
       window.addEventListener('mabosal:addresses-updated', createScopedAsyncRerender(['checkout', 'member-dashboard', 'admin']));
-      window.addEventListener('mabosal:orders-updated', createScopedAsyncRerender(['member-dashboard', 'admin', 'result', 'report', 'checkout', 'cart', 'store']));
+      window.addEventListener('mabosal:orders-updated', createScopedAsyncRerender(['member-dashboard', 'admin', 'result', 'checkout', 'cart', 'store']));
       window.addEventListener('mabosal:transfers-updated', createScopedAsyncRerender(['admin', 'member-dashboard', 'checkout']));
       const urlParams = new URLSearchParams(window.location.search);
       const parsed = parseRouteFromLocation();
@@ -668,7 +664,7 @@ class MabosalApp {
         } else {
           appState.setView('admin');
         }
-      } else if (initialView === 'result' || initialView === 'report') {
+      } else if (initialView === 'result') {
         const wanted = { orderId: urlParams.get('orderId'), tier: urlParams.get('tier') };
         if (AuthService.getCurrentUser().role === 'guest' && (hasGuestReceipt(wanted) || PaymentService.hasGuestDrafts())) {
           setGuestCheckState('checking');
@@ -706,7 +702,7 @@ class MabosalApp {
       }
       updateSeoForView(appState.getState().currentView);
       // 결제 뒤 창이 닫혀 저장하지 못한 비회원 결제가 있으면 조용히 이어서 저장한다
-      if (!urlParams.get('payment') && initialView !== 'result' && initialView !== 'report') {
+      if (!urlParams.get('payment') && initialView !== 'result') {
         void PaymentService.resumeGuestDrafts().then(() => refreshGuestOrders());
       }
     }
@@ -1379,7 +1375,6 @@ ${content}
  <div id="app-modals-container">
    ${renderLegalAndSupportModals()}
    ${renderFortuneDetailModals()}
-   <div id="evidence-modal-slot">${renderEvidenceTraceModal(state)}</div>
    ${renderCheonmyeongwonShareModal()}
    ${renderAuthModal()}
    <div id="checkout-modal-container"></div>
@@ -1416,9 +1411,6 @@ ${content}
  // [모던 웹 표준: 독립 Page 컴포넌트 마운트]
  const currentPath = getViewPath(state.currentView);
  mountPageToOutlet(currentPath, outletEl);
-
- const modalSlot = document.getElementById('evidence-modal-slot');
- if (modalSlot) modalSlot.innerHTML = renderEvidenceTraceModal(state);
 
  if (formSnapshot && state.currentView === 'analyze') {
  this.restoreFormValues(formSnapshot);
@@ -1897,9 +1889,10 @@ ${content}
 
  // 0-1. 소장용 TXT 텍스트 파일 다운로드
  if (target.closest('.btn-download-txt')) {
- const stateData = appState.getState();
+ const stateData = this.readyForReportText(target.closest<HTMLElement>('.btn-download-txt')?.dataset.orderId);
+ if (!stateData) return;
  const txtDoc = generateDownloadableReportText(stateData);
- const userName = stateData.userName || (stateData.userTroubleText ? '의뢰인' : '홍길동');
+ const userName = stateData.userName || '의뢰인';
  const blob = new Blob([txtDoc], { type: 'text/plain;charset=utf-8' });
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
@@ -1988,56 +1981,6 @@ ${content}
    return;
  }
 
-  // 0-3. 신년 심층 대운 배너 바로가기 (2026/2027 신년 대운 연동)
-  if (target.closest('.btn-goto-newyear-2027, [data-action="goto-newyear"]')) {
-    appState.setActiveTierTab('YEAR_2027');
-    if (appState.getState().calcResult) {
-      appState.setView('result');
-    } else {
-      appState.setView('analyze');
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-
-  // 0-4. 천명원 10번 비전 바로가기 4대 퀵 네비게이션
-  const quickNavBtn = target.closest('.btn-quick-nav') as HTMLElement;
-  if (quickNavBtn) {
-    const action = quickNavBtn.dataset?.action;
-    if (action === 'goto-chemistry') {
-      appState.setActiveTierTab('CHEMISTRY');
-      if (appState.getState().calcResult) {
-        appState.setView('result');
-      } else {
-        appState.setView('analyze');
-      }
-    } else if (action === 'goto-tarot') {
-      const tarotModal = document.getElementById('modal-tarot-preview');
-      if (tarotModal) tarotModal.style.display = 'flex';
-      return;
-    } else if (action === 'goto-daeun') {
-      appState.setActiveTierTab('PAID');
-      if (appState.getState().calcResult) {
-        appState.setView('result');
-        setTimeout(() => {
-          const chartEl = document.querySelector('.daeun-chart-card, #daeun-lifecycle-chart, .spline-chart-card') as HTMLElement;
-          if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 150);
-      } else {
-        appState.setView('analyze');
-      }
-    } else { // goto-saju
-      appState.setActiveTierTab('FREE');
-      if (appState.getState().calcResult) {
-        appState.setView('result');
-      } else {
-        appState.setView('analyze');
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-
   // 0-5. 오늘의 행운 처방 상세 모달 열기 (색상, 방위, 숫자, 지혜)
   const presCard = target.closest('[data-prescription-card]') as HTMLElement;
   if (presCard) {
@@ -2105,13 +2048,7 @@ ${content}
   if (target.closest('#btn-goto-saju-from-tarot')) {
     const tarotModal = document.getElementById('modal-tarot-preview');
     if (tarotModal) tarotModal.style.display = 'none';
-    appState.setActiveTierTab('FREE');
-    if (appState.getState().calcResult) {
-      appState.setView('result');
-    } else {
-      appState.setView('analyze');
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    IntelligentSajuRouter.ensureSessionForNavigation('result');
     return;
   }
 
@@ -2202,9 +2139,10 @@ ${content}
 
  // 0-8. 천명원 디지털 금고 암호화 ZIP 백업
  if (target.closest('#btn-vault-backup-zip')) {
- const stateData = appState.getState();
+ const stateData = this.readyForReportText(target.closest<HTMLElement>('.btn-download-txt')?.dataset.orderId);
+ if (!stateData) return;
  const txtDoc = generateDownloadableReportText(stateData);
- const userName = stateData.userName || (stateData.userTroubleText ? '의뢰인' : '홍길동');
+ const userName = stateData.userName || '의뢰인';
  const blob = new Blob([txtDoc], { type: 'text/plain;charset=utf-8' });
  const url = URL.createObjectURL(blob);
  const a = document.createElement('a');
@@ -2691,14 +2629,8 @@ ${content}
       const result = redeemStoreVoucher(rawCode, { name: buyerName });
       if (result.success) {
         alert(result.message);
-        const state = appState.getState();
-        const hasBirthInput = !!state.integratedResult;
-        if (hasBirthInput) {
-          appState.setView('report');
-        } else {
-          // 사주 정보 미입력 시 맞춤 리포트 생성을 위해 사주 입력 화면으로 자연스럽게 안내
-          appState.setView('analyze');
-        }
+        // 사주를 모르면 입력 화면으로, 알면 결과 화면으로 간다
+        IntelligentSajuRouter.ensureSessionForNavigation('result');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         this.render(appState.getState());
       } else {
@@ -6183,11 +6115,6 @@ ${content}
       appState.setView('consult');
       return;
     }
-    if (target.closest('#nav-btn-report') || target.closest('#btn-goto-report')) {
-      IntelligentSajuRouter.ensureSessionForNavigation('report');
-      this.render(appState.getState());
-      return;
-    }
 
     // 4. 역법(양력/음력) 토글 (Phase 18)
  // 궁합 상대방 버튼은 본인 정보를 건드리지 않고 상대방 쪽 표시만 바꾼다 (제출할 때 읽는다)
@@ -6252,38 +6179,6 @@ ${content}
  return;
  }
 
- // 9. 리포트 뎁스 탭 전환 (QUICK / STANDARD / DEEP)
- const depthTab = target.closest('.depth-tab, .report-mode-btn') as HTMLElement;
- if (depthTab) {
- const mode = depthTab.dataset.mode as ReportDepthMode;
- frontendAdapter.updateReportDepthMode(mode);
- return;
- }
-
- // 10. 근거 보기 모달 열기
- const traceBtn = target.closest('.btn-trace, .btn-view-evidence') as HTMLElement;
- if (traceBtn) {
- const theme = traceBtn.dataset.theme;
- const session = appState.getState().sessionState;
- if (session && theme) {
- const traceData = frontendAdapter.getTraceInfoForTheme(session, theme);
- appState.openTraceModal(traceData);
- }
- return;
- }
-
- // 11. 근거 모달 닫기
- if (
- target.id === 'btn-modal-close' ||
- target.id === 'btn-close-trace-modal' ||
- target.id === 'btn-confirm-trace-modal' ||
- target.id === 'modal-trace-backdrop' ||
- target.id === 'modal-trace-overlay'
- ) {
- appState.closeTraceModal();
- return;
- }
-
  // 12. [폐기 완료] 기존 4대 정밀 감정 레거시 결제 모달 폐기 -> 스토어 정규 결제/상세로 자동 전환
  const triggerCheckoutBtn = target.closest('.btn-trigger-checkout') as HTMLElement;
  if (triggerCheckoutBtn) {
@@ -6328,15 +6223,6 @@ ${content}
  return;
  }
 
- // 13. 구 레거시 상품 티어 선택 및 결제/잠금 해제 (호환성 유지)
- const unlockBtn = target.closest('.btn-unlock-tier, .btn-select-tier, #btn-unlock-paid-saju, #btn-unlock-paid-mabosal') as HTMLElement;
- if (unlockBtn) {
- const tier = (unlockBtn.dataset.tier || (unlockBtn.id === 'btn-unlock-paid-saju' ? 'paid_saju_deep' : 'paid_mabosal_full')) as ProductTier;
- await frontendAdapter.upgradeTier(tier);
- alert(`[결제 승인 완료] ${tier === 'paid_mabosal_full' ? '마보살 정밀풀이(149,000원)' : '정밀 사주풀이(39,000원)'} 전 섹션이 성공적으로 해제되었습니다.`);
- return;
- }
-
  // 14. PDF 리포트 다운로드 / 인쇄
  const pdfBtn = target.closest('#btn-download-pdf, .btn-download-pdf') as HTMLElement;
  if (pdfBtn) {
@@ -6345,70 +6231,6 @@ ${content}
    return;
  }
 
- // 15. Phase 78: 무료 결과 [4부] 상황 칩 클릭 이벤트
- const sitChip = target.closest('.situation-chip') as HTMLElement;
- if (sitChip) {
- const sit = sitChip.dataset.situation || '';
- const currentSit = appState.getState().selectedSituation;
- const newSit = currentSit === sit ? '' : sit;
- appState.setSelectedSituation(newSit);
- document.querySelectorAll('.situation-chip').forEach(c => {
- if ((c as HTMLElement).dataset.situation === newSit) {
- c.classList.add('active');
- } else {
- c.classList.remove('active');
- }
- });
- return;
- }
-
- // 16. Phase 83: 4단계 상품 티어 탭 전환
- const tierTabBtn = target.closest('.btn-tier-tab') as HTMLElement;
- if (tierTabBtn) {
- const tier = tierTabBtn.dataset.tier as any;
- if (tier) {
- appState.setActiveTierTab(tier);
- if (tier === 'CHEMISTRY' && !appState.getState().gunghapResult && appState.getState().partnerInfo) {
- frontendAdapter.analyzeGunghap();
- }
- }
- return;
- }
-
- // 16. Phase 78: 내 상황 맞춤 심층 분석 실행 (Level 5)
- if (target.id === 'btn-submit-deep-analysis' || target.closest('#btn-submit-deep-analysis')) {
- const addContextInput = document.getElementById('input-additional-context') as HTMLTextAreaElement;
- const questionInput = document.getElementById('input-desired-question') as HTMLInputElement;
-
- const additionalContext = addContextInput?.value?.trim() || '';
- const desiredQuestion = questionInput?.value?.trim() || '';
- const selectedSituation = appState.getState().selectedSituation || '';
-
- appState.setAdditionalContext(additionalContext);
- appState.setDesiredQuestion(desiredQuestion);
-
- appState.setLoading(true, '고객님의 선택 상황과 사주 원국을 1:1 결합하여 심층 처방을 산출하고 있습니다...');
-
- setTimeout(() => {
- try {
- frontendAdapter.runDeepAnalysis({
- selectedSituation,
- additionalContext,
- desiredQuestion,
- });
- appState.setLoading(false);
- appState.setView('result');
- const deepDisplay = document.getElementById('deep-result-display');
- if (deepDisplay) {
- deepDisplay.scrollIntoView({ behavior: 'smooth' });
- }
- } catch (err: any) {
- appState.setLoading(false);
- appState.setError(err.message || '심층 분석 중 오류가 발생했습니다.');
- }
- }, 300);
- return;
- }
  });
 
  // 입력 변경 이벤트 (사주 대상자 선택 라디오 토글, 상품 옵션 변경, 배송지 선택 등)
@@ -6963,25 +6785,17 @@ ${content}
 
  appState.setPartnerInfo(partnerInfo);
  UserSajuStore.saveProfile({ partner: partnerInfo });
- await frontendAdapter.analyzeGunghap(partnerInfo);
  }
  }
 
- // 통합 분석 파이프라인 호출
- await frontendAdapter.analyzeIntegrated({
- birthInput: {
- calendar_type: appState.getState().calendarType,
- is_leap_month: appState.getState().isLeapMonth,
- birth_year: y,
- birth_month: m,
- birth_day: d,
- birth_time: birthTime,
- is_time_unknown: missingHourCheck?.checked,
- birth_city: region,
+ await frontendAdapter.analyzeBirthInfo({
+ userName: userName || '의뢰인',
+ birthDate: solarDateStr,
+ birthTime,
  gender: this.selectedGender,
- },
- troubleText,
- tier: appState.getState().selectedTier,
+ calendarType: appState.getState().calendarType,
+ isLeapMonth: appState.getState().isLeapMonth,
+ region,
  });
 
     // [스토어 시스템 동기화] 무료 체험 완료 주문 백그라운드 등록 (고객에게 주문서 강제 노출 없이 보관함 연동)
@@ -7086,20 +6900,13 @@ ${content}
    this.render(appState.getState());
 
    try {
-     await frontendAdapter.analyzeIntegrated({
-       birthInput: {
-         calendar_type: calendarType,
-         is_leap_month: isLeap,
-         birth_year: y,
-         birth_month: m,
-         birth_day: d,
-         birth_time: birthTime,
-         is_time_unknown: missingHourCheck?.checked ?? false,
-         birth_city: 'Seoul',
-         gender: this.selectedGender,
-       },
-       troubleText,
-       tier: 'free_diagnosis',
+     await frontendAdapter.analyzeBirthInfo({
+       userName,
+       birthDate: solarDateStr,
+       birthTime,
+       gender: this.selectedGender,
+       calendarType,
+       isLeapMonth: isLeap,
      });
 
      AbTestService.trackEvent('free_submit');
@@ -7126,6 +6933,15 @@ ${content}
  }
  });
 
+ }
+
+ /** 글로 받을 결과를 준비한다. 사주를 모르면 견본으로 만들지 않고 알려 준다 */
+ private readyForReportText(orderId?: string): AppStateData | null {
+ if (orderId || !appState.getState().sessionState) UserSajuStore.restoreLastActiveAnalysis(orderId);
+ const state = appState.getState();
+ if (state.sessionState) return state;
+ alert('생년월일을 먼저 입력해 주세요. 입력하신 사주로 풀이를 만들어 드립니다.');
+ return null;
  }
 
  private async submitConsultationQuestion(questionText: string) {

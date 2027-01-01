@@ -7,7 +7,6 @@ import {
   renderLoadingView,
   renderResultView,
   renderConsultationView,
-  renderReportView,
 } from '../src/frontend/components/views.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { MabosalSessionRequest } from '../src/modules/phase13/phase13-types.js';
@@ -165,7 +164,7 @@ describe('Phase 16 — 실서비스 검증 및 Phase 15 보정 감사 (E2E & Ser
   });
 
   describe('4. 화면 전환 및 세션 재현성 (Navigation & Session State)', () => {
-    it('4-1. 결과 페이지 이탈/재진입 및 상담 ↔ 결과 ↔ 리포트 왕복 보존', () => {
+    it('4-1. 결과 페이지 이탈/재진입 및 상담 ↔ 결과 왕복 보존', () => {
       const res = sessionEngine.createSession({
         birthDate: '1992-08-14',
         birthTime: '10:30',
@@ -187,13 +186,7 @@ describe('Phase 16 — 실서비스 검증 및 Phase 15 보정 감사 (E2E & Ser
       appState.setView('result');
       expect(appState.getState().currentView).toBe('result');
       const resHtml = renderResultView(appState.getState());
-      expect(resHtml).toContain('당신의 사주를 한눈에');
-
-      // 리포트 뷰로 이동
-      appState.setView('report');
-      expect(appState.getState().currentView).toBe('report');
-      const reportHtml = renderReportView(appState.getState());
-      expect(reportHtml).toContain('마보살 최종 사주 리포트');
+      expect(resHtml).toContain('free-result-view');
     });
 
     it('4-2. 성별 입력 포함 세션 재현성: 동일 입력 시 정확히 동일한 세션 결과 복원', () => {
@@ -271,12 +264,6 @@ describe('Phase 16 — 실서비스 검증 및 Phase 15 보정 감사 (E2E & Ser
       expect(resultHtml).not.toContain('부적');
       expect(resultHtml).not.toContain('패가망신');
       expect(resultHtml).not.toContain('단명');
-
-      // 마보살 고유의 구조 분석 용어 존재
-      expect(resultHtml).toContain('핵심 구조');
-      expect(resultHtml).toContain('일간');
-      expect(resultHtml).toContain('근거 보기');
-      expect(resultHtml).toContain('21개 마(Ma) 세부 신호 현황판');
     });
   });
 });

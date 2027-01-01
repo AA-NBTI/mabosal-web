@@ -20,26 +20,16 @@ function makeState(birthDate: string, birthTime: string | null, userName: string
   return {
     currentView: 'result',
     sessionState: session,
-    integratedResult: null,
-    reportMode: 'STANDARD',
     chatMessages: [],
     isAnalyzing: false,
     loadingStepText: '',
-    activeTraceData: null,
     errorMessage: null,
     calendarType: 'solar',
     isLeapMonth: false,
     gender: 'male',
     userName,
     userTroubleText: '',
-    selectedTier: 'paid_detailed_saju',
-    isPaidUser: true,
-    selectedSituation: '',
-    additionalContext: '',
-    desiredQuestion: '',
-    deepResult: null,
-    latestProduct: null,
-    productOutputSet: null,
+   
     activeTierTab: 'GWIMUN',
   };
 }

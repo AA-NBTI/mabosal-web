@@ -15,7 +15,6 @@ import { renderPremiumResultView } from '../src/frontend/views/PremiumResultView
 import { renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 import { LifeAnalysisWarehouseBuilder } from '../src/modules/life-analysis/life-analysis-warehouse.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
-import { ProductGenerator } from '../src/modules/product-generator/product-generator.js';
 import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-analyzer.js';
 
 // 결제 권한이 아니라 리포트 본문을 검사하므로, 구매한 고객으로 본다
@@ -29,7 +28,7 @@ const engine = new MabosalSessionEngine();
 const createState = (birthDate: string, birthTime: string | null, gender: 'male' | 'female'): AppStateData => {
   const r = engine.createSession({ birthDate, birthTime, gender, region: '서울', depthMode: 'STANDARD' });
   if (!r.success || !r.data) throw new Error(`세션 생성 실패: ${birthDate}`);
-  return { ...appState.getState(), userName: '테스트', gender, calendarType: 'solar', isPaidUser: true, sessionState: r.data };
+  return { ...appState.getState(), userName: '테스트', gender, calendarType: 'solar', sessionState: r.data };
 };
 
 const REPORT_VIEWS: [string, (state: AppStateData) => string][] = [
@@ -68,7 +67,7 @@ describe('태어난 시간을 모르면 시간을 지어내지 않는다', () =>
     UserSajuStore.saveProfile({ solarBirthDate: '1988-03-21', birthTime: '14:15', isUnknownTime: false, gender: 'female' });
     expect(resolveBirthTime(createState('1979-11-02', null, 'female'))).toBeNull();
     // 보고 있는 사주가 없을 때만 저장된 시간을 쓴다
-    const empty = { ...appState.getState(), sessionState: null, productOutputSet: null };
+    const empty = { ...appState.getState(), sessionState: null };
     expect(resolveBirthTime(empty)).toBe('14:15');
     UserSajuStore.saveProfile({ isUnknownTime: true });
     expect(resolveBirthTime(empty)).toBeNull();
@@ -87,11 +86,10 @@ describe('태어난 시간을 모르면 시간을 지어내지 않는다', () =>
     expect(wh.natalLayer.pillars.find(p => p.name === '시주')).toMatchObject({ stem: '미상', branch: '미상' });
   });
 
-  it.each(['21:40', null])('심화 분석은 고객이 입력한 시간(%s)을 그대로 넘긴다', birthTime => {
-    const spy = vi.spyOn(ProductGenerator.prototype, 'generateProduct').mockReturnValue({} as ReturnType<ProductGenerator['generateProduct']>);
-    vi.spyOn(appState, 'getState').mockReturnValue(createState('1979-11-02', birthTime, 'female'));
-    frontendAdapter.runDeepAnalysis({});
-    expect(spy.mock.calls[0][0]).toMatchObject({ birthTime, isUnknownTime: birthTime === null });
+  it.each(['21:40', null])('입력한 시간(%s)이 그대로 사주에 들어간다', async birthTime => {
+    const session = await frontendAdapter.analyzeBirthInfoInBackground({ birthDate: '1979-11-02', birthTime, gender: 'female', calendarType: 'solar' });
+    expect(session.request.birthTime).toBe(birthTime);
+    expect(session.fact.four_pillars.hour === null).toBe(birthTime === null);
   });
 });
 

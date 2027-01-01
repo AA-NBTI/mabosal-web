@@ -73,7 +73,7 @@ export function renderConflictResultView(state: AppStateData): string {
   }
 
   const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = session?.fact?.four_pillars;
   if (!pillars) {
     return renderEmptySajuGuideView('마보살 파마(破魔) 완전 해법서');
   }

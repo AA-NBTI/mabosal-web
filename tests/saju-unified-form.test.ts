@@ -212,7 +212,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
   });
 
   it('세션이 비어 있을 때 임의 샘플 사주 대신 입력 안내 화면을 표시하고, ⑥ 리포트 본문이 실제 원국·신살·대운과 연동된다', () => {
-    const emptyHtml = renderFreeResultView({ ...appState.getState(), sessionState: null, productOutputSet: null });
+    const emptyHtml = renderFreeResultView({ ...appState.getState(), sessionState: null });
     expect(emptyHtml).toContain('사주 입력이 필요합니다');
     expect(emptyHtml).not.toContain('무인 · 병진 · 기축 · 기사');
 

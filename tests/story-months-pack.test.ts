@@ -17,7 +17,7 @@ function sessionOf(birthDate: string, birthTime: string | null) {
   return res.data;
 }
 const meaningOf = (session: ReturnType<typeof sessionOf>) =>
-  readSajuMeaning({ ...appState.getState(), sessionState: session, productOutputSet: null });
+  readSajuMeaning({ ...appState.getState(), sessionState: session });
 
 describe('유료 열두 달 팩', () => {
   it('무료 이야기와 같은 마, 같은 좋은 때, 같은 조심할 때를 말한다', () => {
@@ -76,7 +76,7 @@ describe('유료 첫 화면: 접힌 쪽지', () => {
   });
 
   it('무료 이야기를 거치지 않은 손님에게는 마를 처음 소개한다', () => {
-    const state = { ...appState.getState(), sessionState: sessionOf('1993-10-17', '14:20'), productOutputSet: null };
+    const state = { ...appState.getState(), sessionState: sessionOf('1993-10-17', '14:20') };
     const html = renderPaidNote({ state, ctx: extractReportContext(state), userName: '<b>지은', birthSummary: '1993-10-17', hasJumps: true });
     expect(html).toContain('마라고 불러요');
     expect(html).toContain('&lt;b&gt;지은님께');

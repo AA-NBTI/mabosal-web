@@ -25,15 +25,15 @@ function renderSingleProductDownloadBar(productTitle: string): string {
  `;
 }
 
-import { gunghapEngine, type GunghapPerson, type GunghapSide } from '../../modules/chemistry/gunghap-engine.js';
+import { gunghapEngine, type GunghapAnalysisResult, type GunghapPerson, type GunghapSide } from '../../modules/chemistry/gunghap-engine.js';
 /**
  * 2027 정미년(丁未年) 5대 목적형 단품 독립 결과지 모듈
  * (내용 중복 0%, 전용 분석 프레임워크와 실전 산출물 제공)
  */
 
 import { AppStateData } from '../state/app-state.js';
-import { renderMiniSajuPillarsCard, renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
-import { extractReportContext, buildDynamicMonthlyScores, renderReportTocBox } from '../components/tier-templates.js';
+import { renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
+import { renderReportTocBox } from '../components/tier-templates.js';
 import { escapeHtml, renderYearStoryView } from './YearStoryView.js';
 import { renderTopicYearReport } from './TopicYearReport.js';
 
@@ -42,39 +42,56 @@ import { renderTopicYearReport } from './TopicYearReport.js';
  */
 export function renderYear2027SingleProductView(state: AppStateData): string {
  const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+ const pillars = session?.fact?.four_pillars;
  if (!pillars) {
   return renderEmptySajuGuideView('2027 정미년 신년 총운 비책');
  }
  return renderYearStoryView(state);
 }
 
+/** 두 사람의 생년월일을 모두 알아야 풀이한다. 없는 상대를 지어내지 않는다 */
+function readGunghap(state: AppStateData): GunghapAnalysisResult | null {
+ const me = state.sessionState?.request;
+ const partner = state.partnerInfo;
+ if (!me?.birthDate || !partner?.birthDate) return null;
+ return gunghapEngine.calculate(
+ { name: state.userName || '나 (본인)', gender: state.gender, birthDate: me.birthDate, birthTime: me.birthTime || null },
+ { name: partner.name, gender: partner.gender, birthDate: partner.birthDate, birthTime: partner.isHourUnknown ? null : partner.birthTime || null, calendarType: partner.calendarType, relation: partner.relation }
+ );
+}
+
+const SIDE_LABEL: Record<GunghapSide, string> = { help: '돕는 자리', hard: '부딪히는 자리', mixed: '함께 있음', plain: '담담한 자리' };
+
+/** 받아 두는 글. 화면과 같은 엔진 결과를 쓴다 */
+export function getChemistryMarkdown(state: AppStateData): string {
+ const result = readGunghap(state);
+ if (!result) return '## 두 사람의 궁합\n\n상대방의 생년월일을 입력하시면 풀이해 드립니다.';
+ const [a, b] = [result.personA, result.personB];
+ return [
+ `## ${result.verdictLabel}`, result.summary,
+ '## 두 사람의 바탕', ...[a, b].flatMap(p => [`### ${p.name} (${p.dayPillarName})`, p.nature]),
+ '## 다섯 자리 풀이', ...result.seats.flatMap(s => [`### ${s.title} (${SIDE_LABEL[s.side]})`, ...(s.found.length ? [s.found.join(' · ')] : []), s.text]),
+ '## 부딪히는 까닭과 푸는 법',
+ ...(result.frictions.length
+ ? result.frictions.flatMap(f => [`### ${f.title}`, f.ask, f.todo, `이렇게 말해 보세요. "${f.say}"`])
+ : ['두 사람의 태어난 날과 띠에는 서로 부딪히는 글자가 없습니다. 없는 걱정을 만들지 않으셔도 됩니다.']),
+ '## 함께하면 좋은 일과 건네는 말',
+ ...[[a, b], [b, a]].flatMap(([to, from]) => [`### ${to.name}님에게`, `함께하면 좋은 일은 ${to.together}입니다.`, `${from.name}님이 건네면 좋은 말. "${to.hear}"`]),
+ '## 두 사람에게 함께 좋은 날', result.goodDays.map(m => `- ${m.periodLabel}: ${m.days.map(d => d.label).join(', ')}`).join('\n'),
+ ].join('\n\n');
+}
+
 /**
  * 2. 두 사람의 궁합. 엔진이 준 값을 보여 주기만 한다
  */
 export function renderChemistrySingleProductView(state: AppStateData): string {
- // 실제 분석 결과가 없으면 즉시 동적 산출하여 안전 보장
- let result = state.gunghapResult;
+ const result = readGunghap(state);
  if (!result) {
- // 두 사람의 생년월일을 모두 알아야 풀이한다. 없는 상대를 지어내지 않는다
- const partner = state.partnerInfo;
- const myName = state.userName || '나 (본인)';
- const myGender = state.gender || 'male';
- const myBirthDate = state.sessionState?.request?.birthDate || 
- state.integratedResult?.standardBirthDate?.solar_date_string;
- if (!myBirthDate) return renderEmptySajuGuideView('두 사람의 궁합');
- if (!partner?.birthDate) return renderPartnerGuideView();
- const myBirthTime = state.sessionState?.request?.birthTime || null;
-
- result = gunghapEngine.calculate(
- { name: myName, gender: myGender, birthDate: myBirthDate, birthTime: myBirthTime },
- { name: partner.name, gender: partner.gender, birthDate: partner.birthDate, birthTime: partner.isHourUnknown ? null : partner.birthTime || null, calendarType: partner.calendarType, relation: partner.relation }
- );
+ return state.sessionState ? renderPartnerGuideView() : renderEmptySajuGuideView('두 사람의 궁합');
  }
 
  const relation = state.partnerInfo?.relation || '연인';
  const [a, b] = [result.personA, result.personB];
- const SIDE_LABEL: Record<GunghapSide, string> = { help: '돕는 자리', hard: '부딪히는 자리', mixed: '함께 있음', plain: '담담한 자리' };
  const box = 'background: var(--surface-container); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; scroll-margin-top: 80px;';
  const heading = (id: string, text: string): string => `<h3 id="${id}" style="font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; color: var(--primary); margin: 0 0 1rem 0; scroll-margin-top: 80px;">${text}</h3>`;
  const text = 'font-size: 0.95rem; color: #cbd5e1; margin: 0; line-height: 1.7; word-break: keep-all;';

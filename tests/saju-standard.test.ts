@@ -69,7 +69,7 @@ describe('마보살 사주 기준서', () => {
         if (m.kind === 'magi') expect(['clash', 'gwimun', 'wonjin']).toContain(m.hits[0].type);
       }
       const session = new MabosalSessionEngine().createSession({ birthDate: date, birthTime: time, gender: 'male', region: '서울', depthMode: 'STANDARD' } as Parameters<MabosalSessionEngine['createSession']>[0]).data;
-      const months = buildDynamicMonthlyScores({ ...appState.getState(), sessionState: session, productOutputSet: null } as AppStateData, 2027);
+      const months = buildDynamicMonthlyScores({ ...appState.getState(), sessionState: session } as AppStateData, 2027);
       expect(months.map(m => m.kind)).toEqual(year.months.map(m => m.kind));
       // 그래프: 행운달은 위, 마기달은 아래. 가장 높은 점과 낮은 점이 글에서 말하는 달과 같다
       const flow = buildYearFlow(months.map(m => ({ ...m, kind: m.kind! })))!;
@@ -138,7 +138,7 @@ describe('마보살 사주 기준서', () => {
     const engine = new MabosalSessionEngine();
     for (const { date, time } of people.slice(0, 60)) {
       const session = engine.createSession({ birthDate: date, birthTime: time, gender: 'male', region: '서울', depthMode: 'STANDARD' } as Parameters<MabosalSessionEngine['createSession']>[0]).data;
-      const ctx = extractReportContext({ ...appState.getState(), sessionState: session, productOutputSet: null } as AppStateData);
+      const ctx = extractReportContext({ ...appState.getState(), sessionState: session } as AppStateData);
       const counts: Record<string, number> = { 목: ctx.woodCount, 화: ctx.fireCount, 토: ctx.earthCount, 금: ctx.metalCount, 수: ctx.waterCount };
       expect(ctx.dominantCount).toBe(counts[ctx.dominantElement.charAt(0)]);
       expect(ctx.secondaryCount).toBe(counts[ctx.secondaryElement.charAt(0)]);

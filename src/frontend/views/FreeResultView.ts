@@ -20,7 +20,7 @@ export function renderFreeResultView(state: AppStateData): string {
  const currentUser = AuthService.getCurrentUser();
  const isGuest = !currentUser || currentUser.role === 'guest';
  const session = state.sessionState;
- const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+ const pillars = session?.fact?.four_pillars;
  if (!pillars) {
   return renderEmptySajuGuideView('무료 사주 진단 리포트');
  }
@@ -34,11 +34,10 @@ export function renderFreeResultView(state: AppStateData): string {
  const narrativeHtml = renderNarrativeReport(activeMarkdown);
  const tocHtml = renderReportTocBox(extractNarrativeTocItems(activeMarkdown), isGuest ? '무료 체험 미리보기 목차 (2개 섹션)' : '무료 사주 체험 목차 (4개 섹션)');
 
- const userName = state.userName || (state.userTroubleText ? '의뢰인' : '홍길동');
+ const userName = state.userName || '의뢰인';
  const genderTag = state.gender === 'female' ? '坤命 · 陰' : '乾命 · 陽';
- const birthSummary = state.sessionState?.request?.birthDate
- ? `${resolveBirthDate(state, state.sessionState.request.birthDate).birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${resolveBirthDate(state, state.sessionState.request.birthDate).calendarLabel}`
- : '1993.08.15 14:30 · 양력 (31세)';
+ const birth = resolveBirthDate(state, '');
+ const birthSummary = `${birth.birthDate} ${formatBirthTime(resolveBirthTime(state))} · ${birth.calendarLabel}`;
 
  return `
  <div class="result-view-container free-result-view" style="max-width: 900px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem;">
@@ -99,8 +98,6 @@ export function renderFreeResultView(state: AppStateData): string {
  ${narrativeHtml}
  </div>
 
- <!-- [천명원 12번 & 3번 규격] 대길 황금 결실 수호 부적 카드 (갤러리 저장 & 공유) -->
- <!-- [유료/무료 차별화]: 무료 사주에서는 결실부적 제거 완료 -->
 
  <!-- 하단: 비회원 가입 유도 또는 19,900원 정통 입문 사주 진단서(13섹션) 업그레이드 유도 카드 -->
  ${isGuest ? `

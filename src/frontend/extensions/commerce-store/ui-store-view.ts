@@ -229,7 +229,7 @@ export function renderCommerceStoreView(state: AppStateData): string {
               ${esc(order.buyerName)} 님 리포트 즉시 열람하기 →
             </button>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-top: 0.25rem;">
-              <button type="button" class="btn-cta-secondary btn-download-txt" style="padding: 0.75rem 0.5rem; font-size: 0.85rem; font-weight: 700; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
+              <button type="button" class="btn-cta-secondary btn-download-txt" data-order-id="${order.orderId}" style="padding: 0.75rem 0.5rem; font-size: 0.85rem; font-weight: 700; background: rgba(242, 202, 80, 0.12); border: 1px solid rgba(242, 202, 80, 0.4); color: var(--primary); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
                 <span class="material-symbols-outlined" style="font-size: 18px;">description</span>
                 TXT 파일 소장본
               </button>

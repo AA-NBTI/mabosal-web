@@ -122,7 +122,7 @@ const TENGOD_MONTH_LOVE: Record<TenGod, string> = {
 };
 
 export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaContext, monthlyScores: MonthlyScorePoint[]): Year2027MonthDetail[] {
-  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return [];
   const dayStem = pillars.day.stem as HeavenlyStem;
   const dayBranch = pillars.day.branch;
@@ -243,7 +243,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
 
 /** 유료 보고서의 열두 달. 문장은 이야기 팩(story-packs/months-pack)에서 만든다 */
 export function renderYear2027TwelveMonthAlmanacSection(state: AppStateData): string {
-  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return '';
   const reportCtx = extractReportContext(state);
   const monthDetails = buildYear2027MonthDetails(state, reportCtx, buildDynamicMonthlyScores(state, 2027));

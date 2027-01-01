@@ -286,6 +286,6 @@ export const DOOR_PACK: StoryPack<StoryConcern, DoorStory> = {
 };
 
 export function buildDoorStory(session: MabosalSessionState, concern: StoryConcern): DoorStory {
-  const state = { ...appState.getState(), sessionState: session, productOutputSet: null };
+  const state = { ...appState.getState(), sessionState: session };
   return tellStory(DOOR_PACK, readSajuMeaning(state), concern);
 }

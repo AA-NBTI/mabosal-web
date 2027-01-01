@@ -14,7 +14,6 @@ import {
   isProductAlreadyPurchased,
   OFFICIAL_BANK_ACCOUNT,
 } from '../../extensions/commerce-store/store-service.js';
-import { frontendAdapter } from '../../adapter/engine-adapter.js';
 import { AbTestService } from '../../modules/ab-test/ab-test-service.js';
 import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 import { PaymentConfigStore } from '../../modules/payment/payment-config.js';
@@ -49,24 +48,22 @@ interface FunnelProduct {
   price: number;
   originalPrice?: number;
   tier: FunnelTier;
-  upgradeCode: string;
   /** 서버가 이 상품을 팔 준비가 됐는지 결제창을 열기 전에 묻는다. 돈만 내고 결과를 못 여는 일을 막는다 */
   askServer?: boolean;
 }
 
 const FUNNEL_PRODUCT_MAP: Record<string, FunnelProduct> = {
   // 첫 화면 이야기에서 파는 네 가지
-  [STORY_PRODUCTS.year.id]: { id: STORY_PRODUCTS.year.id, title: '2027 신년운세', price: STORY_PRODUCTS.year.price, originalPrice: STORY_PRODUCTS.year.originalPrice, tier: 'YEAR_2027', upgradeCode: 'paid_detailed_saju', askServer: true },
-  [STORY_PRODUCTS.life.id]: { id: STORY_PRODUCTS.life.id, title: '평생 총운', price: STORY_PRODUCTS.life.price, originalPrice: STORY_PRODUCTS.life.originalPrice, tier: 'PAID', upgradeCode: 'paid_detailed_saju', askServer: true },
-  [STORY_PRODUCTS.gwimun.id]: { id: STORY_PRODUCTS.gwimun.id, title: '귀문관살', price: STORY_PRODUCTS.gwimun.price, originalPrice: STORY_PRODUCTS.gwimun.originalPrice, tier: 'GWIMUN', upgradeCode: 'paid_detailed_saju', askServer: true },
-  [STORY_BUNDLE.id]: { id: STORY_BUNDLE.id, title: '마보살 이야기 모두 보기', price: STORY_BUNDLE.price, tier: 'YEAR_2027', upgradeCode: 'paid_detailed_saju', askServer: true },
+  [STORY_PRODUCTS.year.id]: { id: STORY_PRODUCTS.year.id, title: '2027 신년운세', price: STORY_PRODUCTS.year.price, originalPrice: STORY_PRODUCTS.year.originalPrice, tier: 'YEAR_2027', askServer: true },
+  [STORY_PRODUCTS.life.id]: { id: STORY_PRODUCTS.life.id, title: '평생 총운', price: STORY_PRODUCTS.life.price, originalPrice: STORY_PRODUCTS.life.originalPrice, tier: 'PAID', askServer: true },
+  [STORY_PRODUCTS.gwimun.id]: { id: STORY_PRODUCTS.gwimun.id, title: '귀문관살', price: STORY_PRODUCTS.gwimun.price, originalPrice: STORY_PRODUCTS.gwimun.originalPrice, tier: 'GWIMUN', askServer: true },
+  [STORY_BUNDLE.id]: { id: STORY_BUNDLE.id, title: '마보살 이야기 모두 보기', price: STORY_BUNDLE.price, tier: 'YEAR_2027', askServer: true },
   'prod-paid-saju-premium': {
     id: 'prod-paid-saju-premium',
     title: '마보살 운명 설계서',
     price: 34900,
     originalPrice: 59000,
     tier: 'PAID',
-    upgradeCode: 'paid_detailed_saju',
   },
   'prod-saju-conflict': {
     id: 'prod-saju-conflict',
@@ -74,7 +71,6 @@ const FUNNEL_PRODUCT_MAP: Record<string, FunnelProduct> = {
     price: 44900,
     originalPrice: 79000,
     tier: 'CONFLICT_MALSAL',
-    upgradeCode: 'conflict_malsal',
   },
 };
 
@@ -281,7 +277,6 @@ export class FunnelCheckoutHelper {
       isProductAlreadyPurchased(prod.id, userName).purchased ||
       isProductAlreadyPurchased(prod.id).purchased;
     if (already) {
-      await frontendAdapter.upgradeTier(prod.upgradeCode as any);
       UserSajuStore.ensureAnalysisReady(prod.tier);
       appState.setActiveTierTab(prod.tier);
       return {
@@ -311,7 +306,6 @@ export class FunnelCheckoutHelper {
       });
 
       if (result.kind === 'order') {
-        await frontendAdapter.upgradeTier(prod.upgradeCode as any);
         UserSajuStore.ensureAnalysisReady(prod.tier);
         appState.setActiveTierTab(prod.tier);
         AbTestService.trackEvent('purchase', prod.price);

@@ -28,6 +28,10 @@ import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.j
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
 import { getYear2027FullReportMarkdown } from '../views/YearStoryView.js';
 import { getLifeStoryMarkdown } from '../views/LifeStoryView.js';
+import { getGwimunStoryMarkdown } from '../views/GwimunSingleProductView.js';
+import { getTopicYearMarkdown } from '../views/TopicYearReport.js';
+import { getChemistryMarkdown } from '../views/SingleProductViews.js';
+import { canViewTier } from '../modules/entitlement/index.js';
 import {
   buildActionPrescription,
   buildBriefCareer,
@@ -237,25 +241,20 @@ const DAEWUN_DIRECTION: Record<string, string> = {
 };
 
 export function extractReportContext(state: AppStateData): ReportMetaContext {
-  const set = state.productOutputSet;
   const session = state.sessionState;
-  const common = set?.common;
 
   const savedProfile = UserSajuStore.getProfile();
-  const solarDate = common?.input?.solarBirthDate || resolveBirthDate(state, '').solarDate;
+  const solarDate = resolveBirthDate(state, '').solarDate;
   const birthTime = resolveBirthTime(state);
-  const genderKo = (common?.input?.gender || state.gender || savedProfile?.gender || 'female') === 'female' ? '여성' : '남성';
+  const genderKo = (state.gender || savedProfile?.gender || 'female') === 'female' ? '여성' : '남성';
 
   const birth = resolveBirthDate(state, solarDate);
   const [y, m, d] = solarDate.split('-');
   const birthText = `${y}년 ${parseInt(m, 10)}월 ${parseInt(d, 10)}일${birth.calendarType === 'lunar' ? `(${birth.calendarLabel} ${birth.birthDate})` : ''} ${formatBirthTime(birthTime)} / ${genderKo}`;
 
-  const pillars = session?.fact?.four_pillars || common?.pillars || {
-    year: { stem: '무', branch: '인' },
-    month: { stem: '병', branch: '진' },
-    day: { stem: '기', branch: '축' },
-    hour: { stem: '기', branch: '사' },
-  };
+  // 사주를 모르는 채로 다른 사람의 사주를 대신 쓰지 않는다
+  const pillars = session?.fact?.four_pillars;
+  if (!pillars) throw new Error('생년월일을 먼저 입력해 주세요.');
 
   const STEM_HANJA: Record<string, string> = {
     갑: '甲', 을: '乙', 병: '丙', 정: '丁', 무: '戊',
@@ -822,7 +821,7 @@ const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', 
 
 /** 열두 달을 행운달·마기달·평달로 나눈다. 해가 달라도 달의 아랫글자는 같아 결과가 같다 */
 export function buildYearMonthKinds(state: AppStateData): YearMonthKinds | null {
-  const pillars = state.sessionState?.fact?.four_pillars || state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return null;
   const fact = state.sessionState?.fact;
   const { yongshin, gishin } = fact?.four_pillars ? resolveYongshinFromFact(fact) : resolveYongshin({ pillars });
@@ -2261,6 +2260,36 @@ function renderTableBlock(lines: string[]): string {
 // ============================================================================
 // 6. 소장용 TXT 텍스트 파일 생성기 (정돈된 목차 및 제 01 장 ~ 제 13 장/18 장 체계)
 // ============================================================================
+/** 지금 보는 상품의 글. 화면과 같은 상품의 글만, 그 상품을 볼 수 있는 사람에게만 준다 */
+function readBoughtText(state: AppStateData, ctx: ReportMetaContext): { markdown: string; name: string } {
+  const tier = canViewTier(state.activeTierTab) ? state.activeTierTab : 'FREE';
+  switch (tier) {
+    case 'YEAR_2027':
+      return { markdown: getYear2027FullReportMarkdown(state), name: '마보살 2027 정미년(丁未年) 신년운 이야기' };
+    case 'PREMIUM':
+      return { markdown: getPremiumReportMarkdown(ctx), name: '마보살 프리미엄 정밀 사주 리포트 (VIP 29장 완결본)' };
+    case 'CONFLICT_MALSAL':
+      return { markdown: getConflictMalSalReportMarkdown(ctx), name: '마보살 상충·마·살 특화 분석서 (20장 완결본)' };
+    case 'PAID':
+      return {
+        markdown: [getLifeStoryMarkdown(state), getPaidReportMarkdown(ctx)].filter(Boolean).join('\n\n'),
+        name: '마보살 평생 총운 (자세한 풀이 18장 포함)',
+      };
+    case 'GWIMUN':
+      return { markdown: getGwimunStoryMarkdown(state), name: '마보살 2027 정미년 귀문관살 이야기' };
+    case 'CAREER':
+      return { markdown: getTopicYearMarkdown(state, 'career'), name: '마보살 2027년 직장운세' };
+    case 'WEALTH':
+      return { markdown: getTopicYearMarkdown(state, 'wealth'), name: '마보살 2027년 재물운세' };
+    case 'LOVE_REUNION':
+      return { markdown: getTopicYearMarkdown(state, 'love'), name: '마보살 2027년 연애·재회운세' };
+    case 'CHEMISTRY':
+      return { markdown: getChemistryMarkdown(state), name: '마보살 두 사람의 궁합' };
+    default:
+      return { markdown: getFreeReportMarkdown(ctx), name: tier === 'ENTRY' ? '마보살 정통 입문 사주 진단서 (13장)' : '마보살 무료 핵심 사주 진단서 (13장)' };
+  }
+}
+
 export function generateDownloadableReportText(state: AppStateData): string {
   const savedProfile = UserSajuStore.getProfile();
   const userName = state.userName || savedProfile?.userName || '의뢰인';
@@ -2270,37 +2299,9 @@ export function generateDownloadableReportText(state: AppStateData): string {
   const birthTimeStr = formatBirthTime(resolveBirthTime(state));
   const birthSummary = `${birth.birthDate} ${birthTimeStr} (${birth.calendarLabel})`;
 
-  const session = state.sessionState;
-  const pillars = session?.fact?.four_pillars || state.productOutputSet?.common?.pillars || {
-    year: { stem: '무', branch: '인' },
-    month: { stem: '병', branch: '진' },
-    day: { stem: '기', branch: '축' },
-    hour: { stem: '기', branch: '사' },
-  };
-
-  const activeTier = state.activeTierTab;
-  const isPaid = state.isPaidUser || activeTier === 'PAID' || activeTier === 'PREMIUM' || (activeTier as string) === 'CONFLICT' || activeTier === 'CONFLICT_MALSAL';
   const reportCtx = extractReportContext(state);
-
-  let rawMarkdown = '';
-  let reportTypeName = '마보살 무료 핵심 진단서';
-
-  if (activeTier === 'YEAR_2027') {
-    rawMarkdown = getYear2027FullReportMarkdown(state);
-    reportTypeName = '마보살 2027 정미년(丁未年) 신년운 이야기';
-  } else if (activeTier === 'PREMIUM') {
-    rawMarkdown = getPremiumReportMarkdown(reportCtx);
-    reportTypeName = '마보살 프리미엄 정밀 사주 리포트 (VIP 29장 완결본)';
-  } else if ((activeTier as string) === 'CONFLICT' || activeTier === 'CONFLICT_MALSAL') {
-    rawMarkdown = getConflictMalSalReportMarkdown(reportCtx);
-    reportTypeName = '마보살 상충·마·살 특화 분석서 (20장 완결본)';
-  } else if (isPaid) {
-    rawMarkdown = [getLifeStoryMarkdown(state), getPaidReportMarkdown(reportCtx)].filter(Boolean).join('\n\n');
-    reportTypeName = '마보살 평생 총운 (자세한 풀이 18장 포함)';
-  } else {
-    rawMarkdown = getFreeReportMarkdown(reportCtx);
-    reportTypeName = '마보살 무료 핵심 사주 진단서 (13장)';
-  }
+  const pillars = state.sessionState!.fact.four_pillars;
+  const { markdown: rawMarkdown, name: reportTypeName } = readBoughtText(state, reportCtx);
 
   // 마크다운 줄 파싱 및 장절 구조 정돈
   const lines = rawMarkdown.split('\n');

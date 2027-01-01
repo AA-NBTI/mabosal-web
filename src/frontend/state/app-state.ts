@@ -10,9 +10,7 @@
 
 import { ConsultationAnswer } from '../../modules/phase11/phase11-types.js';
 import { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
-import { ReportDepthMode } from '../../modules/phase10/phase10-types.js';
-import { IntegratedAnalysisResult, ProductTier, CalendarType } from '../../modules/phase17_25/index.js';
-import { GunghapAnalysisResult } from '../../modules/chemistry/gunghap-engine.js';
+import type { CalendarType } from '../../modules/phase17_25/types.js';
 
 export type AppViewType = 
   | 'landing' 
@@ -30,7 +28,6 @@ export type AppViewType =
   | 'loading' 
   | 'result' 
   | 'consult' 
-  | 'report' 
   | 'partner' 
   | 'admin' 
   | 'member-dashboard' 
@@ -52,16 +49,6 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-export interface ActiveTraceData {
-  title: string;
-  summary: string;
-  signals: string[];
-  activationStates: Record<string, string>;
-  secondRelationships: string[];
-  rsiBand: string;
-  originFacts: string[];
-}
-
 export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION' | 'GWIMUN';
 
 /** 궁합에서 함께 보는 상대방의 출생 정보 */
@@ -79,12 +66,9 @@ export interface PartnerInfo {
 export interface AppStateData {
   currentView: AppViewType;
   sessionState: MabosalSessionState | null;
-  integratedResult: IntegratedAnalysisResult | null;
-  reportMode: ReportDepthMode;
   chatMessages: ChatMessage[];
   isAnalyzing: boolean;
   loadingStepText: string;
-  activeTraceData: ActiveTraceData | null;
   errorMessage: string | null;
   // Phase 18~26 신규 상태
   calendarType: CalendarType;
@@ -92,20 +76,7 @@ export interface AppStateData {
   gender: 'male' | 'female';
   userName?: string;
   userTroubleText: string;
-  selectedTier: ProductTier;
-  isPaidUser: boolean;
-  // Phase 78: 고객 상황 연결 및 심층 결과 상태
-  selectedSituation: string;
-  additionalContext: string;
-  desiredQuestion: string;
-  deepResult: any | null;
-  // Phase 82: 15대 섹션 무결성 엔진 산출물
-  latestProduct: any | null;
-  // Phase 83: 4단계 상품 출력 세트
-  productOutputSet: any | null;
   activeTierTab: ProductTierTab;
-  calcResult?: any;
-  gunghapResult?: GunghapAnalysisResult | null;
   // 8번 요구사항: 2인 궁합(CHEMISTRY) 상대방 사주 정보
   partnerInfo?: PartnerInfo;
   isOnboarding?: boolean;
@@ -117,26 +88,15 @@ class AppStateManager {
   private state: AppStateData = {
     currentView: 'landing',
     sessionState: null,
-    integratedResult: null,
-    reportMode: 'STANDARD',
     chatMessages: [],
     isAnalyzing: false,
     loadingStepText: '',
-    activeTraceData: null,
     errorMessage: null,
     calendarType: 'solar',
     isLeapMonth: false,
     gender: 'female',
     userName: '',
     userTroubleText: '특별한 문제는 없고 올해 전체적인 운의 흐름과 기회를 알고 싶어요.',
-    selectedTier: 'free_diagnosis',
-    isPaidUser: false,
-    selectedSituation: '',
-    additionalContext: '',
-    desiredQuestion: '',
-    deepResult: null,
-    latestProduct: null,
-    productOutputSet: null,
     activeTierTab: 'FREE',
   };
 
@@ -165,29 +125,9 @@ class AppStateManager {
     this.notify();
   }
 
-  public setReportMode(mode: ReportDepthMode) {
-    this.state.reportMode = mode;
-    this.notify();
-  }
-
   public setSession(session: MabosalSessionState) {
     this.state.sessionState = session;
     this.state.isAnalyzing = false;
-    this.notify();
-  }
-
-  public setIntegratedResult(result: IntegratedAnalysisResult) {
-    this.state.integratedResult = result;
-    this.notify();
-  }
-
-  public setSelectedTier(tier: ProductTier) {
-    this.state.selectedTier = tier;
-    this.notify();
-  }
-
-  public setPaidUser(isPaid: boolean) {
-    this.state.isPaidUser = isPaid;
     this.notify();
   }
 
@@ -230,51 +170,6 @@ class AppStateManager {
     this.notify();
   }
 
-  public openTraceModal(data: ActiveTraceData) {
-    this.state.activeTraceData = data;
-    this.notify();
-  }
-
-  public closeTraceModal() {
-    this.state.activeTraceData = null;
-    this.notify();
-  }
-
-  public setSelectedSituation(sit: string) {
-    this.state.selectedSituation = sit;
-    this.notify();
-  }
-
-  public setAdditionalContext(ctx: string) {
-    this.state.additionalContext = ctx;
-    this.notify();
-  }
-
-  public setDesiredQuestion(q: string) {
-    this.state.desiredQuestion = q;
-    this.notify();
-  }
-
-  public setDeepResult(res: any) {
-    this.state.deepResult = res;
-    this.notify();
-  }
-
-  public setLatestProduct(product: any) {
-    this.state.latestProduct = product;
-    this.notify();
-  }
-
-  public setProductOutputSet(set: any) {
-    this.state.productOutputSet = set;
-    this.notify();
-  }
-
-  public setGunghapResult(result: GunghapAnalysisResult | null) {
-    this.state.gunghapResult = result;
-    this.notify();
-  }
-
   public setPartnerInfo(info: PartnerInfo | undefined) {
     this.state.partnerInfo = info;
     this.notify();
@@ -296,22 +191,11 @@ class AppStateManager {
 
   public clearSession() {
     this.state.sessionState = null;
-    this.state.gunghapResult = null; // 내 사주가 바뀌면 궁합도 다시 계산한다
-    this.state.calcResult = null;
-    this.state.integratedResult = null;
-    this.state.latestProduct = null;
-    this.state.deepResult = null;
-    this.state.productOutputSet = null;
     this.notify();
   }
 
   public resetSession() {
     this.state.sessionState = null;
-    this.state.calcResult = null;
-    this.state.integratedResult = null;
-    this.state.latestProduct = null;
-    this.state.deepResult = null;
-    this.state.productOutputSet = null;
     this.state.chatMessages = [];
     this.state.currentView = 'landing';
     this.state.errorMessage = null;
@@ -329,30 +213,18 @@ class AppStateManager {
   public resetAllUserData() {
     this.state.userName = '';
     this.state.userTroubleText = '특별한 문제는 없고 올해 전체적인 운의 흐름과 기회를 알고 싶어요.';
-    this.state.selectedSituation = '';
-    this.state.additionalContext = '';
-    this.state.desiredQuestion = '';
-    this.state.selectedTier = 'free_diagnosis';
     this.state.activeTierTab = 'FREE';
     this.state.calendarType = 'solar';
     this.state.isLeapMonth = false;
     this.state.gender = 'male';
-    this.state.isPaidUser = false;
     this.state.isAnalyzing = false;
     this.state.loadingStepText = '';
     this.state.isOnboarding = false;
     this.state.sessionState = null;
-    this.state.calcResult = undefined;
-    this.state.integratedResult = null;
-    this.state.latestProduct = null;
-    this.state.deepResult = null;
-    this.state.productOutputSet = null;
-    this.state.gunghapResult = null;
     this.state.partnerInfo = undefined;
     this.state.chatMessages = [];
     this.state.currentView = 'landing';
     this.state.errorMessage = null;
-    this.state.activeTraceData = null;
     this.notify();
   }
 }

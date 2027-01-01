@@ -13,8 +13,6 @@ import {
 } from './GradeFunnelPage.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
-import { ProductGenerator } from '../../modules/product-generator/product-generator.js';
-import { generateAllProductOutputs, type CommonCaseInput } from '../../modules/product-output/index.js';
 import { appState, type ProductTierTab } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { navigateTo } from '../modules/router/index.js';
@@ -99,38 +97,6 @@ function runMaAnalysisAndLoading(container: HTMLElement): void {
     appState.setCalendarType(formState.calendarType);
     appState.setLeapMonth(formState.isLeapMonth);
     appState.setSession(res.data);
-
-    try {
-      const generator = new ProductGenerator();
-      const latestProduct = generator.generateProduct(
-        {
-          birthDate: resolved.solarDate,
-          birthTime: birthTimeVal || undefined,
-          gender: formState.gender,
-          currentEvent: '반복되는 막힘과 마(魔)의 원인 진단 및 파마 해법',
-          userTrouble: '일이 잘 풀리지 않고 막히는 원인과 파마 해법',
-          targetYear: new Date().getFullYear(),
-        },
-        { insightDepth: 5, prescription: true }
-      );
-      appState.setLatestProduct(latestProduct);
-
-      const commonInput: CommonCaseInput = {
-        solarBirthDate: resolved.solarDate,
-        birthTime: birthTimeVal,
-        isUnknownTime: formState.isUnknownTime,
-        gender: formState.gender,
-        calendarType: formState.calendarType,
-        isLeapMonth: formState.isLeapMonth,
-        birthRegion: '서울',
-        coreTrouble: '일이 반복해서 막히는 원인과 마(魔) 차단 해법을 알고 싶습니다.',
-        desiredQuestion: '2027년에 막힌 흐름을 끊고 반등하려면 무엇부터 바꿔야 할까요?',
-        targetYear: new Date().getFullYear(),
-      };
-      appState.setProductOutputSet(generateAllProductOutputs(commonInput));
-    } catch {
-      // 보조 산출물 예외는 기본 진행을 막지 않음
-    }
 
     createDestinySnapshot({
       userName: displayName,

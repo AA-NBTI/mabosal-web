@@ -31,7 +31,7 @@ describe('엔진 결과 잠금', () => {
     const session = new MabosalSessionEngine().createSession({
       birthDate: person.date, birthTime: person.time, gender: 'male', region: '서울', depthMode: 'STANDARD',
     } as Parameters<MabosalSessionEngine['createSession']>[0]).data!;
-    const state = { ...appState.getState(), sessionState: session, productOutputSet: null, gender: 'male' } as AppStateData;
+    const state = { ...appState.getState(), sessionState: session, gender: 'male' } as AppStateData;
     const day = session.fact.four_pillars.day;
     const months = buildDynamicMonthlyScores(state, 2027);
 

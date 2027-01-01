@@ -2716,7 +2716,7 @@ export function renderAdminLifeAnalysisPanel(): string {
                     <span style="font-size: 0.7rem; color: #64748b;">일반 템플릿 서술</span>
                   </div>
                   <div style="font-size: 0.8rem; line-height: 1.7; color: #cbd5e1;">
-                    ${renderNarrativeReport(getFreeReportMarkdown(extractReportContext(appState.getState())))}
+                    ${appState.getState().sessionState ? renderNarrativeReport(getFreeReportMarkdown(extractReportContext(appState.getState()))) : '<p>사주를 먼저 입력하시면 두 글을 나란히 보여 드립니다.</p>'}
                   </div>
                 </div>
 
@@ -2727,7 +2727,7 @@ export function renderAdminLifeAnalysisPanel(): string {
                     <span style="font-size: 0.7rem; color: #38bdf8; font-weight: 700;">대운수·축오해·월별 타이밍 보강</span>
                   </div>
                   <div style="font-size: 0.8rem; line-height: 1.7; color: #e2e8f0;">
-                    ${renderNarrativeReport(getEnrichedFreeReportMarkdown(appState.getState(), wh))}
+                    ${appState.getState().sessionState ? renderNarrativeReport(getEnrichedFreeReportMarkdown(appState.getState(), wh)) : ''}
                   </div>
                 </div>
               </div>

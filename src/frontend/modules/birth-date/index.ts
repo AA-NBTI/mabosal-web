@@ -19,11 +19,11 @@ export interface ResolvedBirthDate {
 }
 
 export function resolveBirthDate(
-  state: Pick<AppStateData, 'sessionState' | 'productOutputSet' | 'calendarType'>,
+  state: Pick<AppStateData, 'sessionState' | 'calendarType'>,
   fallbackSolarDate: string
 ): ResolvedBirthDate {
   const saved = UserSajuStore.getProfile();
-  const current = state.sessionState?.request?.birthDate || state.productOutputSet?.common?.input?.solarBirthDate;
+  const current = state.sessionState?.request?.birthDate;
   const useSaved = !current && Boolean(saved?.solarBirthDate);
   const calendarType: BirthCalendar = (useSaved ? saved?.calendarType : state.calendarType) || 'solar';
   const solarDate = (

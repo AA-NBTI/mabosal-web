@@ -51,7 +51,7 @@ export function storyInput(state: AppStateData): YearStoryInput {
 
 /** 보고 있는 사주의 신년운. 사주가 없으면 null */
 export function readYearStory(state: AppStateData): YearStory | null {
-  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return null;
   const fact = (state.sessionState?.fact ?? { four_pillars: pillars }) as YearSignsFact;
   return buildYearStory(fact, readerName(state), storyInput(state));
@@ -62,7 +62,7 @@ const keepsakeGroups = ({ keepsakes }: YearStory): Array<[string, Keepsake[]]> =
     .filter(([, items]) => items.length > 0);
 
 function yearLedgerText(state: AppStateData): string[] {
-  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return [];
   const { rows } = readYearFrame(pillars as FourPillars);
   return ['## 2027년 원장', ...ledgerMarkdown([{ title: '정미년이 내 글자와 만나는 것', rows }])];
@@ -73,7 +73,7 @@ export function getYear2027FullReportMarkdown(state: AppStateData): string {
   const story = readYearStory(state);
   if (!story) return '';
   // 화면과 같은 순서: 여는 물음 → 본편 → 답 → 열두 달 → 부록 → 원장
-  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   const opening = pillars ? readYearFrame(pillars as FourPillars).opening : null;
   return [
     ...(opening ? [`## ${opening.question}`, opening.setting] : []),
@@ -102,7 +102,7 @@ const YEAR_ART = [22, 19, 3, 2, 14, 15, 6, 8, 29, 21, 23, 27];
 
 export function renderYearStoryView(state: AppStateData): string {
   const story = readYearStory(state);
-  const pillars = state.sessionState?.fact?.four_pillars ?? state.productOutputSet?.common?.pillars;
+  const pillars = state.sessionState?.fact?.four_pillars;
   if (!story || !pillars) return '';
 
   const userName = readerName(state);
