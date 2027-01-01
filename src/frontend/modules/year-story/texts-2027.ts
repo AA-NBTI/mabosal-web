@@ -5,6 +5,7 @@
  */
 
 import type { FiveElement, HeavenlyStem } from '../../../core/types.js';
+import type { YongshinResult } from '../../../modules/saju-core/yongshin-resolver.js';
 import type { FearType, GiftType, PowerType, TreasureType } from '../../../modules/year-signs/index.js';
 
 export type Title = [string, string];
@@ -206,7 +207,7 @@ export const POWER_PAIR: Record<string, { why: string; both: string }> = {
 };
 
 /** 왜 그 기운이 필요한가. [나][용신] */
-export const NEED_WHY: Record<FiveElement, Record<FiveElement, string>> = {
+const NEED_WHY: Record<FiveElement, Record<FiveElement, string>> = {
   목: {
     목: '홀로 선 나무는 바람을 다 맞지만 숲을 이룬 나무는 서로 기대어 버팁니다. 곁에 함께 설 **나무**가 필요합니다.',
     화: '속이 가득 찬 나무는 피어야 합니다. 나무를 피우는 것은 **불**입니다.',
@@ -243,6 +244,51 @@ export const NEED_WHY: Record<FiveElement, Record<FiveElement, string>> = {
     수: '한 줄기 물은 모래에 스며 사라지지만 모인 물은 바다까지 갑니다. 함께 흘러 줄 **물**이 필요합니다.',
   },
 };
+
+/** 강약보다 태어난 철이 먼저인 사주에서 그 기운이 필요한 까닭. 힘이 세다거나 약하다는 말을 하지 않는다 */
+const SEASON_WHY: Record<FiveElement, Record<FiveElement, string>> = {
+  목: {
+    목: '나무는 숲을 이루면 바람을 덜 탑니다. 곁에 있어야 할 것은 **나무**입니다.',
+    화: '나무는 볕을 받아야 자랍니다. 그 볕이 되어 주는 것은 **불**입니다.',
+    토: '나무는 뿌리를 내릴 자리부터 있어야 합니다. 그 자리가 되어 주는 것은 **흙**입니다.',
+    금: '나무는 가지를 쳐 주어야 곧게 자랍니다. 가지를 쳐 주는 것은 **쇠**입니다.',
+    수: '나무는 물이 있어야 뿌리를 깊이 내립니다. 뿌리를 적셔 주는 것은 **물**입니다.',
+  },
+  화: {
+    목: '불은 장작이 있어야 오래 탑니다. 장작이 되어 주는 것은 **나무**입니다.',
+    화: '불은 모이면 쉽게 꺼지지 않습니다. 곁에 있어야 할 것은 **불**입니다.',
+    토: '불은 아궁이 안에 있을 때 집을 데웁니다. 그 아궁이가 되어 주는 것은 **흙**입니다.',
+    금: '불은 쇠를 만나면 쓸 것을 만들어 냅니다. 불에게 일을 주는 것은 **쇠**입니다.',
+    수: '불은 물이 곁에 있어야 함부로 번지지 않습니다. 불을 지켜보는 것은 **물**입니다.',
+  },
+  토: {
+    목: '흙은 나무뿌리가 잡아 주어야 무너지지 않습니다. 흙을 잡아 주는 것은 **나무**입니다.',
+    화: '흙은 볕을 받아야 무언가를 길러 냅니다. 그 볕이 되어 주는 것은 **불**입니다.',
+    토: '흙은 모이면 산이 됩니다. 곁에 있어야 할 것은 **흙**입니다.',
+    금: '흙은 품고 있던 것을 캐내야 빛을 봅니다. 그 속에서 나오는 것은 **쇠**입니다.',
+    수: '흙은 물을 만나야 씨를 틔웁니다. 땅을 적셔 주는 것은 **물**입니다.',
+  },
+  금: {
+    목: '쇠는 나무를 깎을 때 쓸모가 드러납니다. 쇠에게 일을 주는 것은 **나무**입니다.',
+    화: '쇠는 불을 거쳐야 모양이 잡힙니다. 모양을 잡아 주는 것은 **불**입니다.',
+    토: '쇠는 흙이 품어 주어야 단단해집니다. 쇠를 품어 주는 것은 **흙**입니다.',
+    금: '쇠는 겹치면 쉽게 휘지 않습니다. 곁에 있어야 할 것은 **쇠**입니다.',
+    수: '쇠는 물에 씻겨야 빛이 납니다. 빛을 찾아 주는 것은 **물**입니다.',
+  },
+  수: {
+    목: '물은 나무를 키울 때 제 할 일을 합니다. 물이 흘러가 닿을 곳은 **나무**입니다.',
+    화: '물은 얼지 않아야 흐릅니다. 물을 데워 주는 것은 **불**입니다.',
+    토: '물은 둑이 있어야 제 길로 흐릅니다. 그 둑이 되어 주는 것은 **흙**입니다.',
+    금: '맑은 물은 바위틈에서 솟습니다. 사주에서는 그 바위를 **쇠**로 봅니다.',
+    수: '물은 모이면 마르지 않습니다. 곁에 있어야 할 것은 **물**입니다.',
+  },
+};
+
+/** 왜 그 기운이 필요한가. 강약으로 정한 것과 태어난 철로 정한 것의 까닭이 다르다 */
+export const needWhy = (self: FiveElement, need: { element: FiveElement; reason: YongshinResult['reason'] }): string =>
+  need.reason === 'season'
+    ? `이 사주는 힘이 많고 적은 것보다 태어난 철을 먼저 봅니다. ${SEASON_WHY[self][need.element]}`
+    : NEED_WHY[self][need.element];
 
 /** 용신이 바로 아래 글자에 눌린 모습 */
 export const PRESSED_BY: Record<FiveElement, string> = {

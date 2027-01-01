@@ -10,6 +10,8 @@ import type { EarthlyBranch, FourPillars, HeavenlyStem } from '../../core/types.
 import { MabosalSessionEngine } from '../phase13/mabosal-session.js';
 import { calculateGongmang, getTwelveStage } from '../life-analysis/life-analysis-warehouse.js';
 import { incomingRelations, natalRelations, stemGod, branchGod, NOBLE_BRANCHES, TEN_GODS } from '../saju-ledger/ledger.js';
+import { seasonElements } from '../saju-core/season-table.js';
+import { explainYongshinPlainly } from '../saju-core/yongshin-reason.js';
 import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { StrengthEngine } from '../saju-core/strength-engine.js';
 import { RootingEmergenceEngine } from '../saju-core/rooting-emergence.js';
@@ -324,14 +326,14 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   sub(`격국 — ${geok}`);
   p(`태어난 달의 땅 글자 ${month.branch}(${T.BH[month.branch]})의 중심 기운이 나에게 ${branchGod(me, month.branch)}이어서 ${geok}으로 봅니다. ${geokText.what} ${geokText.work}`);
   sub(`용신 — ${EL(y.yongshin)}`);
-  const why = strength === 'strong' ? '힘이 넉넉한 사주는 그 힘을 밖으로 쓰게 하는 기운이 약입니다. 그래서 내가 낳는 기운을 용신으로 삼습니다.' : strength === 'weak' ? '힘이 모자란 사주는 나를 길러 주는 기운이 약입니다. 그래서 나를 낳는 기운을 용신으로 삼습니다.' : '힘이 고른 사주는 가장 적은 기운을 채우는 것이 약입니다. 그래서 가장 모자란 기운을 용신으로 삼습니다.';
-  p(why);
+  const season = seasonElements(me, P.month.branch as EarthlyBranch).includes(y.yongshin);
+  p(explainYongshinPlainly(y, season));
   const yongUp = seats.filter(s => s.k !== 'day' && elOf(s.stem) === y.yongshin);
   const rooted = yongUp.some(s => rootScore(s) > 0);
   p(yongSeats.length === 0 ? `타고난 글자에는 ${J(EL(y.yongshin), '이가')} 드러나 있지 않습니다. 그래서 운에서 이 기운이 들어오는 때가 더 반갑습니다.`
     : yongUp.length && !rooted ? `${yongUp.map(s => `${seatName(s.k)}의 ${s.stem}(${T.SH[s.stem]})`).join('과 ')}으로 이미 하늘에 드러나 있습니다. 다만 땅에 뿌리가 없어 쉽게 약해집니다. 땅에서 ${yongBranches.map(b => `${b}(${T.BH[b]})`).join('·')}의 글자가 들어오는 때에 뿌리를 얻어 단단해집니다.`
     : `${yongSeats.map(l => `${seatName(l.k)}의 ${l.c}`).join(', ')}에 자리 잡고 있어, 필요할 때 꺼내 쓸 수 있습니다.`);
-  table(['', '기운', '생활에서 쓰는 법'], [['용신 (가장 필요한 기운)', EL(y.yongshin), `${yong.act}`], ['희신 (돕는 기운)', EL(y.heeshin), X.YONG[y.heeshin]!.act], ['기신 (살필 기운)', EL(y.gishin), `${X.ELEMENT[y.gishin]!.what}. 이미 충분하니 넘치지 않게 합니다`]]);
+  table(['', '기운', '생활에서 쓰는 법'], [['용신 (가장 필요한 기운)', EL(y.yongshin), `${yong.act}`], ['희신 (돕는 기운)', EL(y.heeshin), X.YONG[y.heeshin]!.act], ['기신 (살필 기운)', EL(y.gishin), `${X.ELEMENT[y.gishin]!.what}. ${elCount[y.gishin] > 0 ? '넘치지 않게 합니다' : '타고난 글자에는 없으니, 운에서 들어올 때만 살핍니다'}`]]);
 
   // 7. 합충
   sec('7', '합 · 충 · 형 · 파 · 해', '글자들은 서로 돕기도 하고 부딪치기도 합니다. 타고난 글자 사이의 관계입니다.', false);
@@ -552,7 +554,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   sec('부록 4', '이 감정서의 기준', '유파마다 다르게 보는 곳은 어떤 방식을 골랐는지 밝혀 둡니다.', false);
   table(['항목', '고른 기준'], [
     ['해와 달의 시작', '해는 입춘, 달은 열두 절기의 시각으로 바꿉니다'], ['밤 11시대', '날은 바꾸지 않고 시간의 하늘 글자만 다음 날을 따릅니다. 날까지 바꾸는 유파도 있습니다'], ['시각', '출생 기록의 시계 시각을 쓰고 서머타임만 보정합니다. 태어난 곳의 해 시각으로 본 결과는 태어난 때 표에 함께 적었습니다'],
-    ['십이신살과 도화·역마', '띠를 기준으로 합니다. 날을 기준으로 본 것은 원국표에 함께 적었습니다'], ['땅 글자의 음양', '속에 든 으뜸 글자를 따릅니다. 자·오는 음, 해·사는 양으로 읽어 십성과 맞춥니다'], ['강약', '태어난 달, 태어난 날의 땅, 나머지 글자의 차례로 무게를 둡니다'], ['용신', '강약을 고르게 하는 억부로 정합니다. 계절로 정하는 조후는 유파에 따라 다릅니다'],
+    ['십이신살과 도화·역마', '띠를 기준으로 합니다. 날을 기준으로 본 것은 원국표에 함께 적었습니다'], ['땅 글자의 음양', '속에 든 으뜸 글자를 따릅니다. 자·오는 음, 해·사는 양으로 읽어 십성과 맞춥니다'], ['강약', '태어난 달, 태어난 날의 땅, 나머지 글자의 차례로 무게를 둡니다'], ['용신', '강약을 고르게 하는 억부를 중심에 두고, 태어난 철로 보는 조후로 거들어 정합니다. 조후는 《궁통보감》의 차례를 따릅니다'],
     ['판정', '용신·희신, 이미 넘치는 기운, 합·충·원진으로 호운·평운·주의를 정합니다'], ['하는 일마다 좋은 날', '날의 좋고 나쁨을 먼저 보고, 하는 일에 맞는 십성과 합, 손 없는 날로 골랐습니다'], ['다루지 않은 것', '궁합과 결혼 날은 상대의 사주가 있어야 하고, 명궁은 유파마다 결과가 갈려 넣지 않았습니다'],
   ], 'kv');
 

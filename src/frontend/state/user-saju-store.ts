@@ -12,6 +12,7 @@ import { appState, type PartnerInfo, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
+import { CURRENT_SAJU_STANDARD, standardOfPurchase, type SajuStandard } from '../../modules/saju-core/saju-standard.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import { getStorage, readJson, writeJson, removeKey, PersistenceKeys } from '../modules/persistence/index.js';
 import { getIdentity } from '../modules/identity/index.js';
@@ -286,7 +287,7 @@ export class UserSajuStore {
   /**
    * 특정 주문(Order)에 귀속된 고객 사주 스냅샷을 기반으로 맞춤 리포트를 즉시 조립
    */
-  public static ensureAnalysisReadyFromOrder(order: { buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false, wantedTier?: string | null): void {
+  public static ensureAnalysisReadyFromOrder(order: { paidAt?: string; buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false, wantedTier?: string | null): void {
     if (getIdentity().isGuest && !guestReceiptVerified) return; // 비회원은 서버가 확인한 주문일 때만 복원
 
     // 1) 결제 완료(completed)되지 않은 주문은 리포트 생성 차단 (입금 대기 보호)
@@ -335,7 +336,18 @@ export class UserSajuStore {
       return;
     }
 
-    this.openSessionOf(profile);
+    this.openSessionOf(profile, standardOfPurchase(order.paidAt));
+  }
+
+  /** 이 상품을 산 적이 있으면 산 날의 기준, 아니면 지금 기준 */
+  public static standardForTier(tier: ProductTierTab): SajuStandard {
+    if (tier === 'FREE') return CURRENT_SAJU_STANDARD;
+    const me = getIdentity();
+    const order: { paidAt?: string } | null | undefined = me.isGuest
+      ? findGuestReceiptOrder({ tier })
+      : getViewableReportOrders(readJson<any[]>(PersistenceKeys.orders, []), me)
+        .find((o: any) => (ReportRouterMapper.tiersOf(o.productId, o.reportTier) as string[]).includes(tier));
+    return order ? standardOfPurchase(order.paidAt) : CURRENT_SAJU_STANDARD;
   }
 
   /**
@@ -358,11 +370,11 @@ export class UserSajuStore {
     appState.setLeapMonth(profile.isLeapMonth);
     if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
     if (!state.partnerInfo && profile.partner) appState.setPartnerInfo(profile.partner);
-    this.openSessionOf(profile);
+    this.openSessionOf(profile, this.standardForTier(targetTier));
   }
 
   /** 저장된 생일로 사주 세션을 만든다. 결과 화면의 모든 상품이 이 세션 하나를 읽는다 */
-  private static openSessionOf(profile: UserSajuProfile): void {
+  private static openSessionOf(profile: UserSajuProfile, sajuStandard: SajuStandard): void {
     try {
       const res = new MabosalSessionEngine().createSession({
         birthDate: toSolarBirthDate({ birthDate: profile.solarBirthDate, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth }),
@@ -370,6 +382,7 @@ export class UserSajuStore {
         gender: profile.gender,
         region: profile.birthRegion,
         depthMode: 'DEEP',
+        sajuStandard,
       });
       if (res.success && res.data) {
         appState.setSession(res.data);

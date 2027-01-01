@@ -3,7 +3,11 @@
  * - 유료·무료 리포트, 대운 점수, 회원 행운지수, 행운·마기달력, 2027 길일이 모두 이 함수를 쓴다.
  *   화면마다 따로 계산하면 같은 사람에게 서로 다른 용신이 나가므로, 규칙은 여기서만 바꾼다.
  *
- * 규칙
+ * 둘째 기준 (지금): 다섯 기운에 점수를 주고 가장 높은 것을 용신으로 한다
+ * - 강약이 중심(3점·2점), 계절표가 거듦(2점·1점), 나머지는 작은 점수. 표는 docs/saju-standard.md 3장
+ * - 기신 = 용신을 다스리는 기운, 희신 = 기신을 빼고 둘째로 높은 기운
+ *
+ * 첫째 기준 (2027년 1월 1일 전에 산 글을 열 때만)
  * - 신강(극강·신강·중화신강): 용신 = 식상(기운을 덜어냄), 희신 = 관성(기운을 다스림)
  * - 신약(극약·신약·중화신약): 용신 = 인성(기운을 채움), 희신 = 비겁(같은 편)
  * - 중화: 용신 = 원국에서 가장 적은 오행, 희신 = 가장 많은 오행이 극하는 오행
@@ -11,12 +15,17 @@
  */
 
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
+import { PURE_HIDDEN_STEMS } from '../../core/myeongli-rule-spec.js';
 import type { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem } from '../../core/types.js';
 import { FiveElementsEngine } from './five-elements.js';
+import { CURRENT_SAJU_STANDARD, type SajuStandard } from './saju-standard.js';
+import { seasonElements } from './season-table.js';
 import { StrengthEngine } from './strength-engine.js';
 import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from './ten-gods.js';
 
 const ELEMENTS: FiveElement[] = ['목', '화', '토', '금', '수'];
+const fiveElementsEngine = new FiveElementsEngine();
+const strengthEngine = new StrengthEngine();
 
 /** 나를 낳는 오행 (인성) */
 const producerOf = (el: FiveElement): FiveElement => ELEMENTS.find(e => ELEMENT_PRODUCES[e] === el) ?? el;
@@ -36,7 +45,12 @@ export interface YongshinInput {
   dominantElement?: string;
   /** 일간 강약 분류 (극강~극약) */
   classification?: string;
+  /** 어느 기준으로 정할지. 적지 않으면 지금 기준 */
+  standard?: SajuStandard;
 }
+
+/** 그 기운이 나에게 하는 일 */
+export type NeedRole = 'peer' | 'output' | 'wealth' | 'order' | 'support';
 
 export interface YongshinResult {
   yongshin: FiveElement;
@@ -44,6 +58,10 @@ export interface YongshinResult {
   /** 경계할 기운 */
   gishin: FiveElement;
   strength: 'strong' | 'weak' | 'balanced';
+  /** 용신이 나에게 하는 일 */
+  role: NeedRole;
+  /** 용신이 된 까닭. strength: 강약, season: 태어난 철, scarce: 가장 적은 기운(첫째 기준의 중화) */
+  reason: 'strength' | 'season' | 'scarce';
   counts: Record<FiveElement, number>;
   /** 원국에서 가장 많은 오행 */
   dominant: FiveElement;
@@ -68,6 +86,60 @@ function countElements({ pillars, distribution }: YongshinInput): Record<FiveEle
   return counts;
 }
 
+export function needRoleOf(self: FiveElement, need: FiveElement): NeedRole {
+  if (self === need) return 'peer';
+  if (ELEMENT_PRODUCES[self] === need) return 'output';
+  if (ELEMENT_PRODUCES[need] === self) return 'support';
+  return ELEMENT_CONTROLS[self] === need ? 'wealth' : 'order';
+}
+
+/** 둘째 기준의 강약 점수 */
+const ROLE_POINTS: Record<YongshinResult['strength'], Partial<Record<NeedRole, number>>> = {
+  strong: { output: 3, wealth: 2, order: 2 },
+  weak: { support: 3, peer: 2 },
+  balanced: { output: 2, support: 2 },
+};
+const SEASON_POINTS = [2, 1];
+const WINTER_FIRE_POINT = 1;
+const OPEN_POINT = 0.5;
+const ABSENT_POINT = -1;
+const WINTER = '해자축';
+
+/** 둘째 기준: 강약을 중심에 두고 계절표로 거든다 */
+function resolveBySeason(pillars: YongshinInput['pillars'], self: FiveElement, strength: YongshinResult['strength']): Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin' | 'role' | 'reason'> {
+  const all = [pillars.year, pillars.month, pillars.day, pillars.hour].filter((p): p is PillarLike => !!p);
+  const month = pillars.month?.branch as EarthlyBranch;
+  const season = seasonElements(pillars.day?.stem as HeavenlyStem, month);
+  const open = new Set(all.filter(p => p !== pillars.day).map(p => STEM_INFO[p.stem as HeavenlyStem]?.element));
+  const inside = new Set(all.flatMap(p => {
+    const hidden = PURE_HIDDEN_STEMS[p.branch as EarthlyBranch];
+    return hidden ? [hidden.initial, hidden.middle, hidden.main].map(s => (s ? STEM_INFO[s].element : undefined)) : [];
+  }));
+  // 점수가 같으면 사주에 더 적은 기운. 글자 속에 든 것까지 센 세기로 견준다
+  const full = all.every(p => STEM_INFO[p.stem as HeavenlyStem] && BRANCH_INFO[p.branch as EarthlyBranch]) && pillars.year && pillars.month && pillars.day;
+  const amount = full ? fiveElementsEngine.calculate({ ...pillars, hour: pillars.hour ?? null } as FourPillars).distribution : null;
+
+  const ranked = ELEMENTS.map(el => {
+    const role = needRoleOf(self, el);
+    const byStrength = ROLE_POINTS[strength][role] ?? 0;
+    const points = byStrength
+      + (SEASON_POINTS[season.indexOf(el)] ?? 0)
+      + (el === '화' && month && WINTER.includes(month) ? WINTER_FIRE_POINT : 0)
+      + (open.has(el) ? OPEN_POINT : inside.has(el) ? 0 : ABSENT_POINT);
+    return { el, role, byStrength, points, amount: amount?.[el].rawScore ?? 0 };
+  }).sort((a, b) => b.points - a.points || a.amount - b.amount || ELEMENTS.indexOf(a.el) - ELEMENTS.indexOf(b.el));
+
+  const [first, ...rest] = ranked;
+  const gishin = controllerOf(first.el);
+  return {
+    yongshin: first.el,
+    heeshin: (rest.find(r => r.el !== gishin) ?? rest[0]).el,
+    gishin,
+    role: first.role,
+    reason: first.byStrength > 0 ? 'strength' : 'season',
+  };
+}
+
 export function resolveYongshin(input: YongshinInput): YongshinResult {
   const counts = countElements(input);
   // 개수가 같으면 목화토금수 순서에서 앞선 오행을 택한다
@@ -77,15 +149,19 @@ export function resolveYongshin(input: YongshinInput): YongshinResult {
 
   const self = STEM_INFO[input.pillars.day?.stem as HeavenlyStem]?.element ?? '토';
   const classification = input.classification ?? '중화';
-  const base = { counts, dominant, deficient };
+  const strength: YongshinResult['strength'] = classification.includes('강') ? 'strong' : classification.includes('약') ? 'weak' : 'balanced';
+  const base = { counts, dominant, deficient, strength };
 
-  if (classification.includes('강')) {
-    return { ...base, strength: 'strong', yongshin: ELEMENT_PRODUCES[self], heeshin: controllerOf(self), gishin: producerOf(self) };
+  if ((input.standard ?? CURRENT_SAJU_STANDARD) === 2) return { ...base, ...resolveBySeason(input.pillars, self, strength) };
+
+  // 첫째 기준. 전에 산 글을 그대로 열기 위해 남겨 둔다. 고치지 않는다
+  if (strength === 'strong') {
+    return { ...base, role: 'output', reason: 'strength', yongshin: ELEMENT_PRODUCES[self], heeshin: controllerOf(self), gishin: producerOf(self) };
   }
-  if (classification.includes('약')) {
-    return { ...base, strength: 'weak', yongshin: producerOf(self), heeshin: self, gishin: controllerOf(self) };
+  if (strength === 'weak') {
+    return { ...base, role: 'support', reason: 'strength', yongshin: producerOf(self), heeshin: self, gishin: controllerOf(self) };
   }
-  return { ...base, strength: 'balanced', yongshin: deficient, heeshin: ELEMENT_CONTROLS[dominant], gishin: dominant };
+  return { ...base, role: needRoleOf(self, deficient), reason: 'scarce', yongshin: deficient, heeshin: ELEMENT_CONTROLS[dominant], gishin: dominant };
 }
 
 /** 사주 엔진 결과(fact)에서 바로 용신을 정한다 */
@@ -93,21 +169,20 @@ export function resolveYongshinFromFact(fact: {
   four_pillars: YongshinInput['pillars'];
   five_elements?: Pick<YongshinInput, 'distribution' | 'dominantElement'>;
   day_master_strength?: Pick<YongshinInput, 'classification'>;
+  saju_standard?: SajuStandard;
 }): YongshinResult {
   return resolveYongshin({
     pillars: fact.four_pillars,
     distribution: fact.five_elements?.distribution,
     dominantElement: fact.five_elements?.dominantElement,
     classification: fact.day_master_strength?.classification,
+    standard: fact.saju_standard,
   });
 }
 
-const fiveElementsEngine = new FiveElementsEngine();
-const strengthEngine = new StrengthEngine();
-
 /** 네 기둥만 있을 때 강약과 오행 분포까지 계산해 용신을 정한다 */
-export function resolveYongshinFromPillars(pillars: FourPillars): YongshinResult {
+export function resolveYongshinFromPillars(pillars: FourPillars, standard?: SajuStandard): YongshinResult {
   const { distribution, dominantElement } = fiveElementsEngine.calculate(pillars);
   const { classification } = strengthEngine.calculate(pillars);
-  return resolveYongshin({ pillars, distribution, dominantElement, classification });
+  return resolveYongshin({ pillars, distribution, dominantElement, classification, standard });
 }

@@ -4,13 +4,13 @@
  * [단일 공인 엔진 파이프라인 준수]
  * 1. 입력 정규화: src/frontend/modules/saju-profile/profile-core.ts 의 `normalizeBirthTime` 100% 승계 (0920 -> 09:20 보정)
  * 2. 역법 및 기둥: CalendarEngine + PillarEngine
- * 3. 정통 명리 코어 분석: SajuDynamicAnalyzer + SajuCoreEngine (일간, 오행분포, 십신, 신강약, 격국, 억부·조후 용신, 충합형파해원진)
+ * 3. 정통 명리 코어 분석: SajuDynamicAnalyzer + SajuCoreEngine (일간, 오행분포, 십신, 신강약, 격국, 용신, 충합형파해원진)
  * 4. 10대운 및 100년 세운: DaewoonEngine
  * 5. 독자적인 임의 휴리스틱을 전면 배제하고 프로젝트 공인 엔진 결과와 100% 동일한 Ground Truth를 보존합니다.
  */
 
 import { CLASH_OF, NOBLE_BRANCHES } from '../saju-ledger/relations.js';
-import { HeavenlyStem, EarthlyBranch, FourPillars, Pillar } from '../../core/types.js';
+import { HeavenlyStem, EarthlyBranch, FiveElement, FourPillars, Pillar } from '../../core/types.js';
 import { STEM_INFO, BRANCH_INFO } from '../../core/constants.js';
 import { STEM_MAP, BRANCH_MAP, SinsalCoreEngine } from '../sinsal/sinsal-core-engine.js';
 import { daewoonEngine, DaewoonResult, DaewoonPillar } from '../saju-core/daewoon-engine.js';
@@ -18,6 +18,8 @@ import { CalendarEngine } from '../calendar/calendar-engine.js';
 import { PillarEngine } from '../pillar/pillar-engine.js';
 import { SajuCoreEngine } from '../saju-core/saju-core-engine.js';
 import { toKSTComponents } from '../calendar/solar-term-engine.js';
+import { seasonElements } from '../saju-core/season-table.js';
+import { explainYongshin } from '../saju-core/yongshin-reason.js';
 import { resolveYongshinFromFact, type YongshinResult } from '../saju-core/yongshin-resolver.js';
 import { YEAR_POINT_SCALE, outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors, type YearRuleFactor } from '../saju-core/luck-rule.js';
 import { SajuDynamicAnalyzer, DynamicSajuAnalysis } from '../production/saju-dynamic-analyzer.js';
@@ -203,8 +205,7 @@ export interface CanonicalLifeDataWarehouse {
       gishin: string;   // 억부 기신
       /** 이미 넘치는 기운. 해·대운 판정에서 뺀다 */
       dominant: string;
-      johuYongshin: string; // 조후 주용신
-      johuSeason: string;
+      seasonElements: FiveElement[]; // 계절표가 먼저 쓰라고 한 기운
       reason: string;
     };
     natalRelations: string[];
@@ -314,7 +315,7 @@ export class LifeAnalysisWarehouseBuilder {
     birthDay: number;
     birthTimeRaw?: string | number | null; // '0920', '09:20', 9 등 다양한 입력 허용
     /** 리포트가 이미 정한 용신. 없으면 이 창고의 사주로 같은 규칙에 따라 정한다 */
-    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin' | 'strength'>;
+    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin' | 'strength' | 'role' | 'reason'>;
     birthHour?: number | null;
     birthMinute?: number | null;
     gender: 'male' | 'female';
@@ -468,7 +469,6 @@ export class LifeAnalysisWarehouseBuilder {
     const dmInfo = dynamicAnalysis.dayMaster;
     const strengthInfo = dynamicAnalysis.strength;
     const geokgukInfo = dynamicAnalysis.geokguk;
-    const yongshinInfo = dynamicAnalysis.yongshin;
 
     // 8. 10대운(100년) 계산 (공인 DaewoonEngine: 표준화된 양력 절기 일수 기준)
     // 현재 대운은 연도가 아니라 오늘(한국 시간) 날짜로 고른다. 연도만 넘기면 1월 1일 기준이 되어 올해 대운이 바뀐 사람이 지난 대운으로 나온다.
@@ -488,8 +488,9 @@ export class LifeAnalysisWarehouseBuilder {
     });
 
     // 대운·세운 점수의 용신은 리포트에 적힌 용신과 같아야 하므로 공통 규칙으로 정한다 (분석기의 억부 용신은 쓰지 않는다)
-    const { yongshin: yElemPrimary, heeshin: yElemSecondary, gishin: yElemGishin, strength: yongshinStrength } =
-      params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
+    const yongshinRule = params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
+    const { yongshin: yElemPrimary, heeshin: yElemSecondary, gishin: yElemGishin } = yongshinRule;
+    const season = seasonElements(fourPillars.day.stem, fourPillars.month.branch);
     const excessElement = resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars }).dominant;
     const natalBranches: Array<[string, EarthlyBranch]> = [
       ['년지', fourPillars.year.branch],
@@ -510,12 +511,6 @@ export class LifeAnalysisWarehouseBuilder {
       const points = pointsOf(factors);
       return { factors, points, outlook: outlookOfPoints(points) };
     };
-    const yongshinReason = {
-      strong: '신강한 일간의 기운을 덜어내는 식상을 용신으로, 다스리는 관성을 희신으로 삼습니다.',
-      weak: '신약한 일간을 채워 주는 인성을 용신으로, 같은 편인 비겁을 희신으로 삼습니다.',
-      balanced: '강약이 중화된 원국이라 가장 부족한 오행을 용신으로, 가장 많은 오행이 극하는 오행을 희신으로 삼습니다.',
-    }[yongshinStrength];
-
     const daewoonRecords: DaewoonWarehouseRecord[] = dwResult.pillars.map((dp: DaewoonPillar) => {
       const sElem = STEM_INFO[dp.stem]?.element || '토';
       const bElem = BRANCH_INFO[dp.branch]?.element || '토';
@@ -723,9 +718,8 @@ export class LifeAnalysisWarehouseBuilder {
           yongshin: `${yElemPrimary} (주용신)`,
           heeshin: `${yElemSecondary} (희신)`,
           gishin: `${yElemGishin} (기신)`,
-          johuYongshin: `${yongshinInfo.johu.primary} (조후 용신)`,
-          johuSeason: yongshinInfo.johu.season,
-          reason: `[용신] ${yElemPrimary}(용신) / ${yElemSecondary}(희신) — ${yongshinReason} [계절을 고르는 생활 기운] ${yongshinInfo.johu.primary} — ${yongshinInfo.johu.reason}`,
+          seasonElements: season,
+          reason: `[용신] ${yElemPrimary}(용신) / ${yElemSecondary}(희신) — ${explainYongshin(yongshinRule)} [계절표] ${season.join('·')}`,
         },
         natalRelations: natalRelationsList.length > 0 ? natalRelationsList : ['원국 내 뚜렷한 충돌 없이 안정된 배합'],
         natalSinsals: rawSinsals,
@@ -801,7 +795,7 @@ export class LifeAnalysisWarehouseBuilder {
     text += `- 오행 분포: 목 ${fe.wood} · 화 ${fe.fire} · 토 ${fe.earth} · 금 ${fe.metal} · 수 ${fe.water} (최다: ${fe.dominant}, 부족: ${fe.lacking.join(', ') || '없음'})\n`;
     text += `- 신강약 판정: ${st.classification} (${st.score}점, 득령: ${st.isDeungryeong ? 'O' : 'X'}, 득지: ${st.isDeungji ? 'O' : 'X'}, 득세: ${st.isDeungse ? 'O' : 'X'})\n`;
     text += `- 격국: ${gk.name} (${gk.basis})\n`;
-    text += `- 용신 체계: 용신[${yo.yongshin}] · 희신[${yo.heeshin}] · 기신[${yo.gishin}] · 조후용신[${yo.johuYongshin}]\n`;
+    text += `- 용신 체계: 용신[${yo.yongshin}] · 희신[${yo.heeshin}] · 기신[${yo.gishin}] · 계절표[${yo.seasonElements.join('·')}]\n`;
     text += `- 판정 근거: ${yo.reason}\n\n`;
 
     text += `## 2. 사주 4주 원국표 및 포태·공망\n`;

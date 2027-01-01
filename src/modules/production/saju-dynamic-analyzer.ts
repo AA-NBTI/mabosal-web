@@ -5,12 +5,11 @@
  * 일간, 오행 분포, 십신, 강약, 격국, 용신, 원국 내 합충을 100% 동적으로 계산하는 엔진.
  */
 
-import { HeavenlyStem, EarthlyBranch, FourPillars } from '../../core/types.js';
+import { HeavenlyStem, EarthlyBranch, FiveElement, FourPillars } from '../../core/types.js';
 import { 
   calculateCanonicalStrength, 
   classifyGeokguk, 
-  PURE_HIDDEN_STEMS,
-  MYEONGLI_RULE_VERSIONS 
+  PURE_HIDDEN_STEMS
 } from '../../core/myeongli-rule-spec.js';
 import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { BranchClashEngine } from '../relationship/branch-clash.js';
@@ -89,26 +88,9 @@ export interface DynamicSajuAnalysis {
     summary: string;
   };
   yongshin: {
-    ruleId: string;
-    primary: '목' | '화' | '토' | '금' | '수';
-    secondary: '목' | '화' | '토' | '금' | '수';
-    tertiary?: '목' | '화' | '토' | '금' | '수';
-    eokbu: {
-      ruleId: string;
-      primary: '목' | '화' | '토' | '금' | '수';
-      secondary: '목' | '화' | '토' | '금' | '수';
-      tertiary?: '목' | '화' | '토' | '금' | '수';
-      reason: string;
-    };
-    johu: {
-      ruleId: string;
-      season: string;
-      primary: '목' | '화' | '토' | '금' | '수' | '중화';
-      secondary?: '목' | '화' | '토' | '금' | '수';
-      tertiary?: '목' | '화' | '토' | '금' | '수';
-      reason: string;
-    };
-    reason: string;
+    primary: FiveElement;
+    secondary: FiveElement;
+    tertiary: FiveElement;
   };
   clashesAndHarmonies: {
     clashes: string[];
@@ -338,8 +320,7 @@ export class SajuDynamicAnalyzer {
     const geokgukCondition = canonicalGeokguk.condition;
     const geokgukDesc = canonicalGeokguk.description;
 
-    // 4. 용신 판정 (억부와 조후 완전 분리 및 V1 규칙 태깅)
-    // 억부 용신은 보고서·달력과 같은 공용 규칙으로만 정한다
+    // 4. 용신은 보고서·달력과 같은 공용 규칙으로만 정한다
     const myElem = stemMeta.element;
     const toPillar = (p: { stem: string; branch: string }) => ({
       stem: p.stem as HeavenlyStem,
@@ -352,50 +333,6 @@ export class SajuDynamicAnalyzer {
       day: toPillar(pDay),
       hour: pHour ? toPillar(pHour) : null,
     });
-    const { yongshin: eokbuPrimary, heeshin: eokbuSecondary, gishin: eokbuTertiary } = yongshinRule;
-    const eokbuReason = {
-      strong: `신강한 일간의 기운을 덜어내는 식상(${elemK[eokbuPrimary]})을 용신으로, 다스리는 관성(${elemK[eokbuSecondary]})을 희신으로 삼습니다.`,
-      weak: `신약한 일간을 생조하는 인성(${elemK[eokbuPrimary]})을 용신으로, 같은 편인 비겁(${elemK[eokbuSecondary]})을 희신으로 삼습니다.`,
-      balanced: `강약이 고른 사주라 가장 적은 ${elemK[eokbuPrimary]}을 용신으로, 가장 많은 기운을 다스리는 ${elemK[eokbuSecondary]}을 희신으로 삼습니다.`,
-    }[yongshinRule.strength];
-
-    // 조후 용신 (계절적 한난조습 및 일간 특성)
-    let johuSeason = '춘절(봄)';
-    let johuPrimary: '목' | '화' | '토' | '금' | '수' | '중화' = '화';
-    let johuSecondary: '목' | '화' | '토' | '금' | '수' | undefined = undefined;
-    let johuTertiary: '목' | '화' | '토' | '금' | '수' | undefined = undefined;
-    let johuReason = '';
-
-    if (['인', '묘', '진'].includes(pMonth.branch)) {
-      johuSeason = '춘절(봄)';
-      johuPrimary = '화';
-      johuSecondary = '목';
-      johuTertiary = '금';
-      if (myElem === '금') {
-        johuReason = '궁통보감 춘월경금론에 의거하여, 봄철의 한랭한 수기를 녹이고 목을 배양하기 위해 따뜻한 丙火의 조후가 원국의 생명력을 살리는 필수 요소입니다.';
-      } else {
-        johuReason = '봄철의 목기를 따스하게 북돋우기 위해 화(火)의 조후가 조화를 돕습니다.';
-      }
-    } else if (['사', '오', '미'].includes(pMonth.branch)) {
-      johuSeason = '하절(여름)';
-      johuPrimary = '수';
-      johuSecondary = '금';
-      johuTertiary = '화';
-      johuReason = '여름철의 극심한 화열과 조열함을 식히기 위해 수(水)의 윤택함이 가장 도움이 되는 생활 기운입니다.';
-    } else if (['해', '자', '축'].includes(pMonth.branch)) {
-      johuSeason = '동절(겨울)';
-      johuPrimary = '화';
-      johuSecondary = '목';
-      johuTertiary = '수';
-      johuReason = '겨울철의 한습하고 얼어붙은 대지를 녹이기 위해 화(火)의 따뜻한 온기가 가장 도움이 되는 생활 기운입니다.';
-    } else {
-      johuSeason = '추절(가을)';
-      johuPrimary = '화';
-      johuSecondary = '목';
-      johuTertiary = '금';
-      johuReason = '가을철의 숙살지기를 다스리고 조화롭게 이끌기 위해 화(火)와 수(水)의 적절한 온습 조율이 요구됩니다.';
-    }
-
     // 5. 십신 동적 계산
     const getTenGodGroup = (targetElem: '목' | '화' | '토' | '금' | '수'): '비겁' | '식상' | '재성' | '관성' | '인성' => {
       if (myElem === targetElem) return '비겁';
@@ -601,26 +538,9 @@ export class SajuDynamicAnalyzer {
         summary: tenSummary
       },
       yongshin: {
-        ruleId: MYEONGLI_RULE_VERSIONS.EOKBU,
-        primary: eokbuPrimary,
-        secondary: eokbuSecondary,
-        tertiary: eokbuTertiary,
-        eokbu: {
-          ruleId: MYEONGLI_RULE_VERSIONS.EOKBU,
-          primary: eokbuPrimary,
-          secondary: eokbuSecondary,
-          tertiary: eokbuTertiary,
-          reason: eokbuReason
-        },
-        johu: {
-          ruleId: MYEONGLI_RULE_VERSIONS.JOHU,
-          season: johuSeason,
-          primary: johuPrimary,
-          secondary: johuSecondary,
-          tertiary: johuTertiary,
-          reason: johuReason,
-        },
-        reason: `[억부 용신] ${elemK[eokbuPrimary]}(용신) / ${elemK[eokbuSecondary]}(희신) / ${elemK[eokbuTertiary]}(기신) — ${eokbuReason} | [계절을 고르는 생활 기운] ${(johuPrimary as string) === '중화' ? '중화' : elemK[johuPrimary]} — ${johuReason}`
+        primary: yongshinRule.yongshin,
+        secondary: yongshinRule.heeshin,
+        tertiary: yongshinRule.gishin,
       },
       clashesAndHarmonies: {
         clashes,

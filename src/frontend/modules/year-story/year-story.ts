@@ -17,7 +17,7 @@ import { pickJosa } from '../text/josa.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';
 import { bondParagraphs, workParagraphs, type WorkBondInput } from './work-bond-2027.js';
 import {
-  FEAR_TEXT, GIFT_TEXT, NEED_WHY, PAPER_TEXT, POWER_ORDER, POWER_PAIR, POWER_VERB, PRESSED_BY, SAL_TEXT, STEM_TEXT, TREASURE_TEXT,
+  FEAR_TEXT, GIFT_TEXT, needWhy, PAPER_TEXT, POWER_ORDER, POWER_PAIR, POWER_VERB, PRESSED_BY, SAL_TEXT, STEM_TEXT, TREASURE_TEXT,
   type OpeningFear, type Title,
 } from './texts-2027.js';
 
@@ -228,7 +228,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   const visits = needMonths.length ? `${eunNeun(W)} ${listMonths(needMonths)}에 잠깐씩 다녀갑니다. ` : '';
   add(['용신', '用神'], [
     '같은 힘을 들여도 어떤 때는 멀리 가고 어떤 때는 제자리를 돕니다. 힘이 모자라서가 아닙니다. 나에게 꼭 필요한 기운 하나가 곁에 있고 없고의 차이입니다. 그 하나를 부르는 이름이 **용신**입니다.',
-    NEED_WHY[self][need.element],
+    needWhy(self, need),
     ...lackText[plan.lack],
     turn.gift === 'hidden_need' ? '정말 없는 것일까요.'
       : turn.gift === 'innate_power' ? `${visits}2027년이 그것을 통째로 들고 오는 해는 아닙니다. 그래도 기다리지 않아도 되는 까닭이 {N} 안에 있습니다.`

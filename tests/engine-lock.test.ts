@@ -9,17 +9,30 @@ import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js'
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 
+/** standard 1은 2027년 1월 1일 전에 산 글의 기준이다. 산 글이 바뀌지 않도록 함께 잠근다 */
 const LOCKED = [
   {
-    name: '스카이', date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
+    name: '스카이', standard: 2, date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
     daewun: '29~38:60 39~48:60 49~58:72* 59~68:78', scores: [59, 70, 70, 81, 87, 84, 80, 74, 84, 80, 75, 79], kinds: '마마마행행행마마행평평행',
   },
   {
-    name: '1990년생', date: '1990-05-12', time: '09:20', day: '정축', yongshin: '토(土)',
+    name: '스카이', standard: 1, date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
+    daewun: '29~38:60 39~48:60 49~58:72* 59~68:78', scores: [59, 70, 70, 81, 87, 84, 80, 74, 84, 80, 75, 79], kinds: '마마마행행행마마행평평행',
+  },
+  {
+    name: '1990년생', standard: 2, date: '1990-05-12', time: '09:20', day: '정축', yongshin: '금(金)',
+    daewun: '8~17:54 18~27:66 28~37:91 38~47:78*', scores: [71, 71, 76, 66, 61, 60, 89, 85, 85, 74, 73, 76], kinds: '평평평평마마행행마행마마',
+  },
+  {
+    name: '1990년생', standard: 1, date: '1990-05-12', time: '09:20', day: '정축', yongshin: '토(土)',
     daewun: '8~17:60 18~27:78 28~37:78* 38~47:66', scores: [78, 78, 82, 68, 63, 66, 86, 82, 82, 72, 85, 87], kinds: '평평행평마행평행행행마행',
   },
   {
-    name: '1984년생', date: '1984-03-02', time: '15:10', day: '을미', yongshin: '화(火)',
+    name: '1984년생', standard: 2, date: '1984-03-02', time: '15:10', day: '을미', yongshin: '화(火)',
+    daewun: '21~30:85 31~40:85 41~50:66* 51~60:60', scores: [64, 70, 70, 83, 95, 84, 74, 80, 80, 84, 75, 64], kinds: '마마행행행마행마평평행마',
+  },
+  {
+    name: '1984년생', standard: 1, date: '1984-03-02', time: '15:10', day: '을미', yongshin: '화(火)',
     daewun: '21~30:85 31~40:85 41~50:66* 51~60:60', scores: [64, 70, 70, 83, 95, 84, 74, 80, 80, 84, 75, 64], kinds: '마마행행행마행마평평행마',
   },
 ] as const;
@@ -27,9 +40,9 @@ const LOCKED = [
 const KIND_CHAR = { lucky: '행', magi: '마', plain: '평' } as const;
 
 describe('엔진 결과 잠금', () => {
-  it.each(LOCKED)('$name: 일주, 용신, 대운, 달 점수, 달 구분이 그대로다', person => {
+  it.each(LOCKED)('$name, $standard번 기준: 일주, 용신, 대운, 달 점수, 달 구분이 그대로다', person => {
     const session = new MabosalSessionEngine().createSession({
-      birthDate: person.date, birthTime: person.time, gender: 'male', region: '서울', depthMode: 'STANDARD',
+      birthDate: person.date, birthTime: person.time, gender: 'male', region: '서울', depthMode: 'STANDARD', sajuStandard: person.standard,
     } as Parameters<MabosalSessionEngine['createSession']>[0]).data!;
     const state = { ...appState.getState(), sessionState: session, gender: 'male' } as AppStateData;
     const day = session.fact.four_pillars.day;

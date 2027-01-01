@@ -123,6 +123,7 @@ export function renderYearStoryView(state: AppStateData): string {
     birthTime: birthTime || null,
     personaId: 'mabosal_2027',
     tier: 'YEAR_2027',
+    ...(state.sessionState?.fact?.saju_standard ? { generationMeta: { sajuStandard: state.sessionState.fact.saju_standard } } : {}),
   });
   const snapshot = getDestinySnapshot(created.token) || created;
   const token = escapeHtml(snapshot.token);

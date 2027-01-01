@@ -176,7 +176,7 @@ export interface SajuEvidencePacket {
     dayMaster: { stem: string; hanja: string; element: string; polarity: string };
     strength: { classification: string; score: number };
     geokguk: string;
-    yongshin: { primary: string; secondary: string; gishin: string; johu: string };
+    yongshin: { primary: string; secondary: string; gishin: string; season: string[] };
     fiveElements: { wood: number; fire: number; earth: number; metal: number; water: number; dominant: string; lacking: string[] };
     pillars: Array<{
       position: PillarPosition;

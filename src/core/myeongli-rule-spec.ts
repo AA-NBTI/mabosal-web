@@ -25,8 +25,6 @@ export const MYEONGLI_RULE_VERSIONS = {
   GEOKGUK: 'GEOKGUK-V1',
   YANGIN_WOLGEOP: 'YANGIN-WOLGEOP-V1',
   STRENGTH: 'STRENGTH-V1',
-  EOKBU: 'EOKBU-V1',
-  JOHU: 'JOHU-V1',
   DAEWUN: 'DAEWUN-V1',
   RELATION: 'RELATION-V1',
   SINSAL: 'SINSAL-V1',
@@ -356,32 +354,7 @@ export function calculateCanonicalStrength(
 }
 
 // ============================================================================
-// 6. 억부 / 조후 용신 분리 규격
-// ============================================================================
-export interface EokbuYongshinResult {
-  ruleId: string;
-  primary: FiveElement;
-  secondary: FiveElement;
-  tertiary?: FiveElement;
-  reason: string;
-}
-
-export interface JohuYongshinResult {
-  ruleId: string;
-  season: string;
-  primary: FiveElement | '중화';
-  secondary?: FiveElement;
-  tertiary?: FiveElement;
-  reason: string;
-}
-
-export interface DualYongshinResult {
-  eokbu: EokbuYongshinResult;
-  johu: JohuYongshinResult;
-}
-
-// ============================================================================
-// 7. 대운 (Daewun) 규격 (대운수와 대운 번호 분리)
+// 6. 대운 (Daewun) 규격 (대운수와 대운 번호 분리)
 // ============================================================================
 export interface CanonicalDaewunPillar {
   order: number;       // 제N대운 번호 (1, 2, 3...)

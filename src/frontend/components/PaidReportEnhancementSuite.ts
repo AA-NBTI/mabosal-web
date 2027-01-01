@@ -129,7 +129,10 @@ export function ensurePaidReportSnapshot(
     birthTime: bTime,
     personaId: personaMap[tier],
     tier,
-    ...(storyConcern ? { generationMeta: { storyConcern } } : {}),
+    generationMeta: {
+      ...(storyConcern ? { storyConcern } : {}),
+      ...(state.sessionState?.fact?.saju_standard ? { sajuStandard: state.sessionState.fact.saju_standard } : {}),
+    },
   });
   return getDestinySnapshot(created.token) || created;
 }

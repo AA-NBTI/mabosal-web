@@ -17,7 +17,7 @@ import { buildIncomingLedger, buildNatalLedger, incomingRelations, natalRelation
 import { openingOf, SEASON_OF } from './openings.js';
 import { pickJosa } from '../text/josa.js';
 import type { YearStoryInput } from '../year-story/index.js';
-import { NEED_WHY, POWER_ORDER, POWER_PAIR, PRESSED_BY, STEM_TEXT, TREASURE_TEXT } from '../year-story/texts-2027.js';
+import { needWhy, POWER_ORDER, POWER_PAIR, PRESSED_BY, STEM_TEXT, TREASURE_TEXT } from '../year-story/texts-2027.js';
 import {
   DECADE_BEST, DECADE_GROUND, DECADE_NOW, DECADE_SKY, JOB_LIFE, LOVE_POWER, MA_FACE, MONEY_COUNT, MONEY_HABIT, NEED_LIFE, OFFICE_LIFE, POWER_FLIP,
   POWER_LIFE, SAL_LIFE, SEASON_LIFE, SEAT_LIFE, STEM_LIFE, STRENGTH_LIFE, TURN_LIFE, type LifeTurn,
@@ -198,7 +198,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       `여기에 **${{ learn: '배우는', endure: '견디는', nurture: '살리는', build: '일구는', guard: '지키는' }[second]} 힘**이 하나 더 있습니다. ${pairText.why} 그런데 {N}은 둘을 함께 가지고 있어, **${pairText.both}**`,
       treasure && `흔하지 않은 것도 하나 가지고 태어났습니다. ${TREASURE_TEXT[treasure.type].body}`,
       lucky.length > 0 && `그리고 {N}의 편에 서는 이름들이 있습니다.\n${lucky.join('\n')}`,
-      `무엇이 도움이 될까요. ${NEED_WHY[self][need.element]} 이렇게 한쪽으로 기운 것을 바로잡아 주는 기운을 **용신**이라고 합니다. ${NEED_LIFE[need.element].what} ${needState}`,
+      `무엇이 도움이 될까요. ${needWhy(self, need)} 이렇게 한쪽으로 기운 것을 바로잡아 주는 기운을 **용신**이라고 합니다. ${NEED_LIFE[need.element].what} ${needState}`,
     ]),
     chapter(TURN_LIFE[turn].word, '큰 운의 흐름', [
       '운은 열 해마다 크게 바뀝니다. 이것을 **대운**이라고 합니다. 한 해의 운이 그날의 날씨라면 대운은 계절에 가깝습니다. 계절을 알면 언제 심고 언제 거둘지 정할 수 있습니다.',

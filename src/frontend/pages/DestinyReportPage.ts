@@ -10,6 +10,7 @@ import {
   fetchDestinySnapshotByToken,
   getDestinySnapshot,
   listMyDestinySnapshots,
+  standardOfSnapshot,
   type DestinyReportSnapshot,
 } from '../modules/report-snapshot/report-snapshot-store.js';
 import {
@@ -47,7 +48,7 @@ function hydrateSessionForSnapshot(snap: DestinyReportSnapshot | null): void {
   // appState 변경 → 앱 전체 재렌더 → render() → 다시 이 함수로 돌아온다.
   // 이미 반영한 값을 또 설정하면 끝없이 반복되므로, 같은 사주면 세션을 재사용하고 달라진 값만 설정한다.
   const solarDate = toSolarBirthDate(snap);
-  const sessionKey = `${solarDate}|${snap.birthTime ?? ''}|${snap.gender}`;
+  const sessionKey = `${solarDate}|${snap.birthTime ?? ''}|${snap.gender}|${standardOfSnapshot(snap)}`;
   if (activeSession && activeSessionKey === sessionKey) {
     syncAppState(snap, activeSession);
     return;
@@ -59,6 +60,7 @@ function hydrateSessionForSnapshot(snap: DestinyReportSnapshot | null): void {
     gender: snap.gender,
     region: '서울',
     depthMode: 'STANDARD',
+    sajuStandard: standardOfSnapshot(snap),
   });
   if (res.success && res.data) {
     activeSession = res.data;

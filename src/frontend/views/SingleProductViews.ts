@@ -56,7 +56,9 @@ function readGunghap(state: AppStateData): GunghapAnalysisResult | null {
  if (!me?.birthDate || !partner?.birthDate) return null;
  return gunghapEngine.calculate(
  { name: state.userName || '나 (본인)', gender: state.gender, birthDate: me.birthDate, birthTime: me.birthTime || null },
- { name: partner.name, gender: partner.gender, birthDate: partner.birthDate, birthTime: partner.isHourUnknown ? null : partner.birthTime || null, calendarType: partner.calendarType, relation: partner.relation }
+ { name: partner.name, gender: partner.gender, birthDate: partner.birthDate, birthTime: partner.isHourUnknown ? null : partner.birthTime || null, calendarType: partner.calendarType, relation: partner.relation },
+ undefined,
+ state.sessionState?.fact?.saju_standard
  );
 }
 

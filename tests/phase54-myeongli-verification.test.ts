@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { seasonElements } from '../src/modules/saju-core/season-table.js';
 import { SajuDynamicAnalyzer } from '../src/modules/production/saju-dynamic-analyzer.js';
 import { DaewoonEngine } from '../src/modules/saju-core/daewoon-engine.js';
 import { AnnualMonthlyDailyEngine } from '../src/modules/luck/annual-monthly-daily.js';
@@ -33,18 +34,14 @@ describe('Phase 54: CASE 01 P1 명리 판정 재검증 및 정밀 엔진 검증 
     expect(weakSaju.strength.score).toBeLessThan(35);
   });
 
-  // 3. 억부 용신
-  it('3. 억부 용신: 신약한 庚金을 돕는 인성(土) 용신, 비겁(金) 희신이 정확히 도출된다', () => {
-    expect(analyzer.yongshin.eokbu.primary).toBe('토');
-    expect(analyzer.yongshin.eokbu.secondary).toBe('금');
-    expect(analyzer.yongshin.eokbu.reason).toContain('신약한 일간을 생조');
+  // 3. 용신
+  it('3. 용신: 분석기는 공용 규칙의 용신을 그대로 옮긴다', () => {
+    expect(analyzer.yongshin).toEqual({ primary: '토', secondary: '금', tertiary: '목' });
   });
 
-  // 4. 조후 용신
-  it('4. 조후 용신: 춘월 경금의 한기를 푸는 丙火(화) 조후가 구분된다', () => {
-    expect(analyzer.yongshin.johu.season).toBe('춘절(봄)');
-    expect(analyzer.yongshin.johu.primary).toBe('화');
-    expect(analyzer.yongshin.johu.reason).toContain('궁통보감 춘월경금론');
+  // 4. 계절표
+  it('4. 계절표: 봄에 태어난 庚金은 불을 먼저, 나무를 다음에 쓴다 (《궁통보감》 이월경금)', () => {
+    expect(seasonElements('경', '묘')).toEqual(['화', '목']);
   });
 
   // 5. 십신 표면 계산

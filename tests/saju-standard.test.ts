@@ -110,7 +110,7 @@ describe('마보살 사주 기준서', () => {
       const p = pillarsOf(date, time);
       const rule = resolveYongshinFromPillars(p);
       const ganji = [p.year, p.month, p.day, p.hour].map(x => `${x?.stem}${x?.branch}`).join(' ');
-      expect(SajuDynamicAnalyzer.analyze(ganji).yongshin.eokbu).toMatchObject({ primary: rule.yongshin, secondary: rule.heeshin });
+      expect(SajuDynamicAnalyzer.analyze(ganji).yongshin).toEqual({ primary: rule.yongshin, secondary: rule.heeshin, tertiary: rule.gishin });
     }
   });
 

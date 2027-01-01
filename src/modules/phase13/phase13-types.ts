@@ -10,6 +10,7 @@
 
 import { FourPillars, HeavenlyStem } from '../../core/types.js';
 import { MaModuleInputFact, MaSignalSet } from '../ma/ma-types.js';
+import type { SajuStandard } from '../saju-core/saju-standard.js';
 import { TimeModulatorSignal } from '../phase6/phase6-types.js';
 import { Phase7Output } from '../phase7/phase7-pipeline.js';
 import { MabosalFinalUserReport, ReportDepthMode } from '../phase10/phase10-types.js';
@@ -22,6 +23,8 @@ export interface MabosalSessionRequest {
   region?: string;
   gender?: 'male' | 'female';
   depthMode?: ReportDepthMode;
+  /** 산 글을 다시 열 때 산 날의 기준을 넘긴다. 적지 않으면 지금 기준 */
+  sajuStandard?: SajuStandard;
   timeModulators?: TimeModulatorSignal[];
 }
 

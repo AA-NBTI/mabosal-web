@@ -6,7 +6,7 @@
 import { BRANCH_INFO, STEM_INFO } from '../../../core/constants.js';
 import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../../core/types.js';
 import { BRANCH_ANIMAL } from '../../../modules/luck/month-kind-engine.js';
-import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-resolver.js';
+import { resolveYongshinFromFact, type NeedRole } from '../../../modules/saju-core/yongshin-resolver.js';
 import { pickJosa } from '../text/josa.js';
 
 /** 오행을 부르는 쉬운 말 */
@@ -38,18 +38,27 @@ export interface SelfIntro {
   evidence: string[];
 }
 
+/** 가장 필요한 기운이 나에게 해 주는 일 */
+const NEED_DOES: Record<NeedRole, string> = {
+  output: '그 힘을 밖으로 꺼내 주는',
+  wealth: '그 힘을 쓸 곳이 되어 주는',
+  order: '그 힘을 알맞게 다스려 주는',
+  support: '나를 키워 주는',
+  peer: '곁에서 힘을 보태 주는',
+};
+
 const withAnimal = (branch: EarthlyBranch): string => `${BRANCH_ANIMAL[branch]}(${ELEMENT_WORD[BRANCH_INFO[branch].element]})`;
 
 export function buildSelfIntro(fact: SelfIntroFact): SelfIntro {
   const { year, month, day, hour } = fact.four_pillars;
-  const { strength, yongshin, counts } = resolveYongshinFromFact(fact);
+  const { strength, yongshin, counts, role, reason } = resolveYongshinFromFact(fact);
   const { element, yinYang } = STEM_INFO[day.stem];
   const self = ELEMENT_WORD[element];
   const need = ELEMENT_WORD[yongshin];
   const { yang, yin } = NATURE[element];
-  const why = strength === 'strong' ? `${self}의 힘이 이미 넉넉한 편이라, 그 힘을 밖으로 꺼내 주는 ${need}`
-    : strength === 'weak' ? `${self}의 힘이 모자란 편이라, 나를 키워 주는 ${need}`
-      : `힘이 한쪽으로 치우치지 않은 편이라, 내 글자에 많지 않은 ${need}`;
+  const why = reason === 'scarce' ? `힘이 한쪽으로 치우치지 않은 편이라, 내 글자에 많지 않은 ${need}`
+    : reason === 'season' ? `힘이 많고 적은 것보다 태어난 철을 먼저 보는 사주라, 그 철에 꼭 있어야 하는 ${need}`
+      : `${{ strong: `${self}의 힘이 이미 넉넉한 편이라`, weak: `${self}의 힘이 모자란 편이라`, balanced: '힘이 한쪽으로 치우치지 않은 편이라' }[strength]}, ${NEED_DOES[role]} ${need}`;
 
   return {
     title: `나는 ${yinYang === '양' ? yang : yin}`,

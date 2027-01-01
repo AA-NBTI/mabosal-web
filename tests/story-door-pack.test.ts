@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
+import type { SajuStandard } from '../src/modules/saju-core/saju-standard.js';
 import type { MabosalSessionState } from '../src/modules/phase13/phase13-types.js';
 import { findStoryProblems } from '../src/modules/story-engine/index.js';
 import { buildDoorStory, DOORS } from '../src/frontend/modules/story-packs/door-pack.js';
 import { STORY_CONCERNS } from '../src/frontend/modules/story-packs/ma-world.js';
 
-const session = (birthDate: string, birthTime: string | null): MabosalSessionState => {
-  const res = new MabosalSessionEngine().createSession({ birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD' });
+const session = (birthDate: string, birthTime: string | null, sajuStandard?: SajuStandard): MabosalSessionState => {
+  const res = new MabosalSessionEngine().createSession({ birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD', sajuStandard });
   if (!res.data) throw new Error(`세션 생성 실패: ${birthDate}`);
   return res.data;
 };
 
 describe('《당기시오》 문 판정', () => {
-  it('지은: 인정 기운이 비어 초인종 달린 문이 나오고, 좋은 달에 그 기운이 들어온다', () => {
+  it('지은: 둘째 기준에서는 물의 달이 가장 좋고, 채워지지 않는 자리를 채워진다고 말하지 않는다', () => {
     const s = buildDoorStory(session('1993-10-17', '14:20'), 'work');
+    expect([s.door, s.strength]).toEqual(['position', 'rest']);
+    expect(s.goodPeriod).toBe('2027년 12월 7일부터 2028년 1월 5일까지');
+    expect(s.chapters.when.join()).not.toContain('마침');
+  });
+
+  it('지은, 첫째 기준: 인정 기운이 비어 초인종 달린 문이 나오고, 좋은 달에 그 기운이 들어온다', () => {
+    const s = buildDoorStory(session('1993-10-17', '14:20', 1), 'work');
     expect([s.door, s.strength]).toEqual(['position', 'rest']);
     expect(s.goodPeriod).toBe('2027년 6월 6일부터 7월 6일까지');
     expect(s.carefulPeriod).toBe('2027년 4월 5일부터 5월 5일까지');

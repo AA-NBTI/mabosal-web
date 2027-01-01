@@ -16,6 +16,7 @@
  */
 
 import { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem, ModuleMetadata, Score5Axis, TenGod, TimeDependencyInfo } from '../../core/types.js';
+import type { SajuStandard } from '../saju-core/saju-standard.js';
 import { BranchClashMatch } from '../relationship/branch-clash.js';
 import { MinorRelationMatch } from '../relationship/branch-harm-destruction.js';
 import { BranchHarmonyMatch } from '../relationship/branch-harmony.js';
@@ -97,6 +98,8 @@ export interface SpouseFactLayer {
  * (성별 gender 속성은 포함되지 않음)
  */
 export interface MaModuleInputFact {
+  /** 어느 기준으로 푼 사주인지 (docs/saju-standard.md) */
+  saju_standard?: SajuStandard;
   four_pillars: FourPillars;
   day_stem: HeavenlyStem;
   day_element: FiveElement;

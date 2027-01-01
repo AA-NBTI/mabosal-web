@@ -280,6 +280,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     distribution: session?.fact?.five_elements?.distribution,
     dominantElement: session?.fact?.five_elements?.dominantElement,
     classification: session?.fact?.day_master_strength?.classification,
+    standard: session?.fact?.saju_standard,
   });
   const { 목: woodCount, 화: fireCount, 토: earthCount, 금: metalCount, 수: waterCount } = balance.counts;
 
@@ -824,7 +825,8 @@ export function buildYearMonthKinds(state: AppStateData): YearMonthKinds | null 
   const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return null;
   const fact = state.sessionState?.fact;
-  const { yongshin, gishin } = fact?.four_pillars ? resolveYongshinFromFact(fact) : resolveYongshin({ pillars });
+  if (!fact) return null;
+  const { yongshin, gishin } = resolveYongshinFromFact(fact);
   return classifyLuckMonths({ pillars, yongshin, gishin });
 }
 

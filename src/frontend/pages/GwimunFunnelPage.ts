@@ -86,6 +86,8 @@ function runGwimunDiagnosis(container: HTMLElement): void {
     gender: formState.gender,
     region: '서울',
     depthMode: 'STANDARD',
+    // 이 상품을 전에 산 사람에게는 산 날의 기준으로 보여 준다
+    sajuStandard: UserSajuStore.standardForTier('GWIMUN'),
   });
 
   if (!res.success || !res.data) {

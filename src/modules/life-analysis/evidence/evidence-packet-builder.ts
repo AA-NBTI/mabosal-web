@@ -561,7 +561,7 @@ export function buildEvidencePacket(
       },
       strength: { classification: wh.natalLayer.strength.classification, score: wh.natalLayer.strength.score },
       geokguk: wh.natalLayer.geokguk.name,
-      yongshin: { primary: ctx.primary, secondary: ctx.secondary, gishin: ctx.gishin, johu: parseElement(wh.natalLayer.yongshin.johuYongshin, '') },
+      yongshin: { primary: ctx.primary, secondary: ctx.secondary, gishin: ctx.gishin, season: wh.natalLayer.yongshin.seasonElements },
       fiveElements: {
         wood: wh.natalLayer.fiveElements.wood,
         fire: wh.natalLayer.fiveElements.fire,

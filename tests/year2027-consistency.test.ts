@@ -27,9 +27,9 @@ const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/
 
 describe('2027 운세: 판정, 달 점수, 문장이 같은 기준을 쓴다', () => {
   it('합·충 조건이 같으면 용신 달이 희신 달보다 높다', () => {
-    // 1993-10-17 신미일주: 용신 수, 희신 화
+    // 1993-10-17 신미일주: 용신 수, 희신 목
     const scores = buildDynamicMonthlyScores(stateOf('1993-10-17', '14:20'), 2027);
-    const bonus = (el: string): number => (el === '수' ? 9 : el === '화' ? 5 : el === '토' ? -5 : 0);
+    const bonus = (el: string): number => (el === '수' ? 9 : el === '목' ? 5 : el === '토' ? -5 : 0);
     // 12월 7일~: 임자월(수·수), 일지 미와 합·충 없음
     expect(scores[10].score - 73 - bonus('수') * 2).toBe(scores[0].score - 73 - bonus('수') - bonus('목'));
   });

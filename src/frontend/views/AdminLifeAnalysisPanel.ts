@@ -2305,13 +2305,13 @@ export function renderAdminLifeAnalysisPanel(): string {
                 </div>
               </div>
 
-              <!-- [소분류 1-B] 신강약 및 억부·조후 용신 체계 & 오행 분포 -->
+              <!-- [소분류 1-B] 신강약 및 용신 체계 & 오행 분포 -->
               <div style="background: #0b0f19; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between;">
                 <div>
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                     <strong style="font-size: 0.88rem; color: #dfe2f1; display: flex; align-items: center; gap: 0.35rem;">
                       <span style="color: #38bdf8; font-size: 0.74rem; font-weight: 800;">1-B</span>
-                      신강약 판정 및 억부·조후 용신
+                      신강약 판정과 용신
                     </strong>
                     <span style="font-size: 0.72rem; color: #64748b;">삶의 균형과 핵심 무기</span>
                   </div>
@@ -2345,8 +2345,8 @@ export function renderAdminLifeAnalysisPanel(): string {
                       <div style="font-size: 0.85rem; font-weight: 800; color: #fff; margin-top: 0.15rem;">${natal.yongshin.gishin}</div>
                     </div>
                     <div style="background: rgba(251,146,60,0.1); border: 1px solid rgba(251,146,60,0.25); padding: 0.45rem 0.2rem; border-radius: 6px;">
-                      <div style="font-size: 0.65rem; color: #fb923c; font-weight: 700;">조후(온도)</div>
-                      <div style="font-size: 0.85rem; font-weight: 800; color: #fff; margin-top: 0.15rem;">${natal.yongshin.johuYongshin}</div>
+                      <div style="font-size: 0.65rem; color: #fb923c; font-weight: 700;">계절표</div>
+                      <div style="font-size: 0.85rem; font-weight: 800; color: #fff; margin-top: 0.15rem;">${natal.yongshin.seasonElements.join('·')}</div>
                     </div>
                   </div>
                 </div>

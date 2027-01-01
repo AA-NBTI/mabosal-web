@@ -3,6 +3,7 @@
  * - 비로그인 사용자도 토큰으로 전용 웹 리포트를 어느 기기에서나 재열람 가능
  */
 
+import { CURRENT_SAJU_STANDARD, type SajuStandard } from '../../../modules/saju-core/saju-standard.js';
 import { isBrowserRuntime } from '../../utils/runtime-env.js';
 import { supabase } from '../supabase/supabase-client.js';
 
@@ -29,6 +30,8 @@ export interface DestinyGenerationMeta {
   lastGeneratedAt?: string;
   /** /story에서 고른 고민. 다른 기기에서 링크를 열어도 같은 이야기가 나오게 한다 */
   storyConcern?: string;
+  /** 만들 때의 풀이 기준. 적힌 것이 없으면 첫째 기준으로 만든 링크다 */
+  sajuStandard?: SajuStandard;
 }
 
 export interface DestinyReportSnapshot {
@@ -124,10 +127,14 @@ function syncSnapshotToCloud(snapshot: DestinyReportSnapshot): void {
     });
 }
 
+/** 링크를 만들 때의 풀이 기준 */
+export const standardOfSnapshot = (snap: Pick<DestinyReportSnapshot, 'generationMeta'>): SajuStandard => snap.generationMeta?.sajuStandard ?? 1;
+
 export function createDestinySnapshot(
-  input: Omit<DestinyReportSnapshot, 'token' | 'createdAt'>
+  request: Omit<DestinyReportSnapshot, 'token' | 'createdAt'>
 ): DestinyReportSnapshot {
   const all = readAll();
+  const input = { ...request, generationMeta: { sajuStandard: CURRENT_SAJU_STANDARD, ...request.generationMeta } };
 
   const existing = Object.values(all).find(
     s =>
@@ -138,7 +145,9 @@ export function createDestinySnapshot(
       s.birthTime === input.birthTime &&
       s.gender === input.gender &&
       s.userName === input.userName &&
-      s.personaId === input.personaId
+      s.personaId === input.personaId &&
+      // 기준이 다르면 글이 다르다. 전에 보낸 링크는 그대로 두고 새 링크를 만든다
+      standardOfSnapshot(s) === standardOfSnapshot(input)
   );
   if (existing) {
     const updated: DestinyReportSnapshot = {

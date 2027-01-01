@@ -10,6 +10,7 @@ import { CalendarEngine } from '../calendar/calendar-engine.js';
 import { convertLunarToSolar } from '../phase17_25/lunar-calendar.js';
 import { PillarEngine } from '../pillar/pillar-engine.js';
 import { ELEMENT_PRODUCES } from '../saju-core/ten-gods.js';
+import type { SajuStandard } from '../saju-core/saju-standard.js';
 import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { ganjiLabel } from '../saju-ledger/ledger.js';
 import { HARD_KINDS, PAIR_ORDER, branchRelations, stemRelations, type RelationKind } from '../saju-ledger/relations.js';
@@ -144,9 +145,9 @@ export class GunghapEngine {
     };
   }
 
-  private read(input: PersonBirthInput): Reader {
+  private read(input: PersonBirthInput, standard?: SajuStandard): Reader {
     const pillars = this.pillarsFor(input);
-    const { yongshin, heeshin, gishin } = resolveYongshinFromPillars(pillars);
+    const { yongshin, heeshin, gishin } = resolveYongshinFromPillars(pillars, standard);
     return {
       input,
       pillars,
@@ -229,9 +230,9 @@ export class GunghapEngine {
   }
 
   /** 두 사람의 궁합. today는 좋은 날을 고르기 시작하는 날(YYYY-MM-DD) */
-  public calculate(personA: PersonBirthInput, personB: PersonBirthInput, today: string = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10)): GunghapAnalysisResult {
-    const a = this.read(personA);
-    const b = this.read(personB);
+  public calculate(personA: PersonBirthInput, personB: PersonBirthInput, today: string = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10), standard?: SajuStandard): GunghapAnalysisResult {
+    const a = this.read(personA, standard);
+    const b = this.read(personB, standard);
     const stem = this.readStem(a, b);
     const day = this.readBranch('seat', '함께 사는 자리 (태어난 날 아랫글자)', a.pillars.day.branch, b.pillars.day.branch);
     const zodiac = this.readBranch('zodiac', '두 사람의 띠', a.pillars.year.branch, b.pillars.year.branch);

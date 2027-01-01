@@ -49,7 +49,7 @@ describe('그해에 드는 것', () => {
       { type: 'crowd', branches: ['해', '묘'], element: '목' },
       { type: 'gongmang', branch: '미', released: true },
     ]);
-    expect(s.need).toEqual({ element: '화', count: 2, hiddenAt: [], pressedAt: ['month', 'hour'], relievedByYear: true });
+    expect(s.need).toEqual({ element: '화', reason: 'strength', count: 2, hiddenAt: [], pressedAt: ['month', 'hour'], relievedByYear: true });
     expect(s.powers).toEqual(['learn', 'endure']);
   });
 

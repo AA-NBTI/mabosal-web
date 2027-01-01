@@ -16,6 +16,7 @@ import { Phase10UserReportBuilder, ReportDepthMode } from '../phase10/index.js';
 import { ConsultationDialogueEngine } from '../phase11/index.js';
 import { PillarEngine } from '../pillar/pillar-engine.js';
 import { RelationshipEngine } from '../relationship/relationship-engine.js';
+import { CURRENT_SAJU_STANDARD } from '../saju-core/saju-standard.js';
 import { SajuCoreEngine } from '../saju-core/saju-core-engine.js';
 import {
   ImmutabilityAuditCheckResult,
@@ -73,13 +74,14 @@ export class MabosalSessionEngine {
       const rel = this.relationshipEngine.execute({ four_pillars: pil.data.four_pillars });
 
       // 4. Phase 5 Fact Adapter & 21 Ma Signal Engine
-      const fact = MaFactAdapter.createInputFact({
+      const base = MaFactAdapter.createInputFact({
         fourPillars: pil.data.four_pillars,
         sajuCore: core.data,
         relationship: rel.data,
         // 원천 데이터에는 request.gender가 보존되며, 현재 엔진 판단값은 성별에 의해 변조되지 않도록 표준 프로필을 유지합니다.
         spouseProfile: { profileType: 'traditional_male' },
       });
+      const fact = { ...base, saju_standard: request.sajuStandard ?? CURRENT_SAJU_STANDARD };
 
       const signalSet = this.signalEngine.process(fact);
 

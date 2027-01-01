@@ -44,6 +44,8 @@ export type YearCaution =
 
 export interface YongshinNeed {
   element: FiveElement;
+  /** 그 기운이 필요한 까닭. 강약인지, 태어난 철인지 */
+  reason: YongshinResult['reason'];
   count: number;
   /** 겉에는 없지만 아랫글자 속에 용신이 숨어 있는 자리 */
   hiddenAt: NatalPosition[];
@@ -149,7 +151,7 @@ function readPowers(pillars: Array<[NatalPosition, Pillar]>, self: FiveElement, 
 
 export function readYearSigns(fact: YearSignsFact, year: number, options: YearSignsOptions = {}): YearSigns {
   const { four_pillars: natal } = fact;
-  const { yongshin, gishin, dominant, strength, counts } = resolveYongshinFromFact(fact);
+  const { yongshin, gishin, dominant, strength, counts, reason } = resolveYongshinFromFact(fact);
   const target = getYearGanji(year);
   const incoming = BRANCH_INFO[target.branch].element;
   const incomingStem = STEM_INFO[target.stem].element;
@@ -247,6 +249,7 @@ export function readYearSigns(fact: YearSignsFact, year: number, options: YearSi
     STEM_INFO[p.stem].element === yongshin && ELEMENT_CONTROLS[BRANCH_INFO[p.branch].element] === yongshin);
   const need: YongshinNeed = {
     element: yongshin,
+    reason,
     count: counts[yongshin],
     hiddenAt: counts[yongshin] > 0 ? [] : pillars.filter(([, p]) => holds(p.branch, yongshin)).map(([at]) => at),
     pressedAt: pressed.map(([at]) => at),

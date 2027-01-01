@@ -90,16 +90,17 @@ describe('용신·희신은 모든 화면에서 같다', () => {
     }
   });
 
-  it('강약별 규칙: 신강은 식상·관성, 신약은 인성·비겁, 중화는 부족한 오행', () => {
+  it('첫째 기준(전에 산 글): 신강은 식상·관성, 신약은 인성·비겁, 중화는 부족한 오행', () => {
     const fireDay = { year: { stem: '갑', branch: '인' }, month: { stem: '병', branch: '오' }, day: { stem: '병', branch: '술' }, hour: null };
+    const standard = 1;
     for (const c of ['극강', '신강', '중화신강']) {
-      expect(resolveYongshin({ pillars: fireDay, classification: c })).toMatchObject({ yongshin: '토', heeshin: '수' });
+      expect(resolveYongshin({ pillars: fireDay, classification: c, standard })).toMatchObject({ yongshin: '토', heeshin: '수', gishin: '목' });
     }
     for (const c of ['극약', '신약', '중화신약']) {
-      expect(resolveYongshin({ pillars: fireDay, classification: c })).toMatchObject({ yongshin: '목', heeshin: '화' });
+      expect(resolveYongshin({ pillars: fireDay, classification: c, standard })).toMatchObject({ yongshin: '목', heeshin: '화', gishin: '수' });
     }
     // 목2 화3 토1 금0 수0 → 가장 적은 금이 용신, 가장 많은 화가 극하는 금이 희신
-    expect(resolveYongshin({ pillars: fireDay, classification: '중화' })).toMatchObject({
+    expect(resolveYongshin({ pillars: fireDay, classification: '중화', standard })).toMatchObject({
       yongshin: '금', heeshin: '금', dominant: '화', deficient: '금', counts: { 목: 2, 화: 3, 토: 1, 금: 0, 수: 0 },
     });
   });
