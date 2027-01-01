@@ -26,15 +26,16 @@ export function getEvidencePacketFromState(state: AppStateData): { wh: Canonical
   try {
     const session = state.sessionState;
     const req = session?.request;
-    const rawBirthDate = req?.birthDate || '1998-04-12';
+    const rawBirthDate = req?.birthDate;
+    if (!rawBirthDate) return null;
     const rawBirthTime = resolveBirthTime(state);
     const [y, m, d] = rawBirthDate.split('-').map(n => parseInt(n, 10));
     const gender = (state.gender === 'female' || req?.gender === 'female') ? 'female' : 'male';
 
     const wh = warehouseBuilder.buildWarehouse({
-      birthYear: y || 1998,
-      birthMonth: m || 4,
-      birthDay: d || 12,
+      birthYear: y,
+      birthMonth: m,
+      birthDay: d,
       birthTimeRaw: rawBirthTime,
       gender,
       // 세션의 날짜는 이미 양력이다

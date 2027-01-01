@@ -42,14 +42,15 @@ export interface UserSajuProfile {
 
 const STORAGE_KEY_USER_SAJU = 'mm_user_saju_profile';
 
+/** 아직 생일을 받지 않은 프로필. 견본 생일을 넣으면 남의 사주로 풀이하게 되므로 비워 둔다 */
 export const DEFAULT_USER_SAJU_PROFILE: UserSajuProfile = {
   userName: '의뢰인',
-  solarBirthDate: '1993-08-15',
-  birthYear: 1993,
-  birthMonth: 8,
-  birthDay: 15,
-  birthTime: '14:30',
-  isUnknownTime: false,
+  solarBirthDate: '',
+  birthYear: 0,
+  birthMonth: 0,
+  birthDay: 0,
+  birthTime: null,
+  isUnknownTime: true,
   gender: 'male',
   calendarType: 'solar',
   isLeapMonth: false,
@@ -338,6 +339,12 @@ export class UserSajuStore {
     appState.setPaidUser(entitled);
     appState.setActiveTierTab(targetTier);
 
+    // 생일을 모르면 풀이하지 않는다. 결과 화면이 사주 입력을 안내한다
+    if (!profile.solarBirthDate) {
+      appState.clearSession();
+      return;
+    }
+
     try {
       // 1. 고객 전용 4단계 상품 출력 세트 생성
       const commonInput: CommonCaseInput = {
@@ -380,7 +387,12 @@ export class UserSajuStore {
    */
   public static ensureAnalysisReady(targetTier: ProductTierTab = 'PAID'): void {
     const state = appState.getState();
-    const profile = this.getProfileOrDefault();
+    const saved = this.getProfileOrDefault();
+    // 저장된 생일이 없으면 방금 계산한 사주의 생일(이미 양력)을 쓴다
+    const asked = saved.solarBirthDate ? null : state.sessionState?.request;
+    const profile: UserSajuProfile = asked
+      ? { ...saved, solarBirthDate: asked.birthDate, birthTime: asked.birthTime || null, isUnknownTime: !asked.birthTime, gender: asked.gender || saved.gender, calendarType: 'solar', isLeapMonth: false }
+      : saved;
 
     // 프로필의 기본 인적 정보 동기화
     if (!state.userName && profile.userName) appState.setUserName(profile.userName);
@@ -396,6 +408,12 @@ export class UserSajuStore {
 
     // 만약 이미 세션과 상품 출력 세트가 온전히 존재한다면 추가 연산 없이 완료
     if (state.productOutputSet && state.sessionState) {
+      return;
+    }
+
+    // 생일을 모르면 풀이하지 않는다. 결과 화면이 사주 입력을 안내한다
+    if (!profile.solarBirthDate) {
+      appState.clearSession();
       return;
     }
 

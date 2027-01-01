@@ -372,11 +372,12 @@ export class FrontendEngineAdapter {
   }) {
     const currentState = appState.getState();
     const integrated = currentState.integratedResult;
-    const birthDate = integrated?.standardBirthDate?.solar_date_string || '1988-12-10';
+    const birthDate = integrated?.standardBirthDate?.solar_date_string || currentState.sessionState?.request.birthDate;
+    if (!birthDate) throw new Error('생년월일을 먼저 입력해 주세요.');
     // 표준 생년월일(StandardBirthDate)에는 시간이 없다. 고객이 입력한 시간을 직접 읽는다.
     const birthTime = resolveBirthTime(currentState);
-    const gender = currentState.gender || 'female';
-    const troubleText = currentState.userTroubleText || '회사 운영 및 사업 위기';
+    const gender = currentState.gender || 'male';
+    const troubleText = currentState.userTroubleText || '올해 전반적인 흐름과 현실 조언';
 
     const generator = new ProductGenerator();
     const deepResult = generator.generateProduct({
@@ -389,7 +390,7 @@ export class FrontendEngineAdapter {
       selectedSituation: params.selectedSituation,
       additionalContext: params.additionalContext,
       desiredQuestion: params.desiredQuestion,
-      targetYear: 2024,
+      targetYear: new Date().getFullYear(),
     }, { insightDepth: 5, prescription: true });
 
     appState.setSelectedSituation(params.selectedSituation || '');
