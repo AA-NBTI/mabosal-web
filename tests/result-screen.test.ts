@@ -69,8 +69,9 @@ describe('결과 화면은 하나다', () => {
     appState.setPartnerInfo({ name: '지은', gender: 'female', calendarType: 'solar', isLeapMonth: false, birthDate: '1993-09-30', birthTime: '', isHourUnknown: true, relation: '연인' });
     await frontendAdapter.analyzeBirthInfo(SKY);
     appState.setActiveTierTab('CHEMISTRY');
-    expect(show()).toContain('다섯 자리 풀이');
-    expect(generateDownloadableReportText(appState.getState())).toContain('다섯 자리 풀이');
+    expect(show()).toContain('스카이님과 지은님의 여덟 글자를');
+    const text = generateDownloadableReportText(appState.getState());
+    for (const title of ['나와 너', '다툼과 화해', '약속과 첫걸음']) expect(text).toContain(title);
   });
 
   it('사주를 계산하지 못하면 입력 화면으로 돌아가 까닭을 알린다', async () => {

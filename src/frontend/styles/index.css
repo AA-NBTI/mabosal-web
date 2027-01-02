@@ -1454,6 +1454,8 @@ html, body {
     overflow: visible !important;
   }
 
+  /* 머리띠를 담은 틀이 높이 0으로라도 남으면 표지 앞에 빈 쪽이 생긴다 */
+  #app-header-container,
   .mabosal-header,
   .mabosal-site-footer,
   .floating-bottom-dock {
@@ -5355,6 +5357,31 @@ html, body {
 .sl-art { display: block; width: 100%; max-width: 420px; aspect-ratio: 2 / 3; max-height: 460px; object-fit: cover; object-position: center top; margin: 0 auto 1.2rem; border-radius: 16px; }
 .wb-report .wb-letters { margin: 0.5rem 0 0.6rem; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.6; color: var(--primary); }
 .sr-report saju-report-page { display: block; margin: 0 -0.25rem; }
+
+/* 두 사람의 궁합 열다섯 장 */
+.cb-glance { padding: 1.2rem 1.1rem 0.4rem; border: 1px solid rgba(240, 200, 80, 0.3); border-radius: 14px; background: var(--surface-container); }
+.cb-glance h2 { margin: 0 0 0.6rem; font-family: var(--font-serif); font-size: 1.18rem; color: var(--primary); }
+.cb-report .ys-chapter h3, .cb-report .ys-part h3 { margin: 1.9rem 0 0.7rem; font-size: 1.08rem; line-height: 1.5; color: var(--primary); }
+.cb-report section[id] { scroll-margin-top: 80px; }
+.cb-report .cb-rows li { grid-template-columns: 1fr; gap: 0.2rem; padding: 0.75rem 0; line-height: 1.8; }
+.cb-report .cb-rows li b { color: var(--primary); }
+.cb-report .cb-rows li span { color: #dfe2f1; }
+.cb-table { width: 100%; margin: 0.4rem 0 1.5rem; border-collapse: collapse; font-size: 0.94rem; line-height: 1.6; color: #dfe2f1; }
+.cb-table th, .cb-table td { padding: 0.55rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12); text-align: left; vertical-align: top; }
+.cb-table th { font-size: 0.86rem; color: var(--primary); }
+.cb-table td:first-child { font-weight: 700; color: #ffffff; }
+.cb-table .cb-good { color: #7dd8a0; }
+.cb-table .cb-low { color: #fbb36b; }
+.cb-report .cb-basis { margin: 1.3rem 0 0; font-size: 0.84rem; line-height: 1.65; color: var(--text-muted); }
+@media screen and (max-width: 560px) {
+  .cb-wide, .cb-wide tbody { display: block; }
+  .cb-wide thead { display: none; }
+  .cb-wide tr { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+  .cb-wide td { flex: 1 0 100%; padding: 0; border: 0; }
+  .cb-wide td:nth-child(2), .cb-wide td:nth-child(3) { flex: 0 1 auto; font-size: 0.9rem; }
+  .cb-wide td:nth-child(2)::before, .cb-wide td:nth-child(3)::before, .cb-wide td:nth-child(5)::before { content: attr(data-label) " "; color: var(--text-muted); }
+}
+@media print { .cb-table tr, .cb-rows li { break-inside: avoid; } }
 .sl-question { font-size: 1.3rem; line-height: 1.6; font-weight: 800; color: #f0c850; text-align: center; word-break: keep-all; }
 .sl-decade { margin: 1rem 0; padding: 1rem; border: 1px solid rgba(240, 200, 80, 0.25); border-radius: 14px; }
 .sl-decade-on { border-color: #f0c850; }

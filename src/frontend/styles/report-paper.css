@@ -847,3 +847,56 @@
 .result-view-container.result-view-container .pn-question {
   color: #8a6508 !important;
 }
+
+/* ── 두 사람의 궁합 ── */
+.cb-report.cb-report.cb-report .cb-glance {
+  padding: 5mm 6mm 2mm !important;
+  background: #fdf8ea !important;
+  border: 0.3mm solid #d6c594 !important;
+  border-radius: 1.5mm !important;
+  break-inside: avoid;
+}
+
+.cb-report.cb-report.cb-report .cb-glance h2,
+.cb-report.cb-report.cb-report .ys-chapter h3,
+.cb-report.cb-report.cb-report .ys-part h3,
+.cb-report.cb-report.cb-report .ys-chapter h2 span,
+.cb-report.cb-report.cb-report .ys-eyebrow,
+.cb-report.cb-report.cb-report .cb-rows li b,
+.cb-report.cb-report.cb-report .cb-table th {
+  color: #8a6508 !important;
+}
+
+.cb-report.cb-report.cb-report .ys-chapter {
+  padding-top: 9mm !important;
+}
+
+.cb-report.cb-report.cb-report .ys-chapter h2 {
+  margin-bottom: 4mm !important;
+  padding-bottom: 2mm !important;
+  border-bottom: 0.3mm solid #d6c594 !important;
+}
+
+.cb-report.cb-report.cb-report .cb-rows li,
+.cb-report.cb-report.cb-report .cb-table th,
+.cb-report.cb-report.cb-report .cb-table td {
+  border-color: #e6dcbd !important;
+}
+
+.cb-report.cb-report.cb-report .cb-table:not(.cb-wide) {
+  break-inside: avoid;
+}
+
+.cb-report.cb-report.cb-report .cb-table .cb-good {
+  color: #047857 !important;
+}
+
+.cb-report.cb-report.cb-report .cb-table .cb-low {
+  color: #b8400c !important;
+}
+
+.cb-report.cb-report.cb-report .cb-basis,
+.cb-report.cb-report.cb-report .ys-notice {
+  color: #6b5d3a !important;
+  font-size: 9pt !important;
+}

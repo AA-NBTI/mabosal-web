@@ -14,7 +14,7 @@ import { appState } from '../src/frontend/state/app-state.js';
 import { partnerProfile, UserSajuStore } from '../src/frontend/state/user-saju-store.js';
 import { FunnelCheckoutHelper } from '../src/frontend/views/pages/FunnelCheckoutHelper.js';
 import { renderWallBookView } from '../src/frontend/views/WallBookView.js';
-import { STANDARD_5_SINCE, type SajuStandard } from '../src/modules/saju-core/saju-standard.js';
+import { STANDARD_5_SINCE, STANDARD_7_SINCE, type SajuStandard } from '../src/modules/saju-core/saju-standard.js';
 import { buildSajuReport } from '../src/modules/saju-report/index.js';
 import { MAX_SAJU_INPUT_BYTES } from '../supabase/functions/portone-payment/guest-order.js';
 
@@ -45,7 +45,7 @@ describe('운명 감정서 세트', () => {
     expect(html.includes(fixHanjaJosa(report.content))).toBe(true);
     expect(generateDownloadableReportText(appState.getState())).toBe(report.text);
     for (const tier of ['YEAR_2027', 'PAID', 'WALL_BOOK']) expect(open(id, tier).length, tier).toBeGreaterThan(5000);
-    expect(open(id, 'CHEMISTRY')).not.toContain('다섯 자리 풀이');
+    expect(open(id, 'CHEMISTRY')).not.toMatch(/다섯 자리 풀이|cb-report/);
   });
 
   it('해법서가 생기기 전에 산 세트는 산 날 권한 그대로 열린다', () => {
@@ -54,7 +54,7 @@ describe('운명 감정서 세트', () => {
   });
 
   it('감정서는 어느 기준으로 산 글이든 빈칸 없이 만들어진다', () => {
-    for (const standard of [1, 2, 3, 4, 5, 6] as SajuStandard[]) {
+    for (const standard of [1, 2, 3, 4, 5, 6, 7] as SajuStandard[]) {
       for (const [birthDate, birthTime] of [['1990-05-12', '09:20'], ['2001-08-30', null]] as const) {
         expect(buildSajuReport({ name: '나래', birthDate, birthTime, gender: 'female', year: 2027, standard }).text, `${standard} ${birthDate}`).not.toMatch(/undefined|NaN|\[object/);
       }
@@ -94,8 +94,25 @@ describe('궁합 세트', () => {
     expect(report).toContain('하루님의 사주 감정서');
     const both = open(id, 'CHEMISTRY', 'partner');
     expect(appState.getState()).toMatchObject({ userName: '스카이', viewPerson: 'me', partnerInfo: { name: '하루' } });
-    expect(both).toContain('스카이님과 하루님의 사주를');
+    expect(both).toContain('스카이님과 하루님의 여덟 글자를');
+    expect(both.match(/class="ys-chapter"/g)).toHaveLength(15);
     expect(tabs(both)).toEqual(['스카이님', '하루님', '두 사람의 궁합']);
+  });
+
+  it('열다섯 장이 생기기 전에 산 궁합은 산 날의 글 그대로 열린다', () => {
+    const before = new Date(Date.parse(STANDARD_7_SINCE) - 1000).toISOString();
+    const html = open(buy('prod-saju-couple', before), 'CHEMISTRY');
+    expect(html).toContain('다섯 자리 풀이');
+    expect(html).not.toContain('cb-report');
+    expect(generateDownloadableReportText(appState.getState())).toContain('다섯 자리 풀이');
+  });
+
+  it('어느 글이든 종이용 틀 안에 있어 PDF의 글자가 보인다', () => {
+    // 이 틀이 빠지면 어두운 화면용 밝은 글자가 흰 종이에 그대로 찍힌다. 감정서만 인쇄본을 따로 연다
+    const id = buy('prod-saju-couple');
+    for (const who of ['me', 'partner']) {
+      for (const tier of ['WALL_BOOK', 'YEAR_2027', 'PAID', 'CHEMISTRY']) expect(open(id, tier, who), `${who} ${tier}`).toMatch(/class="result-view-container [^"]*(report|result-view)/);
+    }
   });
 
   it('궁합 세트가 아닌 주문에서는 상대방의 글을 열지 않는다', () => {

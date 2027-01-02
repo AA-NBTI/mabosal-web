@@ -34,6 +34,7 @@ import { gunghapEngine, type GunghapAnalysisResult, type GunghapPerson, type Gun
 import { AppStateData } from '../state/app-state.js';
 import { renderAffiliatePromoBanner, renderEmptySajuGuideView, renderPartnerGuideView } from '../components/common-components.js';
 import { renderReportTocBox } from '../components/tier-templates.js';
+import { getCoupleBookMarkdown, renderCoupleBookView, usesCoupleBook } from './CoupleBookView.js';
 import { escapeHtml, renderYearStoryView } from './YearStoryView.js';
 import { renderTopicYearReport } from './TopicYearReport.js';
 
@@ -66,6 +67,7 @@ const SIDE_LABEL: Record<GunghapSide, string> = { help: '돕는 자리', hard: '
 
 /** 받아 두는 글. 화면과 같은 엔진 결과를 쓴다 */
 export function getChemistryMarkdown(state: AppStateData): string {
+ if (usesCoupleBook(state)) return getCoupleBookMarkdown(state);
  const result = readGunghap(state);
  if (!result) return '## 두 사람의 궁합\n\n상대방의 생년월일을 입력하시면 풀이해 드립니다.';
  const [a, b] = [result.personA, result.personB];
@@ -87,6 +89,8 @@ export function getChemistryMarkdown(state: AppStateData): string {
  * 2. 두 사람의 궁합. 엔진이 준 값을 보여 주기만 한다
  */
 export function renderChemistrySingleProductView(state: AppStateData): string {
+ const book = usesCoupleBook(state) ? renderCoupleBookView(state) : null;
+ if (book) return book;
  const result = readGunghap(state);
  if (!result) {
  return state.sessionState ? renderPartnerGuideView() : renderEmptySajuGuideView('두 사람의 궁합');

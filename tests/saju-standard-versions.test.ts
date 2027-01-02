@@ -8,7 +8,7 @@ import { acceptGuestOrder } from '../src/frontend/modules/entitlement/guest-rece
 import { createDestinySnapshot, standardOfSnapshot } from '../src/frontend/modules/report-snapshot/report-snapshot-store.js';
 import { appState } from '../src/frontend/state/app-state.js';
 import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
-import { CURRENT_SAJU_STANDARD, STANDARD_2_SINCE, STANDARD_3_SINCE, STANDARD_4_SINCE, STANDARD_5_SINCE, STANDARD_6_SINCE, standardOfPurchase } from '../src/modules/saju-core/saju-standard.js';
+import { CURRENT_SAJU_STANDARD, STANDARD_2_SINCE, STANDARD_3_SINCE, STANDARD_4_SINCE, STANDARD_5_SINCE, STANDARD_6_SINCE, STANDARD_7_SINCE, standardOfPurchase } from '../src/modules/saju-core/saju-standard.js';
 import { seasonElements } from '../src/modules/saju-core/season-table.js';
 import { resolveYongshinFromFact, resolveYongshinFromPillars } from '../src/modules/saju-core/yongshin-resolver.js';
 
@@ -23,6 +23,8 @@ const BEFORE_5 = new Date(Date.parse(STANDARD_5_SINCE) - 1000).toISOString();
 const AFTER_5 = new Date(Date.parse(STANDARD_5_SINCE)).toISOString();
 const BEFORE_6 = new Date(Date.parse(STANDARD_6_SINCE) - 1000).toISOString();
 const AFTER_6 = new Date(Date.parse(STANDARD_6_SINCE)).toISOString();
+const BEFORE_7 = new Date(Date.parse(STANDARD_7_SINCE) - 1000).toISOString();
+const AFTER_7 = new Date(Date.parse(STANDARD_7_SINCE)).toISOString();
 /** 1990-05-12 09:20 정축일주. 첫째 기준은 흙, 둘째 기준은 쇠 */
 const sajuInput = { userName: '손님', solarBirthDate: '1990-05-12', birthTime: '09:20', gender: 'male' as const, calendarType: 'solar' as const };
 const order = (paidAt?: string) => ({ orderId: 'T-1', productId: 'prod-saju-all', reportTier: 'YEAR_2027', status: 'completed', deliveryType: 'saju_report', category: 'report', sajuInput, paidAt });
@@ -39,7 +41,7 @@ describe('산 글은 산 날의 기준으로 연다', () => {
   beforeEach(() => appState.clearSession());
 
   it('결제한 때로 기준을 가르고, 알 수 없으면 글을 바꾸지 않는다', () => {
-    expect([BEFORE, AFTER, BEFORE_3, AFTER_3, BEFORE_4, AFTER_4, BEFORE_5, AFTER_5, BEFORE_6, AFTER_6, '', undefined, null, '모름'].map(standardOfPurchase)).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 1, 1, 1, 1]);
+    expect([BEFORE, AFTER, BEFORE_3, AFTER_3, BEFORE_4, AFTER_4, BEFORE_5, AFTER_5, BEFORE_6, AFTER_6, BEFORE_7, AFTER_7, '', undefined, null, '모름'].map(standardOfPurchase)).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 1, 1, 1, 1]);
     // 데이터베이스가 주는 모양으로 적혀 있어도 같다
     expect(standardOfPurchase(BEFORE.replace('T', ' ').replace('Z', '+00:00'))).toBe(1);
     expect(standardOfPurchase(AFTER.replace('T', ' ').replace('Z', '+00:00'))).toBe(2);
@@ -58,6 +60,8 @@ describe('산 글은 산 날의 기준으로 연다', () => {
     expect(opened()).toEqual([5, '금']);
     UserSajuStore.ensureAnalysisReadyFromOrder(order(AFTER_6), true);
     expect(opened()).toEqual([6, '금']);
+    UserSajuStore.ensureAnalysisReadyFromOrder(order(AFTER_7), true);
+    expect(opened()).toEqual([7, '금']);
   });
 
   it('주문번호 없이 상품으로 열어도 산 날의 기준을 찾고, 무료는 지금 기준이다', () => {

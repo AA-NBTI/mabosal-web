@@ -34,7 +34,7 @@ export const STORY_BUNDLE: StoryProduct = {
 /** 궁합 세트. 정가는 두 사람 몫을 더한 값이고, 궁합과 감정서는 셈에 넣지 않는다 */
 export const COUPLE_BUNDLE: StoryProduct = {
   id: 'prod-saju-couple', title: '궁합 세트', price: 99000, originalPrice: SET_ORIGINAL * 2,
-  line: '나와 상대방의 운명 감정서 세트 두 벌, 그리고 두 사람의 궁합',
+  line: '나와 상대방의 운명 감정서 세트 두 벌, 그리고 두 사람의 궁합 열다섯 장',
 };
 
 /** 할인율(%). 모든 상품이 정가 대비로 같은 셈을 쓴다 */

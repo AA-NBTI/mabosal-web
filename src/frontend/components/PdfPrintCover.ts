@@ -13,6 +13,8 @@ export interface PdfCoverOptions {
   birthSummary: string;
   dayPillar: string;
   chapterCount: number;
+  /** 수록 분량을 따로 적을 때 */
+  volume?: string;
   documentCode?: string;
   coverImage?: string;
 }
@@ -69,7 +71,7 @@ export function renderPdfReportCover(options: PdfCoverOptions): string {
               </tr>
               <tr>
                 <th>수록 분량</th>
-                <td>총 ${options.chapterCount}개 정밀 분석 챕터 · 원국·오행·운세 시각화 포함</td>
+                <td>${escapePdfHtml(options.volume ?? `총 ${options.chapterCount}개 정밀 분석 챕터 · 원국·오행·운세 시각화 포함`)}</td>
               </tr>
             </tbody>
           </table>

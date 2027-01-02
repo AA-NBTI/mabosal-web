@@ -63,7 +63,7 @@ export function renderWallBookView(state: AppStateData): string {
   const book = readWallBook(state);
   if (!book) return renderEmptySajuGuideView('내 벽의 해법서');
   return `
-  <div class="ys-report ls-report wb-report">
+  <div class="result-view-container single-product-view ys-report ls-report wb-report">
     <header class="ys-head">
       <span class="ys-eyebrow">내 벽의 해법서</span>
       <h1>${escapeHtml(book.title)}</h1>
