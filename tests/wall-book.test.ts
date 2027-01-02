@@ -76,6 +76,16 @@ describe('벽의 해법서', () => {
     expect(seen.size).toBe(20);
   });
 
+  it('마를 부르는 말은 편마다 다르고, 다 된 일에서 멈춘다는 말은 배우는 벽에만 쓴다', () => {
+    const calls = SAMPLES.slice(1).map(([, date, time, key]) => {
+      const found = toMarkdown(buildWallBook(factOf(date, time), '나래')!).split('\n').flatMap(line => /^(.+?) \*\*마가 끼었다고/.exec(line)?.[1] ?? []);
+      expect(found, key).toHaveLength(1);
+      if (!key.startsWith('learn/')) expect(found[0], key).not.toMatch(/거의|다 된|마지막|바로 전|때가 되면|만하면|끝내/);
+      return found[0];
+    });
+    expect(new Set(calls).size).toBe(19);
+  });
+
   it('스카이는 본보기 귀문관살 글을 그대로 받는다', () => {
     const sky = factOf('1975-12-04', '23:40');
     expect(buildWallBook(sky, '스카이')).toEqual(buildGwimunStory(sky as never, '스카이'));
