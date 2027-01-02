@@ -5358,4 +5358,13 @@ html, body {
 .sl-rows li small { grid-column: 2; opacity: 0.75; line-height: 1.5; }
 .sl-rows li.sl-none { opacity: 0.42; }
 @media print { .sl-art { display: none; } .sl-rows li.sl-none { opacity: 0.6; } .sl-question { color: #000; } }
-.ms-letter-hidden { opacity: 0.35; filter: blur(1px); }
+.ms-letters i { display: block; color: #93a0b8; font-size: 0.74rem; font-style: normal; line-height: 1.7; }
+.ms-letters b { display: block; font-size: 1.6rem; }
+.ms-letters b em { margin-left: 0.2rem; color: #cbd5e1; font-size: 0.78rem; font-style: normal; vertical-align: middle; }
+.ms-letters b[data-el="목"] { color: #7cc48f; }
+.ms-letters b[data-el="화"] { color: #ef8a7a; }
+.ms-letters b[data-el="토"] { color: #e0b65a; }
+.ms-letters b[data-el="금"] { color: #e6e9ef; }
+.ms-letters b[data-el="수"] { color: #7fb0ea; }
+.ms-letters .ms-letter-me { border-color: rgba(242, 202, 80, 0.85); }
+.ms-letters .ms-letter-none b { padding-top: 2.4rem; color: #93a0b8; font-size: 0.95rem; }

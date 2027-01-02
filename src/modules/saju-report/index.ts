@@ -20,7 +20,7 @@ import { readLuck } from '../saju-core/luck-rule.js';
 import { SinsalCoreEngine, SAMHAP_12SINSAL_MAP } from '../sinsal/sinsal-core-engine.js';
 import { SINSAL_DEFINITIONS } from '../sinsal/sinsal-db.js';
 import { readNatalSals } from '../year-signs/natal-treasures.js';
-import { CORE_OVER, coreLine, readCore, readYearSigns, type PowerType, type YearSignsFact } from '../year-signs/index.js';
+import { CORE_OVER, coreLine, readCore, readWall, readYearSigns, WALL_SAL_NAME, type PowerType, type YearSignsFact } from '../year-signs/index.js';
 import { getSamjae, SAMJAE_PHASE_NAME } from '../year-signs/samjae.js';
 import { AnnualMonthlyDailyEngine } from '../luck/annual-monthly-daily.js';
 import { classifyLuckMonths, type MonthCause, type MonthKindResult } from '../luck/month-kind-engine.js';
@@ -214,6 +214,8 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const signFact = { ...fact, four_pillars: P } as unknown as YearSignsFact;
   const over = readYearSigns(signFact, YEAR).powers[0];
   const core = readCore(signFact, over);
+  /** 벽과 뜻이 맞는 마. 무료 글, 총운, 신년운과 같은 것이다 (기준서 3장 "벽과 마") */
+  const wall = readWall(signFact, over);
   const domGroup = ({ endure: '비겁', nurture: '식상', build: '재성', guard: '관성', learn: '인성' } as Record<PowerType, X.Group>)[over];
   const zeroEl = ELS.filter(e => elCount[e] === 0);
   const topEl = ELS.slice().sort((a, b) => elCount[b] - elCount[a] || (a === y.dominant ? -1 : b === y.dominant ? 1 : 0))[0]!;
@@ -548,7 +550,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
 
   // 22. 총평
   sec('22', '총평', '', false);
-  p(`${NAME}님은 ${X.SEASON_NAME[month.branch]}에 태어난 ${S.image}입니다. ${core ? `${CORE_OVER[core.over]} 막힌 것은 <b>${coreLine(core)}</b> 이 감정서에서 하나만 기억한다면 이것입니다.` : geokText.what}`);
+  p(`${NAME}님은 ${X.SEASON_NAME[month.branch]}에 태어난 ${S.image}입니다. ${core ? `${CORE_OVER[core.over]} 막힌 것은 <b>${coreLine(core)}</b> 이 감정서에서 하나만 기억한다면 이것입니다.${wall?.sal ? ` 타고난 글자 가운데 이 모습을 닮은 것이 <b>${WALL_SAL_NAME[wall.sal]}</b>입니다.` : ''}` : geokText.what}`);
   p(`가장 필요한 것은 ${EL(y.yongshin)}, ${yong.what}입니다. ${strength === 'strong' ? '이미 가진 것이 많으니 더 채우는 일보다 꺼내 쓰는 일이 먼저입니다.' : strength === 'weak' ? '혼자 버티는 일보다 힘을 채우는 일이 먼저입니다.' : '치우친 곳을 고르게 하는 일이 먼저입니다.'}`);
   const themeOf = (d: { stem: HeavenlyStem; branch: EarthlyBranch }): string => `${X.DECADE_THEME[stemGod(me, d.stem)]} ${X.DECADE_USE[verdictOf(d.stem, d.branch)]}`;
   if (nowD) p(`지금은 ${nowD.startAge}~${nowD.endAge}세 ${gz(nowD.stem, nowD.branch)} 대운입니다. ${themeOf(nowD)}${comeGood ? ` 다음에 올 호운은 ${comeGood.startAge}세부터의 ${gz(comeGood.stem, comeGood.branch)} 대운입니다. ${X.DECADE_THEME[stemGod(me, comeGood.stem)]}` : ''}`);

@@ -1,7 +1,7 @@
 /**
  * 평생 총운: 기승전결 네 장, 붙임, 열 해마다의 운, 사주 원장 (대본: docs/stories/chongun-sky.md)
  * - 기: 타고난 모순을 묻는다 → 승: 막는 것을 몰아 보여 준다 → 전: 알고 보니 → 결: 장점을 키우고 물음에 답한다
- * - 마는 무료 글과 같은 것(readMa)을 말한다. 신년운과 달리 특정한 해의 일은 말하지 않는다
+ * - 벽과 마는 무료 글과 같은 것(readWall)을 말한다. 넷째 기준까지 산 글은 readMa가 고른 마를 말한다. 신년운과 달리 특정한 해의 일은 말하지 않는다
  * - 힘이 떨어지는 대운은 떨어진다고 말하지 않고, 그때 할 일을 말한다 (docs/saju-standard.md)
  */
 
@@ -10,9 +10,9 @@ import type { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem } from '../.
 import type { DaewoonWarehouseRecord } from '../../../modules/life-analysis/life-analysis-warehouse.js';
 import { ELEMENT_CONTROLS, ELEMENT_PRODUCES, TenGodsEngine } from '../../../modules/saju-core/ten-gods.js';
 import { SINSAL_DEFINITIONS } from '../../../modules/sinsal/sinsal-db.js';
-import { readCore, readCoreTurn, readTreasures, type PowerType, type YearSignsFact } from '../../../modules/year-signs/index.js';
+import { readCore, readCoreTurn, readWall, readYearSigns, readTreasures, type PowerType, type YearSignsFact } from '../../../modules/year-signs/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
-import { BORN_SEASON, fillPlaces, readMa } from '../main-story/index.js';
+import { BORN_SEASON, fillPlaces, readMa, WALL_SAL_TEXT, WALL_TEXT } from '../main-story/index.js';
 import { buildIncomingLedger, buildNatalLedger, incomingRelations, natalRelations, HARD_KINDS, NOBLE_BRANCHES, POSITION_NAME, type LedgerRow, type LedgerSection, type RelationKind } from '../../../modules/saju-ledger/index.js';
 import { openingOf, SEASON_OF } from './openings.js';
 import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
@@ -105,6 +105,8 @@ const FAMILY_LINE: Record<PowerType, { parents: string; later: string }> = {
   guard: { parents: '기대와 규칙이 분명한 모양', later: '뒷날까지 책임지고 맡는 자리가 있는 모양' },
 };
 
+const POWER_WORD: Record<PowerType, string> = { learn: '배우는', endure: '견디는', nurture: '살리는', build: '일구는', guard: '지키는' };
+
 /** 상대 글자가 나에게 하는 일 */
 function powerFor(self: FiveElement, other: FiveElement): PowerType {
   if (self === other) return 'endure';
@@ -115,8 +117,12 @@ function powerFor(self: FiveElement, other: FiveElement): PowerType {
 
 export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeStoryInput): LifeStory {
   const { four_pillars: pillars } = fact;
-  const { sal, ma, plan } = readMa(fact, input);
-  const { powers: [main, second], need, strength } = plan.signs;
+  const { powers: [main, second], need, strength } = readYearSigns(fact, input.year, { birthYear: input.birthYear, daewoonBranch: input.decade?.branch });
+  const wall = readWall(fact, main);
+  const old = readMa(fact, input);
+  const sal = wall ? wall.sal : old.sal;
+  /** 오늘 할 일과, 어떤 사람인가 */
+  const ma = wall?.sal ? WALL_SAL_TEXT[wall.sal] : old.ma;
   /** 핵심 하나. 셋째 기준까지의 글에는 없다 */
   const core = readCore(fact, main);
   const me = pillars.day.stem;
@@ -148,7 +154,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
   const nearer = best && records.find(r => r.startYear > input.year && r.startYear < best.startYear && (isStrong(r) || turnOf(r) === 'key'));
   const turn: LifeTurn = best ? (best.startAge >= LATE_AGE ? 'late' : 'ahead') : now && (now.level === '대길' || now.level === '호운') ? 'now' : 'steady';
 
-  const fill = (text: string): string => (pillars.hour ? fillPlaces(fact, sal, text) : fillPlaces(fact, sal, text).replaceAll('여덟 글자', '여섯 글자')).replaceAll('{N}', `${name}님`);
+  const fill = (text: string): string => (pillars.hour ? fillPlaces(fact, sal, text, wall?.at) : fillPlaces(fact, sal, text, wall?.at).replaceAll('여덟 글자', '여섯 글자')).replaceAll('{N}', `${name}님`);
   /** 지난 열 해를 부르는 말 */
   const pastOf = (r: LifeDecadeRecord): string => `${DECADE_SKY[skyOf(r)].replace(/됩니다$/, '되는').replace(/나옵니다$/, '나오는').replace(/늘어납니다$/, '늘어나는')} 때`;
   const chapter = ([title, hanja]: [string, string], about: string, paragraphs: Array<string | undefined | null | false>): LifeChapter =>
@@ -169,7 +175,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       ? `같은 ${needWord}${pickJosa(needWord, '이라도', '라도')} 사람마다 하는 일이 다릅니다. {N}에게 ${needWord} 기운은 **${KEY_ROLE[core.key]}**입니다. ${needState}`
       : `그런데 {N}은 이 기운을 이미 넉넉히 타고났습니다. 그래서 더 채우는 것보다, 가진 것을 움직여 줄 짝을 곁에 두는 일이 먼저입니다. 그 짝이 ${keyWord} 기운이고, {N}에게는 **${KEY_ROLE[core.key]}**입니다.`;
 
-  const opening = openingOf(me, pillars.month.branch);
+  const opening = openingOf(me, pillars.month.branch, !!wall);
   const natal = natalRelations({ ...pillars, hour: pillars.hour ?? null } as FourPillars);
   const told = new Set(natal.filter(n => (sal === 'gwi_mun' && n.kind === '귀문') || (sal === 'won_jin' && n.kind === '원진')).map(n => n.letters));
   const hard: string[] = [];
@@ -185,7 +191,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
   }
   const ledger = buildNatalLedger(pillars as FourPillars, `${strength === 'strong' ? '신강' : strength === 'weak' ? '신약' : '중화'}, ${STRENGTH_WORD[strength]}`);
   const salSection = ledger[ledger.length - 1];
-  const lucky = LUCKY_SALS.flatMap(id => {
+  const lucky = LUCKY_SALS.filter(id => id !== wall?.sal).flatMap(id => {
     const def = SINSAL_DEFINITIONS[id];
     const found = def && salSection.rows.find(row => row.present && row.name === def.name);
     return found ? [`- **${found.name}**: ${found.note}`] : [];
@@ -202,12 +208,21 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       STRENGTH_LIFE[strength],
     ]),
     chapter(['호사다마', '好事多魔'], '막히는 까닭', [
-      '그런데 타고난 길이 처음부터 평탄하지는 않았습니다. 좋은 일에는 마가 많이 낀다는 말이 **호사다마**입니다. 일이 될 듯하다가 까닭 없이 어그러질 때 옛사람들은 “마가 끼었다”고 했습니다. 마는 처음부터 안 될 일에는 끼지 않습니다. 될 만한 일에 낍니다.',
-      `{N}의 일생에 자주 끼는 마는 **${ma.ma}**입니다.`,
-      sal ? SAL_LIFE[sal].what : '{N}의 사주에 이름난 살은 없습니다. 그러니 이 마는 어떤 살이 불러온 것이 아닙니다. 가장 많이 타고난 힘이 넘칠 때 생깁니다.',
-      sal ? SAL_LIFE[sal].life : undefined,
-      sal ? MA_FACE[main].replace('앞에서 말한', '뒤에서 이야기할') : MA_FACE[main].replace('이 마를 키우는 것이 하나 더 있습니다. 앞에서 말한', '그 힘은 바로 {N}이 타고난'),
-      hard.length > 0 && '마 하나로 끝나지 않습니다. 여덟 글자를 더 펴 보면 막는 것이 또 있습니다.',
+      ...(wall ? [
+        '그런데 타고난 길이 처음부터 평탄하지는 않았습니다. 좋은 일에는 마가 많이 낀다는 말이 **호사다마**입니다. 여기서 마는 귀신이 아닙니다. 될 만한 일 앞을 가로막는 **벽** 같은 것입니다. 벽은 누구에게나 하나씩 있지만, 생긴 모양은 사람마다 다릅니다.',
+        `{N}의 일생을 막는 벽은 **${WALL_TEXT[main].name}**입니다. ${WALL_TEXT[main].why}`,
+        MA_FACE[main],
+        sal && `이 벽을 닮은 글자도 타고났습니다. ${SAL_LIFE[sal].what}`,
+        sal && SAL_LIFE[sal].life,
+        !sal && WALL_TEXT[main].stands,
+      ] : [
+        '그런데 타고난 길이 처음부터 평탄하지는 않았습니다. 좋은 일에는 마가 많이 낀다는 말이 **호사다마**입니다. 일이 될 듯하다가 까닭 없이 어그러질 때 옛사람들은 “마가 끼었다”고 했습니다. 마는 처음부터 안 될 일에는 끼지 않습니다. 될 만한 일에 낍니다.',
+        `{N}의 일생에 자주 끼는 마는 **${old.ma.ma}**입니다.`,
+        sal ? SAL_LIFE[sal].what : '{N}의 사주에 이름난 살은 없습니다. 그러니 이 마는 어떤 살이 불러온 것이 아닙니다. 가장 많이 타고난 힘이 넘칠 때 생깁니다.',
+        sal ? SAL_LIFE[sal].life : undefined,
+        `${sal ? '이 마를 키우는 것이 하나 더 있습니다. 뒤에서 이야기할' : '그 힘은 바로 {N}이 타고난'} ${POWER_WORD[main]} 힘입니다. ${MA_FACE[main]}`,
+      ]),
+      hard.length > 0 && `${wall ? '벽' : '마'} 하나로 끝나지 않습니다. 여덟 글자를 더 펴 보면 막는 것이 또 있습니다.`,
       ...hard,
       need.count === 0
         ? `게다가 {N}에게 꼭 필요한 ${needWord} 기운은 여덟 글자 겉에 하나도 없습니다.`
@@ -220,7 +235,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       flip.flip.replace(/^그런데 /, ''),
       power.meaning,
       `${power.shown} ${power.use}`,
-      `여기에 **${{ learn: '배우는', endure: '견디는', nurture: '살리는', build: '일구는', guard: '지키는' }[second]} 힘**이 하나 더 있습니다. ${pairText.why} 그런데 {N}은 둘을 함께 가지고 있어, **${pairText.both}**`,
+      `여기에 **${POWER_WORD[second]} 힘**이 하나 더 있습니다. ${pairText.why} 그런데 {N}은 둘을 함께 가지고 있어, **${pairText.both}**`,
       treasure && `흔하지 않은 것도 하나 가지고 태어났습니다. ${TREASURE_TEXT[treasure.type].body}`,
       lucky.length > 0 && `그리고 {N}의 편에 서는 이름들이 있습니다.\n${lucky.join('\n')}`,
       `무엇이 도움이 될까요. ${needWhy(self, need)} 이렇게 한쪽으로 기운 것을 바로잡아 주는 기운을 **용신**이라고 합니다. ${needMeans}`,

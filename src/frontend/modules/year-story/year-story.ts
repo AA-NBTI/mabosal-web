@@ -10,16 +10,17 @@ import { NOBLE_BRANCHES, getSolarPeriodLabel, getYearlyDayPicks } from '../../..
 import { BRANCH_ANIMAL, classifyLuckMonths, type MonthKindResult, type NatalPosition } from '../../../modules/luck/month-kind-engine.js';
 import { ELEMENT_CONTROLS } from '../../../modules/saju-core/ten-gods.js';
 import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-resolver.js';
-import { planYearStory, readCore, readNatalSals, type GiftType, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
+import { planYearStory, readCore, readCoreTurn, readNatalSals, type CoreReading, type GiftType, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
 import { splitPeriod } from '../month-flow/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
+import { WALL_TEXT, wallShows } from '../main-story/walls.js';
 import { pickJosa } from '../text/josa.js';
 import { YEAR_MONEY_KEY } from './core-2027.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';
 import { bondParagraphs, workParagraphs, type WorkBondInput } from './work-bond-2027.js';
 import {
-  FEAR_TEXT, GIFT_TEXT, needWhy, PAPER_TEXT, POWER_ORDER, POWER_PAIR, POWER_VERB, PRESSED_BY, SAL_TEXT, STEM_TEXT, TREASURE_TEXT,
+  FEAR_TEXT, GIFT_TEXT, needWhy, PAPER_TEXT, POWER_ORDER, POWER_PAIR, POWER_VERB, PRESSED_BY, SAL_TEXT, STEM_TEXT, TREASURE_TEXT, WALL_SCENE,
   type OpeningFear, type Title,
 } from './texts-2027.js';
 
@@ -122,6 +123,15 @@ function todoOf(m: MonthKindResult): string {
 
 const KIND_NAME = { lucky: '행운달', magi: '마기달', plain: '평달' } as const;
 
+/** 2027년에 벽이 낮아지는가 높아지는가. 무료 글의 마지막 물음에 답한다 */
+function wallIn2027(core: CoreReading, months: string): string {
+  const year = readCoreTurn(core, '정', '미');
+  const answer = year === 'key' ? '{N}의 벽은 2027년에 **낮아집니다.** 막힌 것을 풀어 주는 기운이 한 해 내내 들어와 있습니다.'
+    : year === 'over' ? '{N}의 벽은 2027년에 **높아지기 쉽습니다.** 나쁜 해라는 말이 아닙니다. 늘 하던 대로 하면 벽이 더 높아지니, 푸는 쪽으로 먼저 움직이라는 뜻입니다.'
+      : '{N}의 벽은 2027년에 **크게 달라지지 않습니다.** 해가 대신 넘겨주지는 않지만, 더 높아지지도 않습니다.';
+  return `${answer} ${months ? `한 해 가운데 가장 낮아지는 때는 ${months}입니다. 그때까지 기다리지 말고, 그때 넘을 일을 오늘 하나 정해 두세요.` : ''}`.trim();
+}
+
 export function buildYearStory(fact: YearSignsFact, name: string, input: YearStoryInput = {}): YearStory {
   const N = `${name}님`;
   const { birthYear, decade, bestDecade } = input;
@@ -173,23 +183,35 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
 
   // ── 겁나는 이름과 타고난 살
   const closing = '여기까지만 보면 새해는 엎드려 지나갈 해입니다. 그런데 아직 펴지 않은 글자가 남아 있습니다.';
+  const { wall } = plan;
+  /** 벽과 뜻이 맞는 마가 없으면 벽이 한 장의 주인공이 된다 */
+  const wallAlone = plan.chapters.some(c => c.role === 'wall');
+  const toWall = wall && !wallAlone && `{N}을 가로막는 벽은 **${WALL_TEXT[wall.wall].name}**입니다. ${wallShows(wall)}`;
   if (plan.fear?.from === 'year') {
     const { title, scene } = FEAR_TEXT[plan.fear.type as OpeningFear];
     add(title, [
       ...scene,
       turn.gift === 'bok_samjae' && '그런데 삼재에는 사람들이 잘 모르는 이름이 하나 더 있습니다. 그 이름은 아무에게나 말해 주지 않습니다. 여덟 글자를 끝까지 펴 보고, 맞는 사람에게만 말합니다.',
-      !plan.shadow && closing,
+      !plan.shadow && !wallAlone && closing,
     ]);
   } else if (plan.fear) {
     const { title, scene, name: sal } = SAL_TEXT[plan.fear.sal];
-    add(title, [scene, `{N}은 ${eulReul(sal)} 타고났습니다. 태어날 때 받은 이름이라 해가 바뀌어도 떨어지지 않고, 2027년이라고 비켜 가지도 않습니다.`, !plan.shadow && closing]);
+    add(title, [scene, `{N}은 ${eulReul(sal)} 타고났습니다. 태어날 때 받은 이름이라 해가 바뀌어도 떨어지지 않고, 2027년이라고 비켜 가지도 않습니다.`, !plan.shadow && toWall, !plan.shadow && closing]);
   }
   if (plan.shadow) {
     const { title, scene, name: sal } = SAL_TEXT[plan.shadow];
     add(title, [
       plan.fear?.from === 'year' ? '여덟 글자를 펴자마자 나온 것도 반가운 이름이 아니었습니다.' : '하나로 끝나지 않았습니다. 그 곁에 이름이 하나 더 있습니다.',
       scene,
+      toWall,
       `${fearName}에 ${sal}까지 겹쳤습니다. ${closing}`,
+    ]);
+  }
+  if (wall && wallAlone) {
+    add(['장벽', '障壁'], [
+      WALL_SCENE[wall.wall],
+      `{N}을 가로막는 벽이 이것입니다. **${WALL_TEXT[wall.wall].name}**입니다. ${WALL_TEXT[wall.wall].stands}`,
+      `${plan.fear ? '겁나는 이름보다 먼저 살펴야 할 것은 이 벽입니다. ' : ''}${closing}`,
     ]);
   }
 
@@ -205,7 +227,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   ];
   if (turn.gift !== 'innate_power') {
     add(['일간', '日干'], [
-      plan.fear
+      wallAlone ? '벽을 보았으니, 이제 그 앞에 선 사람을 볼 차례입니다. **나**를 뜻하는 글자는 태어난 날의 윗글자, **일간**입니다.' : plan.fear
         ? '띠는 태어난 해의 이름이고, 살은 글자끼리 만나 생긴 이름입니다. **나**의 이름은 따로 있습니다. 태어난 날의 윗글자, **일간**입니다.'
         : '겁나는 이름부터 찾아보았습니다. 삼재도, 상충도, 복음도, 이름난 살도 없었습니다. 그러면 남은 것은 **나**입니다. 태어난 날의 윗글자, **일간**입니다.',
       ...powerText,
@@ -399,6 +421,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   add(['개운', '開運'], [
     `운을 여는 것은 하늘의 일이 아니라 손의 일입니다. ${gift ? '복은 문 앞까지 와 있고, 문고리는 안쪽에 있습니다.' : '문고리는 언제나 안쪽에 있습니다.'} 안에서 여는 일, **개운**입니다.`,
     sal && `${SAL_TEXT[sal].name}이 고개를 드는 날은 새해에도 있습니다. ${SAL_TEXT[sal].handle} 새로운 힘을 찾지 않아도 됩니다. 이미 가진 **${power}**이면 충분합니다.${told ? '' : ` 그리고 ${SAL_TEXT[sal].name}의 다른 얼굴은 **${SAL_TEXT[sal].face}**입니다. 새해에는 그 얼굴을 쓰세요.`}`,
+    wall && core && wallIn2027(core, listMonths(monthsOf(m => BRANCH_INFO[m.branch].element === core.keyElement))),
     core && `새해 내내 한 줄만 기억한다면 이것입니다. ${CORE_OVER[core.over]} 막힌 것은 **${coreLine(core)}**`,
     '종이 한 장을 꺼내세요. 한가운데에 오래 지워지지 않은 **꿈** 하나를 한 줄로 적으세요. 그 아래에 오늘 할 수 있는 가장 작은 일을 하나 적고, 잠들기 전에 그것만 하세요.',
     turn.gift === 'hidden_need' ? '**그 종이가 창고 문입니다.** 넣어 두기만 했던 것을 처음으로 꺼내는 자리입니다.'

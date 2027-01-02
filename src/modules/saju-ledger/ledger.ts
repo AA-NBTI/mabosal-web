@@ -33,8 +33,8 @@ export const POSITION_NAME: Record<Position, string> = { year: '태어난 해', 
 const POSITION_SEAT: Record<Position, string> = {
   year: '집안과 뿌리, 어린 시절의 자리', month: '부모 형제와 일터의 자리', day: '나와 짝의 자리', hour: '자식과 뒷날, 속마음의 자리',
 };
-const STEM_HANJA: Record<HeavenlyStem, string> = { 갑: '甲', 을: '乙', 병: '丙', 정: '丁', 무: '戊', 기: '己', 경: '庚', 신: '辛', 임: '壬', 계: '癸' };
-const BRANCH_HANJA: Record<EarthlyBranch, string> = { 자: '子', 축: '丑', 인: '寅', 묘: '卯', 진: '辰', 사: '巳', 오: '午', 미: '未', 신: '申', 유: '酉', 술: '戌', 해: '亥' };
+export const STEM_HANJA: Record<HeavenlyStem, string> = { 갑: '甲', 을: '乙', 병: '丙', 정: '丁', 무: '戊', 기: '己', 경: '庚', 신: '辛', 임: '壬', 계: '癸' };
+export const BRANCH_HANJA: Record<EarthlyBranch, string> = { 자: '子', 축: '丑', 인: '寅', 묘: '卯', 진: '辰', 사: '巳', 오: '午', 미: '未', 신: '申', 유: '酉', 술: '戌', 해: '亥' };
 const ELEMENTS: FiveElement[] = ['목', '화', '토', '금', '수'];
 const ELEMENT_NAME: Record<FiveElement, string> = { 목: '나무(木)', 화: '불(火)', 토: '흙(土)', 금: '쇠(金)', 수: '물(水)' };
 const ELEMENT_ROLE: Record<FiveElement, string> = {

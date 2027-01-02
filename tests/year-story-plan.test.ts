@@ -36,7 +36,9 @@ describe('신년운 이야기 설계', () => {
   it('하루 2027: 되풀이되는 글자 속에 숨은 땔감이 있고, 보물은 일귀다', () => {
     const plan = planYearStory(factOf('1982-07-13', '19:30'), 2027, { birthYear: 1982, daewoonBranch: '인' });
     expect(plan.fear).toEqual({ from: 'year', type: 'bokeum' });
-    expect(plan.shadow).toBe('baek_ho');
+    // 백호도 타고났지만 이 벽(남에게 다 쓰고 내 것은 비는 것)의 짝이 아니다. 술년생이 유일에 나 육해가 날에 있다
+    expect(plan.shadow).toBe('yuk_hae');
+    expect(plan.wall).toEqual({ wall: 'nurture', sal: 'yuk_hae', at: 'day' });
     expect(plan.lack).toBe('hidden');
     expect(plan.signs.need.hiddenAt).toEqual(['month']);
     expect(plan.turn).toEqual({ gift: 'hidden_need', reversesFear: true, answersLack: true });

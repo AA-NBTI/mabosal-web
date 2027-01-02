@@ -9,12 +9,12 @@ import { coreLine } from '../src/modules/year-signs/core-line.js';
 import { buildYearStory, pickDecades } from '../src/frontend/modules/year-story/index.js';
 import type { AppStateData } from '../src/frontend/state/app-state.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
-import type { SajuStandard } from '../src/modules/saju-core/saju-standard.js';
+import { CURRENT_SAJU_STANDARD, type SajuStandard } from '../src/modules/saju-core/saju-standard.js';
 import { resolveYongshinFromFact } from '../src/modules/saju-core/yongshin-resolver.js';
 import { readCore, readCoreTurn, readYearSigns, type YearSignsFact } from '../src/modules/year-signs/index.js';
 
 const engine = new MabosalSessionEngine();
-function read(birthDate: string, birthTime: string | null, gender: 'male' | 'female', sajuStandard: SajuStandard = 4) {
+function read(birthDate: string, birthTime: string | null, gender: 'male' | 'female', sajuStandard: SajuStandard = CURRENT_SAJU_STANDARD) {
   const session = engine.createSession({ birthDate, birthTime, gender, region: '서울', depthMode: 'STANDARD', sajuStandard } as Parameters<MabosalSessionEngine['createSession']>[0]).data!;
   const fact = session.fact as unknown as YearSignsFact;
   const state = { sessionState: session, birthDate, birthTime, gender, calendarType: 'solar', userName: '나래' } as unknown as AppStateData;

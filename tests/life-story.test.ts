@@ -43,7 +43,7 @@ describe('평생 총운', () => {
     expect(life.decades.find(d => d.tag === '지금')?.years).toContain('2024');
   });
 
-  it('여러 사주에서 빈칸이 없고, 무료 글과 같은 마를 말하며, 한 해의 일과 겁주는 말이 없다', () => {
+  it('여러 사주에서 빈칸이 없고, 무료 글과 같은 벽을 말하며, 한 해의 일과 겁주는 말이 없다', () => {
     const titles = new Set<string>();
     for (let i = 0; i < 240; i++) {
       const date = new Date(Date.UTC(1948, 0, 1) + i * 91.7 * 864e5).toISOString().slice(0, 10);
@@ -52,8 +52,10 @@ describe('평생 총운', () => {
       expect((text + JSON.stringify([life.ledger, life.decades])).match(/undefined|NaN/), date).toBeNull();
       expect(text.match(/undefined|NaN|\{[A-Z]+\}|상위 ?\d|건강|병에|죽음|사망|새해|올해|2027년의/), date).toBeNull();
       expect(text.length, date).toBeGreaterThan(3500);
-      const ma = /\*\*([^*]+게 하는 마)\*\*/.exec(JSON.stringify(free.cuts))![1];
-      expect(text).toContain(ma);
+      const wall = /\*\*([^*]+ 것)\*\*입니다/.exec(free.cuts[1].paragraphs.join(' '))![1];
+      expect(text, date).toContain(wall);
+      const sal = /\*\*([가-힣]+살)\*\*/.exec(free.cuts[2].paragraphs.join(' '))?.[1];
+      if (sal) expect(life.chapters[1].paragraphs.join(' '), date).toContain(`**${sal}**`);
       life.chapters.forEach(c => titles.add(c.title));
     }
     expect(titles.size).toBe(20); // 열 글자 + 다섯 힘 + 호사다마 + 큰 운 넷

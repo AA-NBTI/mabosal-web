@@ -53,7 +53,8 @@ const OPENINGS: Record<FiveElement, Record<Season, Opening>> = {
   },
 };
 
-export function openingOf(stem: HeavenlyStem, monthBranch: EarthlyBranch): Opening {
+/** seed: 다섯째 기준부터. 나무는 큰 나무로 태어나는 것이 아니라 그렇게 자랄 힘을 품고 태어난다 */
+export function openingOf(stem: HeavenlyStem, monthBranch: EarthlyBranch, seed = false): Opening {
   const me = STEM_TEXT[stem].self;
   const fill = (text: string): string => text
     .replaceAll('{ME}{GA}', `${me}${pickJosa(me, '이', '가')}`)
@@ -61,5 +62,6 @@ export function openingOf(stem: HeavenlyStem, monthBranch: EarthlyBranch): Openi
     .replaceAll('{ME}{GUL}', `${me}${pickJosa(me, '을', '를')}`)
     .replaceAll('{ME}', me);
   const raw = OPENINGS[STEM_INFO[stem].element][SEASON_OF[monthBranch]];
-  return { question: fill(raw.question), setting: fill(raw.setting), answer: fill(raw.answer) };
+  const setting = seed && STEM_INFO[stem].element === '목' ? raw.setting.replace('{ME} 하나가 태어났습니다', '{ME}{GA} 될 씨앗 하나가 눈을 떴습니다') : raw.setting;
+  return { question: fill(raw.question), setting: fill(setting), answer: fill(raw.answer) };
 }

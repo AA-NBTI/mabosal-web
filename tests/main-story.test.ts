@@ -21,12 +21,13 @@ describe('첫 화면 무료 글', () => {
   it('두 사람의 글이 대본과 같다', () => {
     const doc = readFileSync('docs/stories/webtoon-2027.md', 'utf8').replace(/\r\n/g, '\n');
     for (const story of [sky, haru]) story.cuts.forEach(c => c.paragraphs.forEach(p => expect(doc).toContain(p)));
-    expect(sky.cuts.map(c => c.title)).toEqual(['태어난 이야기', '타고난 살', '끼어 있는 마', '2027년', '그래도']);
+    expect(sky.cuts.map(c => c.title)).toEqual(['태어난 이야기', '나를 막는 벽', '벽의 옛 이름', '2027년', '벽을 넘는 길']);
     expect(sky.question).toBe('겨울에 큰 나무가 잘 자랄 수 있을까요?');
     expect(textOf(sky, '태어난 이야기')).toContain(sky.question);
-    expect(textOf(sky, '그래도')).toContain(sky.question); // 처음 물음에 답하며 맺는다
-    expect(textOf(sky, '타고난 살')).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
-    expect(textOf(haru, '타고난 살')).toContain('백호살');
+    expect(textOf(sky, '벽을 넘는 길')).toContain(sky.question); // 처음 물음에 답하며 맺는다
+    expect(textOf(sky, '나를 막는 벽')).toContain('알면서도 내놓지 못하는 것');
+    expect(textOf(sky, '벽의 옛 이름')).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
+    expect(textOf(haru, '나를 막는 벽')).toContain('남에게 다 쓰고 내 것은 비는 것');
     expect(textOf(haru, '2027년')).toContain('복음');
     expect([sky.hasGwimun, haru.hasGwimun]).toEqual([true, false]);
   });
@@ -68,6 +69,8 @@ describe('첫 화면 무료 글', () => {
     expect(html).toContain('175,000원');
     expect(html).toContain('44,900원');
     expect(html).toContain('2027 신년특가');
+    // 글에서 짚는 글자를 원국표에서 모두 찾을 수 있다
+    for (const hanja of '乙卯丁亥甲申丙子') expect(html).toContain(`>${hanja}<em>`);
     expect(html.indexOf(`data-product-id="${STORY_BUNDLE.id}"`)).toBeGreaterThan(html.indexOf('prod-saju-chongun')); // 모두 보기는 맨 아래
     expect(html.match(/btn-open-oneclick-checkout/g)).toHaveLength(4);
     expect(renderMainStoryView({ stage: 'step4', form, session: null })).not.toContain('등급');

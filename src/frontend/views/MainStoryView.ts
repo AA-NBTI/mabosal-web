@@ -9,7 +9,9 @@ import {
 } from '../modules/main-story/index.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
-import type { Pillar } from '../../core/types.js';
+import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
+import type { HeavenlyStem, Pillar } from '../../core/types.js';
+import { BRANCH_HANJA, STEM_HANJA, branchGod, stemGod } from '../../modules/saju-ledger/ledger.js';
 import type { YearSignsFact } from '../../modules/year-signs/index.js';
 import { appState } from '../state/app-state.js';
 import { AuthService } from '../state/auth-service.js';
@@ -85,16 +87,23 @@ function renderOffer({ hasGwimun, ask }: MainStory): string {
     </section>`;
 }
 
-const letter = (label: string, pillar?: Pillar | null): string =>
-  `<span><small>${label}</small><b>${pillar ? `${pillar.stem}<br/>${pillar.branch}` : '·'}</b></span>`;
+/** 원국 한 기둥: 십성, 윗글자, 아랫글자, 십성. 글자 색은 오행이다 */
+function pillarCell(label: string, me: HeavenlyStem, pillar?: Pillar | null, isMe = false): string {
+  if (!pillar) return `<span class="ms-letter-none"><small>${label}</small><b>모름</b></span>`;
+  const { stem, branch } = pillar;
+  return `<span${isMe ? ' class="ms-letter-me"' : ''}><small>${label}</small>
+    <i>${isMe ? '나' : stemGod(me, stem)}</i>
+    <b data-el="${STEM_INFO[stem].element}">${STEM_HANJA[stem]}<em>${stem}</em></b>
+    <b data-el="${BRANCH_INFO[branch].element}">${BRANCH_HANJA[branch]}<em>${branch}</em></b>
+    <i>${branchGod(me, branch)}</i></span>`;
+}
 
 function renderStory(session: MabosalSessionState, userName: string): string {
   const fact = session.fact as unknown as YearSignsFact;
   const story = buildMainStory(fact, userName.trim() || '의뢰인', storyInput(appState.getState()));
   const { year, month, day, hour } = fact.four_pillars;
-  // 원국은 살짝만 보여 준다: 태어난 달과 날은 밝히고, 해와 시간은 가린다
-  const hidden = (label: string): string => `<span class="ms-letter-hidden"><small>${label}</small><b>?<br/>?</b></span>`;
-  const letters = `<div class="ms-letters">${year ? hidden('해') : letter('해')}${letter('달', month)}${letter('날', day)}${hour ? hidden('시') : letter('시')}</div>`;
+  // 원국은 다 보여 준다. 글에서 짚는 글자를 손님이 표에서 찾을 수 있어야 한다. 차례는 만세력처럼 오른쪽이 해다
+  const letters = `<div class="ms-letters" role="group" aria-label="사주 원국">${pillarCell('시', day.stem, hour)}${pillarCell('일', day.stem, day, true)}${pillarCell('월', day.stem, month)}${pillarCell('년', day.stem, year)}</div>`;
   return `
     <section class="ms-stage ms-story">
       ${story.cuts.map(cut => renderCut(cut, cut.no === 1 ? letters : '')).join('')}

@@ -6,6 +6,7 @@
 
 import type { EarthlyBranch, FourPillars } from '../../core/types.js';
 import { BRANCH_INFO } from '../../core/constants.js';
+import { readWall, type WallReading } from './wall-reading.js';
 import { DAY_TREASURES, readNatalSals, readTreasures, type Treasure } from './natal-treasures.js';
 import {
   GIFT_ORDER, readYearSigns,
@@ -17,7 +18,7 @@ export type LackState = 'absent' | 'hidden' | 'pressed' | 'present';
 /** 그해의 어느 글자에서 나온 것인가 */
 type Source = 'branch' | 'stem' | 'pillar' | 'none';
 
-export type ChapterRole = 'fear' | 'shadow' | 'power' | 'lack' | 'turn' | 'treasure' | 'flip' | 'money' | 'people' | 'season' | 'open';
+export type ChapterRole = 'fear' | 'shadow' | 'wall' | 'power' | 'lack' | 'turn' | 'treasure' | 'flip' | 'money' | 'people' | 'season' | 'open';
 export type Volume = 'short' | 'middle' | 'long';
 
 export interface YearStoryPlan {
@@ -26,6 +27,8 @@ export interface YearStoryPlan {
   fear: { from: 'year'; type: FearType } | { from: 'natal'; sal: string } | null;
   /** 바닥을 한 번 더 내리는 타고난 살. 첫 이름으로 쓴 살은 다시 쓰지 않는다 */
   shadow: string | null;
+  /** 나를 막는 벽. 벽과 뜻이 맞는 마가 없으면 벽이 한 장의 주인공이 된다. 넷째 기준까지는 null */
+  wall: WallReading | null;
   lack: LackState;
   turn: {
     gift: GiftType | 'innate_power';
@@ -92,7 +95,11 @@ export function planYearStory(fact: YearSignsFact, year: number, options: YearSt
   const withoutHour = readNatalSals({ ...pillars, hour: null } as unknown as FourPillars);
   const natal = OPENING_SALS.filter(id => withoutHour.has(id));
   // 귀문관과 원진은 네 쌍이 같아 하나만 부르고, 그해의 원진과도 겹쳐 부르지 않는다
-  const natalFears = natal.filter(id => id !== 'won_jin' || !(natal.includes('gwi_mun') || signs.opening === 'zodiac_wonjin'));
+  const wall = readWall(fact, signs.powers[0]);
+  const wallSal = wall?.sal === 'won_jin' && signs.opening === 'zodiac_wonjin' ? null : wall?.sal;
+  // 다섯째 기준부터는 벽과 뜻이 맞는 마만 부른다 (기준서 3장 "벽과 마")
+  const natalFears: string[] = wall ? (wallSal ? [wallSal] : [])
+    : natal.filter(id => id !== 'won_jin' || !(natal.includes('gwi_mun') || signs.opening === 'zodiac_wonjin'));
 
   let lack: LackState = 'present';
   if (need.count === 0) lack = need.hiddenAt.length > 0 ? 'hidden' : 'absent';
@@ -145,6 +152,7 @@ export function planYearStory(fact: YearSignsFact, year: number, options: YearSt
   const add = (role: ChapterRole, volume: Volume): void => { chapters.push({ role, volume }); };
   if (fear) add('fear', 'middle');
   if (shadow) add('shadow', 'short');
+  if (wall && !wallSal) add('wall', 'short');
   // 그해에 귀한 것이 없으면 타고난 힘이 곧 turn이라 앞에서 미리 말하지 않는다
   if (turn.gift !== 'innate_power') add('power', 'middle');
   add('lack', 'middle');
@@ -157,7 +165,7 @@ export function planYearStory(fact: YearSignsFact, year: number, options: YearSt
   add('open', 'middle');
 
   return {
-    signs, fear, shadow, lack, turn, bursts, later: rest.filter(g => !bursts.includes(g)),
+    signs, wall, fear, shadow, lack, turn, bursts, later: rest.filter(g => !bursts.includes(g)),
     treasure, treasureFlips, treasureAlso, flip, peak, season, pull, chapters,
   };
 }

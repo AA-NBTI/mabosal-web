@@ -5,8 +5,8 @@ import { findGuestReceiptOrder, type GuestCheckState } from '../modules/entitlem
 import { tiersBoughtWith } from '../modules/entitlement/index.js';
 import { getIdentity } from '../modules/identity/index.js';
 
-import type { SelfIntroFact } from '../modules/month-flow/self-intro.js';
-import { readGwimunFacts } from '../modules/sal-story/gwimun-facts.js';
+import { offersGwimun } from '../modules/main-story/index.js';
+import type { YearSignsFact } from '../../modules/year-signs/index.js';
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
 
@@ -45,9 +45,9 @@ export function renderGuestOrderNumber(tier: string): string {
 
 const STORY_NAMES: Record<string, string> = { YEAR_2027: '2027 신년운세', PAID: '평생 총운', GWIMUN: '귀문관살' };
 
-/** 묶음으로 산 결과 사이를 오가는 단추. 귀문관살이 없는 사주에는 그 단추를 두지 않는다 */
+/** 묶음으로 산 결과 사이를 오가는 단추. 귀문관살을 권하지 않은 사주에는 그 단추를 두지 않는다 */
 export function renderBoughtTogether(tier: string, fact?: unknown): string {
-  const hasGwimun = Boolean(fact) && readGwimunFacts(fact as SelfIntroFact, { year: 2027, stem: '정', branch: '미' }) !== null;
+  const hasGwimun = Boolean(fact) && offersGwimun(fact as YearSignsFact);
   // 관리자는 주문이 없어도 세 편을 오갈 수 있어야 한다
   const bought = tiersBoughtWith(tier);
   const all = !bought.length && getIdentity().role === 'admin' && tier in STORY_NAMES ? Object.keys(STORY_NAMES) : bought;
