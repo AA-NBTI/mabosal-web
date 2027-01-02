@@ -113,7 +113,7 @@ const WOLDEOK: Record<EarthlyBranch, HeavenlyStem> = {
 /** 재물의 기운을 담는 창고 글자. 흙은 창고를 정하는 설이 갈려 넣지 않는다 */
 export const STORE_OF: Partial<Record<FiveElement, EarthlyBranch>> = { 목: '미', 화: '술', 금: '축', 수: '진' };
 
-function powerOf(self: FiveElement, el: FiveElement): PowerType {
+export function powerOf(self: FiveElement, el: FiveElement): PowerType {
   if (el === self) return 'endure';
   if (ELEMENT_PRODUCES[el] === self) return 'learn';
   if (ELEMENT_PRODUCES[self] === el) return 'nurture';

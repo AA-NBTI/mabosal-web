@@ -13,6 +13,7 @@ import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from '../../../modules/saju-core/t
 import type { PowerType } from '../../../modules/year-signs/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { pickJosa } from '../text/josa.js';
+import { YEAR_BOND_KEY, YEAR_WORK_KEY } from './core-2027.js';
 
 /** 새해의 양이 그 자리의 글자와 맺는 사이 */
 type YearTie = 'union' | 'trine' | 'same' | 'clash' | 'wonjin' | 'gwimun' | 'punishment' | 'none';
@@ -91,6 +92,8 @@ export interface WorkBondInput {
   self: FiveElement;
   counts: Record<FiveElement, number>;
   powers: [PowerType, PowerType];
+  /** 핵심을 푸는 힘. 셋째 기준까지의 글에는 없다 */
+  coreKey?: PowerType;
   months: MonthKindResult[];
   monthName: (month: number) => string;
 }
@@ -122,6 +125,7 @@ export function workParagraphs(input: WorkBondInput): string[] {
         : `{N}은 ${COUNT[n]}이나 타고났습니다. 어디에 있든 책임이 먼저 찾아오는 사람입니다. 새로 맡을 것을 고르기 전에, **내려놓을 것 하나**부터 고르세요.`}`,
     `일터의 자리는 태어난 달에 있습니다. {N}의 그 자리에는 ${animal}${pickJosa(animal, '이', '가')} 있고, ${WORK_TIE[tieOf(seat)]}`,
     WORK_POWER[powers[0]],
+    ...(input.coreKey ? [YEAR_WORK_KEY[input.coreKey]] : []),
     `${m.good}에는 일터의 자리가 ${m.partner} 짝을 이룹니다. 하고 싶은 일과 받고 싶은 대우를 말로 꺼내기 좋은 때입니다.${m.goodIsMagi ? ` 다만 ${m.magiWhy}이니, 대답은 재촉하지 마세요.` : ''} ${m.hard}에는 ${m.hardIsLucky ? '힘을 받으면서도 이 자리만은 부딪힙니다. 일은 벌여도 ' : '이 자리가 정면으로 부딪힙니다. '}그만둔다는 말만은 그달을 넘기세요.`,
   ];
 }
@@ -136,6 +140,7 @@ export function bondParagraphs(input: WorkBondInput): string[] {
     `가장 가까운 사람 앞에서만 나오는 얼굴이 있습니다. 태어난 날의 윗글자가 나라면, 바로 아래 글자는 **내 곁에 앉는 사람의 자리**입니다. {N}의 그 자리에 놓인 것은 ${word}입니다. ${BOND_SEAT[roleOf(self, element)]}`,
     BOND_TIE[tieOf(seat)],
     BOND_POWER[powers[1]],
+    ...(input.coreKey ? [YEAR_BOND_KEY[input.coreKey]] : []),
     `${m.good}에는 곁의 자리가 ${m.partner} 짝을 이룹니다. 보고 싶던 사람을 만나고 마음을 말하기 좋은 때입니다.${m.goodIsMagi ? ` 다만 ${m.magiWhy}이니, 큰 약속까지 서두르지는 마세요.` : ''} ${m.hard}에는 ${m.hardIsLucky ? '좋은 일이 있어도 이 자리는 흔들리기 쉽습니다. ' : '이 자리가 부딪힙니다. '}끝내자는 말은 그달을 넘기고 하세요. 그렇다고 달력을 기다릴 일은 아닙니다. **안부 한 줄은 오늘 보내도 됩니다.**`,
   ];
 }

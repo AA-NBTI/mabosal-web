@@ -10,10 +10,12 @@ import { NOBLE_BRANCHES, getSolarPeriodLabel, getYearlyDayPicks } from '../../..
 import { BRANCH_ANIMAL, classifyLuckMonths, type MonthKindResult, type NatalPosition } from '../../../modules/luck/month-kind-engine.js';
 import { ELEMENT_CONTROLS } from '../../../modules/saju-core/ten-gods.js';
 import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-resolver.js';
-import { planYearStory, readNatalSals, type GiftType, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
+import { planYearStory, readCore, readNatalSals, type GiftType, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
 import { splitPeriod } from '../month-flow/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
+import { CORE_OVER, coreLine } from '../text/core-line.js';
 import { pickJosa } from '../text/josa.js';
+import { YEAR_MONEY_KEY } from './core-2027.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';
 import { bondParagraphs, workParagraphs, type WorkBondInput } from './work-bond-2027.js';
 import {
@@ -142,6 +144,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   const fire = pillars.day.stem !== '병' && pillars.day.stem !== '정' && treasure?.type === 'sun_and_lamp';
 
   const [firstPower, secondPower] = signs.powers;
+  const core = readCore(fact, firstPower);
   const power = `${POWER_VERB[firstPower]}고 ${POWER_VERB[secondPower]}는 힘`;
   const pair = POWER_PAIR[[...signs.powers].sort((a, b) => POWER_ORDER.indexOf(a) - POWER_ORDER.indexOf(b)).join('+')];
 
@@ -315,7 +318,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   }
 
   // ── 일
-  const seats: WorkBondInput = { pillars, self, counts, powers: signs.powers, months, monthName };
+  const seats: WorkBondInput = { pillars, self, counts, powers: signs.powers, coreKey: core?.key, months, monthName };
   add(['관성', '官星'], workParagraphs(seats));
 
   // ── 재물
@@ -332,6 +335,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
       : wealthCount > 0
         ? `돈 글자를 ${COUNT[wealthCount]} 타고났고, 그것을 쥘 힘도 있습니다. 이런 사람이 적게 번다면 재주보다 값이 문제일 때가 많습니다. 처음 떠오른 값보다 조금 높게 부르셔도 됩니다.`
         : `돈 글자가 드러나 있지 않다고 가난한 사주가 아닙니다. 담을 힘이 먼저이고 담기는 것은 나중인데, {N}에게는 ${power}이 있습니다. ${wealthComes ? '모자랐던 것은 담을 거리였고, 그것이 새해에 들어옵니다.' : '그릇부터 키운 사람은 돈이 조금 늦게 보일 뿐입니다.'} 처음 떠오른 값보다 조금 높게 부르셔도 됩니다.`,
+    core && YEAR_MONEY_KEY[core.key],
     gift && turn.gift !== 'yongshin_daewoon' && (wealthComes
       ? `${eunNeun(short)} 돈의 모습으로도 옵니다. 다만 땅으로 오기 때문에, 일군 사람의 것이 됩니다.`
       : `${eunNeun(short)} 돈다발로 오지 않습니다. 일이 되게 하는 모습으로 오고, 돈은 그 뒤를 따라옵니다.`),
@@ -395,6 +399,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   add(['개운', '開運'], [
     `운을 여는 것은 하늘의 일이 아니라 손의 일입니다. ${gift ? '복은 문 앞까지 와 있고, 문고리는 안쪽에 있습니다.' : '문고리는 언제나 안쪽에 있습니다.'} 안에서 여는 일, **개운**입니다.`,
     sal && `${SAL_TEXT[sal].name}이 고개를 드는 날은 새해에도 있습니다. ${SAL_TEXT[sal].handle} 새로운 힘을 찾지 않아도 됩니다. 이미 가진 **${power}**이면 충분합니다.${told ? '' : ` 그리고 ${SAL_TEXT[sal].name}의 다른 얼굴은 **${SAL_TEXT[sal].face}**입니다. 새해에는 그 얼굴을 쓰세요.`}`,
+    core && `새해 내내 한 줄만 기억한다면 이것입니다. ${CORE_OVER[core.over]} 막힌 것은 **${coreLine(core)}**`,
     '종이 한 장을 꺼내세요. 한가운데에 오래 지워지지 않은 **꿈** 하나를 한 줄로 적으세요. 그 아래에 오늘 할 수 있는 가장 작은 일을 하나 적고, 잠들기 전에 그것만 하세요.',
     turn.gift === 'hidden_need' ? '**그 종이가 창고 문입니다.** 넣어 두기만 했던 것을 처음으로 꺼내는 자리입니다.'
       : groundPaper ? '**그 종이가 땅입니다.** 물 위에 떠 있던 불을 처음으로 내려놓는 자리입니다.' : PAPER_TEXT[need.element],

@@ -160,6 +160,24 @@ function luckWorth(pillars: YongshinInput['pillars'], self: FiveElement, strengt
   ])) as Record<FiveElement, number>;
 }
 
+/**
+ * 넷째 기준: 기신과 희신이 운의 점수와 어긋나지 않게 한다.
+ * - 기신은 용신을 누르는 기운이다. 그것이 반가운 기운이면 용신이 누르는 짐 가운데서, 그마저 아니면 값이 가장 낮은 기운으로 한다
+ * - 희신은 짐이 되는 기운이면 값이 가장 높은 기운으로 바꾼다
+ */
+function alignWithLuck(
+  { yongshin, heeshin, gishin }: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin'>,
+  worth: Record<FiveElement, number>,
+): Pick<YongshinResult, 'heeshin' | 'gishin'> {
+  const others = ELEMENTS.filter(el => el !== yongshin);
+  const lowest = others.reduce((a, b) => (worth[b] < worth[a] ? b : a));
+  const held = ELEMENT_CONTROLS[yongshin];
+  const guarded = worth[gishin] <= 0 ? gishin : worth[held] < 0 ? held : lowest;
+  const rest = others.filter(el => el !== guarded);
+  const helper = heeshin !== guarded && worth[heeshin] > 0 ? heeshin : rest.reduce((a, b) => (worth[b] > worth[a] ? b : a));
+  return { heeshin: helper, gishin: guarded };
+}
+
 export function resolveYongshin(input: YongshinInput): YongshinResult {
   const counts = countElements(input);
   // 개수가 같으면 목화토금수 순서에서 앞선 오행을 택한다
@@ -175,7 +193,8 @@ export function resolveYongshin(input: YongshinInput): YongshinResult {
   const standard = input.standard ?? CURRENT_SAJU_STANDARD;
   if (standard >= 2) {
     const worth = standard >= 3 ? luckWorth(input.pillars, self, strength) : null;
-    return { ...base, ...resolveBySeason(input.pillars, self, strength), worth };
+    const chosen = resolveBySeason(input.pillars, self, strength);
+    return { ...base, ...chosen, ...(standard >= 4 && worth ? alignWithLuck(chosen, worth) : {}), worth };
   }
 
   // 첫째 기준. 전에 산 글을 그대로 열기 위해 남겨 둔다. 고치지 않는다

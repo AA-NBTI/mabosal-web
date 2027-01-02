@@ -9,7 +9,7 @@ import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js'
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 
-/** standard 1과 2는 그 기준일 때 산 글을 여는 기준이다. 산 글이 바뀌지 않도록 함께 잠근다 */
+/** standard 1, 2, 3은 그 기준일 때 산 글을 여는 기준이다. 산 글이 바뀌지 않도록 함께 잠근다 */
 const LOCKED = [
   {
     name: '스카이', standard: 3, date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
@@ -51,8 +51,11 @@ const LOCKED = [
 
 const KIND_CHAR = { lucky: '행', magi: '마', plain: '평' } as const;
 
+/** 넷째 기준은 희신과 기신, 핵심만 바꾸었다. 용신과 운의 점수는 셋째 기준과 같아야 한다 */
+const NOW = LOCKED.filter(p => p.standard === 3).map(p => ({ ...p, standard: 4 as const }));
+
 describe('엔진 결과 잠금', () => {
-  it.each(LOCKED)('$name, $standard번 기준: 일주, 용신, 대운, 달 점수, 달 구분이 그대로다', person => {
+  it.each([...LOCKED, ...NOW])('$name, $standard번 기준: 일주, 용신, 대운, 달 점수, 달 구분이 그대로다', person => {
     const session = new MabosalSessionEngine().createSession({
       birthDate: person.date, birthTime: person.time, gender: 'male', region: '서울', depthMode: 'STANDARD', sajuStandard: person.standard,
     } as Parameters<MabosalSessionEngine['createSession']>[0]).data!;

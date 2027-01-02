@@ -8,7 +8,7 @@ import { acceptGuestOrder } from '../src/frontend/modules/entitlement/guest-rece
 import { createDestinySnapshot, standardOfSnapshot } from '../src/frontend/modules/report-snapshot/report-snapshot-store.js';
 import { appState } from '../src/frontend/state/app-state.js';
 import { UserSajuStore } from '../src/frontend/state/user-saju-store.js';
-import { CURRENT_SAJU_STANDARD, STANDARD_2_SINCE, STANDARD_3_SINCE, standardOfPurchase } from '../src/modules/saju-core/saju-standard.js';
+import { CURRENT_SAJU_STANDARD, STANDARD_2_SINCE, STANDARD_3_SINCE, STANDARD_4_SINCE, standardOfPurchase } from '../src/modules/saju-core/saju-standard.js';
 import { seasonElements } from '../src/modules/saju-core/season-table.js';
 import { resolveYongshinFromFact, resolveYongshinFromPillars } from '../src/modules/saju-core/yongshin-resolver.js';
 
@@ -17,6 +17,8 @@ const BEFORE = new Date(SINCE - 1000).toISOString();
 const AFTER = new Date(SINCE).toISOString();
 const BEFORE_3 = new Date(Date.parse(STANDARD_3_SINCE) - 1000).toISOString();
 const AFTER_3 = new Date(Date.parse(STANDARD_3_SINCE)).toISOString();
+const BEFORE_4 = new Date(Date.parse(STANDARD_4_SINCE) - 1000).toISOString();
+const AFTER_4 = new Date(Date.parse(STANDARD_4_SINCE)).toISOString();
 /** 1990-05-12 09:20 정축일주. 첫째 기준은 흙, 둘째 기준은 쇠 */
 const sajuInput = { userName: '손님', solarBirthDate: '1990-05-12', birthTime: '09:20', gender: 'male' as const, calendarType: 'solar' as const };
 const order = (paidAt?: string) => ({ orderId: 'T-1', productId: 'prod-saju-all', reportTier: 'YEAR_2027', status: 'completed', deliveryType: 'saju_report', category: 'report', sajuInput, paidAt });
@@ -33,7 +35,7 @@ describe('산 글은 산 날의 기준으로 연다', () => {
   beforeEach(() => appState.clearSession());
 
   it('결제한 때로 기준을 가르고, 알 수 없으면 글을 바꾸지 않는다', () => {
-    expect([BEFORE, AFTER, BEFORE_3, AFTER_3, '', undefined, null, '모름'].map(standardOfPurchase)).toEqual([1, 2, 2, 3, 1, 1, 1, 1]);
+    expect([BEFORE, AFTER, BEFORE_3, AFTER_3, BEFORE_4, AFTER_4, '', undefined, null, '모름'].map(standardOfPurchase)).toEqual([1, 2, 2, 3, 3, 4, 1, 1, 1, 1]);
     // 데이터베이스가 주는 모양으로 적혀 있어도 같다
     expect(standardOfPurchase(BEFORE.replace('T', ' ').replace('Z', '+00:00'))).toBe(1);
     expect(standardOfPurchase(AFTER.replace('T', ' ').replace('Z', '+00:00'))).toBe(2);
@@ -46,6 +48,8 @@ describe('산 글은 산 날의 기준으로 연다', () => {
     expect(opened()).toEqual([2, '금']);
     UserSajuStore.ensureAnalysisReadyFromOrder(order(AFTER_3), true);
     expect(opened()).toEqual([3, '금']);
+    UserSajuStore.ensureAnalysisReadyFromOrder(order(AFTER_4), true);
+    expect(opened()).toEqual([4, '금']);
   });
 
   it('주문번호 없이 상품으로 열어도 산 날의 기준을 찾고, 무료는 지금 기준이다', () => {
@@ -94,6 +98,19 @@ describe('둘째 기준의 용신', () => {
     ['병자 신축 을묘 경진', '화', '목', '수', 'season'], // 약함, 내가 낳는 기운
     ['기미 정축 계미 무오', '화', '금', '수', 'season'], // 약함, 내가 다스리는 기운
   ])('%s', (text, yongshin, heeshin, gishin, reason) => {
-    expect(resolveYongshinFromPillars(pillars(text))).toMatchObject({ yongshin, heeshin, gishin, reason });
+    expect(resolveYongshinFromPillars(pillars(text), 2)).toMatchObject({ yongshin, heeshin, gishin, reason });
+  });
+
+  it('넷째 기준은 용신을 그대로 두고, 운의 값과 어긋나던 희신과 기신만 바꾼다', () => {
+    const read = (text: string, standard: 3 | 4) => {
+      const { yongshin, heeshin, gishin } = resolveYongshinFromPillars(pillars(text), standard);
+      return yongshin + heeshin + gishin;
+    };
+    const people = ['을묘 정해 갑신 병자', '정미 임자 병진 갑오', '병자 신축 을묘 경진', '기미 정축 계미 무오'];
+    expect(people.map(t => [read(t, 3), read(t, 4)])).toEqual([
+      ['화금수', '화금수'], ['목화금', '목화금'],
+      ['화목수', '화목금'], // 약한 을목에게 물은 반가운 기운이라 살필 기운이 될 수 없다
+      ['화금수', '화금토'], // 약한 계수에게 물도 쇠도 반가워서, 값이 가장 낮은 흙이 기신이다
+    ]);
   });
 });

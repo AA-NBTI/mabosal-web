@@ -8,16 +8,21 @@
 import { BRANCH_INFO, STEM_INFO } from '../../../core/constants.js';
 import type { EarthlyBranch, FiveElement, FourPillars, HeavenlyStem } from '../../../core/types.js';
 import type { DaewoonWarehouseRecord } from '../../../modules/life-analysis/life-analysis-warehouse.js';
-import { ELEMENT_CONTROLS, ELEMENT_PRODUCES } from '../../../modules/saju-core/ten-gods.js';
+import { ELEMENT_CONTROLS, ELEMENT_PRODUCES, TenGodsEngine } from '../../../modules/saju-core/ten-gods.js';
 import { SINSAL_DEFINITIONS } from '../../../modules/sinsal/sinsal-db.js';
-import { readTreasures, type PowerType, type YearSignsFact } from '../../../modules/year-signs/index.js';
+import { readCore, readCoreTurn, readTreasures, type PowerType, type YearSignsFact } from '../../../modules/year-signs/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { BORN_SEASON, fillPlaces, readMa } from '../main-story/index.js';
 import { buildIncomingLedger, buildNatalLedger, incomingRelations, natalRelations, HARD_KINDS, NOBLE_BRANCHES, POSITION_NAME, type LedgerRow, type LedgerSection, type RelationKind } from '../../../modules/saju-ledger/index.js';
 import { openingOf, SEASON_OF } from './openings.js';
+import { CORE_OVER, coreLine } from '../text/core-line.js';
 import { pickJosa } from '../text/josa.js';
 import type { YearStoryInput } from '../year-story/index.js';
 import { needWhy, POWER_ORDER, POWER_PAIR, PRESSED_BY, STEM_TEXT, TREASURE_TEXT } from '../year-story/texts-2027.js';
+import {
+  BODY_CORE, FAMILY_CORE, GIFT_TEN, GROUND_TEN, HARD_AGAIN, INSIDE, JOIN_TURN, KEY_HOW, KEY_ROLE, KEY_TURN, keyText, LEFT_TEN, LOVE_CORE, OVER_TURN, SKY_TEN,
+  WORK_KEY, WORK_OVER,
+} from './core-texts.js';
 import {
   DECADE_BEST, DECADE_GROUND, DECADE_NOW, DECADE_SKY, JOB_LIFE, LOVE_POWER, MA_FACE, MONEY_COUNT, MONEY_HABIT, NEED_LIFE, OFFICE_LIFE, POWER_FLIP,
   POWER_LIFE, SAL_LIFE, SEASON_LIFE, SEAT_LIFE, STEM_LIFE, STRENGTH_LIFE, TURN_LIFE, type LifeTurn,
@@ -64,6 +69,7 @@ export interface LifeStoryInput extends YearStoryInput {
   year: number;
 }
 
+const tenGods = new TenGodsEngine();
 const LAST_START_AGE = 80;
 const LATE_AGE = 45;
 const STEM_NAME: Record<HeavenlyStem, string> = {
@@ -111,6 +117,8 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
   const { four_pillars: pillars } = fact;
   const { sal, ma, plan } = readMa(fact, input);
   const { powers: [main, second], need, strength } = plan.signs;
+  /** 핵심 하나. 셋째 기준까지의 글에는 없다 */
+  const core = readCore(fact, main);
   const me = pillars.day.stem;
   const self = STEM_INFO[me].element;
   const birth = STEM_LIFE[me];
@@ -131,12 +139,19 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
   const next = records.find(r => r.startYear > input.year && isStrong(r));
   const skyOf = (r: LifeDecadeRecord): PowerType => powerFor(self, STEM_INFO[r.stem as HeavenlyStem].element);
   const groundOf = (r: LifeDecadeRecord): PowerType => powerFor(self, BRANCH_INFO[r.branch as EarthlyBranch].element);
+  const skyGod = (r: LifeDecadeRecord) => tenGods.getTenGodForStem(me, r.stem as HeavenlyStem);
+  const groundGod = (r: LifeDecadeRecord) => tenGods.getTenGodForBranchMain(me, r.branch as EarthlyBranch);
+  const turnOf = (r: LifeDecadeRecord) => core && readCoreTurn(core, r.stem as HeavenlyStem, r.branch as EarthlyBranch);
+  /** 앞으로 올 열 해의 윗글자가 하는 일 */
+  const aheadOf = (r: LifeDecadeRecord): string => (core ? SKY_TEN[skyGod(r)][1] : `${DECADE_SKY[skyOf(r)]}.`) + (turnOf(r) === 'key' ? ' {N}을 풀어 주는 기운이 함께 실려 옵니다.' : '');
+  /** 가장 좋은 때가 멀 때 그 앞에서 짚어 줄 열 해 */
+  const nearer = best && records.find(r => r.startYear > input.year && r.startYear < best.startYear && (isStrong(r) || turnOf(r) === 'key'));
   const turn: LifeTurn = best ? (best.startAge >= LATE_AGE ? 'late' : 'ahead') : now && (now.level === '대길' || now.level === '호운') ? 'now' : 'steady';
 
   const fill = (text: string): string => (pillars.hour ? fillPlaces(fact, sal, text) : fillPlaces(fact, sal, text).replaceAll('여덟 글자', '여섯 글자')).replaceAll('{N}', `${name}님`);
   /** 지난 열 해를 부르는 말 */
   const pastOf = (r: LifeDecadeRecord): string => `${DECADE_SKY[skyOf(r)].replace(/됩니다$/, '되는').replace(/나옵니다$/, '나오는').replace(/늘어납니다$/, '늘어나는')} 때`;
-  const chapter = ([title, hanja]: [string, string], about: string, paragraphs: Array<string | undefined | false>): LifeChapter =>
+  const chapter = ([title, hanja]: [string, string], about: string, paragraphs: Array<string | undefined | null | false>): LifeChapter =>
     ({ title, hanja, about, paragraphs: paragraphs.filter((p): p is string => !!p).map(fill) });
 
   const needWord = ELEMENT_WORD[need.element];
@@ -147,17 +162,26 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       ? `{N}은 이 글자를 타고났지만, 그 글자가 ${PRESSED_BY[need.element]} 그래서 가지고 있으면서도 마음껏 쓰지 못한 때가 많았을 것입니다.`
       : `다행히 {N}은 이 글자를 이미 타고났습니다. 새로 구할 것이 아니라 더 자주 꺼내 쓰면 됩니다.`;
 
+  const keyWord = core ? ELEMENT_WORD[core.keyElement] : '';
+  /** 같은 오행이라도 나에게 하는 일이 사람마다 다르다. 핵심 한 줄과 말이 어긋나지 않게 그 일로 말한다 */
+  const needMeans = !core ? `${NEED_LIFE[need.element].what} ${needState}`
+    : core.keyElement === need.element
+      ? `같은 ${needWord}${pickJosa(needWord, '이라도', '라도')} 사람마다 하는 일이 다릅니다. {N}에게 ${needWord} 기운은 **${KEY_ROLE[core.key]}**입니다. ${needState}`
+      : `그런데 {N}은 이 기운을 이미 넉넉히 타고났습니다. 그래서 더 채우는 것보다, 가진 것을 움직여 줄 짝을 곁에 두는 일이 먼저입니다. 그 짝이 ${keyWord} 기운이고, {N}에게는 **${KEY_ROLE[core.key]}**입니다.`;
+
   const opening = openingOf(me, pillars.month.branch);
   const natal = natalRelations({ ...pillars, hour: pillars.hour ?? null } as FourPillars);
   const told = new Set(natal.filter(n => (sal === 'gwi_mun' && n.kind === '귀문') || (sal === 'won_jin' && n.kind === '원진')).map(n => n.letters));
   const hard: string[] = [];
+  const toldHard = new Set<RelationKind>();
   for (const kind of HARD_KINDS) {
     const hit = natal.find(n => n.kind === kind && !told.has(n.letters));
     const line = HARD_LINE[kind];
     if (!hit || !line || hard.length >= 4) continue;
     told.add(hit.letters);
+    toldHard.add(kind);
     const [first, last] = hit.positions.map(at => POSITION_NAME[at]);
-    hard.push(`${first}${pickJosa(first, '과', '와')} ${last}의 ${hit.letters}, **${kind}**입니다. ${line[0]}`);
+    hard.push(`${first}${pickJosa(first, '과', '와')} ${last}의 ${hit.letters}, **${kind}**입니다. ${core && !hit.positions.includes('day') ? HARD_AGAIN[kind][0] : line[0]}`);
   }
   const ledger = buildNatalLedger(pillars as FourPillars, `${strength === 'strong' ? '신강' : strength === 'weak' ? '신약' : '중화'}, ${STRENGTH_WORD[strength]}`);
   const salSection = ledger[ledger.length - 1];
@@ -188,6 +212,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       need.count === 0
         ? `게다가 {N}에게 꼭 필요한 ${needWord} 기운은 여덟 글자 겉에 하나도 없습니다.`
         : need.pressedAt.length > 0 && `게다가 {N}에게 꼭 필요한 ${needWord} 기운은 다른 글자에 눌려 있습니다.`,
+      core && `이름은 여럿이어도, 그것들을 키우는 것은 하나입니다. **${CORE_OVER[core.over]}**`,
       '여기까지만 보면 쉽지 않은 사주입니다. 남보다 돌아가고, 남보다 오래 걸렸을 것입니다. 그런데 아직 펴지 않은 글자가 남아 있습니다.',
     ]),
     chapter(power.word, '알고 보니', [
@@ -198,31 +223,79 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
       `여기에 **${{ learn: '배우는', endure: '견디는', nurture: '살리는', build: '일구는', guard: '지키는' }[second]} 힘**이 하나 더 있습니다. ${pairText.why} 그런데 {N}은 둘을 함께 가지고 있어, **${pairText.both}**`,
       treasure && `흔하지 않은 것도 하나 가지고 태어났습니다. ${TREASURE_TEXT[treasure.type].body}`,
       lucky.length > 0 && `그리고 {N}의 편에 서는 이름들이 있습니다.\n${lucky.join('\n')}`,
-      `무엇이 도움이 될까요. ${needWhy(self, need)} 이렇게 한쪽으로 기운 것을 바로잡아 주는 기운을 **용신**이라고 합니다. ${NEED_LIFE[need.element].what} ${needState}`,
+      `무엇이 도움이 될까요. ${needWhy(self, need)} 이렇게 한쪽으로 기운 것을 바로잡아 주는 기운을 **용신**이라고 합니다. ${needMeans}`,
+      core && `그러니 {N}의 사주에서 딱 하나만 기억한다면 이것입니다. 막힌 것은 **${coreLine(core)}** 뒤에 나오는 일과 돈, 사람 이야기도 모두 이 한 줄에서 갈라져 나옵니다.`,
     ]),
     chapter(TURN_LIFE[turn].word, '큰 운의 흐름', [
       '운은 열 해마다 크게 바뀝니다. 이것을 **대운**이라고 합니다. 한 해의 운이 그날의 날씨라면 대운은 계절에 가깝습니다. 계절을 알면 언제 심고 언제 거둘지 정할 수 있습니다.',
       TURN_LIFE[turn].meaning,
-      before && `{N}이 지나온 ${before.startYear}년부터의 열 해는 ${pastOf(before)}로 봅니다. 그때 애쓴 일이 바로 결과로 돌아오지 않았더라도, 그 열 해에 익힌 것은 지금의 바탕이 되어 있습니다.`,
+      before && core && `{N}이 지나온 ${before.startYear}년부터의 열 해에는 **${GIFT_TEN[groundGod(before)]}**${pickJosa(GIFT_TEN[groundGod(before)], '이', '가')} 바탕에 있었습니다. 애쓴 만큼 드러나지 않았더라도, 그것은 사라지지 않고 지금의 밑천이 되어 있습니다.`,
+      before && !core && `{N}이 지나온 ${before.startYear}년부터의 열 해는 ${pastOf(before)}로 봅니다. 그때 애쓴 일이 바로 결과로 돌아오지 않았더라도, 그 열 해에 익힌 것은 지금의 바탕이 되어 있습니다.`,
       now && `지금 지나고 있는 대운은 ${now.startYear}년에 시작했습니다. ${DECADE_NOW[groundOf(now)]}`,
       best
-        ? `앞으로 가장 힘이 실리는 때는 **${best.startYear}년, ${best.startAge}세 무렵부터의 열 해**입니다. ${DECADE_SKY[skyOf(best)]}. ${DECADE_BEST[groundOf(best)]}. 그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다. 준비 없이 맞은 좋은 때는 바쁘기만 하다가 지나갑니다.`
+        ? `앞으로 가장 힘이 실리는 때는 **${best.startYear}년, ${best.startAge}세 무렵부터의 열 해**입니다. ${aheadOf(best)} ${DECADE_BEST[groundOf(best)]}. ${core && nearer ? `그 전에 ${nearer.startYear}년부터의 열 해에도 ${isStrong(nearer) ? '힘이 실립니다' : '{N}을 풀어 주는 기운이 들어옵니다'}. ` : ''}${core && best.startYear - input.year <= 3 ? '바로 앞에 와 있습니다. 무엇을 거둘지 지금 정해 두세요.' : '그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다.'} 준비 없이 맞은 좋은 때는 바쁘기만 하다가 지나갑니다.`
         : turn === 'now' && now
           ? `${DECADE_BEST[groundOf(now)]}. 다만 좋은 때라고 해서 가만히 있어도 이루어지지는 않습니다. 하고 싶던 일 가운데 하나를 골라, ${now.startYear + 9 - input.year > 1 ? `이 열 해가 끝나는 ${now.startYear + 9}년까지` : '이 열 해가 끝나기 전에'} 무엇을 남길지 정해 보세요.`
           : next
-            ? `앞으로 힘이 실리는 열 해가 **${next.startYear}년, ${next.startAge}세 무렵**에 ${records.some(r => r.startYear < input.year && isStrong(r)) ? '다시 ' : ''}옵니다. ${DECADE_SKY[skyOf(next)]}. ${DECADE_BEST[groundOf(next)]}. 그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다.`
+            ? `앞으로 힘이 실리는 열 해가 **${next.startYear}년, ${next.startAge}세 무렵**에 ${records.some(r => r.startYear < input.year && isStrong(r)) ? '다시 ' : ''}옵니다. ${aheadOf(next)} ${DECADE_BEST[groundOf(next)]}. 그렇다고 그때까지 기다리라는 말은 아닙니다. 그때 거둘 것은 지금 심은 것입니다.`
           : '{N}의 대운은 어느 한 때에 몰려 있지 않습니다. 크게 한 번 터지는 것보다, 해 온 일을 이어 가면서 조금씩 넓히는 쪽이 잘 맞습니다. 그러니 언제가 좋은지를 묻기보다 무엇을 이어 갈지를 정하는 것이 먼저입니다.',
-      `평생 써먹을 방법은 두 가지입니다. 첫째, ${NEED_LIFE[need.element].how} 둘째, ${flip.handle}`,
+      `평생 써먹을 방법은 두 가지입니다. 첫째, ${core ? KEY_HOW[core.key] : NEED_LIFE[need.element].how} 둘째, ${flip.handle}`,
       `오늘 할 일은 하나입니다. ${ma.todo}`,
       `처음에 물었습니다. **${opening.question}** ${opening.answer}`,
       `{N}은 ${PRAISE[main]}이고, ${PRAISE[second]}입니다. 둘을 함께 가진 사람은 흔하지 않습니다. 돌아온 길이 길었던 만큼 {N}이 아는 것은 깊습니다. 그것은 누가 가져갈 수 없는 {N}의 것입니다.`,
-      `${birth.closing} **${ma.truth.replace(/^그러니 /, '').replaceAll('**', '')}** 이제 그 까닭을 알았으니, 같은 자리에서 다시 멈추더라도 전과는 다르게 지나갈 수 있습니다.`,
+      `${birth.closing} **${ma.truth.replace(/^그러니 /, '').replaceAll('**', '')}** ${core ? `다시 막히는 날에는 이 한 줄로 돌아오세요. 막힌 것은 **${coreLine(core)}**` : '이제 그 까닭을 알았으니, 같은 자리에서 다시 멈추더라도 전과는 다르게 지나갈 수 있습니다.'}`,
     ]),
   ];
 
-  const extra = (title: string, paragraphs: Array<string | false | undefined>) => ({ title, paragraphs: paragraphs.filter((p): p is string => !!p).map(fill) });
+  /** 모자란 불을 챙긴다면서 열을 식히라고 하지 않는다 */
+  const bodyOf = (el: FiveElement): string => (core && el === '화' ? '볕을 쬐며 걷고 몸을 따뜻하게 하는 일' : ELEMENT_BODY[el]);
+  const extra = (title: string, paragraphs: Array<string | false | null | undefined>) => ({ title, paragraphs: paragraphs.filter((p): p is string => !!p).map(fill) });
   const places = (r: LifeDecadeRecord, index: number): string =>
     r === best ? '거두고 빛나는 때' : r.startAge < 20 ? '뿌리를 내리는 때' : r.level === '주의' ? '속을 채우며 다지는 때' : index > 0 && r.level === '호운' ? '크게 뻗는 때' : r.startAge >= 60 ? '익혀서 나누는 때' : '자라며 넓히는 때';
+  /** 이미 쓴 말의 횟수. 한 사람의 열 해들에서 같은 말을 되풀이하지 않으려고 센다 */
+  const told10 = new Map<string, number>([...toldHard].map(kind => [`hard-${kind}`, 1]));
+  const turnNo = (key: string): number => {
+    const n = told10.get(key) ?? 0;
+    told10.set(key, n + 1);
+    return n;
+  };
+  const pick = (lines: string[], key: string): string => lines[Math.min(turnNo(key), lines.length - 1)];
+  /** 넷째 기준의 열 해: 십신 열 갈래로 풀고, 남는 것은 핵심으로 돌아온다 */
+  const decadeByCore = (r: LifeDecadeRecord, past: boolean): Pick<LifeDecade, 'text' | 'steps'> | null => {
+    if (!core) return null;
+    const stem = r.stem as HeavenlyStem;
+    const branch = r.branch as EarthlyBranch;
+    const when = past ? 'past' : 'ahead';
+    const tense = past ? 0 : 1;
+    const met = incomingRelations({ ...pillars, hour: pillars.hour ?? null } as FourPillars, stem, branch);
+    // 육합으로 묶인 두 글자의 형과 파는 말하지 않는다. 손을 잡는다면서 금이 간다고 하게 된다
+    const clash = met.filter(h => HARD_KINDS.includes(h.kind) && HARD_LINE[h.kind]
+      && !((h.kind === '형' || h.kind === '파') && met.some(j => j.kind === '육합' && j.position === h.position)));
+    // 충이 가장 크다. 충이 없을 때만 아직 말하지 않은 것을 고른다
+    const hit = clash.find(h => h.kind === '충') ?? clash.reduce<typeof clash[number] | undefined>((a, b) => (a && (told10.get(`hard-${a.kind}`) ?? 0) <= (told10.get(`hard-${b.kind}`) ?? 0) ? a : b), undefined);
+    const block = hit
+      ? `${POSITION_NAME[hit.position]}의 글자와 ${hit.kind}${pickJosa(hit.kind, '을', '를')} 이룹니다. ${turnNo(`hard-${hit.kind}`) % 2 === 0 ? HARD_LINE[hit.kind]![tense] : HARD_AGAIN[hit.kind][tense]}`
+      : pick(INSIDE[core.over][when], `inside-${when}`);
+    const joined = met.find(h => !HARD_KINDS.includes(h.kind));
+    const gift = GIFT_TEN[groundGod(r)];
+    const found = [
+      NOBLE_BRANCHES[me].includes(branch) && `이 열 해의 아랫글자 ${branch}${pickJosa(branch, '은', '는')} {N}의 **천을귀인**, 길을 열어 주는 사람의 글자입니다.`,
+      joined && `${POSITION_NAME[joined.position]}의 글자와 ${joined.kind}${pickJosa(joined.kind, '을', '를')} 이룹니다. ${JOIN_TURN[joined.kind]?.[tense] ?? `사람과 일이 ${past ? '붙었습니다' : '붙습니다'}.`}`,
+      `바탕에는 **${gift}**${pickJosa(gift, '이', '가')} ${past ? '있었습니다' : '있습니다'}.`,
+    ].filter((x): x is string => !!x).join(' ');
+    const coreTurn = turnOf(r);
+    const left = coreTurn === 'key' ? pick(KEY_TURN[core.key][when], `key-${when}`)
+      : coreTurn === 'over' ? pick(OVER_TURN[core.over][when], `over-${when}`)
+        : LEFT_TEN[skyGod(r)][tense];
+    return {
+      text: past ? SKY_TEN[skyGod(r)][0] : `${SKY_TEN[skyGod(r)][1]} ${pick(GROUND_TEN[groundGod(r)], `ground-${groundGod(r)}`)}`,
+      steps: [
+        { label: '막는 것', text: fill(block) },
+        { label: '알고 보니', text: fill(found) },
+        { label: '남는 것', text: fill(left) },
+      ],
+    };
+  };
   const decadeOf = (r: LifeDecadeRecord, index: number): LifeDecade => {
     const stem = r.stem as HeavenlyStem;
     const branch = r.branch as EarthlyBranch;
@@ -253,6 +326,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
         { label: '남는 것', text: fill(past ? `이때를 지나며 얻은 ${LEFT[sky]} 지금의 {N}에게 남아 있습니다.` : `이 열 해를 지나면 ${LEFT[sky]} {N}의 것이 됩니다.`) },
       ],
       ledger: buildIncomingLedger(pillars as FourPillars, stem, branch),
+      ...decadeByCore(r, past),
     };
   };
 
@@ -261,20 +335,27 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
     ledger,
     chapters,
     extras: [
-      extra('나의 일', [JOB_LIFE[main], OFFICE_LIFE[countIndex(countOf('guard'))]]),
-      extra('나의 돈', [MONEY_COUNT[countIndex(countOf('build'))], MONEY_HABIT[main]]),
+      extra('나의 일', [JOB_LIFE[main], OFFICE_LIFE[countIndex(countOf('guard'))], core && `${WORK_OVER[core.over]} ${WORK_KEY[core.over][core.key] ?? ''}`]),
+      extra('나의 돈', [
+        core ? MONEY_COUNT[countIndex(countOf('build'))].replace('이 글자를 알맞게', '돈의 글자를 모자라지 않게').replace('이 글자를 여럿', '돈의 글자를 여럿') : MONEY_COUNT[countIndex(countOf('build'))],
+        MONEY_HABIT[main],
+        core && keyText('money', core.over, core.key),
+      ]),
       extra('가까운 사람', [
         `사주에서 태어난 날의 윗글자가 나라면, 바로 아래 글자는 가장 가까운 사람의 자리입니다. 짝이 있으면 짝의 자리이고, 없으면 앞으로 곁에 올 사람의 자리입니다. ${SEAT_LIFE[powerFor(self, BRANCH_INFO[pillars.day.branch].element)]}`,
+        core && `${LOVE_CORE.over[core.over]} ${keyText('love', core.over, core.key)}`,
         LOVE_POWER[second],
       ]),
       extra('가족과 뒷날', [
         `태어난 달은 부모 형제의 자리입니다. {N}의 그 자리는 ${FAMILY_LINE[powerFor(self, BRANCH_INFO[pillars.month.branch].element)].parents}입니다.`,
         pillars.hour ? `태어난 시간은 자식과 뒷날의 자리입니다. {N}의 그 자리는 ${FAMILY_LINE[powerFor(self, BRANCH_INFO[pillars.hour.branch].element)].later}입니다.` : undefined,
+        core && `${FAMILY_CORE.over[core.over]} ${keyText('family', core.over, core.key)}`,
       ]),
       extra('몸 돌보기', [
         empty.length
-          ? `{N}의 여덟 글자에는 ${empty.map(el => ELEMENT_WORD[el]).join(', ')} 기운이 겉에 없습니다. 일부러 챙겨 주면 좋은 것은 ${empty.map(el => ELEMENT_BODY[el]).join(', ')}입니다.`
-          : `{N}은 다섯 기운을 모두 타고났습니다. 그 가운데 꼭 필요한 ${needWord} 기운을 채우는 버릇, 곧 ${ELEMENT_BODY[need.element]}이 잘 맞습니다.`,
+          ? `{N}의 여덟 글자에는 ${empty.map(el => ELEMENT_WORD[el]).join(', ')} 기운이 겉에 없습니다. 일부러 챙겨 주면 좋은 것은 ${empty.map(bodyOf).join(', ')}입니다.`
+          : `{N}은 다섯 기운을 모두 타고났습니다. 그 가운데 꼭 필요한 ${needWord} 기운을 채우는 버릇, 곧 ${bodyOf(need.element)}이 잘 맞습니다.`,
+        core && BODY_CORE[core.over],
         '사주는 몸의 상태를 진단하지 않습니다. 불편한 곳이 있으면 병원에서 확인하세요.',
       ]),
     ],
