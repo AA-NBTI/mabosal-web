@@ -25,9 +25,17 @@ export interface SalStoryChapter {
 
 export interface SalStory {
   title: string;
+  /** 여덟 장의 글자를 이은 제목. 예: 주책묘조 연양십항(舟責錨潮 年揚十航). 여섯째 기준부터 있다 */
+  letters?: string;
   subtitle: string;
   chapters: SalStoryChapter[];
   calendar: Array<{ period: string; text: string }>;
+}
+
+/** 여덟 장의 글자를 넷씩 이어 편의 제목으로 삼는다 */
+export function eightLetters(chapters: ReadonlyArray<Pick<SalStoryChapter, 'title' | 'hanja'>>): string {
+  const join = (pick: 'title' | 'hanja'): string => [chapters.slice(0, 4), chapters.slice(4)].map(four => four.map(c => c[pick]).join('')).join(' ');
+  return `${join('title')}(${join('hanja')})`;
 }
 
 const iGa = (w: string): string => w + pickJosa(w, '이', '가');
@@ -400,13 +408,14 @@ export function buildGwimunStory(fact: SelfIntroFact, name: string, year: number
     ...f.helps.map(h => ({ at: h.first.index - 0.5, period: `${h.first.from} ~ ${h.last.to}`, text: `${iGa(need)} 들어온다` })),
   ].sort((x, y) => x.at - y.at).map(({ period, text: label }) => ({ period, text: label }));
 
-  return withNatalHanja(fact, { title: '정미년 귀문관살', subtitle: `${name}님의 2027년 이야기`, chapters, calendar });
+  return withNatalHanja(fact, { title: '정미년 귀문관살', ...(full ? { letters: eightLetters(chapters) } : {}), subtitle: `${name}님의 2027년 이야기`, chapters, calendar });
 }
 
 /** 본보기 문서와 견주거나 원고로 읽을 때 쓴다 */
 export function toMarkdown(story: SalStory): string {
   return [
     `# ${story.title}`,
+    ...(story.letters ? [`**${story.letters}**`] : []),
     story.subtitle,
     ...story.chapters.flatMap(c => [`## ${c.title}(${c.hanja})`, ...c.paragraphs]),
     '---',

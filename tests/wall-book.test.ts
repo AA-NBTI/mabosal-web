@@ -62,6 +62,20 @@ describe('벽의 해법서', () => {
     expect(new Set(PEOPLE.map(p => bookKeyOf(p.wall))).size).toBe(20);
   });
 
+  it('편마다 여덟 장의 글자를 이은 제목이 글 제목 바로 밑에 나온다', () => {
+    const seen = new Set<string>();
+    for (const [, date, time, key] of SAMPLES) {
+      const story = buildWallBook(factOf(date, time), '나래')!;
+      const half = (s: string): string => `${s.slice(0, 4)} ${s.slice(4)}`;
+      const letters = `${half(story.chapters.map(c => c.title).join(''))}(${half(story.chapters.map(c => c.hanja).join(''))})`;
+      expect(letters, key).toMatch(/^[가-힣]{4} [가-힣]{4}\([\p{Script=Han}]{4} [\p{Script=Han}]{4}\)$/u);
+      expect(story.letters, key).toBe(letters);
+      expect(toMarkdown(story).split('\n').slice(0, 3).join('\n'), key).toMatch(new RegExp(`^# .+\n\n\\*\\*${letters.replace(/[()]/g, '\\$&')}\\*\\*$`));
+      seen.add(letters);
+    }
+    expect(seen.size).toBe(20);
+  });
+
   it('스카이는 본보기 귀문관살 글을 그대로 받는다', () => {
     const sky = factOf('1975-12-04', '23:40');
     expect(buildWallBook(sky, '스카이')).toEqual(buildGwimunStory(sky as never, '스카이'));

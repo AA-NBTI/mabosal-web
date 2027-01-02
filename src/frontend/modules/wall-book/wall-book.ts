@@ -15,7 +15,7 @@ import {
 } from '../../../modules/year-signs/index.js';
 import { splitPeriod } from '../month-flow/index.js';
 import { ELEMENT_WORD, type SelfIntroFact } from '../month-flow/self-intro.js';
-import { buildGwimunStory, GWIMUN_STORY_YEAR, SELF, type SalStory } from '../sal-story/gwimun-story.js';
+import { buildGwimunStory, eightLetters, GWIMUN_STORY_YEAR, SELF, type SalStory } from '../sal-story/gwimun-story.js';
 import { pickJosa } from '../text/josa.js';
 import { animalHanja, withNatalHanja, writesHanja } from '../text/natal-hanja.js';
 import { BUILD_BOOKS } from './books/build.js';
@@ -171,6 +171,7 @@ export function buildWallBook(fact: YearSignsFact, name: string, input: WallBook
 
   return withNatalHanja(fact, {
     title: book.title,
+    letters: eightLetters(book.chapters.map(([title, hanja]) => ({ title, hanja }))),
     subtitle: `${name}님의 2027년 이야기`,
     chapters: book.chapters.map(([title, hanja, paragraphs]) => ({
       title, hanja, paragraphs: paragraphs.flatMap(p => slots[p as Slot] ?? [p]).map(fill),
