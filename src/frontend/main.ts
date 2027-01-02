@@ -1,3 +1,5 @@
+import { readPartnerForm } from './modules/partner-form/index.js';
+import { printSajuReport } from './views/SajuReportView.js';
 import { resolveBirthDate, toSolarBirthDate, validateLunarDate } from './modules/birth-date/index.js';
 import { OrderAuthGuard } from './modules/order/order-auth-guard.js';
 import { printReportWithTitle } from './components/PdfPrintCover.js';
@@ -665,12 +667,12 @@ class MabosalApp {
           appState.setView('admin');
         }
       } else if (initialView === 'result') {
-        const wanted = { orderId: urlParams.get('orderId'), tier: urlParams.get('tier') };
+        const wanted = { orderId: urlParams.get('orderId'), tier: urlParams.get('tier'), who: urlParams.get('who') };
         if (AuthService.getCurrentUser().role === 'guest' && (hasGuestReceipt(wanted) || PaymentService.hasGuestDrafts())) {
           setGuestCheckState('checking');
           void this.openGuestResult(wanted);
         } else {
-          UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier);
+          UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier, wanted.who);
         }
         appState.setView('result');
       } else if (initialView === 'study') {
@@ -1243,14 +1245,14 @@ ${content}
   }
 
   /** 비회원이 산 결과를 다시 열기 전에 서버에서 주문 상태를 확인한다 */
-  private async openGuestResult(wanted: { orderId?: string | null; tier?: string | null }): Promise<void> {
+  private async openGuestResult(wanted: { orderId?: string | null; tier?: string | null; who?: string | null }): Promise<void> {
     await PaymentService.resumeGuestDrafts();
     setGuestCheckState(await refreshGuestOrders(wanted));
     if (appState.getState().currentView !== 'result') {
       setGuestCheckState('idle');
       return;
     }
-    UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier);
+    UserSajuStore.restoreLastActiveAnalysis(wanted.orderId, wanted.tier, wanted.who);
     this.render(appState.getState());
   }
 
@@ -1922,6 +1924,10 @@ ${content}
 
  // 0-2. PDF 저장 버튼
  if (target.closest('.btn-download-pdf')) {
+   if (appState.getState().activeTierTab === 'SAJU_REPORT') {
+     if (!printSajuReport(appState.getState())) alert('새 창이 막혀 인쇄본을 열지 못했습니다. 브라우저의 팝업 차단을 풀고 다시 눌러 주세요.');
+     return;
+   }
    const userName = appState.getState().userName || '의뢰인';
    printReportWithTitle(`${userName}_사주감정서`);
    return;
@@ -2404,9 +2410,9 @@ ${content}
     }
     const boughtStory = target.closest('.btn-bought-story') as HTMLElement | null;
     if (boughtStory?.dataset.tier) {
-      const { tier } = boughtStory.dataset;
-      UserSajuStore.restoreLastActiveAnalysis(null, tier);
-      navigateTo('/result', { query: { tier } });
+      const { tier, orderId, who } = boughtStory.dataset;
+      UserSajuStore.restoreLastActiveAnalysis(orderId, tier, who);
+      navigateTo('/result', { query: { tier, ...(orderId ? { orderId } : {}), ...(who ? { who } : {}) } });
       window.scrollTo({ top: 0 });
       return;
     }
@@ -2414,7 +2420,7 @@ ${content}
       const params = new URLSearchParams(window.location.search);
       setGuestCheckState('checking');
       this.render(appState.getState());
-      void this.openGuestResult({ orderId: params.get('orderId'), tier: params.get('tier') });
+      void this.openGuestResult({ orderId: params.get('orderId'), tier: params.get('tier'), who: params.get('who') });
       return;
     }
     if (target.closest('#btn-footer-refund') || target.closest('.btn-open-legal-refund')) {
@@ -4701,7 +4707,7 @@ ${content}
       const productId = oneclickBtn.getAttribute('data-product-id') || FunnelCheckoutHelper.PRODUCT_ID;
       const slot = document.getElementById('funnel-checkout-modal-slot');
       if (slot) {
-        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal(productId, Number(oneclickBtn.dataset.originalPrice) || undefined);
+        slot.innerHTML = FunnelCheckoutHelper.renderCheckoutModal(productId);
       }
       return;
     }
@@ -4754,6 +4760,14 @@ ${content}
       const checkedRadio = document.querySelector('input[name="funnel-pay-method"]:checked') as HTMLInputElement | null;
       const method = (checkedRadio?.value || 'card') as 'card' | 'easy_pay' | 'bank_transfer';
 
+      // 두 사람을 보는 상품은 상대방의 사주까지 받은 뒤에만 결제로 넘어간다
+      const partnerRead = modal && FunnelCheckoutHelper.resolveProduct(productId).needsPartner
+        ? readPartnerForm(modal, UserSajuStore.getProfile()?.gender ?? appState.getState().gender) : null;
+      if (partnerRead && !partnerRead.ok) {
+        alert(partnerRead.error);
+        return;
+      }
+
       confirmFunnelPayBtn.disabled = true;
       const labelEl = document.getElementById('funnel-pay-btn-label');
       const prevLabel = labelEl?.textContent || '';
@@ -4764,6 +4778,7 @@ ${content}
           productId,
           method,
           buyerPhone: phoneRaw,
+          partner: partnerRead?.partner,
         });
         if (res.success && res.autoOpenReport) {
           const slot = document.getElementById('funnel-checkout-modal-slot');
@@ -6736,56 +6751,16 @@ ${content}
  try {
  // 2인 궁합(CHEMISTRY) 정보 파싱
  const partnerCheck = document.getElementById('check-enable-partner') as HTMLInputElement;
- const partnerNameInput = document.getElementById('input-partner-name') as HTMLInputElement;
- const partnerRelationSelect = document.getElementById('select-partner-relation') as HTMLSelectElement;
  const partnerDateInput = document.getElementById('input-partner-birth-date') as HTMLInputElement;
- const partnerTimeInput = document.getElementById('input-partner-birth-time') as HTMLInputElement;
- const partnerMissingHour = document.getElementById('check-partner-missing-hour') as HTMLInputElement;
-
  const isPartnerEnabled = partnerCheck?.checked || appState.getState().activeTierTab === 'CHEMISTRY';
  if (isPartnerEnabled && partnerDateInput?.value) {
- let pDate = partnerDateInput.value.trim().replace(/[^0-9]/g, '');
- if (pDate.length === 6) {
- const yy = parseInt(pDate.slice(0, 2), 10);
- const century = yy <= 26 ? '20' : '19';
- pDate = `${century}${pDate}`;
- }
- if (pDate.length === 8) {
- const py = pDate.slice(0, 4);
- const pm = pDate.slice(4, 6);
- const pd = pDate.slice(6, 8);
- const pDateFormatted = `${py}-${pm}-${pd}`;
-
- const pCal = document.querySelector<HTMLElement>('[data-pcal].active')?.dataset.pcal === 'lunar' ? 'lunar' as const : 'solar' as const;
- const pGender = document.querySelector<HTMLElement>('[data-pgender].active')?.dataset.pgender;
- const lunarError = pCal === 'lunar' ? validateLunarDate(Number(py), Number(pm), Number(pd), false) : null;
- if (lunarError) {
- appState.setError(`상대방 생년월일: ${lunarError}`);
+ const read = readPartnerForm(document, this.selectedGender);
+ if (!read.ok) {
+ appState.setError(read.error);
  return;
  }
- const pTimeRaw = partnerMissingHour?.checked ? '' : (partnerTimeInput?.value ?? '').replace(/[^0-9]/g, '');
- const pTimeDigits = pTimeRaw.length === 3 ? `0${pTimeRaw}` : pTimeRaw;
- const pTime = pTimeDigits ? `${pTimeDigits.slice(0, 2)}:${pTimeDigits.slice(2)}` : '';
- if (pTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(pTime)) {
- appState.setError('상대방 출생시간을 24시간 기준 4자리(예: 23:40)로 입력해 주세요.');
- return;
- }
-
- const partnerInfo = {
- name: partnerNameInput?.value?.trim() || '상대방 (인연)',
- relation: partnerRelationSelect?.value || '연인',
- gender: (pGender ?? (this.selectedGender === 'male' ? 'female' : 'male')) as 'male' | 'female',
- calendarType: pCal,
- isLeapMonth: false,
- birthDate: pDateFormatted,
- birthTime: pTime,
- // 시간을 비워 두면 임의의 시간 대신 '시간 모름'으로 다룬다
- isHourUnknown: !pTime,
- };
-
- appState.setPartnerInfo(partnerInfo);
- UserSajuStore.saveProfile({ partner: partnerInfo });
- }
+ appState.setPartnerInfo(read.partner);
+ UserSajuStore.saveProfile({ partner: read.partner });
  }
 
  await frontendAdapter.analyzeBirthInfo({

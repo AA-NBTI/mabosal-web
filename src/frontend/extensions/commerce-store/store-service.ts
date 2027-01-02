@@ -419,12 +419,49 @@ export const INITIAL_STORE_PRODUCTS: StoreProduct[] = [
     salesCount: 0,
   },
   {
+    id: 'prod-saju-couple',
+    title: '궁합 세트',
+    category: 'report',
+    price: 99000,
+    originalPrice: 350000,
+    tagLine: '나와 상대방의 운명 감정서 세트 두 벌과 두 사람의 궁합',
+    description: '나와 상대방 두 사람 몫의 해법서, 신년운세, 총운, 운명 감정서를 모두 열고, 두 사람의 궁합을 함께 봅니다.',
+    thumbnailUrl: '/assets/chapters/ch-07.jpg',
+    thumbnailIcon: 'handshake',
+    deliveryType: 'saju_report',
+    contentPayload: 'CHEMISTRY',
+    reportTier: 'CHEMISTRY',
+    targetSignals: [],
+    status: 'hidden',
+    createdAt: '2027-01-02',
+    salesCount: 0,
+  },
+  {
+    id: 'prod-saju-wall',
+    title: '내 벽의 해법서',
+    category: 'report',
+    price: 14900,
+    originalPrice: 25000,
+    tagLine: '나를 막는 벽이 어디서 왔고 어떻게 넘는지, 내 벽에 맞는 여덟 장',
+    description: '내 사주에서 나를 막는 벽을 찾아, 그 벽이 생긴 까닭과 2027년에 낮아지는 때, 넘는 법을 여덟 장의 이야기로 풀어 드립니다.',
+    thumbnailUrl: '/assets/chapters/ch-29.jpg',
+    thumbnailIcon: 'auto_stories',
+    deliveryType: 'saju_report',
+    contentPayload: 'WALL_BOOK',
+    reportTier: 'WALL_BOOK',
+    targetSignals: [],
+    status: 'hidden',
+    createdAt: '2027-01-02',
+    salesCount: 0,
+  },
+  {
     id: 'prod-saju-all',
-    title: '마보살 이야기 모두 보기',
+    title: '운명 감정서 세트',
     category: 'report',
     price: 44900,
-    tagLine: '2027 신년운세와 평생 총운, 귀문관살이 있는 사주에는 귀문관살까지',
-    description: '2027 신년운세와 평생 총운을 함께 엽니다. 귀문관살이 있는 사주에는 귀문관살 풀이도 함께 열립니다.',
+    originalPrice: 175000,
+    tagLine: '내 벽의 해법서, 2027 신년운세, 평생 총운에 운명 감정서까지',
+    description: '내 벽의 해법서, 2027 신년운세, 평생 총운을 함께 열고, 내 사주를 처음부터 끝까지 적은 운명 감정서를 더해 드립니다.',
     thumbnailUrl: '/assets/chapters/ch-27.jpg',
     thumbnailIcon: 'auto_stories',
     deliveryType: 'saju_report',
@@ -815,7 +852,7 @@ export async function syncStoreProductsFromSupabase(): Promise<StoreProduct[]> {
 
     // 코드에 등록된 필수 사주 티어 상품(가/나/다/라/마 등)이 원격 DB에 누락되어 있으면 자동 등록 및 보충
     const remoteIdSet = new Set(remoteProducts.map(p => p.id));
-    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo', 'prod-saju-gwimun', 'prod-report-year2027', 'prod-saju-chongun', 'prod-saju-all']);
+    const coreEnsureIds = new Set(['prod-free-experience', 'prod-saju-entry-promo', 'prod-saju-gwimun', 'prod-report-year2027', 'prod-saju-chongun', 'prod-saju-all', 'prod-saju-couple', 'prod-saju-wall']);
     const missingCoreProducts = INITIAL_STORE_PRODUCTS.filter(
       initProd => coreEnsureIds.has(initProd.id) && !remoteIdSet.has(initProd.id)
     );

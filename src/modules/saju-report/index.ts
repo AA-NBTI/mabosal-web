@@ -13,6 +13,7 @@ import { incomingRelations, natalRelations, stemGod, branchGod, NOBLE_BRANCHES, 
 import { seasonElements } from '../saju-core/season-table.js';
 import { explainYongshinPlainly } from '../saju-core/yongshin-reason.js';
 import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
+import type { SajuStandard } from '../saju-core/saju-standard.js';
 import { StrengthEngine } from '../saju-core/strength-engine.js';
 import { RootingEmergenceEngine } from '../saju-core/rooting-emergence.js';
 import { DaewoonEngine } from '../saju-core/daewoon-engine.js';
@@ -48,12 +49,18 @@ export interface SajuReportInput {
   year: number;
   /** 태어난 곳. 모르면 비운다 */
   region?: string;
+  /** 풀이 기준의 번호. 산 글은 산 날의 기준으로 만든다. 비우면 지금 기준 */
+  standard?: SajuStandard;
   /** 차례에 적을 쪽 번호 (제목 → 쪽). 인쇄본을 만들 때만 쓴다 */
   pages?: Record<string, number>;
 }
 
 export interface SajuReport {
+  /** 인쇄용 문서 한 벌 */
   html: string;
+  /** 화면에 옮길 때 쓰는 본문 (표지, 차례, 글) */
+  content: string;
+  decadeCount: number;
   text: string;
   /** 차례의 제목 */
   contents: string[];
@@ -100,7 +107,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const [by, bm, bd] = SOLAR.split('-').map(Number);
   const known = Boolean(TIME);
   const [bh, bmin] = TIME ? TIME.split(':').map(Number) : [12, 0];
-  const fact = new MabosalSessionEngine().createSession({ birthDate: SOLAR, ...(known ? { birthTime: TIME } : {}), gender: GENDER, region: input.region || '서울', depthMode: 'STANDARD' } as never).data!.fact as unknown as { four_pillars: FourPillars };
+  const fact = new MabosalSessionEngine().createSession({ birthDate: SOLAR, ...(known ? { birthTime: TIME } : {}), gender: GENDER, region: input.region || '서울', depthMode: 'STANDARD', sajuStandard: input.standard } as never).data!.fact as unknown as { four_pillars: FourPillars };
   const P = { ...fact.four_pillars, hour: known ? fact.four_pillars.hour : null } as FourPillars;
 
   type Pos = 'year' | 'month' | 'day' | 'hour';
@@ -123,7 +130,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const yangB = (b: string): boolean => STEM_INFO[PURE_HIDDEN_STEMS[b as EarthlyBranch].main as HeavenlyStem].yinYang === '양';
   // ── 계산 ─────────────────────────────────────────────
   const st = new StrengthEngine().calculate(P);
-  const y = resolveYongshinFromPillars(P);
+  const y = resolveYongshinFromPillars(P, input.standard);
   const strength = (st.totalStrengthScore >= 53 ? 'strong' : st.totalStrengthScore >= 47 ? 'balanced' : 'weak') as 'strong' | 'balanced' | 'weak';
   const geok = classifyGeokguk(me, P.month.branch as EarthlyBranch, seats.filter(s => s.k !== 'day').map(s => s.stem)).name;
   const geokText = X.GEOK[geok === '월겁격' ? '겁재격' : geok]!;
@@ -588,7 +595,8 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const body = out.join('\n').replace(/<table class="years"><thead><tr><th>때<\/th><th>좋은/, '<table class="years w"><thead><tr><th>때</th><th>좋은');
   const cover = `<section class="cover"><div class="hj">四柱<br>鑑定書</div><h1>사주 감정서</h1><div class="cp">${cols.map(k => { const s = at(k); return `<div>${s ? `${T.SH[s.stem]}<br>${T.BH[s.branch]}` : '—<br>—'}<small>${X.SEAT[k]!.name}</small></div>`; }).join('')}</div><div class="who"><b>${NAME}님</b><br>${GENDER === 'male' ? '남성' : '여성'} · 양력 ${by}년 ${bm}월 ${bd}일 ${known ? TIME : '시간 모름'}<br>음력 ${lunarText}</div><div class="ft">마보살</div></section>`;
   const tocHtml = `<section class="toc"><h2>차례</h2><ol>${toc.map(t => `<li><span>${t.no}</span>${t.title}<em>${pages[t.title] ?? ''}</em></li>`).join('')}</ol></section>`;
-  const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${NAME}님 사주 감정서</title><style>${reportCss(decades.length)}</style><body>${cover}${tocHtml}${body}</body></html>`;
+  const content = `${cover}${tocHtml}${body}`;
+  const html = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${NAME}님 사주 감정서</title><style>${reportCss(decades.length)}</style><body>${content}</body></html>`;
   const text = toPlainText(html);
-  return { html, text, contents: toc.map(t => t.title), unknownSals: unknownSal, summary: { pillars: seats.map(s => s.stem + s.branch), strength: strengthName, geokguk: geok, yongshin: y.yongshin } };
+  return { html, content, decadeCount: decades.length, text, contents: toc.map(t => t.title), unknownSals: unknownSal, summary: { pillars: seats.map(s => s.stem + s.branch), strength: strengthName, geokguk: geok, yongshin: y.yongshin } };
 }

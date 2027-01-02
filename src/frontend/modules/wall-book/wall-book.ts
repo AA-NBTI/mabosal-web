@@ -76,6 +76,12 @@ function readLetters(fact: YearSignsFact, { sal, at }: WallReading): EarthlyBran
 
 export const bookKeyOf = ({ wall, sal }: WallReading): BookKey => `${wall}/${sal ?? 'none'}`;
 
+/** 배우는 힘에 귀문관이 든 사주. 본보기 글인 귀문관살을 그대로 편다 */
+export function usesGwimunStory(fact: YearSignsFact): boolean {
+  const wall = writesHanja(fact) ? readWall(fact, readYearSigns(fact, YEAR).powers[0]) : null;
+  return wall?.wall === 'learn' && wall.sal === 'gwi_mun';
+}
+
 /** 다섯째 기준까지 산 글에는 이 글이 없었으므로 null이다. 다른 해의 글은 아직 없다 */
 export function buildWallBook(fact: YearSignsFact, name: string, input: WallBookInput = {}, year: number = YEAR): SalStory | null {
   if (year !== YEAR || !writesHanja(fact)) return null;

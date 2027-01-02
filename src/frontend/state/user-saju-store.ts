@@ -8,7 +8,7 @@
  */
 
 import { restoreEnteredDate, toSolarBirthDate } from '../modules/birth-date/convert.js';
-import { appState, type PartnerInfo, ProductTierTab } from './app-state.js';
+import { appState, type PartnerInfo, type ViewPerson, ProductTierTab } from './app-state.js';
 import { AuthService } from './auth-service.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -57,6 +57,24 @@ export const DEFAULT_USER_SAJU_PROFILE: UserSajuProfile = {
   userTroubleText: '특별한 문제는 없고 올해 전체적인 운의 흐름과 기회를 알고 싶어요.',
   updatedAt: new Date().toISOString(),
 };
+
+/** 궁합에서 적은 상대방을 그 사람의 프로필로 바꾼다. 산 사람은 상대방 자리로 간다. 상대방이 없으면 null */
+export function partnerProfile(profile: UserSajuProfile): UserSajuProfile | null {
+  const { partner } = profile;
+  if (!partner?.birthDate) return null;
+  const [birthYear, birthMonth, birthDay] = partner.birthDate.split('-').map(Number);
+  return {
+    ...DEFAULT_USER_SAJU_PROFILE,
+    userName: partner.name, gender: partner.gender, calendarType: partner.calendarType, isLeapMonth: partner.isLeapMonth,
+    solarBirthDate: partner.birthDate, birthYear, birthMonth, birthDay,
+    birthTime: partner.isHourUnknown ? null : partner.birthTime || null, isUnknownTime: partner.isHourUnknown || !partner.birthTime,
+    partner: {
+      name: profile.userName, gender: profile.gender, calendarType: profile.calendarType, isLeapMonth: profile.isLeapMonth,
+      birthDate: profile.solarBirthDate, birthTime: profile.birthTime ?? '', isHourUnknown: profile.isUnknownTime, relation: partner.relation,
+    },
+    updatedAt: profile.updatedAt,
+  };
+}
 
 export class UserSajuStore {
   /**
@@ -287,7 +305,7 @@ export class UserSajuStore {
   /**
    * 특정 주문(Order)에 귀속된 고객 사주 스냅샷을 기반으로 맞춤 리포트를 즉시 조립
    */
-  public static ensureAnalysisReadyFromOrder(order: { paidAt?: string; buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false, wantedTier?: string | null): void {
+  public static ensureAnalysisReadyFromOrder(order: { paidAt?: string; buyerName?: string; reportTier?: string; sajuInput?: Partial<UserSajuProfile>; productId?: string; status?: string; deliveryType?: string; category?: string }, guestReceiptVerified = false, wantedTier?: string | null, who?: string | null): void {
     if (getIdentity().isGuest && !guestReceiptVerified) return; // 비회원은 서버가 확인한 주문일 때만 복원
 
     // 1) 결제 완료(completed)되지 않은 주문은 리포트 생성 차단 (입금 대기 보호)
@@ -302,7 +320,7 @@ export class UserSajuStore {
     const customerName = (order.sajuInput?.userName && order.sajuInput.userName !== '의뢰인')
       ? order.sajuInput.userName
       : (order.buyerName && order.buyerName !== '의뢰인' ? order.buyerName : (currentUser?.name || defaultProfile.userName || '의뢰인'));
-    const profile: UserSajuProfile = {
+    const buyer: UserSajuProfile = {
       ...DEFAULT_USER_SAJU_PROFILE,
       ...defaultProfile,
       ...restoreEnteredDate(order.sajuInput || {}),
@@ -314,6 +332,12 @@ export class UserSajuStore {
     const targetTier: ProductTierTab = ReportRouterMapper.tiersOf(order.productId, order.reportTier).find(t => t === wantedTier)
       ?? ReportRouterMapper.resolveTier(order.productId, order.reportTier);
 
+    // 상대방의 글은 두 사람을 산 주문에서만 연다
+    const other = who === 'partner' && targetTier !== 'CHEMISTRY' && ReportRouterMapper.tiersOf(order.productId, order.reportTier).includes('CHEMISTRY')
+      ? partnerProfile(buyer) : null;
+    const profile = other ?? buyer;
+    appState.setViewPerson(other ? 'partner' : 'me');
+
     // 활성 주문 및 티어 보존 (소유권 검증된 getStorage 사용, 브라우저 localStorage 직접 오염 방지)
     const storage = getStorage();
     if ((order as any).orderId) {
@@ -322,7 +346,7 @@ export class UserSajuStore {
     storage.setItem('mm_last_active_tier', targetTier);
 
     // 상태 동기화
-    appState.setUserName(customerName);
+    appState.setUserName(profile.userName);
     if (profile.gender) appState.setGender(profile.gender);
     if (profile.calendarType) appState.setCalendarType(profile.calendarType);
     if (profile.isLeapMonth !== undefined) appState.setLeapMonth(profile.isLeapMonth);
@@ -353,9 +377,14 @@ export class UserSajuStore {
   /**
    * 고른 상품의 결과를 열 수 있게 사주 세션을 준비한다
    */
-  public static ensureAnalysisReady(targetTier: ProductTierTab = 'PAID'): void {
+  public static ensureAnalysisReady(targetTier: ProductTierTab = 'PAID', who?: string | null): void {
     const state = appState.getState();
-    const profile = this.getProfileOrDefault();
+    const mine = this.getProfileOrDefault();
+    const other = who === 'partner' && targetTier !== 'CHEMISTRY' ? partnerProfile(mine) : null;
+    const profile = other ?? mine;
+    const person: ViewPerson = other ? 'partner' : 'me';
+    const switched = (state.viewPerson ?? 'me') !== person;
+    if (switched) appState.setViewPerson(person);
 
     // 열람 권한은 결과 화면이 결제 내역으로 가린다
     appState.setActiveTierTab(targetTier);
@@ -369,7 +398,7 @@ export class UserSajuStore {
     appState.setCalendarType(profile.calendarType);
     appState.setLeapMonth(profile.isLeapMonth);
     if (profile.userTroubleText) appState.setUserTroubleText(profile.userTroubleText);
-    if (!state.partnerInfo && profile.partner) appState.setPartnerInfo(profile.partner);
+    if ((switched || !state.partnerInfo) && profile.partner) appState.setPartnerInfo(profile.partner);
     this.openSessionOf(profile, this.standardForTier(targetTier));
   }
 
@@ -400,13 +429,13 @@ export class UserSajuStore {
    * - URL에 ?orderId=... 가 명시된 경우 해당 주문을 최우선 복원
    * - URL에 ?tier=... (예: YEAR_2027, PAID, PREMIUM 등)가 명시된 경우 이전 주문으로 덮어쓰지 않고 요청된 티어를 우선 복원
    */
-  public static restoreLastActiveAnalysis(orderIdParam?: string | null, tierParam?: string | null): void {
+  public static restoreLastActiveAnalysis(orderIdParam?: string | null, tierParam?: string | null, who?: string | null): void {
     const me = getIdentity();
     // 비회원은 서버가 결제 완료를 확인한 주문만 열 수 있다
     if (me.isGuest) {
       const receiptOrder = findGuestReceiptOrder({ orderId: orderIdParam, tier: tierParam });
       if (receiptOrder) {
-        this.ensureAnalysisReadyFromOrder(receiptOrder, true, tierParam);
+        this.ensureAnalysisReadyFromOrder(receiptOrder, true, tierParam, who);
         return;
       }
       this.ensureAnalysisReady('FREE');
@@ -420,7 +449,7 @@ export class UserSajuStore {
       if (orderIdParam) {
         const byId = resolveOrderForView(orders, me, orderIdParam);
         if (byId) {
-          this.ensureAnalysisReadyFromOrder(byId);
+          this.ensureAnalysisReadyFromOrder(byId, false, tierParam, who);
           return;
         }
       }
@@ -428,7 +457,7 @@ export class UserSajuStore {
       // 2) 명시적 tier 파라미터(?tier=YEAR_2027 등)가 있는 경우
       if (tierParam) {
         if (me.role === 'admin' || tierParam === 'FREE') {
-          this.ensureAnalysisReady(tierParam as ProductTierTab);
+          this.ensureAnalysisReady(tierParam as ProductTierTab, who);
           return;
         }
         const viewable = getViewableReportOrders(orders, me);
@@ -436,7 +465,7 @@ export class UserSajuStore {
           (o: any) => ReportRouterMapper.tiersOf(o.productId, o.reportTier).includes(tierParam as ProductTierTab)
         );
         if (matchedTierOrder) {
-          this.ensureAnalysisReadyFromOrder(matchedTierOrder, false, tierParam);
+          this.ensureAnalysisReadyFromOrder(matchedTierOrder, false, tierParam, who);
           appState.setActiveTierTab(tierParam as ProductTierTab);
           return;
         }

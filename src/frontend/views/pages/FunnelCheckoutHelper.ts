@@ -6,7 +6,8 @@
  * - 카드/간편결제 승인 즉시 27장 풀 웹툰 운명서(/result?tier=PAID) 자동 오픈
  */
 
-import { appState } from '../../state/app-state.js';
+import { appState, type PartnerInfo, type ProductTierTab } from '../../state/app-state.js';
+import { renderPartnerFields } from '../../modules/partner-form/index.js';
 import { AuthService } from '../../state/auth-service.js';
 import { UserSajuStore } from '../../state/user-saju-store.js';
 import {
@@ -19,7 +20,7 @@ import { VoucherStore } from '../../modules/voucher/voucher-store.js';
 import { PaymentConfigStore } from '../../modules/payment/payment-config.js';
 import { generateOrderId, PaymentService } from '../../modules/payment/payment-service.js';
 import { requestGuestOrder, requestGuestQuote } from '../../modules/payment/guest-order-api.js';
-import { STORY_BUNDLE, STORY_PRODUCTS } from '../../modules/main-story/products.js';
+import { COUPLE_BUNDLE, STORY_BUNDLE, STORY_PRODUCTS } from '../../modules/main-story/products.js';
 import { acceptGuestOrder } from '../../modules/entitlement/guest-receipt.js';
 
 export type FunnelPayMethod = 'card' | 'easy_pay' | 'bank_transfer';
@@ -30,6 +31,8 @@ export interface FunnelPaymentOptions {
   buyerName?: string;
   buyerPhone?: string;
   buyerEmail?: string;
+  /** 궁합 세트에서 함께 볼 상대방 */
+  partner?: PartnerInfo;
 }
 
 export interface FunnelPaymentResult {
@@ -40,7 +43,7 @@ export interface FunnelPaymentResult {
   orderId?: string;
 }
 
-type FunnelTier = 'PAID' | 'CONFLICT_MALSAL' | 'YEAR_2027' | 'GWIMUN';
+type FunnelTier = Extract<ProductTierTab, 'PAID' | 'CONFLICT_MALSAL' | 'YEAR_2027' | 'GWIMUN' | 'WALL_BOOK' | 'CHEMISTRY'>;
 
 interface FunnelProduct {
   id: string;
@@ -50,14 +53,18 @@ interface FunnelProduct {
   tier: FunnelTier;
   /** 서버가 이 상품을 팔 준비가 됐는지 결제창을 열기 전에 묻는다. 돈만 내고 결과를 못 여는 일을 막는다 */
   askServer?: boolean;
+  /** 상대방의 사주까지 받아야 하는 상품 */
+  needsPartner?: boolean;
 }
 
 const FUNNEL_PRODUCT_MAP: Record<string, FunnelProduct> = {
-  // 첫 화면 이야기에서 파는 네 가지
+  // 첫 화면 이야기에서 파는 상품. 귀문관살은 /gwimun 에서만 판다
   [STORY_PRODUCTS.year.id]: { id: STORY_PRODUCTS.year.id, title: '2027 신년운세', price: STORY_PRODUCTS.year.price, originalPrice: STORY_PRODUCTS.year.originalPrice, tier: 'YEAR_2027', askServer: true },
   [STORY_PRODUCTS.life.id]: { id: STORY_PRODUCTS.life.id, title: '평생 총운', price: STORY_PRODUCTS.life.price, originalPrice: STORY_PRODUCTS.life.originalPrice, tier: 'PAID', askServer: true },
-  [STORY_PRODUCTS.gwimun.id]: { id: STORY_PRODUCTS.gwimun.id, title: '귀문관살', price: STORY_PRODUCTS.gwimun.price, originalPrice: STORY_PRODUCTS.gwimun.originalPrice, tier: 'GWIMUN', askServer: true },
-  [STORY_BUNDLE.id]: { id: STORY_BUNDLE.id, title: '마보살 이야기 모두 보기', price: STORY_BUNDLE.price, tier: 'YEAR_2027', askServer: true },
+  [STORY_PRODUCTS.wall.id]: { id: STORY_PRODUCTS.wall.id, title: STORY_PRODUCTS.wall.title, price: STORY_PRODUCTS.wall.price, originalPrice: STORY_PRODUCTS.wall.originalPrice, tier: 'WALL_BOOK', askServer: true },
+  'prod-saju-gwimun': { id: 'prod-saju-gwimun', title: '귀문관살', price: 14900, originalPrice: 25000, tier: 'GWIMUN', askServer: true },
+  [STORY_BUNDLE.id]: { id: STORY_BUNDLE.id, title: STORY_BUNDLE.title, price: STORY_BUNDLE.price, originalPrice: STORY_BUNDLE.originalPrice, tier: 'YEAR_2027', askServer: true },
+  [COUPLE_BUNDLE.id]: { id: COUPLE_BUNDLE.id, title: COUPLE_BUNDLE.title, price: COUPLE_BUNDLE.price, originalPrice: COUPLE_BUNDLE.originalPrice, tier: 'CHEMISTRY', askServer: true, needsPartner: true },
   'prod-paid-saju-premium': {
     id: 'prod-paid-saju-premium',
     title: '마보살 운명 설계서',
@@ -87,10 +94,8 @@ export class FunnelCheckoutHelper {
   /**
    * 원클릭 간편 결제 시트 HTML 렌더링 (34,900원 운명 설계서 / 44,900원 파마 해법서 공용)
    */
-  /** originalPrice: 사주에 따라 정가 합계가 달라지는 묶음 상품이 화면에 보인 정가를 넘긴다 (표시용) */
-  public static renderCheckoutModal(productId?: string, originalPrice?: number): string {
-    const found = this.resolveProduct(productId);
-    const prod = { ...found, originalPrice: originalPrice ?? found.originalPrice };
+  public static renderCheckoutModal(productId?: string): string {
+    const prod = this.resolveProduct(productId);
     const state = appState.getState();
     const sajuSnap = UserSajuStore.getProfile();
     const sessionReq = state.sessionState?.request;
@@ -168,6 +173,8 @@ export class FunnelCheckoutHelper {
             </div>
           </div>
         </div>
+
+        ${prod.needsPartner ? `<div class="funnel-partner"><strong>함께 볼 상대방</strong>${renderPartnerFields(sajuSnap?.partner, resolvedGender)}</div>` : ''}
 
         <!-- 최소 입력: 결과 보관용 휴대폰 번호 1칸 -->
         <div style="margin-bottom: 1rem;">
@@ -262,6 +269,14 @@ export class FunnelCheckoutHelper {
       };
     }
 
+    const { partner } = options ?? {};
+    if (prod.needsPartner && !partner) return { success: false, message: '함께 볼 상대방의 생년월일을 입력해 주세요.' };
+    // 결제 기록과 주문에 상대방이 함께 남아야 다른 기기에서도 같은 두 사람으로 열린다
+    if (prod.needsPartner && partner) {
+      UserSajuStore.saveProfile({ partner });
+      appState.setPartnerInfo(partner);
+    }
+
     const method: FunnelPayMethod = options?.method || 'bank_transfer';
     const rawPhone = (options?.buyerPhone || currentUser.phone || '').replace(/[^0-9]/g, '');
     const buyerPhone =
@@ -273,9 +288,11 @@ export class FunnelCheckoutHelper {
       (currentUser.role !== 'guest' && currentUser.email ? currentUser.email : 'guest@mabosal.com');
 
     // 중복 결제 방지 (이미 완료된 동일 상품 주문이 있는 경우 즉시 열람)
-    const already =
-      isProductAlreadyPurchased(prod.id, userName).purchased ||
-      isProductAlreadyPurchased(prod.id).purchased;
+    const mine = isProductAlreadyPurchased(prod.id, userName);
+    // 궁합 세트는 상대방이 다르면 다른 상품이다
+    const already = prod.needsPartner
+      ? mine.purchased && mine.order?.sajuInput?.partner?.birthDate === partner?.birthDate
+      : mine.purchased || isProductAlreadyPurchased(prod.id).purchased;
     if (already) {
       UserSajuStore.ensureAnalysisReady(prod.tier);
       appState.setActiveTierTab(prod.tier);
@@ -342,7 +359,7 @@ export class FunnelCheckoutHelper {
           phone: buyerPhone,
           productId: prod.id,
           buyerName: userName,
-          sajuInput: sajuSnap || undefined,
+          sajuInput: UserSajuStore.getProfile() || undefined,
         });
         // 저장되지 않은 신청에 입금하면 확인할 수 없으므로 계좌를 안내하지 않는다
         if (!saved.ok) return { success: false, message: saved.error };

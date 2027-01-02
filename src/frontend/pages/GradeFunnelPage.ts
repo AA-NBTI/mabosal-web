@@ -12,6 +12,7 @@ import {
   type GradeFunnelFormState,
   type GradeFunnelStage,
 } from '../views/GradeFunnelView.js';
+import { showCardsOnSale } from '../modules/payment/on-sale.js';
 import { renderMainStoryView } from '../views/MainStoryView.js';
 import { MabosalSessionEngine } from '../../modules/phase13/mabosal-session.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
@@ -429,6 +430,8 @@ function bindEvents(container: HTMLElement): void {
       submitTrigger();
     }
   });
+
+  void showCardsOnSale(container);
 
   // 최고 관리자 프리패스: 결제 과정 없이 모든 유료 사주풀이 화면 즉시 열람 (새로고침 시에도 ?tier=... 그대로 유지)
   container.querySelectorAll('.gf-admin-preview-btn[data-admin-tier]').forEach(btn => {

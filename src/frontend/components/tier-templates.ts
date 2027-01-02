@@ -28,6 +28,8 @@ import type { DaewunLifeCycleOptions, MonthlyScorePoint } from './VisualCharts.j
 import { renderChapterMabosalCut } from './MabosalStoryBanner.js';
 import { getYear2027FullReportMarkdown } from '../views/YearStoryView.js';
 import { getLifeStoryMarkdown } from '../views/LifeStoryView.js';
+import { readSajuReport } from '../views/SajuReportView.js';
+import { getWallBookMarkdown } from '../views/WallBookView.js';
 import { getGwimunStoryMarkdown } from '../views/GwimunSingleProductView.js';
 import { getTopicYearMarkdown } from '../views/TopicYearReport.js';
 import { getChemistryMarkdown } from '../views/SingleProductViews.js';
@@ -2235,6 +2237,8 @@ function readBoughtText(state: AppStateData, ctx: ReportMetaContext): { markdown
       };
     case 'GWIMUN':
       return { markdown: getGwimunStoryMarkdown(state), name: '마보살 2027 정미년 귀문관살 이야기' };
+    case 'WALL_BOOK':
+      return { markdown: getWallBookMarkdown(state), name: '마보살 내 벽의 해법서' };
     case 'CAREER':
       return { markdown: getTopicYearMarkdown(state, 'career'), name: '마보살 2027년 직장운세' };
     case 'WEALTH':
@@ -2249,6 +2253,11 @@ function readBoughtText(state: AppStateData, ctx: ReportMetaContext): { markdown
 }
 
 export function generateDownloadableReportText(state: AppStateData): string {
+  // 감정서는 표지와 차례를 갖춘 글이라 여기서 다시 꾸미지 않는다
+  if (state.activeTierTab === 'SAJU_REPORT' && canViewTier('SAJU_REPORT')) {
+    const report = readSajuReport(state);
+    if (report) return report.text;
+  }
   const savedProfile = UserSajuStore.getProfile();
   const userName = state.userName || savedProfile?.userName || '의뢰인';
   const currentGender = state.gender || savedProfile?.gender || 'female';

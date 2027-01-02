@@ -49,7 +49,10 @@ export interface ChatMessage {
   timestamp: string;
 }
 
-export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION' | 'GWIMUN';
+export type ProductTierTab = 'FREE' | 'ENTRY' | 'PAID' | 'CONFLICT_MALSAL' | 'PREMIUM' | 'YEAR_2027' | 'CHEMISTRY' | 'CAREER' | 'WEALTH' | 'LOVE_REUNION' | 'GWIMUN' | 'WALL_BOOK' | 'SAJU_REPORT';
+
+/** 궁합 세트에서 지금 누구의 글을 보는가 */
+export type ViewPerson = 'me' | 'partner';
 
 /** 궁합에서 함께 보는 상대방의 출생 정보 */
 export interface PartnerInfo {
@@ -79,6 +82,8 @@ export interface AppStateData {
   activeTierTab: ProductTierTab;
   // 8번 요구사항: 2인 궁합(CHEMISTRY) 상대방 사주 정보
   partnerInfo?: PartnerInfo;
+  /** 궁합 세트에서 상대방의 글을 볼 때만 'partner'. 이때 partnerInfo는 산 사람이다 */
+  viewPerson?: ViewPerson;
   isOnboarding?: boolean;
 }
 
@@ -172,6 +177,11 @@ class AppStateManager {
 
   public setPartnerInfo(info: PartnerInfo | undefined) {
     this.state.partnerInfo = info;
+    this.notify();
+  }
+
+  public setViewPerson(person: ViewPerson) {
+    this.state.viewPerson = person;
     this.notify();
   }
 

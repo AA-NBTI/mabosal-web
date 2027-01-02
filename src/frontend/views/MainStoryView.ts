@@ -5,8 +5,9 @@
  */
 
 import {
-  STORY_BUNDLE, buildMainStory, discountOf, storyOffer, type MainStory, type StoryCut,
+  COUPLE_BUNDLE, SET_ITEMS, STORY_BUNDLE, STORY_PRODUCTS, buildMainStory, discountOf, type MainStory, type StoryCut, type StoryProduct,
 } from '../modules/main-story/index.js';
+import { isOnSale } from '../modules/payment/on-sale.js';
 import { ReportRouterMapper } from '../modules/checkout/report-router-mapper.js';
 import type { MabosalSessionState } from '../../modules/phase13/phase13-types.js';
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
@@ -50,35 +51,51 @@ function renderIntro(): string {
     </section>`;
 }
 
+interface CardShape {
+  /** 가장 크게 보여 주는 주력 상품 */
+  main?: boolean;
+  detail?: string;
+  /** 서버가 팔 준비가 되었는지 확인된 뒤에만 보여 준다. 돈을 받지 못하는 카드를 내놓지 않는다 */
+  askServer?: boolean;
+}
+
 /** 상품 카드 한 장이 통째로 단추다. 관리자는 결제 없이 결과를 바로 본다 */
-function offerCard(p: { id: string; title: string; price: number; originalPrice: number }, detail: string, isBundle = false): string {
+function offerCard(p: StoryProduct, { main = false, detail = `<small>${p.line}</small>`, askServer = false }: CardShape = {}): string {
   const isAdmin = AuthService.getCurrentUser().role === 'admin';
   const action = isAdmin
     ? `gf-admin-preview-btn" data-admin-tier="${ReportRouterMapper.resolveTier(p.id)}"`
-    : `btn-open-oneclick-checkout" data-product-id="${p.id}" data-original-price="${p.originalPrice}"`;
+    : `btn-open-oneclick-checkout" data-product-id="${p.id}"${askServer ? ` data-ask-price="${p.price}"${isOnSale(p.id, p.price) ? '' : ' hidden'}` : ''}`;
   return `
-        <button type="button" class="ms-card${isBundle ? ' ms-card-all' : ''} ${action}>
-          <span class="ms-card-name">${isBundle ? '<em class="ms-sale">2027 신년특가</em>' : ''}<strong>${p.title}</strong>${detail}</span>
+        <button type="button" class="ms-card${main ? ' ms-card-all' : ''} ${action}>
+          <span class="ms-card-name">${main ? '<em class="ms-sale">마보살 추천</em>' : ''}<strong>${p.title}</strong>${detail}</span>
           <span class="ms-card-price">
             <small><s>${won(p.originalPrice)}</s> <i>특가 ${discountOf(p.price, p.originalPrice)}%↓</i></small>
             <b>${won(p.price)}</b>
           </span>
-          <span class="ms-card-go">${isAdmin ? '관리자 바로 보기' : isBundle ? '모두 열기' : '열기'}</span>
+          <span class="ms-card-go">${isAdmin ? '관리자 바로 보기' : main ? '세트로 열기' : '열기'}</span>
         </button>`;
 }
 
-function renderOffer({ hasGwimun, ask }: MainStory): string {
-  const { items, originalSum } = storyOffer(hasGwimun);
-  const count = items.length === 3 ? '세 편' : '두 편';
-  const list = items.map(p => `<span class="ms-card-row"><span>${p.title}</span><span>정가 ${won(p.originalPrice)}</span></span>`).join('');
+/** 카드는 셋, 비싼 것부터. 가운데 세트를 가장 크게 둔다 */
+function renderOffer({ ask }: MainStory): string {
+  const row = (name: string, note: string): string => `<span class="ms-card-row"><span>${name}</span><span>${note}</span></span>`;
+  const setDetail = [...SET_ITEMS.map(p => row(p.title, `정가 ${won(p.originalPrice)}`)), row('<b>운명 감정서</b>', '<b>세트에만 드립니다</b>')].join('');
   return `
     <section class="ms-offer" id="gf-upgrade-section">
       <h2 class="ms-title">${ask}</h2>
       <p class="ms-sale">2027 신년특가</p>
       <div class="ms-cards">
-        ${items.map(p => offerCard(p, `<small>${p.line}</small>`)).join('')}
-        ${offerCard({ ...STORY_BUNDLE, title: `${count} 모두 보기`, originalPrice: originalSum }, list, true)}
+        ${offerCard(COUPLE_BUNDLE, { askServer: true })}
+        ${offerCard(STORY_BUNDLE, { main: true, detail: setDetail })}
+        ${offerCard(STORY_PRODUCTS.year)}
       </div>
+      <details class="ms-singles">
+        <summary>한 편씩 고르기</summary>
+        <div class="ms-cards">
+          ${offerCard(STORY_PRODUCTS.life)}
+          ${offerCard(STORY_PRODUCTS.wall, { askServer: true })}
+        </div>
+      </details>
 
       <p class="ms-small">로그인 없이 바로 열리고, 주문번호로 다시 볼 수 있습니다.</p>
       <p class="ms-small">오늘 할 일은 결제하지 않아도 할 수 있습니다. 그것부터 해 보세요.</p>

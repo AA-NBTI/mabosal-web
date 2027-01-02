@@ -169,6 +169,8 @@ describe('서버: 값이 같은 상품 가리기', () => {
   it('같은 값의 새 상품은 결제 기록이나 요청대로 열고, 예전 구매는 예전 상품으로 연다', async () => {
     expect(await tierOf(paid(34900), { productId: 'prod-report-year2027' })).toMatchObject({ productId: 'prod-report-year2027', reportTier: 'YEAR_2027' });
     expect(await tierOf(paid(44900), { productId: 'prod-saju-all' })).toMatchObject({ productId: 'prod-saju-all' });
+    expect(await tierOf(paid(14900), { productId: 'prod-saju-wall' })).toMatchObject({ productId: 'prod-saju-wall', reportTier: 'WALL_BOOK' });
+    expect(await tierOf(paid(99000), { productId: 'prod-saju-couple' })).toMatchObject({ productId: 'prod-saju-couple', reportTier: 'CHEMISTRY' });
     expect(await tierOf(paid(44900), { productId: undefined })).toMatchObject({ productId: 'prod-saju-conflict' });
     // 창이 닫혀 상품을 모른 채 주문번호로 찾을 때
     const found = await paid(44900, '{"productId":"prod-saju-all"}').call({ action: 'guest_lookup', orderId: ID, phone: PHONE });
@@ -207,7 +209,7 @@ describe('화면: 서버가 확인한 주문만 연다', () => {
     ok: true, saved: true, token: 'key', order: { orderId, productId: 'prod-paid-saju-premium', reportTier: 'PAID', status, sajuInput: { solarBirthDate: '1975-11-02' } },
   });
 
-  it('묶음을 사면 세 결과가 열리고, 낱개를 사면 그것만 열린다', () => {
+  it('세트를 사면 네 결과가 열리고, 낱개를 사면 그것만 열린다', () => {
     const order = (productId: string, reportTier: string) => ({ orderId: `MBS-${reportTier.replace('_', '')}01`, productId, reportTier, status: 'completed' });
     acceptGuestOrder({ ok: true, saved: true, token: 'k', order: order('prod-saju-gwimun', 'GWIMUN') });
     expect(['GWIMUN', 'YEAR_2027', 'CONFLICT_MALSAL'].map(canViewTier)).toEqual([true, false, false]);
@@ -216,7 +218,8 @@ describe('화면: 서버가 확인한 주문만 연다', () => {
     acceptGuestOrder({ ok: true, saved: true, token: 'k', order: all });
     expect(['YEAR_2027', 'PAID', 'GWIMUN', 'CONFLICT_MALSAL', 'PREMIUM'].map(canViewTier)).toEqual([true, true, true, false, false]);
     expect(hasGuestReceipt({ tier: 'PAID' })).toBe(true); // 새로고침 뒤에도 서버에 다시 물을 수 있다
-    expect(tiersBoughtWith('PAID')).toEqual(['YEAR_2027', 'PAID', 'GWIMUN']);
+    expect(tiersBoughtWith('PAID')).toEqual(['YEAR_2027', 'PAID', 'WALL_BOOK', 'SAJU_REPORT', 'GWIMUN']);
+    expect(['WALL_BOOK', 'SAJU_REPORT', 'CHEMISTRY'].map(canViewTier)).toEqual([true, true, false]);
     acceptGuestOrder({ ok: true, saved: true, token: 'k', order: { ...all, status: 'refunded' } });
     expect(canViewTier('PAID')).toBe(false);
   });

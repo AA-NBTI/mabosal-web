@@ -6,6 +6,7 @@
  */
 import { getAllStoreOrders } from '../../extensions/commerce-store/store-service.js';
 import { getIdentity } from '../identity/index.js';
+import { getStorage } from '../persistence/index.js';
 import { ReportRouterMapper } from '../checkout/report-router-mapper.js';
 import {
   canViewOrder as _canViewOrder,
@@ -41,14 +42,28 @@ export function hasMyEntitlementForTier(tier: string): boolean {
   );
 }
 
-/** 지금 보는 결과와 함께 산 결과들. 묶음 상품이 아니면 빈 목록이다 */
-export function tiersBoughtWith(tier: string): string[] {
-  const guestOrder = getIdentity().isGuest ? findGuestReceiptOrder({ tier }) : null;
-  const orders = getIdentity().isGuest ? (guestOrder ? [guestOrder] : []) : getMyViewableReportOrders();
-  return orders
-    .map(o => ReportRouterMapper.tiersOf(o.productId, o.reportTier) as string[])
-    .find(tiers => tiers.length > 1 && tiers.includes(tier)) ?? [];
+export interface BoughtBundle {
+  orderId: string;
+  tiers: string[];
+  /** 두 사람의 글이 든 주문인지 */
+  couple: boolean;
 }
+
+/** 지금 보는 결과가 든 묶음 주문. 묶음이 여럿이면 지금 열어 둔 주문을 앞세운다. 묶음이 아니면 null */
+export function bundleBoughtWith(tier: string): BoughtBundle | null {
+  const opened = getStorage().getItem('mm_last_active_order_id');
+  const isGuest = getIdentity().isGuest;
+  const orders = isGuest
+    ? [findGuestReceiptOrder({ orderId: opened }), findGuestReceiptOrder({ tier })].filter(o => o !== null)
+    : [...getMyViewableReportOrders()].sort((a, b) => Number(b.orderId === opened) - Number(a.orderId === opened));
+  return orders
+    .map(o => ({ orderId: o.orderId, tiers: ReportRouterMapper.tiersOf(o.productId, o.reportTier) as string[] }))
+    .map(o => ({ ...o, couple: o.tiers.includes('CHEMISTRY') }))
+    .find(o => o.tiers.length > 1 && o.tiers.includes(tier)) ?? null;
+}
+
+/** 지금 보는 결과와 함께 산 결과들. 묶음 상품이 아니면 빈 목록이다 */
+export const tiersBoughtWith = (tier: string): string[] => bundleBoughtWith(tier)?.tiers ?? [];
 
 /** 비회원이 산 리포트인지. 이번 접속에서 서버가 결제 완료를 확인한 주문만 인정한다 */
 function hasGuestReceiptForTier(tier: string): boolean {

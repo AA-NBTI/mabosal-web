@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { handleGuestOrder, isGuestAction, type GuestOrderBody, type GuestOrderRow } from './guest-order.ts';
+import { GUEST_PRODUCTS, handleGuestOrder, isGuestAction, type GuestOrderBody, type GuestOrderRow } from './guest-order.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -107,7 +107,16 @@ Deno.serve(async (req: Request) => {
           return data as GuestOrderRow | null;
         },
         insertOrder: async row => {
-          const { error } = await adminClient.from('orders').insert(row);
+          const save = () => adminClient.from('orders').insert(row);
+          let { error } = await save();
+          // 주문은 상품표에 있는 상품만 저장된다(23503). 새 상품이 아직 없으면 상점에는 숨긴 채로 올리고 다시 저장한다
+          if (error?.code === '23503') {
+            await adminClient.from('products').upsert(
+              { id: row.product_id, title: row.product_title, category: row.category, price: GUEST_PRODUCTS[row.product_id]?.price ?? row.amount, delivery_type: row.delivery_type, status: 'hidden' },
+              { onConflict: 'id', ignoreDuplicates: true }
+            );
+            ({ error } = await save());
+          }
           if (error) console.error('[guest-order] insert failed:', error.code, error.message);
           return !error;
         },

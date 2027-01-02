@@ -31,6 +31,9 @@ import {
  renderLoveReunionSingleProductView,
  renderGwimunSingleProductView,
 } from '../views/SingleProductViews.js';
+import { renderSajuReportView } from '../views/SajuReportView.js';
+import { renderWallBookView } from '../views/WallBookView.js';
+import { renderPartnerFields } from '../modules/partner-form/index.js';
 import {
  renderAffiliatePromoBanner,
 } from './common-components.js';
@@ -592,57 +595,7 @@ export function renderBirthInputView(state: AppStateData): string {
  </p>
 
  <div id="partner-fields-container" style="display: ${(state.activeTierTab === 'CHEMISTRY' || !!state.partnerInfo) ? 'block' : 'none'}; border-top: 1px dashed rgba(242, 202, 80, 0.25); padding-top: 1rem;">
- <!-- 상대방 이름 -->
- <div class="form-group" style="margin-bottom: 1rem;">
- <label class="form-label" for="input-partner-name">상대방 이름 (이름)</label>
- <input type="text" id="input-partner-name" class="form-input" placeholder="예: 이준호 (상대방 이름을 적어주세요)" value="${state.partnerInfo?.name || ''}" />
- </div>
-
- <!-- 상대방과의 관계 -->
- <div class="form-group" style="margin-bottom: 1rem;">
- <label class="form-label" for="select-partner-relation">상대방과의 관계</label>
- <select id="select-partner-relation" class="form-select">
- <option value="연인" ${state.partnerInfo?.relation === '연인' ? 'selected' : ''}>연인 (연애 중)</option>
- <option value="부부" ${state.partnerInfo?.relation === '부부' ? 'selected' : ''}>부부 (결혼 생활)</option>
- <option value="썸·호감" ${state.partnerInfo?.relation === '썸·호감' ? 'selected' : ''}>썸·호감 (시작 단계)</option>
- <option value="헤어진 연인" ${state.partnerInfo?.relation === '헤어진 연인' ? 'selected' : ''}>헤어진 연인 (재회 고민)</option>
- <option value="동업·동료" ${state.partnerInfo?.relation === '동업·동료' ? 'selected' : ''}>동업자 · 직장 동료</option>
- </select>
- </div>
-
- <!-- 상대방 성별 -->
- <div class="form-group" style="margin-bottom: 1rem;">
- <label class="form-label">상대방 성별</label>
- <div class="gender-toggle-group">
- <button type="button" class="gender-btn ${(state.partnerInfo?.gender || (state.gender === 'male' ? 'female' : 'male')) === 'male' ? 'active' : ''}" id="btn-partner-gender-male" data-pgender="male">남성</button>
- <button type="button" class="gender-btn ${(state.partnerInfo?.gender || (state.gender === 'male' ? 'female' : 'male')) === 'female' ? 'active' : ''}" id="btn-partner-gender-female" data-pgender="female">여성</button>
- </div>
- </div>
-
- <!-- 상대방 역법 -->
- <div class="form-group" style="margin-bottom: 1rem;">
- <label class="form-label">상대방 역법 (양력 / 음력)</label>
- <div class="calendar-toggle-group">
- <button type="button" class="calendar-btn ${(state.partnerInfo?.calendarType || 'solar') === 'solar' ? 'active' : ''}" id="btn-partner-cal-solar" data-pcal="solar">양력 (Solar)</button>
- <button type="button" class="calendar-btn ${state.partnerInfo?.calendarType === 'lunar' ? 'active' : ''}" id="btn-partner-cal-lunar" data-pcal="lunar">음력 (Lunar)</button>
- </div>
- </div>
-
- <!-- 상대방 생년월일 -->
- <div class="form-group" style="margin-bottom: 1rem;">
- <label class="form-label" for="input-partner-birth-date">상대방 생년월일 (8자리 또는 YYYY-MM-DD)</label>
- <input type="text" id="input-partner-birth-date" class="form-input" maxlength="10" placeholder="예: 19930821 또는 1993-08-21" value="${state.partnerInfo?.birthDate || ''}" />
- </div>
-
- <!-- 상대방 출생시간 -->
- <div class="form-group">
- <label class="form-label" for="input-partner-birth-time">상대방 출생시간 (24시간 기준)</label>
- <input type="text" id="input-partner-birth-time" class="form-input" maxlength="5" placeholder="예: 08:30" value="${state.partnerInfo?.birthTime || ''}" />
- <label class="form-checkbox-row" style="margin-top: 0.45rem;">
- <input type="checkbox" id="check-partner-missing-hour" ${state.partnerInfo?.isHourUnknown ? 'checked' : ''} />
- <span>상대방 출생시간을 정확히 모릅니다 (3주 안전 궁합 분석)</span>
- </label>
- </div>
+ ${renderPartnerFields(state.partnerInfo, state.gender)}
  </div>
  </div>
  ` : ''}
@@ -749,6 +702,8 @@ const TIER_VIEWS: Record<ProductTierTab, (state: AppStateData) => string> = {
  WEALTH: renderWealthSingleProductView,
  LOVE_REUNION: renderLoveReunionSingleProductView,
  GWIMUN: renderGwimunSingleProductView,
+ WALL_BOOK: renderWallBookView,
+ SAJU_REPORT: renderSajuReportView,
 };
 
 const BIRTH_INFO_NEEDED = `
@@ -781,7 +736,7 @@ export function renderResultView(state: AppStateData): string {
  // 유료 상품은 본인이 결제한 주문이 있을 때만 연다
  if (tier !== 'FREE' && !canViewTier(tier)) return renderEntitlementLockView(tier);
 
- const bought = tier === 'FREE' ? '' : renderGuestOrderNumber(tier) + renderBoughtTogether(tier, fact);
+ const bought = tier === 'FREE' ? '' : renderGuestOrderNumber(tier) + renderBoughtTogether(tier, fact, state);
  return bought + fixHanjaJosa((TIER_VIEWS[tier] ?? renderFreeResultView)(state));
 }
 

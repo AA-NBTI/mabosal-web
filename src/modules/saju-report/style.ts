@@ -3,8 +3,9 @@
 type El = '목' | '화' | '토' | '금' | '수';
 const ELS: El[] = ['목', '화', '토', '금', '수'];
 const COLORS: Record<El, [string, string]> = { 목: ['#3f7a52', '#e4efe6'], 화: ['#b5443a', '#f8e6e2'], 토: ['#a47a26', '#f6edd8'], 금: ['#7b7f86', '#eceef0'], 수: ['#2f4c74', '#e2e9f2'] };
-export const reportCss = (decadeCount: number): string => `@page{size:A4;margin:17mm 16mm 18mm;@bottom-center{content:counter(page);font:9pt 'Malgun Gothic';color:#8a8378}}@page cover{margin:0;@bottom-center{content:none}}
-*{box-sizing:border-box}body{margin:0;font-family:'Malgun Gothic',sans-serif;font-size:10.4pt;line-height:1.78;color:#24211c;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/** root: 글 전체를 감싸는 것. 인쇄본은 body, 화면은 따로 떨어진 칸이다 */
+export const reportCss = (decadeCount: number, root = 'body'): string => `@page{size:A4;margin:17mm 16mm 18mm;@bottom-center{content:counter(page);font:9pt 'Malgun Gothic';color:#8a8378}}@page cover{margin:0;@bottom-center{content:none}}
+*{box-sizing:border-box}${root}{margin:0;font-family:'Malgun Gothic',sans-serif;font-size:10.4pt;line-height:1.78;color:#24211c;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cover{page:cover;height:296.9mm;background:#22302f;color:#f1eadb;padding:44mm 26mm 24mm;display:flex;flex-direction:column;break-after:page}
 .cover .hj{font-family:Batang,'바탕',serif;font-size:58pt;line-height:1.25;letter-spacing:.06em}.cover h1{font-family:Batang,'바탕',serif;font-weight:400;font-size:21pt;margin:6mm 0 0;letter-spacing:.1em}
 .cover .cp{display:flex;gap:4mm;margin:26mm 0 12mm}.cover .cp div{width:23mm;text-align:center;font-family:Batang,'바탕',serif;font-size:27pt;line-height:1.35;border:1px solid #6f7d78;padding:4mm 0}.cover .cp small{display:block;font:9pt 'Malgun Gothic';color:#b9c0b4;margin-top:2mm}
@@ -31,3 +32,10 @@ table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:9.4pt;line-
 .steps{margin:0 0 4mm;padding-left:6mm}.todo{padding-left:6mm}.todo li{margin-bottom:2.4mm}.todo b{display:block}.seal{margin:12mm 0 0;text-align:right;font-family:Batang,'바탕',serif;font-size:16pt;color:#8c3b2e}
 .cals{display:grid;grid-template-columns:1fr 1fr;gap:4mm 6mm}.cal{break-inside:avoid;margin:0;table-layout:fixed;font-size:7.8pt;line-height:1.3}.cal caption{text-align:left;font-weight:700;font-size:10.5pt;padding-bottom:1mm}.cal th,.cal td{padding:.7mm .5mm;text-align:center;border:1px solid #e3dccd}.cal small{display:block;font-size:5.9pt;letter-spacing:-.03em}.cal .g{background:#dfeadf}.cal .r{background:#f3e2da}
 ${ELS.map(e => `.bg-${e}{background:${COLORS[e][1]};color:${COLORS[e][0]}}.track .bg-${e}{background:${COLORS[e][0]}}.c-${e}{color:${COLORS[e][0]}}`).join('')}`;
+
+/** 화면에서 볼 때 더하는 모양. 인쇄본에는 넣지 않는다 */
+export const reportScreenCss = `:host{display:block;background:#fbf9f4;padding:0 0 10mm;border-radius:14px;overflow:hidden;font-size:16px;line-height:1.8}
+.cover{height:auto;min-height:0;padding:14mm 7mm 10mm}.cover .hj{font-size:40pt}.cover .cp{gap:2mm;margin:12mm 0 8mm}.cover .cp div{flex:1;width:auto;font-size:22pt}
+:host>*:not(.cover):not(style){margin-left:5mm;margin-right:5mm}.toc{padding-top:6mm}.toc li{cursor:pointer;padding:2.4mm 0}.toc li em{display:none}
+h2{font-size:21px;scroll-margin-top:70px}h2.brk{margin-top:14mm}h3{font-size:18px}h4{font-size:16.5px}small{font-size:13.5px}
+@media (max-width:760px){table:not(.cal):not(.natal){display:block;overflow-x:auto;font-size:14px}.dense,.years,.purpose{white-space:nowrap}.stars,.two,.cals{grid-template-columns:1fr}.dw{display:flex;overflow-x:auto}.dw>div{flex:0 0 19mm}.bars>div{grid-template-columns:14mm 1fr 10mm}.bars>div>:nth-child(4){grid-column:1/-1}.basis div{display:block}.cal{font-size:12px}table.sum:not(.cal):not(.natal),table.kv:not(.cal):not(.natal){display:table}.sum th,.sum td,.sum td:nth-child(2),.kv th,.kv td{white-space:normal;padding:1.6mm 1.2mm}.sum th:first-child,.kv th:first-child{width:24%}}`;

@@ -69,16 +69,18 @@ export interface GuestOrderDeps {
 export const GUEST_PRODUCTS: Record<string, { title: string; price: number; tier: string }> = {
   'prod-paid-saju-premium': { title: '마보살 운명 설계서', price: 34900, tier: 'PAID' },
   'prod-saju-conflict': { title: '마보살 파마(破魔) 완전 해법서', price: 44900, tier: 'CONFLICT_MALSAL' },
-  // 첫 화면 이야기에서 파는 네 가지. 값이 같으면 앞에 있는 것이 예전 상품이다
+  // 첫 화면 이야기에서 파는 상품. 값이 같으면 앞에 있는 것이 예전 상품이다
   'prod-report-year2027': { title: '2027 신년운세', price: 34900, tier: 'YEAR_2027' },
   'prod-saju-chongun': { title: '평생 총운', price: 39900, tier: 'PAID' },
   'prod-saju-gwimun': { title: '귀문관살', price: 14900, tier: 'GWIMUN' },
-  'prod-saju-all': { title: '마보살 이야기 모두 보기', price: 44900, tier: 'YEAR_2027' },
+  'prod-saju-wall': { title: '내 벽의 해법서', price: 14900, tier: 'WALL_BOOK' },
+  'prod-saju-all': { title: '운명 감정서 세트', price: 44900, tier: 'YEAR_2027' },
+  'prod-saju-couple': { title: '궁합 세트', price: 99000, tier: 'CHEMISTRY' },
 };
 
 const GUEST_ACTIONS: readonly string[] = ['guest_confirm', 'guest_bank_order', 'guest_lookup', 'guest_quote'];
 const ORDER_ID_PATTERN = /^(MBS|ORD)-[A-Z0-9-]{6,40}$/;
-const MAX_SAJU_INPUT_BYTES = 6000;
+export const MAX_SAJU_INPUT_BYTES = 6000;
 const MAX_PENDING_PER_PHONE = 5;
 
 export function isGuestAction(action: unknown): action is GuestAction {

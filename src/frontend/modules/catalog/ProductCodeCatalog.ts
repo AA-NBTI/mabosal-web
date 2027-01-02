@@ -25,7 +25,10 @@ import {
   renderCareerSingleProductView,
   renderWealthSingleProductView,
   renderLoveReunionSingleProductView,
+  renderGwimunSingleProductView,
 } from '../../views/SingleProductViews.js';
+import { renderSajuReportView } from '../../views/SajuReportView.js';
+import { renderWallBookView } from '../../views/WallBookView.js';
 
 export interface CodeProductMeta {
   code: string;
@@ -179,6 +182,9 @@ export function renderResultHtmlByTier(tier: string, state: AppStateData, includ
   else if (tier === 'WEALTH') innerHtml = renderWealthSingleProductView(state);
   else if (tier === 'RELATION' || tier === 'REUNION' || tier === 'LOVE_REUNION') innerHtml = renderLoveReunionSingleProductView(state);
   else if (tier === 'CHEMISTRY') innerHtml = renderChemistrySingleProductView(state);
+  else if (tier === 'GWIMUN') innerHtml = renderGwimunSingleProductView(state);
+  else if (tier === 'WALL_BOOK') innerHtml = renderWallBookView(state);
+  else if (tier === 'SAJU_REPORT') innerHtml = renderSajuReportView(state);
   else innerHtml = renderPaidResultView(state);
 
   if (!includeCoverForSingle || CORE_TIERS_WITH_BUILTIN_COVER.has(tier)) {

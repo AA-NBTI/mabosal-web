@@ -4,8 +4,11 @@
 import { ProductTierTab } from '../../state/app-state.js';
 
 /** 한 번 사면 여러 결과가 열리는 상품. 맨 앞이 결제 뒤 처음 열리는 결과다 */
+const MY_SET: ProductTierTab[] = ['YEAR_2027', 'PAID', 'WALL_BOOK', 'SAJU_REPORT'];
 const BUNDLE_TIERS: Record<string, ProductTierTab[]> = {
-  'prod-saju-all': ['YEAR_2027', 'PAID', 'GWIMUN'],
+  // 귀문관살은 해법서가 생기기 전에 산 사람의 몫이다
+  'prod-saju-all': [...MY_SET, 'GWIMUN'],
+  'prod-saju-couple': ['CHEMISTRY', ...MY_SET],
 };
 
 export class ReportRouterMapper {
@@ -64,6 +67,10 @@ export class ReportRouterMapper {
       return 'GWIMUN';
     }
 
+    // 6-2. 내 벽의 해법서, 세트에 든 운명 감정서
+    if (tier === 'WALL_BOOK' || pId === 'prod-saju-wall') return 'WALL_BOOK';
+    if (tier === 'SAJU_REPORT') return 'SAJU_REPORT';
+
     // 전자책, 도서, 바우처, 굿즈, VOD 등 비리포트 상품은 사주 분석 리포트로 변환하지 않음
     if (pId.includes('book') || pId.includes('voucher') || pId.includes('goods') || pId.includes('vod') || pId.includes('lecture')) {
       return (tier as ProductTierTab) || 'FREE';
@@ -118,6 +125,10 @@ export class ReportRouterMapper {
         return '마살(魔煞) 심층 진단 & 충·형·파·해 방어 비책';
       case 'GWIMUN':
         return '2027 정미년 귀문관살 — 내 손으로 닫는 문';
+      case 'WALL_BOOK':
+        return '내 벽의 해법서';
+      case 'SAJU_REPORT':
+        return '운명 감정서';
       case 'PREMIUM':
         return '마보살 VIP 심층 사주 리포트 (149,000원 상당)';
       case 'PAID':

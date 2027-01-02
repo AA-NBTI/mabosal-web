@@ -2,10 +2,12 @@
  * 비회원 주문 화면 조각: 확인 안내, 주문번호 표시, 주문 찾기 창
  */
 import { findGuestReceiptOrder, type GuestCheckState } from '../modules/entitlement/guest-receipt.js';
-import { tiersBoughtWith } from '../modules/entitlement/index.js';
+import { bundleBoughtWith } from '../modules/entitlement/index.js';
 import { getIdentity } from '../modules/identity/index.js';
 
 import { offersGwimun } from '../modules/main-story/index.js';
+import { writesHanja } from '../modules/text/natal-hanja.js';
+import type { AppStateData } from '../state/app-state.js';
 import type { YearSignsFact } from '../../modules/year-signs/index.js';
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -43,21 +45,39 @@ export function renderGuestOrderNumber(tier: string): string {
   `;
 }
 
-const STORY_NAMES: Record<string, string> = { YEAR_2027: '2027 신년운세', PAID: '평생 총운', GWIMUN: '귀문관살' };
+const STORY_NAMES: Record<string, string> = {
+  WALL_BOOK: '내 벽의 해법서', GWIMUN: '귀문관살', YEAR_2027: '2027 신년운세', PAID: '평생 총운', SAJU_REPORT: '운명 감정서',
+};
 
-/** 묶음으로 산 결과 사이를 오가는 단추. 귀문관살을 권하지 않은 사주에는 그 단추를 두지 않는다 */
-export function renderBoughtTogether(tier: string, fact?: unknown): string {
-  const hasGwimun = Boolean(fact) && offersGwimun(fact as YearSignsFact);
-  // 관리자는 주문이 없어도 세 편을 오갈 수 있어야 한다
-  const bought = tiersBoughtWith(tier);
-  const all = !bought.length && getIdentity().role === 'admin' && tier in STORY_NAMES ? Object.keys(STORY_NAMES) : bought;
-  const tiers = all.filter(t => t !== 'GWIMUN' || hasGwimun);
-  if (tiers.length < 2) return '';
+/**
+ * 세트로 산 결과 사이를 오가는 단추. 궁합 세트는 누구의 글인지부터 고른다
+ * 해법서가 생기기 전의 기준으로 산 글에는 해법서가 없고, 그때 귀문관살을 권한 사주에만 귀문관살을 연다
+ */
+export function renderBoughtTogether(tier: string, fact: unknown, state: Pick<AppStateData, 'userName' | 'partnerInfo' | 'viewPerson'>): string {
+  const saju = fact as YearSignsFact | undefined;
+  const isAdmin = getIdentity().role === 'admin' && (tier in STORY_NAMES || tier === 'CHEMISTRY');
+  // 관리자는 주문이 없어도 모든 글을 오갈 수 있어야 한다
+  const bundle = bundleBoughtWith(tier)
+    ?? (isAdmin ? { orderId: '', tiers: [...Object.keys(STORY_NAMES), 'CHEMISTRY'], couple: Boolean(state.partnerInfo?.birthDate) } : null);
+  if (!bundle || !saju) return '';
+  const hasBook = writesHanja(saju);
+  const shown = Object.keys(STORY_NAMES).filter(t => bundle.tiers.includes(t)
+    && (t !== 'WALL_BOOK' || hasBook) && (t !== 'GWIMUN' || (!hasBook && offersGwimun(saju))));
+  const button = (label: string, target: string, who: string, current: boolean): string =>
+    `<button type="button" class="btn-bought-story" data-tier="${target}"${bundle.orderId ? ` data-order-id="${escapeHtml(bundle.orderId)}"` : ''}${who === 'partner' ? ' data-who="partner"' : ''}${current ? ' aria-current="page"' : ''}>${escapeHtml(label)}</button>`;
+
+  const who = state.viewPerson === 'partner' ? 'partner' : 'me';
+  const stories = tier === 'CHEMISTRY' ? '' : shown.map(t => button(STORY_NAMES[t], t, who, t === tier)).join('');
+  if (!bundle.couple) return shown.length < 2 ? '' : `<nav class="ms-mine no-print" aria-label="함께 산 이야기">${stories}</nav>`;
+
+  const partner = state.partnerInfo?.name || '상대방';
+  const [buyer, other] = who === 'partner' ? [partner, state.userName] : [state.userName, partner];
+  const at = tier === 'CHEMISTRY' ? shown[0] : tier;
   return `
-    <nav class="ms-mine no-print" aria-label="함께 산 이야기">
-      ${tiers.map(t => `<button type="button" class="btn-bought-story" data-tier="${t}"${t === tier ? ' aria-current="page"' : ''}>${STORY_NAMES[t] ?? t}</button>`).join('')}
+    <nav class="ms-mine no-print" aria-label="누구의 이야기">
+      ${button(`${buyer}님`, at, 'me', tier !== 'CHEMISTRY' && who === 'me')}${button(`${other}님`, at, 'partner', who === 'partner')}${button('두 사람의 궁합', 'CHEMISTRY', 'me', tier === 'CHEMISTRY')}
     </nav>
-  `;
+    ${stories ? `<nav class="ms-mine ms-mine-sub no-print" aria-label="함께 산 이야기">${stories}</nav>` : ''}`;
 }
 
 export function renderGuestLookupModal(): string {

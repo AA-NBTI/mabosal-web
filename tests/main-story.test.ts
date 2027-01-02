@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
-import { STORY_BUNDLE, buildMainStory, storyOffer } from '../src/frontend/modules/main-story/index.js';
+import { COUPLE_BUNDLE, SET_ITEMS, STORY_BUNDLE, STORY_PRODUCTS, buildMainStory } from '../src/frontend/modules/main-story/index.js';
 import { INITIAL_GRADE_FUNNEL_FORM } from '../src/frontend/pages/GradeFunnelPage.js';
 import { HomePage } from '../src/frontend/pages/HomePage.js';
 import { renderMainStoryView } from '../src/frontend/views/MainStoryView.js';
@@ -45,16 +45,13 @@ describe('첫 화면 무료 글', () => {
     images.forEach(img => expect(existsSync(`public${img}`), img).toBe(true));
   });
 
-  it('귀문관살이 없는 사주에는 팔지 않고, 합계도 그만큼 줄인다', () => {
-    expect(storyOffer(true)).toMatchObject({ originalSum: 175000 });
-    expect(storyOffer(false)).toMatchObject({ originalSum: 150000 });
-    for (const p of storyOffer(true).items) {
+  it('정가는 낱개를 더한 값이고, 감정서와 궁합은 셈에 넣지 않는다', () => {
+    expect([COUPLE_BUNDLE, STORY_BUNDLE, STORY_PRODUCTS.year].map(p => [p.price, p.originalPrice])).toEqual([[99000, 350000], [44900, 175000], [34900, 65000]]);
+    for (const p of SET_ITEMS) {
       const off = 1 - p.price / p.originalPrice;
       expect(off, p.title).toBeGreaterThanOrEqual(0.4);
       expect(off, p.title).toBeLessThanOrEqual(0.55);
     }
-    expect(storyOffer(true).items.map(p => p.price)).toEqual([39900, 34900, 14900]); // 비싼 것부터
-    expect(storyOffer(false).items.map(p => p.id)).not.toContain('prod-saju-gwimun');
   });
 
   it('첫 화면은 한마디로 시작하고, 이야기 끝에서 상품을 고른다', () => {
@@ -71,8 +68,17 @@ describe('첫 화면 무료 글', () => {
     expect(html).toContain('2027 신년특가');
     // 글에서 짚는 글자를 원국표에서 모두 찾을 수 있다
     for (const hanja of '乙卯丁亥甲申丙子') expect(html).toContain(`>${hanja}<em>`);
-    expect(html.indexOf(`data-product-id="${STORY_BUNDLE.id}"`)).toBeGreaterThan(html.indexOf('prod-saju-chongun')); // 모두 보기는 맨 아래
-    expect(html.match(/btn-open-oneclick-checkout/g)).toHaveLength(4);
+    // 카드는 비싼 것부터 셋이고, 낱개 두 편은 접어 둔다
+    const order = [...html.matchAll(/data-product-id="([^"]+)"/g)].map(m => m[1]);
+    expect(order).toEqual(['prod-saju-couple', 'prod-saju-all', 'prod-report-year2027', 'prod-saju-chongun', 'prod-saju-wall']);
+    expect(html.indexOf('<details')).toBeGreaterThan(html.indexOf('prod-report-year2027'));
+    expect(html.indexOf('<details')).toBeLessThan(html.indexOf('prod-saju-chongun'));
+    expect(html).toContain('마보살 추천');
+    expect(html).toContain('세트에만 드립니다');
+    expect(html).not.toMatch(/가장 많이 (선택|팔)|인기 상품|베스트/);
+    // 서버가 판다고 답하기 전에는 새 상품의 카드를 내놓지 않는다
+    for (const id of ['prod-saju-couple', 'prod-saju-wall']) expect(html, id).toMatch(new RegExp(`data-product-id="${id}" data-ask-price="\\d+" hidden`));
+    expect(html).not.toMatch(/prod-saju-all"[^>]* hidden/);
     expect(renderMainStoryView({ stage: 'step4', form, session: null })).not.toContain('등급');
   });
 });
