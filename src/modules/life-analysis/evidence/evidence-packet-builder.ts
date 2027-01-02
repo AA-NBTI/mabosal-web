@@ -18,7 +18,7 @@ import { STEM_INFO, BRANCH_INFO, HIDDEN_STEMS } from '../../../core/constants.js
 import { HeavenlyStem, EarthlyBranch } from '../../../core/types.js';
 import { STEM_MAP, BRANCH_MAP } from '../../sinsal/sinsal-core-engine.js';
 import { TenGodsEngine } from '../../saju-core/ten-gods.js';
-import { MONTH_FACTOR_LABEL, YEAR_POINT_SCALE, monthRuleFactors, readYearRelations, yearRuleFactors } from '../../saju-core/luck-rule.js';
+import { MONTH_FACTOR_LABEL, monthRuleFactors, readLuck, scaleLuck, type LuckBasis, type MonthRuleFactor } from '../../saju-core/luck-rule.js';
 import { SIX_CLASHES } from '../../relationship/branch-clash.js';
 import { SIX_DESTRUCTIONS, SIX_HARMS, WONJIN_PAIRS } from '../../relationship/branch-harm-destruction.js';
 import { SIX_HARMONIES } from '../../relationship/branch-harmony.js';
@@ -108,7 +108,7 @@ interface NatalContext {
   primary: string;
   secondary: string;
   gishin: string;
-  dominant: string;
+  luckBasis: LuckBasis;
   gongmang: string[];
   branches: Array<{ pos: PillarPosition; spec: NatalPillarSpec }>;
   dayBranch: string;
@@ -127,7 +127,7 @@ function buildNatalContext(wh: CanonicalLifeDataWarehouse): NatalContext {
     primary: parseElement(wh.natalLayer.yongshin.yongshin, '금'),
     secondary: parseElement(wh.natalLayer.yongshin.heeshin, '수'),
     gishin: parseElement(wh.natalLayer.yongshin.gishin, dm.element),
-    dominant: wh.natalLayer.yongshin.dominant,
+    luckBasis: wh.natalLayer.yongshin.luckBasis,
     gongmang: wh.deepStructure.gongmang.dayBased,
     branches,
     dayBranch: wh.natalLayer.pillars[2].branch,
@@ -207,27 +207,26 @@ function domainSignals(items: EvidenceItem[]): DomainSignal[] {
 const sumInScore = (items: EvidenceItem[]) => {
   const up = items.filter(e => e.inScore && e.weight > 0).reduce((a, e) => a + e.weight, 0);
   const down = items.filter(e => e.inScore && e.weight < 0).reduce((a, e) => a + e.weight, 0);
-  return { up, down, raw: up + down };
+  return { up, down, raw: Math.round((up + down) * 10) / 10 };
+};
+
+const ELEMENT_CODE = {
+  yongshin: 'YONGSHIN_IN', heeshin: 'HEESHIN_IN', excess: 'EXCESS_IN', welcome: 'WELCOME_IN', burden: 'BURDEN_IN',
+} as const;
+const MONTH_CODE: Record<MonthRuleFactor['kind'], EvidenceCode> = {
+  ...ELEMENT_CODE, year: 'YEAR_FLOW', dayClash: 'REL_CHUNG', clash: 'REL_CHUNG', dayHarmony: 'REL_YUKHAP', harmony: 'REL_YUKHAP',
 };
 
 /** 점수에 드는 요인. 창고 빌더와 같은 규칙(luck-rule)과 같은 눈금을 쓴다 */
 function addRuleFactors(col: EvidenceCollector, source: ScopeType, stem: string, branch: string, ctx: NatalContext) {
   const natal = ctx.branches.map(({ pos, spec }): [string, EarthlyBranch] => [POSITION_LABEL[pos], spec.branch as EarthlyBranch]);
-  const factors = yearRuleFactors({
-    stemElement: elemOfStem(stem),
-    branchElement: elemOfBranch(branch),
-    yongshin: ctx.primary,
-    heeshin: ctx.secondary,
-    dominant: ctx.dominant,
-    relations: readYearRelations(branch as EarthlyBranch, natal),
-  });
+  const { factors } = readLuck(ctx.luckBasis, stem as HeavenlyStem, branch as EarthlyBranch, natal);
   for (const f of factors) {
-    const weight = f.points * YEAR_POINT_SCALE;
+    const weight = scaleLuck(ctx.luckBasis, f.points);
     const polarity = weight > 0 ? 'up' : 'down';
     if ('element' in f) {
-      const [code, label] = f.kind === 'yongshin' ? ['YONGSHIN_IN', '주용신'] as const
-        : f.kind === 'heeshin' ? ['HEESHIN_IN', '희신'] as const
-          : ['EXCESS_IN', '넘치는 기운'] as const;
+      const code = ELEMENT_CODE[f.kind];
+      const label = f.kind === 'yongshin' ? '주용신' : MONTH_FACTOR_LABEL[f.kind];
       col.add({
         code, key: f.element, polarity, weight, inScore: true,
         participants: [f.from === 'stem' ? incomingStemP(source, stem, ctx) : incomingBranchP(source, branch, ctx)],
@@ -409,7 +408,7 @@ export function buildWolwoonForYear(wh: CanonicalLifeDataWarehouse, targetYear: 
   const monthSpec = ctx.branches.find(x => x.pos === 'month');
   const now = new Date();
   const curYear = wh.sewoonLayer.currentYear;
-  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / YEAR_POINT_SCALE;
+  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / 10;
 
   for (let m = 0; m < 12; m++) {
     const s = STEMS[(firstStemIdx + m) % 10];
@@ -440,19 +439,15 @@ export function buildWolwoonForYear(wh: CanonicalLifeDataWarehouse, targetYear: 
     }
 
     const factors = monthRuleFactors({
-      stemElement: sElem, branchElement: bElem, branch: b as EarthlyBranch,
-      yongshin: ctx.primary, heeshin: ctx.secondary, dominant: ctx.dominant,
+      basis: ctx.luckBasis, stem: s as HeavenlyStem, branch: b as EarthlyBranch,
       dayBranch: (daySpec?.spec.branch ?? '') as EarthlyBranch | '',
       natalBranches: ctx.branches.map(x => x.spec.branch as EarthlyBranch),
       yearPoints,
     });
     for (const f of factors) {
       const element = f.element ?? '';
-      const code: EvidenceCode = f.kind === 'yongshin' ? 'YONGSHIN_IN' : f.kind === 'heeshin' ? 'HEESHIN_IN'
-        : f.kind === 'excess' ? 'EXCESS_IN' : f.kind === 'year' ? 'YEAR_FLOW'
-          : f.kind === 'dayClash' || f.kind === 'clash' ? 'REL_CHUNG' : 'REL_YUKHAP';
       col.add({
-        code, key: element || MONTH_FACTOR_LABEL[f.kind], polarity: f.points > 0 ? 'up' : 'down', weight: f.points, inScore: true,
+        code: MONTH_CODE[f.kind], key: element || MONTH_FACTOR_LABEL[f.kind], polarity: f.points > 0 ? 'up' : 'down', weight: f.points, inScore: true,
         participants: [f.onBranch ? bp() : incomingStemP('wolwoon', s, ctx)],
         legacyLabel: `${MONTH_FACTOR_LABEL[f.kind]} ${element}`.trim(),
       });

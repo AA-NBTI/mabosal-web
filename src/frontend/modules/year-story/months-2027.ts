@@ -1,6 +1,7 @@
 /**
  * 2027년 열두 달 (docs/saju-standard.md 4장 "열두 달을 쓰는 법")
  * - 행운달·마기달·평달은 month-kind-engine의 판정을 그대로 쓴다
+ * - 셋째 기준의 달은 기운의 까닭(cause)을 먼저 말하고, 충·귀인·합을 덧붙인다
  * - 철의 모습 → 내 글자와 만나 생기는 일 → 종이의 꿈으로 가는 한 걸음
  */
 
@@ -76,6 +77,54 @@ const YONGSHIN: Line[] = [
   c => `애써 찾지 않아도 ${iGa(c.W)} 곁에 와 있습니다. 일이 유난히 순하게 풀리는 날이 있거든, 그날 가장 어려운 일부터 손대세요. 쉬운 일은 다른 달에도 할 수 있습니다.`,
   c => `한 해의 끝자락에 ${iGa(c.W)} 다시 들릅니다. 새로 벌이기보다 이미 벌인 것에 힘을 보태세요. 마지막에 보탠 한 삽이 다음 해의 터가 됩니다.`,
 ];
+/** 새 기준에서는 용신이 드는 달이 많아 대목을 더 둔다. 마지막 것은 한 해의 끝자락에만 쓴다 */
+const YONGSHIN_LATE = YONGSHIN.slice(3);
+const YONGSHIN_EARLY: Line[] = [
+  ...YONGSHIN.slice(0, 3),
+  c => `꼭 필요하던 ${iGa(c.W)} 또 들어옵니다. 지난번에 넘지 못한 문턱이 있다면 다시 서 보세요. 문턱은 그대로인데 ${c.N}이 달라져 있을 수 있습니다.`,
+  c => `${iGa(c.W)} 길게 머무는 때입니다. 서두르지 않아도 되니, 하루에 한 시간만 가장 하고 싶은 일에 떼어 두세요. 모이면 작지 않습니다.`,
+  c => `이달에도 ${iGa(c.W)} ${c.N}을 거듭니다. 받은 힘을 혼자 쓰지 말고, 함께하자고 말해 볼 사람을 한 명 떠올려 보세요.`,
+];
+/** 용신은 아니지만 나를 돕는 기운이 드는 달. W는 그 기운 */
+const HELP: Line[] = [
+  c => `${c.N}의 등을 밀어 주는 ${iGa(c.W)} 들어옵니다. 혼자 끌던 일에 바퀴가 하나 더 달리는 셈입니다. 미루어 둔 일 가운데 가장 작은 것부터 굴려 보세요.`,
+  c => `${iGa(c.W)} 곁에서 거드는 달입니다. 힘을 더 들이지 않아도 전보다 멀리 갑니다. 이럴 때 늘 하던 것에 한 가지만 더 얹어 보세요.`,
+  c => `돕는 ${iGa(c.W)} 다시 듭니다. 지난번보다 한 걸음 더 나가도 되는 때입니다. 말만 꺼내 둔 일이 있다면 날짜를 정하세요.`,
+  c => `${c.N} 쪽으로 ${iGa(c.W)} 기울어 줍니다. 잘되는 일이 눈에 보이거든 거기에 시간을 더 쓰세요. 고루 잘하려는 마음은 다음 달로 미루어도 됩니다.`,
+  c => `이달에도 ${iGa(c.W)} 뒤를 받칩니다. 밀어 주는 힘이 이어질 때는 새것을 찾기보다, 잘되고 있는 것을 한 번 더 하세요. 되풀이한 일이 솜씨가 됩니다.`,
+  c => `${c.N}에게 힘이 되는 ${iGa(c.W)} 또 찾아옵니다. 받은 도움을 셈해 보고, 그 가운데 하나는 이달에 갚으세요. 갚은 도움은 다시 돌아옵니다.`,
+  c => `${iGa(c.W)} 가까이에 머무는 달입니다. 혼자 해내려 애쓰지 말고, 잘하는 사람 옆에서 배우세요. 같은 시간을 써도 남는 것이 다릅니다.`,
+];
+/** 이미 넉넉한 기운이 더 드는 달 */
+const FULL: Line[] = [
+  c => `${c.N}은 힘이 이미 넉넉한데 ${iGa(c.W)} 또 보태집니다. 좋은 것도 넘치면 짐이 됩니다. 벌여 둔 일을 세어 보고, 하나는 이달에 내려놓으세요.`,
+  c => `${iGa(c.W)} 들어와 힘이 차고 넘치는 달입니다. 애쓸수록 제자리를 도는 느낌이 든다면 게을러서가 아닙니다. 더하는 대신 덜어 내면 다시 나아갑니다.`,
+  c => `넉넉한 힘 위에 ${iGa(c.W)} 다시 쌓입니다. 고집이 세지기 쉬운 때이니, 중요한 일은 나와 생각이 다른 한 사람에게 먼저 물어보세요.`,
+  c => `${iGa(c.W)} 한 번 더 몰려옵니다. 이런 달에는 새로 얻는 것보다 이미 가진 것을 나누는 편이 가볍습니다. 묵혀 둔 것을 하나 내어놓아 보세요.`,
+  c => `${iGa(c.W)} 문턱까지 찼습니다. 혼자 다 쥐고 있으면 무거워지기만 합니다. 맡길 수 있는 일 하나를 골라 다른 사람의 손에 건네세요.`,
+  c => `이달에도 ${iGa(c.W)} 거듭 쌓입니다. 마음이 앞서 일을 키우기 쉬우니, 새로 시작하는 것은 작게 잡고 하던 것은 제때 끝맺으세요.`,
+  c => `${c.N}은 이미 가진 것이 많은데 ${iGa(c.W)} 또 얹힙니다. 더 채우려 하기보다 몸을 움직이고 땀을 내세요. 고인 힘은 흘려보내야 가벼워집니다.`,
+];
+/** 힘을 쓰게 하는 기운이 드는 달 */
+const DRAIN: Line[] = [
+  c => `${iGa(c.W)} ${c.N}의 힘을 바깥으로 불러냅니다. 부르는 데가 많아지고, 다 들어주다 보면 내 것이 비기 쉽습니다. 이달의 약속은 셋 가운데 하나만 받으세요.`,
+  c => `${c.W} 기운이 강해 손이 많이 가는 달입니다. 지치는 것은 약해서가 아니라 쓴 만큼 채우지 못해서입니다. 일보다 쉬는 날을 먼저 달력에 적으세요.`,
+  c => `힘을 쓰게 하는 ${iGa(c.W)} 다시 듭니다. 잘하려 하지 말고 끝내려 하세요. 칠 할에서 마치는 것도 이달에는 솜씨입니다.`,
+  c => `${c.N}이 채운 것을 ${iGa(c.W)} 조금씩 덜어 가는 때입니다. 큰돈과 큰 결정은 힘이 찬 달로 넘기고, 이달에는 잘 먹고 잘 자는 일을 앞에 두세요.`,
+  c => `${iGa(c.W)} 또 한 번 ${c.N}을 밖으로 끌어냅니다. 거절이 어려운 사람일수록 먼저 지칩니다. 오늘 하지 않아도 되는 일 하나는 못 한다고 말하세요.`,
+  c => `들어오는 것보다 나가는 것이 많기 쉬운 달입니다. ${iGa(c.W)} 강할 때는 벌이는 사람보다 아끼는 사람이 이깁니다. 시간도 돈도 쓸 곳을 먼저 정해 두세요.`,
+  c => `${iGa(c.W)} 어깨에 한 겹 더 얹히는 때입니다. 빨리 가려 하면 금세 숨이 찹니다. 하루에 한 가지만 끝내도 잘 보낸 달입니다.`,
+];
+/** 밀어 주는 기운이 적은 달 */
+const THIN: Line[] = [
+  () => '등을 밀어 주는 바람이 적은 달입니다. 걸음이 느려도 잘못 가는 것이 아닙니다. 하던 일의 크기를 반으로 줄이고, 그 대신 거르지 마세요.',
+  () => '도와주는 기운이 잠시 쉬어 갑니다. 혼자 걷는 길에서는 짐이 가벼운 사람이 오래 걷습니다. 새로 지지 말고 가진 것을 추리세요.',
+  () => '바람이 자는 달에는 노를 젓기보다 배를 손봅니다. 미루어 둔 고칠 것 하나를 이때 고쳐 두세요.',
+];
+const STILL_NOBLE: Line[] = [
+  c => `그래도 ${eunNeun(c.M)} ${c.N}에게 으뜸 귀인의 글자입니다. 무거운 달일수록 도와 달라는 말을 아끼지 마세요.`,
+  c => `그래도 이달에는 귀인의 글자가 함께 듭니다. 혼자 해결하려던 일을 한 사람에게만 털어놓아 보세요.`,
+];
 const NOBLE: Line[] = [
   c => `${eunNeun(c.M)} ${c.N}에게 으뜸 귀인의 글자입니다. 그러나 귀인은 이름표를 달고 오지 않습니다. 오래 연락하지 못한 사람, 문득 떠오르는 얼굴이 있거든 안부 한 줄을 먼저 보내세요. 도움은 대개 물어본 사람에게 갑니다.`,
   c => `${c.N}의 귀인 글자가 다시 듭니다. 이번에는 받은 도움을 헤아려 볼 때입니다. 고맙다는 말을 들은 사람은 다음에도 먼저 손을 내밉니다. 부탁할 것이 남았다면 그 말 뒤에 붙여도 좋습니다.`,
@@ -91,6 +140,11 @@ const CLASH_LINES: Line[] = [
   c => `${gwaWa(c.M)} ${c.N}의 ${iGa(c.A)} 만나니 ${c.clash} ${c.P}의 자리가 흔들려, 가만히 있으려 해도 움직일 일이 생기기 쉽습니다. 흔들린다고 무너지는 것은 아닙니다. 자리를 고쳐 앉는 것입니다. 보증과 큰돈만 이달을 넘기고, 옮길 것은 작은 것부터 옮기세요.`,
   c => `이번에는 ${gwaWa(c.M)} ${c.A}입니다. ${c.clash} ${c.P}의 자리에서 계획이 한 번 바뀔 수 있습니다. 바뀐 것을 되돌리느라 힘을 빼지 말고, 바뀐 자리에서 할 수 있는 것부터 찾으세요. **${c.power}**은 이런 달에 제값을 합니다.`,
   c => `${iGa(c.M)} ${c.N}의 ${gwaWa(c.A)} 마주칩니다. ${c.clash} 급한 말과 급한 결정이 ${c.P}의 자리로 들이닥치기 쉽습니다. 답을 오늘 주지 않아도 되는 일이 생각보다 많습니다. 하룻밤을 묵히고, 아침에도 같은 마음이면 그때 답하세요.`,
+];
+/** 새 기준의 마기달에는 충이 네 번 드는 사람도 있다 */
+const CLASH_MORE: Line[] = [
+  ...CLASH_LINES,
+  c => `${gwaWa(c.M)} ${c.A}, 마주 보는 두 글자가 다시 만납니다. ${c.clash} ${c.P}의 자리에서 미루던 일이 먼저 말을 걸어올 수 있습니다. 피하지 말고, 작은 것 하나만 먼저 정리하세요.`,
 ];
 const GWIMUN: Line[] = [
   c => `${gwaWa(c.M)} ${c.N}의 ${iGa(c.A)} 만나면 밤이 길어집니다. ${c.P}의 일에서 다 정한 것을 다시 의심하고, 하지 않아도 될 말을 곱씹게 하는 마가 이 틈으로 듭니다. 귀문이 열리는 달입니다. 밤에는 아무것도 거두지 마세요. 거둘지 말지는 아침의 ${c.N}이 정하면 됩니다.`,
@@ -192,8 +246,29 @@ export function buildMonths({ N, self, need, power, kinds, label }: MonthStoryIn
     const hard = m.hits.find(h => ['clash', 'gwimun', 'wonjin'].includes(h.type));
     const has = (type: string): boolean => m.helps.some(h => h.type === type);
     const parts: string[] = [SCENE[m.branch]];
+    const plain = (): void => {
+      parts.push(pick(PLAIN[powerOf(self, BRANCH_INFO[m.branch].element)], ctx(m.branch, [])));
+      const small = m.hits.find(h => SMALL_HIT[h.type] && !told.has(h.type));
+      if (small) {
+        told.add(small.type);
+        parts.push(SMALL_HIT[small.type]!);
+      }
+    };
 
-    if (m.kind === 'lucky') {
+    if (m.byWorth) {
+      const { cause } = m;
+      const base = { ...ctx(m.branch, []), W: ELEMENT_WORD[cause?.element ?? need] };
+      // 마지막 대목은 한 해의 끝자락을 말하므로 가을이 깊기 전에는 쓰지 않는다
+      if (cause) parts.push(pick({ need: m.month >= 10 && !used.has(YONGSHIN_LATE) ? YONGSHIN_LATE : YONGSHIN_EARLY, help: HELP, full: FULL, drain: DRAIN, thin: THIN }[cause.type], base));
+      else if (!hard) plain();
+      if (m.kind !== 'lucky') {
+        if (has('noble')) parts.push(pick(m.kind === 'magi' ? STILL_NOBLE : NOBLE, base));
+        if (hard) parts.push(pick(hard.type === 'clash' ? CLASH_MORE : hard.type === 'gwimun' ? GWIMUN : WONJIN, of(hard)));
+      } else {
+        if (has('noble')) parts.push(pick(NOBLE, base));
+        if (hard) parts.push(pick(hard.type === 'clash' ? BUT_CLASH : BUT_HEART, of(hard)));
+      }
+    } else if (m.kind === 'lucky') {
       const friend = m.helps.find(h => h.type === 'harmony')?.branch;
       const base = ctx(m.branch, []);
       if (has('yongshin')) parts.push(pick(YONGSHIN, base));
@@ -203,19 +278,17 @@ export function buildMonths({ N, self, need, power, kinds, label }: MonthStoryIn
     } else if (m.kind === 'magi' && hard) {
       parts.push(pick(hard.type === 'clash' ? CLASH_LINES : hard.type === 'gwimun' ? GWIMUN : WONJIN, of(hard)));
     } else {
-      parts.push(pick(PLAIN[powerOf(self, BRANCH_INFO[m.branch].element)], ctx(m.branch, [])));
-      const small = m.hits.find(h => SMALL_HIT[h.type] && !told.has(h.type));
-      if (small) {
-        told.add(small.type);
-        parts.push(SMALL_HIT[small.type]!);
-      }
+      plain();
     }
     return { ...label(m), text: parts.join(' '), step: STEP[m.branch] };
   });
 
   const { lucky, magi } = kinds.counts;
   const NUM = ['없고', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열하나', '열둘'];
-  const balance = lucky === 0
+  const byWorth = kinds.months.some(m => m.byWorth);
+  const balance = byWorth
+    ? `힘을 받는 행운달이 ${NUM[lucky]}, 힘이 부치기 쉬운 마기달이 ${NUM[magi]}입니다. ${lucky > magi ? '밀어 주는 달이 더 많으니, 마기달만 알고 지나가면 됩니다.' : lucky < magi ? '행운달이 귀한 만큼, 그달에 쓸 것을 오늘부터 만들어 두세요.' : '미는 달과 쉬는 달이 꼭 같으니, 언제 밀고 언제 쉴지 아는 사람이 앞서갑니다.'}`
+    : lucky === 0
     ? '크게 밀어 주는 행운달은 따로 없습니다. 그러니 어느 달을 기다릴 것도 없습니다. 오늘 시작한 사람이 가장 빠릅니다.'
     : magi === 0
       ? `힘을 받는 행운달이 ${NUM[lucky]}이고, 부딪히는 마기달은 없습니다. 막아서는 것이 없는 해에는 시작하지 않은 것만이 아쉬움으로 남습니다.`

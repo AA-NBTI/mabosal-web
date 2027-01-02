@@ -20,7 +20,7 @@ describe('창고의 타고난 살과 등급', () => {
   it('같은 해의 판정이 화면과 창고에서 같다', () => {
     const year = (y: number) => wh.sewoonLayer.records.find(r => r.year === y)!;
     expect(year(2026).level).toBe('길');
-    expect(year(2027).level).toBe('평');
-    expect(wh.daewoonLayer.records.map(r => r.level).slice(0, 6)).toEqual(['호운', '주의', '주의', '주의', '평운', '호운']);
+    expect(year(2027).level).toBe('길');
+    expect(wh.daewoonLayer.records.map(r => r.level).slice(0, 6)).toEqual(['호운', '호운', '평운', '평운', '호운', '호운']);
   });
 });

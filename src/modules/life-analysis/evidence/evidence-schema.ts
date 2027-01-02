@@ -54,6 +54,8 @@ export type EvidenceCode =
   | 'GISHIN_IN'        // 기신 오행 유입
   | 'YEAR_FLOW'        // 달 점수에 얹는 그해의 흐름
   | 'EXCESS_IN'        // 이미 넘치는 오행 유입
+  | 'WELCOME_IN'       // 용신·희신은 아니지만 반가운 오행 유입
+  | 'BURDEN_IN'        // 강약과 철로 보아 짐이 되는 오행 유입
   | 'TENGOD_SUPPORT'   // 길성 십신 (정관·정재·식신·정인)
   | 'TENGOD_PRESSURE'  // 압박 십신 (편관·상관·겁재)
   | 'SINSAL_GUIIN'     // 천을귀인

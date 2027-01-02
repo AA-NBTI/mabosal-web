@@ -29,6 +29,8 @@ export const EVIDENCE_CODE_GLOSSARY: Record<EvidenceCode, GlossaryEntry> = {
   HEESHIN_IN: { label: '희신 유입', keywords: ['보조 순풍', '조력', '협력'], technical: '억부 희신(용신을 돕는 오행)이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
   YEAR_FLOW: { label: '그해의 흐름', keywords: ['바탕', '흐름'], technical: '그해의 규칙 점수가 달 점수에 얹힘.', defaultDomains: ['GENERAL'] },
   EXCESS_IN: { label: '넘치는 기운 유입', keywords: ['쏠림', '과함', '덜어내기'], technical: '원국에 이미 가장 많은 오행이 운에서 더 들어옴.', defaultDomains: ['GENERAL'] },
+  WELCOME_IN: { label: '반가운 기운 유입', keywords: ['조력', '보탬', '순풍'], technical: '용신·희신은 아니지만 강약과 태어난 철로 보아 반가운 오행이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
+  BURDEN_IN: { label: '짐이 되는 기운 유입', keywords: ['부담 증가', '속도 조절', '덜어내기'], technical: '강약과 태어난 철로 보아 짐이 되는 오행이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
   GISHIN_IN: { label: '기신 유입', keywords: ['과열', '부담 증가', '속도 조절'], technical: '경계할 오행(신강은 인성, 신약은 관성, 중화는 가장 많은 오행)이 운에서 들어옴.', defaultDomains: ['GENERAL'] },
   TENGOD_SUPPORT: { label: '길성 십신', keywords: ['안정', '정당한 보상', '체계'], technical: '정관·정재·식신·정인이 운의 천간에 옴.', defaultDomains: ['GENERAL'] },
   TENGOD_PRESSURE: { label: '압박 십신', keywords: ['압박', '돌발 변수', '경쟁'], technical: '편관·상관·겁재가 운의 천간에 옴.', defaultDomains: ['GENERAL'] },

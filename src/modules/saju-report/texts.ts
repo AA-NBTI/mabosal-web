@@ -239,7 +239,7 @@ export const MONTH_GROUND: Record<string, string> = {
   비견: '벗과 동료의 손을 빌려도 좋습니다', 겁재: '충동으로 쓰는 돈을 줄이세요', 식신: '잘 먹고 쉬는 것이 힘이 됩니다', 상관: '마음속 이야기를 글로 정리해 보세요', 편재: '뜻밖의 지출에 대비해 여유를 두세요', 정재: '작은 돈도 적어 두면 남습니다', 편관: '몸이 먼저 지치지 않게 쉬는 날을 정하세요', 정관: '약속 시간을 지키는 것이 믿음이 됩니다', 편인: '생각이 길어지면 밖으로 나가 걸으세요', 정인: '문서와 자료를 모아 두기 좋습니다',
 };
 export const KIND: Record<string, { label: string; text: string }> = {
-  lucky: { label: '행운달', text: '나를 돕는 기운이 드는 달' }, magi: { label: '마기달', text: '부딪치는 기운이 있어 살필 달' }, plain: { label: '평달', text: '하던 일을 이어 가는 달' },
+  lucky: { label: '행운달', text: '나를 돕는 기운이 드는 달' }, magi: { label: '마기달', text: '힘이 넘치거나 부치기 쉬워 살필 달' }, plain: { label: '평달', text: '하던 일을 이어 가는 달' },
 };
 
 export const TERMS: Array<[string, string]> = [

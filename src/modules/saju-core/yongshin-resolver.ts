@@ -3,7 +3,7 @@
  * - 유료·무료 리포트, 대운 점수, 회원 행운지수, 행운·마기달력, 2027 길일이 모두 이 함수를 쓴다.
  *   화면마다 따로 계산하면 같은 사람에게 서로 다른 용신이 나가므로, 규칙은 여기서만 바꾼다.
  *
- * 둘째 기준 (지금): 다섯 기운에 점수를 주고 가장 높은 것을 용신으로 한다
+ * 둘째·셋째 기준 (지금): 다섯 기운에 점수를 주고 가장 높은 것을 용신으로 한다
  * - 강약이 중심(3점·2점), 계절표가 거듦(2점·1점), 나머지는 작은 점수. 표는 docs/saju-standard.md 3장
  * - 기신 = 용신을 다스리는 기운, 희신 = 기신을 빼고 둘째로 높은 기운
  *
@@ -67,6 +67,8 @@ export interface YongshinResult {
   dominant: FiveElement;
   /** 원국에서 가장 적은 오행 */
   deficient: FiveElement;
+  /** 해·대운·달로 들어올 때 다섯 기운이 얼마나 반가운가. 셋째 기준부터 있고, 그 앞 기준은 null */
+  worth: Record<FiveElement, number> | null;
 }
 
 /** 엔진 분포를 우선 쓰고, 빠진 오행만 원국 글자에서 직접 센다 */
@@ -140,6 +142,24 @@ function resolveBySeason(pillars: YongshinInput['pillars'], self: FiveElement, s
   };
 }
 
+/** 운으로 들어올 때의 값. 강약에 맞으면 반갑고 어긋나면 짐이 된다. 표는 기준서 4장 */
+const LUCK_ROLE_POINTS: Record<YongshinResult['strength'], Partial<Record<NeedRole, number>>> = {
+  strong: { output: 3, wealth: 2, order: 2, support: -3, peer: -2 },
+  weak: { support: 3, peer: 2, order: -3, output: -2, wealth: -2 },
+  balanced: { output: 2, support: 2 },
+};
+
+/** 다섯 기운이 운으로 들어올 때 얼마나 반가운가. 강약에 태어난 철을 더한다 */
+function luckWorth(pillars: YongshinInput['pillars'], self: FiveElement, strength: YongshinResult['strength']): Record<FiveElement, number> {
+  const month = pillars.month?.branch as EarthlyBranch;
+  const season = seasonElements(pillars.day?.stem as HeavenlyStem, month);
+  return Object.fromEntries(ELEMENTS.map(el => [el,
+    (LUCK_ROLE_POINTS[strength][needRoleOf(self, el)] ?? 0)
+      + (SEASON_POINTS[season.indexOf(el)] ?? 0)
+      + (el === '화' && month && WINTER.includes(month) ? WINTER_FIRE_POINT : 0),
+  ])) as Record<FiveElement, number>;
+}
+
 export function resolveYongshin(input: YongshinInput): YongshinResult {
   const counts = countElements(input);
   // 개수가 같으면 목화토금수 순서에서 앞선 오행을 택한다
@@ -150,9 +170,13 @@ export function resolveYongshin(input: YongshinInput): YongshinResult {
   const self = STEM_INFO[input.pillars.day?.stem as HeavenlyStem]?.element ?? '토';
   const classification = input.classification ?? '중화';
   const strength: YongshinResult['strength'] = classification.includes('강') ? 'strong' : classification.includes('약') ? 'weak' : 'balanced';
-  const base = { counts, dominant, deficient, strength };
+  const base = { counts, dominant, deficient, strength, worth: null };
 
-  if ((input.standard ?? CURRENT_SAJU_STANDARD) === 2) return { ...base, ...resolveBySeason(input.pillars, self, strength) };
+  const standard = input.standard ?? CURRENT_SAJU_STANDARD;
+  if (standard >= 2) {
+    const worth = standard >= 3 ? luckWorth(input.pillars, self, strength) : null;
+    return { ...base, ...resolveBySeason(input.pillars, self, strength), worth };
+  }
 
   // 첫째 기준. 전에 산 글을 그대로 열기 위해 남겨 둔다. 고치지 않는다
   if (strength === 'strong') {

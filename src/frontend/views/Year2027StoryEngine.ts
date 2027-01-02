@@ -138,7 +138,7 @@ export function buildYear2027MonthDetails(state: AppStateData, ctx: ReportMetaCo
     heeshin: resolvePrimaryYongshinEl(ctx.heeshin, ctx.dayMasterElement),
   });
 
-  const yearKinds = buildYearMonthKinds(state);
+  const yearKinds = buildYearMonthKinds(state, 2027);
 
   return monthlyScores.map((pt, idx) => {
     const kindMonth = yearKinds?.months[idx];

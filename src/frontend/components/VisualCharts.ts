@@ -22,6 +22,8 @@ export interface MonthlyScorePoint {
  month: number;
  stemBranch: string;
  score: number;
+ /** 운의 점수 (셋째 기준) */
+ luck?: number;
  /** 이 달의 실제 양력 기간. 예: '양력 6월 6일~7월 6일' */
  periodLabel?: string;
  isDip?: boolean;

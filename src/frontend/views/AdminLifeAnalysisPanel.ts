@@ -1,6 +1,6 @@
 
 import { getTwelveStage } from '../../modules/life-analysis/life-analysis-warehouse.js';
-import { MONTH_FACTOR_LABEL, YEAR_POINT_SCALE, monthRuleFactors } from '../../modules/saju-core/luck-rule.js';
+import { MONTH_FACTOR_LABEL, monthRuleFactors } from '../../modules/saju-core/luck-rule.js';
 import { BRANCH_INFO, STEM_INFO } from '../../core/constants.js';
 import type { EarthlyBranch, HeavenlyStem } from '../../core/types.js';
 import { renderUnifiedSajuGrid } from '../components/UnifiedSajuForm.js';
@@ -293,9 +293,8 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
   const dayPillar = natal.pillars?.find((p: any) => p.position === '일주') || natal.pillars?.[2];
   const dayStem = natal.dayMaster?.stem || dayPillar?.stem;
   const dayBranch = dayPillar?.branch;
-  const primaryYongshin = natal.yongshin?.yongshin;
-  const secondaryYongshin = natal.yongshin?.heeshin;
-  if (!dayStem || !dayBranch || !primaryYongshin || !secondaryYongshin) return [];
+  const basis = natal.yongshin?.luckBasis;
+  if (!dayStem || !dayBranch || !basis) return [];
   // 천간 10간 & 지지 12지
   const stems = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
   const branches = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
@@ -308,7 +307,7 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
   const firstStemIdx = ((yearStemIdx % 5) * 2 + 2) % 10;
 
   const natalBranches = (natal.pillars ?? []).map(p => p.branch).filter(Boolean) as EarthlyBranch[];
-  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / YEAR_POINT_SCALE;
+  const yearPoints = (wh.sewoonLayer.records.find(r => r.year === targetYear)?.stepHeight ?? 0) / 10;
 
   const records: MonthWoonRecord[] = [];
 
@@ -324,10 +323,7 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
 
     const stage = getTwelveStage(dayStem, branch);
     const factors = monthRuleFactors({
-      stemElement: STEM_INFO[stem as HeavenlyStem].element,
-      branchElement: BRANCH_INFO[branch as EarthlyBranch].element,
-      branch: branch as EarthlyBranch,
-      yongshin: primaryYongshin.charAt(0), heeshin: secondaryYongshin.charAt(0), dominant: natal.yongshin?.dominant ?? '',
+      basis, stem: stem as HeavenlyStem, branch: branch as EarthlyBranch,
       dayBranch: dayBranch as EarthlyBranch,
       natalBranches,
       yearPoints,
@@ -337,9 +333,10 @@ export function calculate12MonthsWoon(wh: CanonicalLifeDataWarehouse, targetYear
       (f.points > 0 ? upwardFactors : downwardFactors).push(factor);
     }
 
-    const upSum = upwardFactors.reduce((a, b) => a + b.weight, 0);
-    const downSum = downwardFactors.reduce((a, b) => a + b.weight, 0);
-    const net = upSum + downSum;
+    const round1 = (n: number): number => Math.round(n * 10) / 10;
+    const upSum = round1(upwardFactors.reduce((a, b) => a + b.weight, 0));
+    const downSum = round1(downwardFactors.reduce((a, b) => a + b.weight, 0));
+    const net = round1(upSum + downSum);
     const stepH = Math.max(-80, Math.min(80, net * 2));
 
     const finalConverted = toConvertedLifeScore(stepH).text;

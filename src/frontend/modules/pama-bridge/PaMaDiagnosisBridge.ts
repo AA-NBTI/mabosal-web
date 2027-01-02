@@ -10,6 +10,7 @@ import { CLASH_OF, UNION_OF } from '../../../modules/saju-ledger/relations.js';
 import type { MabosalSessionState } from '../../../modules/phase13/phase13-types.js';
 import { getSolarPeriodLabel } from '../../../modules/daily-fortune/auspicious-day-engine.js';
 import { appState } from '../../state/app-state.js';
+import { describeBurden } from '../month-flow/index.js';
 import { buildDynamicMonthlyScores, buildYearMonthKinds } from '../../components/tier-templates.js';
 import type { MonthlyScorePoint } from '../../components/VisualCharts.js';
 import { rankNatalSinsals } from './natal-sinsal-ranking.js';
@@ -176,6 +177,8 @@ const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', 
 function describeDipReason(session: MabosalSessionState, month: number): string {
   const { day, month: natalMonth, year, hour } = session.fact.four_pillars;
   const branch = MONTH_BRANCHES[month - 1];
+  const kind = buildYearMonthKinds({ ...appState.getState(), sessionState: session }, 2027)?.months[month - 1];
+  if (kind?.cause) return describeBurden(kind.cause);
   if (CLASH_OF[day.branch] === branch) {
     return `내 중심 자리인 일지(${day.branch})와 그달의 지지(${branch})가 정면으로 부딪혀(충) 계획과 관계가 흔들리기 쉬운 달`;
   }
@@ -185,8 +188,7 @@ function describeDipReason(session: MabosalSessionState, month: number): string 
   if ([year.branch, hour?.branch].some(b => b && CLASH_OF[b] === branch)) {
     return `원국의 지지와 그달의 지지(${branch})가 부딪혀 주변 환경에 변수가 생기기 쉬운 달`;
   }
-  const hit = buildYearMonthKinds({ ...appState.getState(), sessionState: session })
-    ?.months[month - 1].hits.find(h => h.type === 'gwimun' || h.type === 'wonjin');
+  const hit = kind?.hits.find(h => h.type === 'gwimun' || h.type === 'wonjin');
   if (hit) {
     return `타고난 글자(${hit.branch})와 그달의 지지(${branch})가 ${hit.type === 'gwimun' ? '귀문관살이 되어 생각이 많아지고 결정이 늦어지기' : '원진이 되어 가까운 사람에게 서운해지기'} 쉬운 달`;
   }

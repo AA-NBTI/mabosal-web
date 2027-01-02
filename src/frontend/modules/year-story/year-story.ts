@@ -103,6 +103,11 @@ function listMonths(months: number[]): string {
 }
 
 function todoOf(m: MonthKindResult): string {
+  if (m.cause?.type === 'help' && !m.helps.some(h => h.type !== 'yongshin')) return '미뤄 둔 일 시작하기';
+  if (m.cause?.type === 'need' && !m.helps.some(h => h.type === 'noble')) return '알리고 보여 주기';
+  if (m.byWorth && m.kind === 'magi' && !m.hits.some(h => h.type === 'clash' || h.type === 'gwimun' || h.type === 'wonjin')) {
+    return m.cause?.type === 'full' ? '벌인 일 하나 줄이기' : m.cause?.type === 'drain' ? '쉬는 날 먼저 정하기' : '하던 일만 이어 가기';
+  }
   if (m.kind === 'lucky') {
     if (m.helps.some(h => h.type === 'noble')) return '도와 달라고 말하기';
     return m.helps.some(h => h.type === 'yongshin') ? '알리고 보여 주기' : '사람 만나고 약속 맺기';
@@ -122,8 +127,9 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
   const { signs, turn, treasure } = plan;
   const { need } = signs;
   const pillars = fact.four_pillars;
-  const { counts, gishin, yongshin, heeshin } = resolveYongshinFromFact(fact);
-  const kinds = classifyLuckMonths({ pillars, yongshin, gishin });
+  const needs = resolveYongshinFromFact(fact);
+  const { counts, yongshin, heeshin } = needs;
+  const kinds = classifyLuckMonths({ pillars, ...needs, year: YEAR_STORY_YEAR });
   const { months } = kinds;
   const monthsOf = (test: (m: MonthKindResult) => boolean): number[] => months.filter(test).map(m => m.month);
 
@@ -329,7 +335,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
     gift && turn.gift !== 'yongshin_daewoon' && (wealthComes
       ? `${eunNeun(short)} 돈의 모습으로도 옵니다. 다만 땅으로 오기 때문에, 일군 사람의 것이 됩니다.`
       : `${eunNeun(short)} 돈다발로 오지 않습니다. 일이 되게 하는 모습으로 오고, 돈은 그 뒤를 따라옵니다.`),
-    `${lucky.length ? `오늘 시작한 일은 ${listMonths(lucky)}에 힘을 받습니다. 값을 말하고 약속을 맺기 좋은 때입니다. ` : ''}${magi.length ? `${listMonths(magi)}에는 글자가 부딪히니, 보증과 큰돈은 하룻밤 더 묵히세요.` : ''}`,
+    `${lucky.length ? `오늘 시작한 일은 ${listMonths(lucky)}에 힘을 받습니다. 값을 말하고 약속을 맺기 좋은 때입니다. ` : ''}${magi.length ? `${listMonths(magi)}에는 ${months.some(m => m.byWorth) ? '힘이 부치기 쉬우니' : '글자가 부딪히니'}, 보증과 큰돈은 하룻밤 더 묵히세요.` : ''}`,
   ]);
 
   // ── 사람

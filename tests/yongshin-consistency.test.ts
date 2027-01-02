@@ -37,7 +37,7 @@ const reportYongshin = (session: ReturnType<typeof createSession>) => {
     gishin: resolveYongshinFromFact(session.fact).gishin,
   };
 };
-import { YEAR_POINT_SCALE, pointsOf, readYearRelations, yearRuleFactors } from '../src/modules/saju-core/luck-rule.js';
+import { readLuck, scaleLuck } from '../src/modules/saju-core/luck-rule.js';
 
 describe('용신·희신은 모든 화면에서 같다', () => {
   it.each(Object.entries(BY_STRENGTH))('%s 사주의 회원 행운지수 용신이 리포트와 같다', (classification, birthDate) => {
@@ -59,7 +59,7 @@ describe('용신·희신은 모든 화면에서 같다', () => {
     (label, birthDate) => {
       const session = createSession(birthDate, label.startsWith('시간 미상') ? null : '10:15');
       const { yongshin, heeshin } = reportYongshin(session);
-      const { dominant } = resolveYongshinFromFact(session.fact);
+      const { dominant, worth } = resolveYongshinFromFact(session.fact);
       const p = session.fact.four_pillars;
       const natal: Array<[string, EarthlyBranch]> = [['년지', p.year.branch], ['월지', p.month.branch], ['일지', p.day.branch]];
       if (p.hour) natal.push(['시지', p.hour.branch]);
@@ -67,12 +67,9 @@ describe('용신·희신은 모든 화면에서 같다', () => {
       expect(props.nodes?.length).toBeGreaterThan(0);
       for (const node of props.nodes ?? []) {
         const [stem, branch] = [...(node.ganji ?? '')] as [HeavenlyStem, EarthlyBranch];
-        const points = pointsOf(yearRuleFactors({
-          stemElement: STEM_INFO[stem].element, branchElement: BRANCH_INFO[branch].element,
-          yongshin, heeshin, dominant,
-          relations: readYearRelations(branch, natal),
-        }));
-        const energy = Math.max(-50, Math.min(50, points * YEAR_POINT_SCALE));
+        const basis = { yongshin, heeshin, dominant, worth };
+        const height = readLuck(basis, stem, branch, natal).factors.reduce((sum, f) => sum + scaleLuck(basis, f.points), 0);
+        const energy = Math.max(-50, Math.min(50, Math.round(height * 10) / 10));
         expect(node.score, `${birthDate} ${node.ganji} 대운`).toBe(Math.max(46, Math.min(98, 66 + Math.round(energy * 0.62))));
       }
     }

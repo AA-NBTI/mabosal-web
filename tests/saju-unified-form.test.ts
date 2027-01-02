@@ -203,7 +203,7 @@ describe('Unified Baekse-style Simple Saju Form', () => {
     expect(monthlyHtml).not.toMatch(/undefined|NaN/);
     // 까닭은 그래프가 아니라 열두 달 글이 맡는다
     const almanacHtml = renderYear2027TwelveMonthAlmanacSection(mockState);
-    expect(almanacHtml).toContain('나무 기운이 강한 달이에요');
+    expect(almanacHtml).toContain('나에게 가장 필요한 불이 들어오는 달이에요');
 
     const singleHtml = renderYear2027SingleProductView(mockState);
     expect(singleHtml).toContain('갑신일주');

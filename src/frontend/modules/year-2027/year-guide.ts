@@ -189,12 +189,17 @@ const OVERVIEW_LINE: Record<YearOutlook, string> = {
   caution: '그래서 2027년은 새로 벌이기보다, 나를 지치게 하는 것 하나를 먼저 줄이는 편이 유리한 해입니다.',
 };
 
-type NeedContext = Pick<ReportMetaContext, 'yongshin' | 'heeshin' | 'dominantElement' | 'outlook2027'>;
+type NeedContext = Pick<ReportMetaContext, 'yongshin' | 'heeshin' | 'dominantElement' | 'outlook2027'> & Partial<Pick<ReportMetaContext, 'luckBasis'>>;
 
 function describeNeed(element: '화' | '토', ctx: NeedContext): string {
   if (ctx.yongshin.startsWith(element)) return '내게 가장 필요한 기운(용신)';
   if (ctx.heeshin.startsWith(element)) return '필요한 기운을 거드는 기운(희신)';
-  if (ctx.dominantElement.startsWith(element)) return '내 사주에 이미 많은 기운';
+  // 셋째 기준에서는 판정에 쓴 값과 같은 말을 한다
+  const worth = ctx.luckBasis?.worth?.[element];
+  const many = ctx.dominantElement.startsWith(element);
+  if (worth !== undefined && worth > 0) return many ? '내 사주에 많으면서도 나를 돕는 기운' : '나를 돕는 기운';
+  if (many) return '내 사주에 이미 많은 기운';
+  if (worth !== undefined && worth < 0) return '나에게 짐이 되기 쉬운 기운';
   return '내 사주에 크게 보태지도 덜지도 않는 기운';
 }
 

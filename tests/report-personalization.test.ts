@@ -14,8 +14,8 @@ import {
   getConflictMalSalReportMarkdown,
   getPaidReportMarkdown,
   getPremiumReportMarkdown,
-  judgeYearOutlook,
 } from '../src/frontend/components/tier-templates.js';
+import { readLuck } from '../src/modules/saju-core/luck-rule.js';
 import { resolveDayMasterEssence } from '../src/frontend/components/DynamicMabosalNarrativeEngine.js';
 import { renderPaidFiveAxisKpiBoard } from '../src/frontend/components/PaidReportEnhancementSuite.js';
 import { buildPaMaDiagnosisPacket, pickJosa } from '../src/frontend/modules/pama-bridge/PaMaDiagnosisBridge.js';
@@ -142,13 +142,16 @@ describe('보고서 개인화', () => {
     }
   });
 
-  it('용신이 들어오면 좋게, 일지 충이면 조심으로 판정한다', () => {
-    const base = { yongshin: '수', heeshin: '금', dominant: '화', relationTags: [] as string[] };
-    expect(judgeYearOutlook({ ...base, stemElement: '수', branchElement: '금' })).toBe('good');
-    expect(judgeYearOutlook({ ...base, stemElement: '목', branchElement: '목' })).toBe('steady');
-    expect(judgeYearOutlook({
-      ...base, stemElement: '목', branchElement: '목', relationTags: ['일지 축과 축미충(丑未沖)'],
-    })).toBe('caution');
+  it('필요한 기운이 들어오면 좋게, 짐이 되는 기운이 들어오면 조심으로 판정한다', () => {
+    const base = { yongshin: '수', heeshin: '금', dominant: '화' } as const;
+    const worth = { 목: -2, 화: -3, 토: 0, 금: 2, 수: 5 };
+    expect(readLuck({ ...base, worth }, '임', '신', []).outlook).toBe('good');
+    expect(readLuck({ ...base, worth }, '정', '미', []).outlook).toBe('caution');
+    // 충은 점수를 바꾸지 않는다
+    expect(readLuck({ ...base, worth }, '임', '신', [['일지', '인']])).toEqual(readLuck({ ...base, worth }, '임', '신', []));
+    // 첫째·둘째 기준은 충을 점수에 넣는다
+    expect(readLuck({ ...base, worth: null }, '을', '묘', []).outlook).toBe('steady');
+    expect(readLuck({ ...base, worth: null }, '을', '묘', [['일지', '유']]).outlook).toBe('caution');
   });
 
   it('해법서는 검출되지 않은 신살을 있는 것처럼 말하지 않는다', () => {

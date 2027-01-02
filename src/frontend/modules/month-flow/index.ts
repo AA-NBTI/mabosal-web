@@ -3,7 +3,7 @@
 import { BRANCH_INFO } from '../../../core/constants.js';
 import type { FiveElement } from '../../../core/types.js';
 import type { YearFlow } from '../../../modules/luck/month-flow-engine.js';
-import { BRANCH_ANIMAL, type HitType, type MonthHit, type MonthKindResult, type YearMonthKinds } from '../../../modules/luck/month-kind-engine.js';
+import { BRANCH_ANIMAL, type HitType, type MonthCause, type MonthHit, type MonthKindResult, type YearMonthKinds } from '../../../modules/luck/month-kind-engine.js';
 import { pickJosa } from '../text/josa.js';
 import { ELEMENT_WORD } from './self-intro.js';
 
@@ -80,11 +80,46 @@ const CLASH_REASON: Record<FiveElement, string> = {
   토: '다져 둔 바닥이 들썩이기 쉬워요.',
 };
 
+/** 그달이 무거운 까닭. '…달'로 끝나는 말 */
+export function describeBurden({ type, element }: MonthCause): string {
+  const word = ELEMENT_WORD[element];
+  if (type === 'full') return `이미 넉넉한 힘에 ${word}${pickJosa(word, '이', '가')} 더해져 넘치기 쉬운 달`;
+  if (type === 'drain') return `${word} 기운이 힘을 쓰게 해서 지치기 쉬운 달`;
+  return '나를 밀어 주는 기운이 적게 들어와 힘이 덜 실리는 달';
+}
+
+const BURDEN_ADVICE: Record<MonthCause['type'], string> = {
+  need: '', help: '',
+  full: '더하기보다 덜어 내면 가벼워져요.',
+  drain: '일을 줄이고 쉬는 날을 먼저 정해 두세요.',
+  thin: '새로 벌이기보다 하던 일을 이어 가세요.',
+};
+
+/** 셋째 기준의 까닭: 기운으로 먼저 말하고, 글자끼리 만나 생기는 일을 덧붙인다 */
+function explainByCause(m: MonthKindResult, cause: MonthCause | undefined): string {
+  const word = ELEMENT_WORD[cause?.element ?? BRANCH_INFO[m.branch].element];
+  const noble = m.helps.some(h => h.type === 'noble');
+  const hit = m.hits.find(isHardHit);
+  const main = m.kind === 'plain' ? `${word} 기운이 강한 달이에요. 크게 밀어주지도, 크게 무겁지도 않아요.`
+    : cause?.type === 'need' ? `나에게 가장 필요한 ${word}${pickJosa(word, '이', '가')} 들어오는 달이에요.`
+      : cause?.type === 'help' ? `나를 돕는 ${word} 기운이 들어오는 달이에요.`
+        : `${describeBurden(cause!)}이에요. ${BURDEN_ADVICE[cause!.type]}`;
+  const helper = !noble ? '' : m.kind === 'magi' ? ' 그래도 돕는 사람을 만나기는 쉬워요.' : ' 돕는 사람을 만나기도 쉬워요.';
+  const link = m.kind === 'magi' ? '' : ' 다만';
+  const own = hit ? ELEMENT_WORD[BRANCH_INFO[hit.branch].element] : '';
+  const left = !hit ? ''
+    : hit.type === 'clash' ? `${link} 내 사주의 ${own}${pickJosa(own, '과', '와')} 부딪히는 것이 있으니 서두르지는 마세요.`
+      : hit.type === 'gwimun' ? `${link} 생각이 많아질 수 있어요.`
+        : `${link} 서운한 일이 끼어들 수 있어요.`;
+  return `${main}${helper}${left}`;
+}
+
 /**
  * 손님이 읽는 까닭. 오행만 말하고 동물과 글자 이름은 근거 칸으로 보낸다 (기준서 5장).
  * 귀문관살과 원진은 글자끼리의 짝으로 정해진 것이라 오행으로 까닭을 지어내지 않는다.
  */
 export function explainMonthKind(m: MonthKindResult): string {
+  if (m.byWorth) return explainByCause(m, m.cause);
   const element = BRANCH_INFO[m.branch].element;
   const word = ELEMENT_WORD[element];
   const opening = `${word} 기운이 강한 달이에요.`;
@@ -121,5 +156,8 @@ export function explainMonthKind(m: MonthKindResult): string {
 export function citeMonthKind(m: MonthKindResult): string {
   const hits = m.hits.map(h => `${animalWith(h.branch)} ${HIT_LABEL[h.type]}`);
   const helps = m.helps.map(h => h.type === 'yongshin' ? '용신' : h.type === 'noble' ? '천을귀인' : `${animalWith(h.branch!)} 합`);
-  return `${BRANCH_ANIMAL[m.branch]}의 달: ${[...helps, ...hits].join(', ') || '합도 충도 없음'}`;
+  const { cause } = m;
+  const word = cause ? ELEMENT_WORD[cause.element] : '';
+  const reason = !cause ? [] : [{ need: `용신 ${word}`, help: `돕는 기운 ${word}`, full: `넘치게 하는 기운 ${word}`, drain: `힘을 쓰게 하는 기운 ${word}`, thin: '밀어 주는 기운이 적음' }[cause.type]];
+  return `${BRANCH_ANIMAL[m.branch]}의 달: ${[...reason, ...helps.filter(h => !cause || h !== '용신'), ...hits].join(', ') || '합도 충도 없음'}`;
 }

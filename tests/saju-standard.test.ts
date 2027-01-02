@@ -10,6 +10,8 @@ import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js'
 import { buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 import { describeYearFlow } from '../src/frontend/modules/month-flow/index.js';
 import { buildYearFlow } from '../src/modules/luck/month-flow-engine.js';
+import type { EarthlyBranch, HeavenlyStem } from '../src/core/types.js';
+import { readLuck } from '../src/modules/saju-core/luck-rule.js';
 import { classifyLuckMonths } from '../src/modules/luck/month-kind-engine.js';
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 
@@ -39,8 +41,26 @@ describe('마보살 사주 기준서', () => {
     expect(detectBranchSinsals('사', SKY.day.stem, SKY.year.branch)).toEqual(['역마살(驛馬)']);
   });
 
-  it('스카이: 행운달 다섯, 마기달 다섯이고 마기달은 모두 원숭이나 토끼를 건드린다', () => {
-    const year = classifyLuckMonths({ pillars: SKY, ...resolveYongshinFromPillars(SKY) });
+  it('셋째 기준의 값: 강약에 태어난 철을 더하고, 스카이의 대운이 그 값대로 나온다', () => {
+    const basis = resolveYongshinFromPillars(SKY);
+    expect(basis.worth).toEqual({ 목: -2, 화: 5, 토: 2, 금: 4, 수: -3 });
+    const decades = ['병술', '을유', '갑신', '계미', '임오', '신사', '경진', '기묘'].map(g => readLuck(basis, g[0] as HeavenlyStem, g[1] as EarthlyBranch, []));
+    expect(decades.map(d => Math.round(d.points * 10) / 10)).toEqual([8.7, 4, 2.4, 0.4, 3.8, 10.8, 5.7, -1]);
+    expect(decades.map(d => d.outlook)).toEqual(['good', 'good', 'steady', 'steady', 'good', 'good', 'good', 'caution']);
+  });
+
+  it('셋째 기준, 스카이: 불과 쇠의 달이 행운달, 물과 나무의 달이 마기달이고 충과 귀인은 이야기로 남는다', () => {
+    const year = classifyLuckMonths({ pillars: SKY, ...resolveYongshinFromPillars(SKY), year: 2027 });
+    const of = (kind: string) => year.months.filter(m => m.kind === kind).map(m => m.branch).join('');
+    expect([of('lucky'), of('magi'), of('plain')]).toEqual(['사오미신유술', '인묘진자축', '해']);
+    expect(year.months.map(m => m.cause?.type ?? '-').join(' ')).toBe('full full full need need need help help help - full full');
+    expect(year.months[4].hits[0]).toMatchObject({ type: 'clash', branch: '자' });
+    expect(year.months[11].helps.map(h => h.type)).toContain('noble');
+  });
+
+  it('둘째 기준(전에 산 글), 스카이: 행운달 다섯, 마기달 다섯이고 마기달은 모두 원숭이나 토끼를 건드린다', () => {
+    const basis = resolveYongshinFromPillars(SKY, 2);
+    const year = classifyLuckMonths({ pillars: SKY, ...basis, year: 2027 });
     const of = (kind: string) => year.months.filter(m => m.kind === kind).map(m => m.branch).join('');
     expect([of('lucky'), of('magi'), of('plain')]).toEqual(['사오미술축', '인묘진신유', '해자']);
     expect(year.spotlight).toBeNull();
@@ -53,18 +73,17 @@ describe('마보살 사주 기준서', () => {
     // 행운달에도 남아 있는 마를 숨기지 않는다
     expect(first('사')).toMatchObject({ type: 'clash', branch: '해' });
     // 태어난 시간을 몰라도 구분은 같다
-    const noHour = classifyLuckMonths({ pillars: { ...SKY, hour: null }, yongshin: '화', gishin: '수' });
+    const noHour = classifyLuckMonths({ ...basis, pillars: { ...SKY, hour: null }, year: 2027 });
     expect(noHour.months.map(m => m.kind)).toEqual(year.months.map(m => m.kind));
   });
 
   it('행운달·마기달: 구분마다 까닭이 있고, 가장 좋은 달과 조심할 달은 그 안에서 나온다', () => {
     for (const { date, time } of people) {
       const p = pillarsOf(date, time);
-      const year = classifyLuckMonths({ pillars: p, ...resolveYongshinFromPillars(p) });
+      const year = classifyLuckMonths({ pillars: p, ...resolveYongshinFromPillars(p), year: 2027 });
       expect(year.counts.lucky + year.counts.magi + year.counts.plain).toBe(12);
       for (const m of year.months) {
-        if (m.kind === 'lucky') expect(m.helps.length).toBeGreaterThan(0);
-        if (m.kind === 'magi') expect(['clash', 'gwimun', 'wonjin']).toContain(m.hits[0].type);
+        expect(m.cause?.type ?? 'none').toMatch({ lucky: /need|help/, magi: /full|drain|thin/, plain: /none/ }[m.kind]);
       }
       const session = new MabosalSessionEngine().createSession({ birthDate: date, birthTime: time, gender: 'male', region: '서울', depthMode: 'STANDARD' } as Parameters<MabosalSessionEngine['createSession']>[0]).data;
       const months = buildDynamicMonthlyScores({ ...appState.getState(), sessionState: session } as AppStateData, 2027);

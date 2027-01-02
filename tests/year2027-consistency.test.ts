@@ -10,33 +10,48 @@ import { renderYearStoryView } from '../src/frontend/views/YearStoryView.js';
 const STEM_EL = '목목화화토토금금수수';
 const BRANCH_EL = '수토목목토화화토금금토수';
 
-function stateOf(birthDate: string, birthTime: string): AppStateData {
+function stateOf(birthDate: string, birthTime: string, sajuStandard?: 1 | 2 | 3): AppStateData {
   const result = new MabosalSessionEngine().createSession({
-    birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD',
+    birthDate, birthTime, gender: 'female', region: '서울', depthMode: 'STANDARD', sajuStandard,
   } as Parameters<MabosalSessionEngine['createSession']>[0]) as unknown as { data: MabosalSessionState };
   return { ...appState.getState(), sessionState: result.data, userName: '지은' };
 }
 
-const people = Array.from({ length: 60 }, (_, i) =>
+const peopleOf = (standard?: 1 | 2 | 3) => Array.from({ length: 60 }, (_, i) =>
   stateOf(
     new Date(Date.UTC(1965, 0, 5) + i * 86400000 * 236.5).toISOString().slice(0, 10),
-    `${String((i * 5) % 23).padStart(2, '0')}:20`
+    `${String((i * 5) % 23).padStart(2, '0')}:20`,
+    standard
   )
 );
+const people = peopleOf();
 const textOf = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('2027 운세: 판정, 달 점수, 문장이 같은 기준을 쓴다', () => {
-  it('합·충 조건이 같으면 용신 달이 희신 달보다 높다', () => {
+  it('셋째 기준: 달의 점수가 기운의 값과 같은 차례이고, 구분과 어긋나지 않는다', () => {
+    for (const state of people) {
+      const months = buildDynamicMonthlyScores(state, 2027);
+      const luck = months.map(m => m.luck!);
+      expect(luck[months.findIndex(m => m.isPeak)]).toBe(Math.max(...luck));
+      expect(luck[months.findIndex(m => m.isDip)]).toBe(Math.min(...luck));
+      for (const [i, m] of months.entries()) {
+        if (luck[i] >= 3 && !m.isDip) expect(m.kind).toBe('lucky');
+        if (luck[i] <= 0 && !m.isPeak) expect(m.kind).toBe('magi');
+      }
+    }
+  });
+
+  it('둘째 기준(전에 산 글): 합·충 조건이 같으면 용신 달이 희신 달보다 높다', () => {
     // 1993-10-17 신미일주: 용신 수, 희신 목
-    const scores = buildDynamicMonthlyScores(stateOf('1993-10-17', '14:20'), 2027);
+    const scores = buildDynamicMonthlyScores(stateOf('1993-10-17', '14:20', 2), 2027);
     const bonus = (el: string): number => (el === '수' ? 9 : el === '목' ? 5 : el === '토' ? -5 : 0);
     // 12월 7일~: 임자월(수·수), 일지 미와 합·충 없음
     expect(scores[10].score - 73 - bonus('수') * 2).toBe(scores[0].score - 73 - bonus('수') - bonus('목'));
   });
 
-  it('한 해 판정이 나쁘면 열두 달 평균도 낮다', () => {
+  it('둘째 기준(전에 산 글): 한 해 판정이 나쁘면 열두 달 평균도 낮다', () => {
     const averages: Record<YearOutlook, number[]> = { good: [], steady: [], caution: [] };
-    for (const state of people) {
+    for (const state of peopleOf(2)) {
       const scores = buildDynamicMonthlyScores(state, 2027);
       averages[extractReportContext(state).outlook2027].push(scores.reduce((sum, m) => sum + m.score, 0) / 12);
     }

@@ -95,8 +95,7 @@ describe('신년운 문장 엔진 (2027)', () => {
       // 철의 모습(두 문장)을 뺀 나머지가 달마다 다르다
       const events = months.map(m => m.text.split('. ').slice(2).join('. '));
       expect(new Set(events).size, events.join('\n')).toBe(12);
-      const { yongshin, gishin } = resolveYongshinFromFact(fact);
-      classifyLuckMonths({ pillars: fact.four_pillars, yongshin, gishin }).months.forEach((m, i) => {
+      classifyLuckMonths({ pillars: fact.four_pillars, ...resolveYongshinFromFact(fact), year: 2027 }).months.forEach((m, i) => {
         if (m.kind === 'lucky') {
           expect(/ 다만 /.test(months[i].text)).toBe(m.hits.some(h => ['clash', 'gwimun', 'wonjin'].includes(h.type)));
         }

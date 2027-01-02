@@ -21,7 +21,7 @@ import { toKSTComponents } from '../calendar/solar-term-engine.js';
 import { seasonElements } from '../saju-core/season-table.js';
 import { explainYongshin } from '../saju-core/yongshin-reason.js';
 import { resolveYongshinFromFact, type YongshinResult } from '../saju-core/yongshin-resolver.js';
-import { YEAR_POINT_SCALE, outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors, type YearRuleFactor } from '../saju-core/luck-rule.js';
+import { readLuck, scaleLuck, type LuckBasis, type YearRuleFactor } from '../saju-core/luck-rule.js';
 import { SajuDynamicAnalyzer, DynamicSajuAnalysis } from '../production/saju-dynamic-analyzer.js';
 import { TenGodsEngine } from '../saju-core/ten-gods.js';
 import { normalizeBirthTime } from '../../frontend/modules/saju-profile/profile-core.js';
@@ -88,7 +88,7 @@ export interface DaewoonWarehouseRecord {
 }
 
 export interface LifeStepFactor {
-  category: '충(沖)' | '형(刑)' | '파(破)' | '해(害)' | '원진' | '공망' | '12운성' | '용신' | '기신' | '신살' | '넘치는 기운' | '충' | '육합';
+  category: '충(沖)' | '형(刑)' | '파(破)' | '해(害)' | '원진' | '공망' | '12운성' | '용신' | '기신' | '신살' | '넘치는 기운' | '반가운 기운' | '짐이 되는 기운' | '충' | '육합';
   name: string;
   impact: 'down' | 'up';
   weight: number;
@@ -205,6 +205,8 @@ export interface CanonicalLifeDataWarehouse {
       gishin: string;   // 억부 기신
       /** 이미 넘치는 기운. 해·대운 판정에서 뺀다 */
       dominant: string;
+      /** 해·대운·달의 점수를 매기는 데 쓰는 것 */
+      luckBasis: LuckBasis;
       seasonElements: FiveElement[]; // 계절표가 먼저 쓰라고 한 기운
       reason: string;
     };
@@ -284,8 +286,8 @@ export function detectBranchSinsals(b: string, dayStem: string, yearBranch: stri
 }
 
 /** 규칙의 한 항목을 그래프에 적는 요인으로 바꾼다 */
-function toStepFactor(f: YearRuleFactor, incoming: string): LifeStepFactor {
-  const weight = f.points * YEAR_POINT_SCALE;
+function toStepFactor(f: YearRuleFactor, incoming: string, basis: LuckBasis): LifeStepFactor {
+  const weight = scaleLuck(basis, f.points);
   const impact = weight > 0 ? 'up' : 'down';
   if ('element' in f) {
     const where = f.from === 'stem' ? '윗글자' : '아랫글자';
@@ -293,7 +295,9 @@ function toStepFactor(f: YearRuleFactor, incoming: string): LifeStepFactor {
       ? ['용신', '용신', `필요한 기운이 ${where}로 들어옵니다`] as const
       : f.kind === 'heeshin'
         ? ['용신', '희신', `도움 되는 기운이 ${where}로 들어옵니다`] as const
-        : ['넘치는 기운', '넘치는 기운', `이미 많은 기운이 ${where}로 더 들어옵니다`] as const;
+        : f.kind === 'welcome' ? ['반가운 기운', '반가운 기운', `도움 되는 기운이 ${where}로 들어옵니다`] as const
+          : f.kind === 'burden' ? ['짐이 되는 기운', '짐이 되는 기운', `짐이 되는 기운이 ${where}로 들어옵니다`] as const
+            : ['넘치는 기운', '넘치는 기운', `이미 많은 기운이 ${where}로 더 들어옵니다`] as const;
     return { category, name: `${where} ${label} ${f.element}`, impact, weight, description };
   }
   const word = f.kind === '충' ? '부딪힙니다' : f.kind === '원진' ? '괜히 거슬립니다' : '짝이 되어 붙듭니다';
@@ -315,7 +319,7 @@ export class LifeAnalysisWarehouseBuilder {
     birthDay: number;
     birthTimeRaw?: string | number | null; // '0920', '09:20', 9 등 다양한 입력 허용
     /** 리포트가 이미 정한 용신. 없으면 이 창고의 사주로 같은 규칙에 따라 정한다 */
-    yongshin?: Pick<YongshinResult, 'yongshin' | 'heeshin' | 'gishin' | 'strength' | 'role' | 'reason'>;
+    yongshin?: YongshinResult;
     birthHour?: number | null;
     birthMinute?: number | null;
     gender: 'male' | 'female';
@@ -491,7 +495,10 @@ export class LifeAnalysisWarehouseBuilder {
     const yongshinRule = params.yongshin ?? resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars });
     const { yongshin: yElemPrimary, heeshin: yElemSecondary, gishin: yElemGishin } = yongshinRule;
     const season = seasonElements(fourPillars.day.stem, fourPillars.month.branch);
-    const excessElement = resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars }).dominant;
+    const luckBasis: LuckBasis = {
+      yongshin: yElemPrimary, heeshin: yElemSecondary, worth: yongshinRule.worth,
+      dominant: resolveYongshinFromFact({ ...core.data, four_pillars: fourPillars }).dominant,
+    };
     const natalBranches: Array<[string, EarthlyBranch]> = [
       ['년지', fourPillars.year.branch],
       ['월지', fourPillars.month.branch],
@@ -500,23 +507,16 @@ export class LifeAnalysisWarehouseBuilder {
     if (fourPillars.hour) natalBranches.push(['시지', fourPillars.hour.branch]);
     /** 해와 대운을 같은 규칙으로 잰다 */
     const readRule = (stem: HeavenlyStem, branch: EarthlyBranch) => {
-      const factors = yearRuleFactors({
-        stemElement: STEM_INFO[stem]?.element || '토',
-        branchElement: BRANCH_INFO[branch]?.element || '토',
-        yongshin: yElemPrimary,
-        heeshin: yElemSecondary,
-        dominant: excessElement,
-        relations: readYearRelations(branch, natalBranches),
-      });
-      const points = pointsOf(factors);
-      return { factors, points, outlook: outlookOfPoints(points) };
+      const { factors, outlook } = readLuck(luckBasis, stem, branch, natalBranches);
+      const height = factors.reduce((sum, f) => sum + scaleLuck(luckBasis, f.points), 0);
+      return { factors, outlook, height: Math.round(height * 10) / 10 };
     };
     const daewoonRecords: DaewoonWarehouseRecord[] = dwResult.pillars.map((dp: DaewoonPillar) => {
       const sElem = STEM_INFO[dp.stem]?.element || '토';
       const bElem = BRANCH_INFO[dp.branch]?.element || '토';
 
       const rule = readRule(dp.stem, dp.branch);
-      const score = Math.max(-50, Math.min(50, rule.points * YEAR_POINT_SCALE));
+      const score = Math.max(-50, Math.min(50, rule.height));
       const level: '대길' | '호운' | '평운' | '주의' | '위험' =
         rule.outlook === 'good' ? '호운' : rule.outlook === 'caution' ? '주의' : '평운';
 
@@ -564,10 +564,10 @@ export class LifeAnalysisWarehouseBuilder {
       const rule = readRule(s, b);
       const swStage = getTwelveStage(fourPillars.day.stem, b);
       const swGm = dayGongmang.includes(b);
-      const factors = rule.factors.map(f => toStepFactor(f, b));
+      const factors = rule.factors.map(f => toStepFactor(f, b, luckBasis));
       const upwardFactors = factors.filter(f => f.weight > 0);
       const downwardFactors = factors.filter(f => f.weight < 0);
-      const stepHeight = rule.points * YEAR_POINT_SCALE;
+      const stepHeight = rule.height;
       const lvl: '최상' | '길' | '평' | '흉' | '대흉' =
         rule.outlook === 'good' ? '길' : rule.outlook === 'caution' ? '흉' : '평';
 
@@ -714,7 +714,8 @@ export class LifeAnalysisWarehouseBuilder {
           description: geokgukInfo.description,
         },
         yongshin: {
-          dominant: excessElement,
+          dominant: luckBasis.dominant,
+          luckBasis,
           yongshin: `${yElemPrimary} (주용신)`,
           heeshin: `${yElemSecondary} (희신)`,
           gishin: `${yElemGishin} (기신)`,

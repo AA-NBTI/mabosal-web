@@ -9,8 +9,20 @@ import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js'
 import { appState, type AppStateData } from '../src/frontend/state/app-state.js';
 import { buildDynamicDaewunProps, buildDynamicMonthlyScores, extractReportContext } from '../src/frontend/components/tier-templates.js';
 
-/** standard 1은 2027년 1월 1일 전에 산 글의 기준이다. 산 글이 바뀌지 않도록 함께 잠근다 */
+/** standard 1과 2는 그 기준일 때 산 글을 여는 기준이다. 산 글이 바뀌지 않도록 함께 잠근다 */
 const LOCKED = [
+  {
+    name: '스카이', standard: 3, date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
+    daewun: '29~38:71 39~48:67 49~58:73 59~68:86', scores: [62, 58, 69, 80, 94, 87, 83, 86, 85, 71, 55, 68], kinds: '마마마행행행행행행평마마',
+  },
+  {
+    name: '1990년생', standard: 3, date: '1990-05-12', time: '09:20', day: '정축', yongshin: '금(金)',
+    daewun: '8~17:66 18~27:75 28~37:72 38~47:73', scores: [72, 71, 75, 66, 62, 72, 85, 85, 84, 81, 80, 83], kinds: '평평평마마평행행행행행행',
+  },
+  {
+    name: '1984년생', standard: 3, date: '1984-03-02', time: '15:10', day: '을미', yongshin: '화(火)',
+    daewun: '21~30:82 31~40:82 41~50:76 51~60:67', scores: [64, 60, 70, 79, 94, 87, 79, 80, 80, 69, 60, 70], kinds: '마마마행행행행행행마마평',
+  },
   {
     name: '스카이', standard: 2, date: '1975-12-04', time: '23:40', day: '갑신', yongshin: '화(火)',
     daewun: '29~38:60 39~48:60 49~58:72* 59~68:78', scores: [59, 70, 70, 81, 87, 84, 80, 74, 84, 80, 75, 79], kinds: '마마마행행행마마행평평행',

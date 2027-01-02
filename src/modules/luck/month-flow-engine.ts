@@ -9,6 +9,8 @@ import type { MonthKind } from './month-kind-engine.js';
 export interface FlowPoint {
   kind: MonthKind;
   score: number;
+  /** 운의 점수. 셋째 기준에만 있고, 있으면 높낮이를 이것으로 그린다 */
+  luck?: number;
   isPeak?: boolean;
   isDip?: boolean;
 }
@@ -33,7 +35,12 @@ export interface YearFlow {
 
 const between = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 
-function heightOf({ kind, score }: FlowPoint): number {
+function heightOf({ kind, score, luck }: FlowPoint): number {
+  if (luck !== undefined) {
+    if (kind === 'lucky') return Math.round(between(20 + ((luck - 3) * 80) / 12, 20, 100));
+    if (kind === 'magi') return -Math.round(between(20 - (luck * 80) / 12, 20, 100));
+    return Math.round(between((luck - 1.5) * 4, -6, 6));
+  }
   if (kind === 'lucky') return Math.round(between(20 + ((score - 65) * 80) / 30, 20, 100));
   if (kind === 'magi') return -Math.round(between(20 + ((88 - score) * 80) / 33, 20, 100));
   return Math.round(between((score - 75) * 0.4, -6, 6));

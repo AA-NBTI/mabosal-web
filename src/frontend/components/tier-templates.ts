@@ -8,7 +8,7 @@
 import { BRANCH_ELEMENT_OF, ELEMENT_CONTROLLED_BY, ELEMENT_CONTROLS, ELEMENT_PRODUCES, STEM_ELEMENT_OF, branchRelationName } from '../../modules/saju-core/lookup.js';
 import { CLASH_OF, UNION_OF } from '../../modules/saju-ledger/relations.js';
 import { resolveBirthDate } from '../modules/birth-date/index.js';
-import { monthRuleFactors, monthScoreOf, outlookOfPoints, pointsOf, yearRuleFactors, type YearOutlook, type YearRelation } from '../../modules/saju-core/luck-rule.js';
+import { LUCK_MONTHS, monthRuleFactors, monthScoreOf, monthStemsOf, readLuck, type LuckBasis, type YearOutlook } from '../../modules/saju-core/luck-rule.js';
 import { AppStateData } from '../state/app-state.js';
 import { UserSajuStore } from '../state/user-saju-store.js';
 import { formatBirthTime, resolveBirthTime } from '../modules/birth-time/index.js';
@@ -109,6 +109,8 @@ export interface ReportMetaContext {
   /** 2027년 판정 점수 (45~96) */
   /** 연도별 판정 합계. 달 점수도 이 값만큼 함께 오르내린다 */
   yearPoints: Readonly<Record<number, number>>;
+  /** 달의 점수를 매기는 데 쓰는 용신과 다섯 기운의 값 */
+  luckBasis: LuckBasis;
   currentDaewunAdvice: string;
   primarySinsalName: string;
   primarySinsalLocation: string;
@@ -155,28 +157,6 @@ export function computeStabilityScore(
 }
 
 export type { YearOutlook };
-
-/** 화면의 해 판정. 규칙 자체는 luck-rule에 있고, 여기서는 관계 표시를 규칙의 말로 바꾼다 */
-export interface YearOutlookParams {
-  stemElement: string;
-  branchElement: string;
-  yongshin: string;
-  heeshin: string;
-  dominant: string;
-  relationTags: string[];
-}
-
-export function sumYearPoints({ relationTags, ...elements }: YearOutlookParams): number {
-  const relations = relationTags.flatMap((tag): YearRelation[] => {
-    const kind = tag.includes('沖') ? '충' : tag.includes('怨嗔') ? '원진' : tag.includes('合') ? '육합' : null;
-    return kind ? [{ slot: tag.slice(0, 2), kind }] : [];
-  });
-  return pointsOf(yearRuleFactors({ ...elements, relations }));
-}
-
-export function judgeYearOutlook(params: YearOutlookParams): YearOutlook {
-  return outlookOfPoints(sumYearPoints(params));
-}
 
 
 export const YEAR_OUTLOOK_TEXT: Record<YearOutlook, { badge: string; short: string; advice: string; title: string; signs: string[] }> = {
@@ -452,22 +432,15 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
   const r2027 = describeTargetBranch('미');
   const r2028 = describeTargetBranch('신');
 
-  const yearParams = (stem: string, branch: string, rel: { tags: string[] }): YearOutlookParams => ({
-      stemElement: STEM_ELEMENT_MAP[stem],
-      branchElement: BRANCH_ELEMENT_MAP[branch],
-      yongshin: yongEl1,
-      heeshin: yongEl2,
-      dominant: domEl,
-      relationTags: rel.tags,
-  });
-  const yearPoints: Record<number, number> = {
-    2026: sumYearPoints(yearParams('병', '오', r2026)),
-    2027: sumYearPoints(yearParams('정', '미', r2027)),
-    2028: sumYearPoints(yearParams('무', '신', r2028)),
-  };
-  const outlook2026 = judgeYearOutlook(yearParams('병', '오', r2026));
-  const outlook2027 = judgeYearOutlook(yearParams('정', '미', r2027));
-  const outlook2028 = judgeYearOutlook(yearParams('무', '신', r2028));
+  const natalSeats = ([['연지', pillars.year], ['월지', pillars.month], ['일지', pillars.day], ['시지', pillars.hour]] as const)
+    .flatMap(([slot, p]): Array<[string, EarthlyBranch]> => (p?.branch ? [[slot, p.branch as EarthlyBranch]] : []));
+  const luck2026 = readLuck(balance, '병', '오', natalSeats);
+  const luck2027 = readLuck(balance, '정', '미', natalSeats);
+  const luck2028 = readLuck(balance, '무', '신', natalSeats);
+  const yearPoints: Record<number, number> = { 2026: luck2026.points, 2027: luck2027.points, 2028: luck2028.points };
+  const outlook2026 = luck2026.outlook;
+  const outlook2027 = luck2027.outlook;
+  const outlook2028 = luck2028.outlook;
 
   const year2026Summary = `2026년 병오년(丙午年)은 화(火) 기운이 강해지며 **${r2026.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2026].short}`;
   const year2027Summary = `2027년 정미년(丁未年)은 화(火)·토(土) 기운이 들어오며 **${r2027.desc}**이 나타납니다. ${YEAR_OUTLOOK_TEXT[outlook2027].short}`;
@@ -649,6 +622,7 @@ export function extractReportContext(state: AppStateData): ReportMetaContext {
     outlook2027,
     outlook2028,
     yearPoints,
+    luckBasis: balance,
     currentDaewunAdvice,
     primarySinsalName: primarySinsal.name,
     primarySinsalLocation: primarySinsal.location,
@@ -817,64 +791,45 @@ export function buildDynamicDaewunProps(state: AppStateData): DaewunLifeCycleOpt
   return {};
 }
 
-const STEMS_ORDER = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
-const MONTH_BRANCHES = ['인', '묘', '진', '사', '오', '미', '신', '유', '술', '해', '자', '축'];
-
-/** 열두 달을 행운달·마기달·평달로 나눈다. 해가 달라도 달의 아랫글자는 같아 결과가 같다 */
-export function buildYearMonthKinds(state: AppStateData): YearMonthKinds | null {
+/** 그해의 열두 달을 행운달·마기달·평달로 나눈다 */
+export function buildYearMonthKinds(state: AppStateData, year: number): YearMonthKinds | null {
   const pillars = state.sessionState?.fact?.four_pillars;
   if (!pillars) return null;
   const fact = state.sessionState?.fact;
   if (!fact) return null;
-  const { yongshin, gishin } = resolveYongshinFromFact(fact);
-  return classifyLuckMonths({ pillars, yongshin, gishin });
+  return classifyLuckMonths({ pillars, ...resolveYongshinFromFact(fact), year });
 }
 
 /**
- * 사주 원국 + 대상 연도(targetYear) 기반 12개월 월운 간지(오호둔월법) 및 동적 점수 산출
- * - 한 해 판정과 같은 기준을 쓴다: 용신 +9, 희신 +5, 이미 넘치는 오행 -5 (글자마다 하나만)
- * - 일지 육합 +8, 일지 충 -11, 그 밖의 지지 충 -6, 육합 +4
- * - 그해 판정이 좋으면 열두 달이 함께 오르고, 나쁘면 함께 내려간다
- * - 점수는 순서를 정하는 데만 쓴다. 가장 좋은 달은 행운달 안에서, 가장 조심할 달은 마기달 안에서 고른다
+ * 그해 열두 달의 간지와 점수. 규칙은 luck-rule에 있다 (docs/saju-standard.md 4장)
+ * 점수는 순서를 정하는 데만 쓴다. 가장 좋은 달은 행운달 안에서, 가장 조심할 달은 마기달 안에서 고른다
  */
 export function buildDynamicMonthlyScores(state: AppStateData, targetYear: number): Array<MonthlyScorePoint & { periodLabel: string }> {
   const ctx = extractReportContext(state);
-  // 1984년 = 갑자년 (index 0)
-  const yearStemIdx = ((targetYear - 1984) % 10 + 10) % 10;
-  // 오호둔월법(五虎遁月法): 갑기→병인(2), 을경→무인(4), 병신→경인(6), 정임→임인(8), 무계→갑인(0)
-  const firstMonthStemIdx = ((yearStemIdx % 5) * 2 + 2) % 10;
-
+  const { luckBasis: basis } = ctx;
   const pillars = state.sessionState?.fact?.four_pillars;
   const natalBranches = pillars
-    ? [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch || ''].filter(Boolean)
+    ? [pillars.year.branch, pillars.month.branch, pillars.day.branch, pillars.hour?.branch].filter((b): b is EarthlyBranch => !!b)
     : [];
-  const dayBranch = pillars?.day?.branch || '';
-  const yongshinEl = ctx.yongshin.charAt(0);
-  const heeshinEl = ctx.heeshin.charAt(0);
-  const rawPoints = MONTH_BRANCHES.map((branch, idx) => {
-    const stem = STEMS_ORDER[(firstMonthStemIdx + idx) % 10];
+  const stems = monthStemsOf(targetYear);
+  const rawPoints = LUCK_MONTHS.map((branch, idx) => {
+    const stem = stems[idx];
     const factors = monthRuleFactors({
-      stemElement: STEM_ELEMENT_MAP[stem],
-      branchElement: BRANCH_ELEMENT_MAP[branch],
-      branch: branch as EarthlyBranch,
-      yongshin: yongshinEl,
-      heeshin: heeshinEl,
-      dominant: ctx.dominantElement.charAt(0),
-      dayBranch: dayBranch as EarthlyBranch | '',
-      natalBranches: natalBranches as EarthlyBranch[],
+      basis, stem, branch, dayBranch: pillars?.day.branch ?? '', natalBranches,
       yearPoints: ctx.yearPoints[targetYear] ?? 0,
     });
-    const raw = monthScoreOf(factors);
+    const raw = monthScoreOf(basis, factors);
     return {
       month: idx + 1,
       stemBranch: toGanjiHanja(stem, branch),
-      score: Math.max(45, Math.min(97, raw)),
+      score: Math.max(45, Math.min(97, Math.round(raw))),
       raw,
       branchPoints: factors.filter(f => f.onBranch).reduce((sum, f) => sum + f.points, 0),
+      ...(basis.worth ? { luck: readLuck(basis, stem, branch, []).points } : {}),
     };
   });
 
-  const kinds = buildYearMonthKinds(state)?.months.map(m => m.kind) ?? [];
+  const kinds = buildYearMonthKinds(state, targetYear)?.months.map(m => m.kind) ?? [];
   const everyMonth = rawPoints.map((_, i) => i);
   const monthsOf = (kind: MonthKind): number[] => {
     const found = everyMonth.filter(i => kinds[i] === kind);
@@ -890,6 +845,7 @@ export function buildDynamicMonthlyScores(state: AppStateData, targetYear: numbe
     month: p.month,
     stemBranch: p.stemBranch,
     score: p.score,
+    ...(p.luck === undefined ? {} : { luck: p.luck }),
     isPeak: i === peakIdx,
     isDip: i === dipIdx && i !== peakIdx,
     kind: kinds[i],

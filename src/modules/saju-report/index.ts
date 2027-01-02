@@ -16,13 +16,13 @@ import { resolveYongshinFromPillars } from '../saju-core/yongshin-resolver.js';
 import { StrengthEngine } from '../saju-core/strength-engine.js';
 import { RootingEmergenceEngine } from '../saju-core/rooting-emergence.js';
 import { DaewoonEngine } from '../saju-core/daewoon-engine.js';
-import { outlookOfPoints, pointsOf, readYearRelations, yearRuleFactors } from '../saju-core/luck-rule.js';
+import { readLuck } from '../saju-core/luck-rule.js';
 import { SinsalCoreEngine, SAMHAP_12SINSAL_MAP } from '../sinsal/sinsal-core-engine.js';
 import { SINSAL_DEFINITIONS } from '../sinsal/sinsal-db.js';
 import { readNatalSals } from '../year-signs/natal-treasures.js';
 import { getSamjae, SAMJAE_PHASE_NAME } from '../year-signs/samjae.js';
 import { AnnualMonthlyDailyEngine } from '../luck/annual-monthly-daily.js';
-import { classifyLuckMonths } from '../luck/month-kind-engine.js';
+import { classifyLuckMonths, type MonthCause, type MonthKindResult } from '../luck/month-kind-engine.js';
 import { getSolarPeriodLabel, getYearlyDayPicks, listYearDays } from '../daily-fortune/auspicious-day-engine.js';
 import { readKoreanClock } from '../calendar/korea-timezone.js';
 import { getIpchun, getSurroundingSolarTerms } from '../calendar/solar-term-engine.js';
@@ -139,10 +139,9 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const seatName = (k: string): string => ({ year: '태어난 해', month: '태어난 달', day: '태어난 날', hour: '태어난 시간' } as Record<string, string>)[k] ?? k;
 
   const annual = new AnnualMonthlyDailyEngine();
-  const verdictOf = (s: string, b: string): 'good' | 'steady' | 'caution' => outlookOfPoints(pointsOf(yearRuleFactors({
-    stemElement: elOf(s), branchElement: elOfB(b), yongshin: y.yongshin, heeshin: y.heeshin, dominant: y.dominant,
-    relations: readYearRelations(b as EarthlyBranch, seats.map(x => [({ year: '년지', month: '월지', day: '일지', hour: '시지' } as const)[x.k], x.branch])),
-  })));
+  const verdictOf = (s: string, b: string): 'good' | 'steady' | 'caution' => readLuck(
+    y, s as HeavenlyStem, b as EarthlyBranch, seats.map(x => [({ year: '년지', month: '월지', day: '일지', hour: '시지' } as const)[x.k], x.branch]),
+  ).outlook;
   const TRIPLE: Array<[string, string, El]> = [['신자진', '삼합', '수'], ['인오술', '삼합', '화'], ['사유축', '삼합', '금'], ['해묘미', '삼합', '목'], ['인묘진', '방합', '목'], ['사오미', '방합', '화'], ['신유술', '방합', '금'], ['해자축', '방합', '수']];
   /** 들어온 땅 글자가 타고난 두 글자와 세 글자 모임을 이루는가 */
   const completes = (b: string) => TRIPLE.filter(([set]) => set.includes(b) && !seats.some(s => s.branch === b) && [...set].filter(c => c !== b).every(c => seats.some(s => s.branch === c)));
@@ -356,7 +355,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const groupOf = (god: string): X.Group => X.GROUP_OF[god]!;
   const yg = groupOf(stemGod(me, Y.s as HeavenlyStem)), yb = groupOf(branchGod(me, Y.b as EarthlyBranch));
   const sched = annual.getYearMonthlyLuckSchedule(YEAR, `${YEAR}-01-01`);
-  const kinds = classifyLuckMonths({ pillars: P as never, yongshin: y.yongshin as never, gishin: y.gishin as never });
+  const kinds = classifyLuckMonths({ pillars: P, ...y, year: YEAR });
   const monthLabel = (i: number): string => getSolarPeriodLabel(YEAR, i + 1).replace('양력 ', '').replace(NEXT, '이듬해 ').replaceAll(NEXT, '');
   const pickMonths = (fits: (m: { stem: string; branch: string }) => boolean): string[] => sched
     .map((m, i) => ({ i, kind: kinds.months.find(x => x.branch === m.branch)!.kind, fits: fits(m) }))
@@ -453,7 +452,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   // 17. 대운
   sec('17', '대운 — 열 해마다 바뀌는 운', `${dw.daewoonNumber}세부터 열 해마다 두 글자가 바뀝니다. 글자가 ${dw.direction === '역행' ? '거꾸로 가는 역행' : '차례대로 가는 순행'} 대운이며, 나이는 만 나이에 가깝습니다.`);
   add(`<div class="dw">${decades.map(d => { const v = verdictOf(d.stem, d.branch); return `<div class="${d === nowD ? 'now' : ''}"><small>${d.startAge}세</small><span class="mini bg-${elOf(d.stem)}">${T.SH[d.stem]}</span><span class="mini bg-${elOfB(d.branch)}">${T.BH[d.branch]}</span><b>${d.stem}${d.branch}</b><small>${stemGod(me, d.stem)}<br>${branchGod(me, d.branch)}</small>${tag(v)}<small>${d.startYear}</small></div>`; }).join('')}</div>`);
-  p('<small>호운은 필요한 기운이 들어오는 때, 평운은 준비한 만큼 남는 때, 주의는 지키고 다지는 때입니다. 용신·희신과 합·충·원진으로 정했습니다.</small>');
+  p('<small>호운은 필요한 기운이 들어오는 때, 평운은 준비한 만큼 남는 때, 주의는 지키고 다지는 때입니다. 강약과 태어난 철로 보아 들어오는 두 글자가 얼마나 반가운지로 정했습니다.</small>');
   const timeLines = (s: string, b: string, max: number): string => {
     const done = completes(b); const t: string[] = [];
     for (const [set, kind, el] of done) { const more = el === topEl || el === y.gishin; t.push(`타고난 두 글자에 ${J(`${b}(${T.BH[b]})`, '이가')} 더해져 ${set} ${kind}이 이루어집니다. ${EL(el)}의 기운이 크게 모이니 ${more ? ({ 비겁: '사람도 나눌 몫도 함께 늘어납니다. 함께할 일과 셈을 처음부터 나누어 두세요.', 식상: '벌이는 일이 함께 늘어납니다. 끝낼 것부터 정하세요.', 재성: '다룰 돈과 일이 함께 늘어납니다. 감당할 크기를 먼저 정하세요.', 관성: '맡을 책임이 함께 늘어납니다. 거절할 것도 정해 두세요.', 인성: '생각과 배움, 도움이 함께 늘어납니다. 준비만 길어지지 않게 내놓을 날을 정하세요.' } as Record<X.Group, string>)[groupOfEl(el)] : '한 가지 일에 힘을 모으면 크게 이룰 수 있습니다.'}`); }
@@ -491,10 +490,17 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   sub('열두 달');
   const HIT: Record<string, string> = { clash: '충', gwimun: '귀문', wonjin: '원진', punishment: '형', harm: '해' };
   const MONTH_WHY: Record<string, string> = { clash: '큰 결정과 계약은 하루 두고 다시 보세요', gwimun: '걱정이 길어지면 글로 적어 내려놓으세요', wonjin: '괜한 서운함은 짧게 말하고 넘기세요', punishment: '서류와 규정을 한 번 더 살피세요', harm: '짐작하지 말고 물어보세요' };
-  const why1 = (k: { kind: string; helps: Array<{ type: string }>; hits: Array<{ type: string; positions: string[] }> }): string => {
-    if (k.kind === 'magi' && k.hits[0]) return `<b>${J(seatName(k.hits[0].positions[0]!), '과와')} ${HIT[k.hits[0].type]}</b> ${MONTH_WHY[k.hits[0].type]}. `;
-    if (k.kind === 'lucky' && k.helps.length) return `<b>${uniq(k.helps.map(h => ({ yongshin: '용신이 드는 달', noble: '천을귀인이 드는 달', harmony: '타고난 글자와 합' } as Record<string, string>)[h.type])).join(', ')}</b> 미뤄 둔 일을 앞으로 당겨 보세요. `;
-    return '';
+  const CAUSE: Record<MonthCause['type'], [string, string]> = {
+    need: ['용신이 드는 달', '미뤄 둔 일을 앞으로 당겨 보세요'], help: ['돕는 기운이 드는 달', '하던 일을 한 걸음 더 내밀어 보세요'],
+    full: ['힘이 넘치기 쉬운 달', '더하기보다 덜어 내세요'], drain: ['힘이 부치기 쉬운 달', '쉬는 날을 먼저 정해 두세요'], thin: ['미는 기운이 적은 달', '새로 벌이기보다 하던 일을 이어 가세요'],
+  };
+  const why1 = (k: MonthKindResult): string => {
+    const hit = k.hits.find(h => h.type !== 'punishment' && h.type !== 'harm') ?? (k.kind === 'magi' ? k.hits[0] : undefined);
+    return [
+      k.cause && `<b>${CAUSE[k.cause.type][0]}</b> ${CAUSE[k.cause.type][1]}. `,
+      k.helps.some(h => h.type === 'noble') && '<b>천을귀인이 드는 달</b> 혼자 풀리지 않는 일은 먼저 물어보세요. ',
+      hit && `<b>${J(seatName(hit.positions[0]!), '과와')} ${HIT[hit.type]}</b> ${MONTH_WHY[hit.type]}. `,
+    ].filter(Boolean).join('');
   };
   table(['때', '월운', '구분', '하늘 / 땅', '타고난 글자와', '풀이'], sched.map((m, i) => { const k = kinds.months.find(x => x.branch === m.branch)!.kind; return [getSolarPeriodLabel(YEAR, i + 1).replace('양력 ', '').replaceAll(NEXT, '').replace('~', ' ~<br>'), gz(m.stem, m.branch), `<i class="v ${k === 'lucky' ? 'good' : k === 'magi' ? 'caution' : 'steady'}">${X.KIND[k]!.label}</i>`, `${stemGod(me, m.stem as HeavenlyStem)} / ${branchGod(me, m.branch as EarthlyBranch)}`, relShort(m.stem, m.branch), `${why1(kinds.months.find(x => x.branch === m.branch)!)}${X.MONTH_SKY[stemGod(me, m.stem as HeavenlyStem)]}. ${X.MONTH_GROUND[branchGod(me, m.branch as EarthlyBranch)]}.`]; }), 'years months');
   p(`<small>${Object.values(X.KIND).map(k => `${J(k.label, '은는')} ${k.text}`).join(', ')}입니다.</small>`);
@@ -555,7 +561,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   table(['항목', '고른 기준'], [
     ['해와 달의 시작', '해는 입춘, 달은 열두 절기의 시각으로 바꿉니다'], ['밤 11시대', '날은 바꾸지 않고 시간의 하늘 글자만 다음 날을 따릅니다. 날까지 바꾸는 유파도 있습니다'], ['시각', '출생 기록의 시계 시각을 쓰고 서머타임만 보정합니다. 태어난 곳의 해 시각으로 본 결과는 태어난 때 표에 함께 적었습니다'],
     ['십이신살과 도화·역마', '띠를 기준으로 합니다. 날을 기준으로 본 것은 원국표에 함께 적었습니다'], ['땅 글자의 음양', '속에 든 으뜸 글자를 따릅니다. 자·오는 음, 해·사는 양으로 읽어 십성과 맞춥니다'], ['강약', '태어난 달, 태어난 날의 땅, 나머지 글자의 차례로 무게를 둡니다'], ['용신', '강약을 고르게 하는 억부를 중심에 두고, 태어난 철로 보는 조후로 거들어 정합니다. 조후는 《궁통보감》의 차례를 따릅니다'],
-    ['판정', '용신·희신, 이미 넘치는 기운, 합·충·원진으로 호운·평운·주의를 정합니다'], ['하는 일마다 좋은 날', '날의 좋고 나쁨을 먼저 보고, 하는 일에 맞는 십성과 합, 손 없는 날로 골랐습니다'], ['다루지 않은 것', '궁합과 결혼 날은 상대의 사주가 있어야 하고, 명궁은 유파마다 결과가 갈려 넣지 않았습니다'],
+    ['판정', '용신을 정한 강약과 태어난 철로 들어오는 두 글자가 얼마나 반가운지를 재어 호운·평운·주의를 정합니다. 합·충·원진은 판정에 넣지 않고 그때 생기는 일로 풉니다'], ['하는 일마다 좋은 날', '날의 좋고 나쁨을 먼저 보고, 하는 일에 맞는 십성과 합, 손 없는 날로 골랐습니다'], ['다루지 않은 것', '궁합과 결혼 날은 상대의 사주가 있어야 하고, 명궁은 유파마다 결과가 갈려 넣지 않았습니다'],
   ], 'kv');
 
   // ── 묶기 ─────────────────────────────────────────────
