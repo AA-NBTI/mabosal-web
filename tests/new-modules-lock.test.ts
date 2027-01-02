@@ -98,6 +98,23 @@ describe('감정서', () => {
     }
   });
 
+  it('대운과 열두 달은 한 사람 안에서 같은 문장을 되풀이하지 않고, 지나온 때도 저마다 다르게 푼다', () => {
+    for (let i = 0; i < 60; i++) {
+      const birthDate = new Date(Date.UTC(1940 + (i * 7) % 80, (i * 5) % 12, 1 + (i * 11) % 28)).toISOString().slice(0, 10);
+      const { text } = buildSajuReport({ name: '손님', birthDate, birthTime: i % 6 === 0 ? null : `${String((i * 5) % 24).padStart(2, '0')}:20`, gender: i % 2 ? 'male' : 'female', year: 2027 });
+      const parts = text.split(/={46}\n/);
+      const body = parts[parts.findIndex(t => t.startsWith('17. 대운')) + 1]!;
+      expect(body).not.toMatch(/undefined|NaN|\{[NEF]|반드시|무조건/);
+      const sentences = body.split(/(?<=[.?])\s+/).filter(t => t.length > 15 && !t.startsWith('- '));
+      expect(sentences.filter((t, k) => sentences.indexOf(t) !== k), birthDate).toEqual([]);
+      // 열 해마다 하늘과 땅, 판정의 까닭, 타고난 글자와의 만남까지 넉넉히 말한다
+      for (const decade of body.split(/\n- (?=\d+~\d+세)/).slice(1)) expect(decade.replace(/\s/g, '').length, `${birthDate} ${decade.slice(0, 20)}`).toBeGreaterThan(110);
+      const year = parts[parts.findIndex(t => t.startsWith('19. 2027년')) + 1]!;
+      const causes = [...year.matchAll(/(?:드는|쉬운|적은) 달 ([^.]+)\./g)].map(m => m[1]);
+      expect(causes.length - new Set(causes).size, `${birthDate} 열두 달`).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('스카이의 감정서 글이 한 글자도 바뀌지 않는다', async () => {
     const report = buildSajuReport({ name: '스카이', birthDate: '1975-12-04', birthTime: '23:40', gender: 'male', year: 2027 });
     expect(report.summary).toEqual({ pillars: ['을묘', '정해', '갑신', '병자'], strength: '신강', geokguk: '편인격', yongshin: '화' });

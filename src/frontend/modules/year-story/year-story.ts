@@ -13,7 +13,7 @@ import { resolveYongshinFromFact } from '../../../modules/saju-core/yongshin-res
 import { planYearStory, readCore, readNatalSals, type GiftType, type YearSignsFact, type YearStoryPlan } from '../../../modules/year-signs/index.js';
 import { splitPeriod } from '../month-flow/index.js';
 import { ELEMENT_WORD } from '../month-flow/self-intro.js';
-import { CORE_OVER, coreLine } from '../text/core-line.js';
+import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
 import { pickJosa } from '../text/josa.js';
 import { YEAR_MONEY_KEY } from './core-2027.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';

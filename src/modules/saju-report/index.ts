@@ -20,6 +20,7 @@ import { readLuck } from '../saju-core/luck-rule.js';
 import { SinsalCoreEngine, SAMHAP_12SINSAL_MAP } from '../sinsal/sinsal-core-engine.js';
 import { SINSAL_DEFINITIONS } from '../sinsal/sinsal-db.js';
 import { readNatalSals } from '../year-signs/natal-treasures.js';
+import { CORE_OVER, coreLine, readCore, readYearSigns, type PowerType, type YearSignsFact } from '../year-signs/index.js';
 import { getSamjae, SAMJAE_PHASE_NAME } from '../year-signs/samjae.js';
 import { AnnualMonthlyDailyEngine } from '../luck/annual-monthly-daily.js';
 import { classifyLuckMonths, type MonthCause, type MonthKindResult } from '../luck/month-kind-engine.js';
@@ -32,6 +33,7 @@ import { compareBirthPlaceTime } from '../birth-place-time/index.js';
 import { convertSolarToLunar } from '../phase17_25/lunar-calendar.js';
 import { UNION_OF } from '../saju-ledger/relations.js';
 import { TAEKIL_PURPOSES, TAEKIL_PURPOSE_LABEL, pickPurposeDays } from '../taekil/index.js';
+import { createDecadeWriter } from './decade-reading.js';
 import { readLove, readNature, readWealth, readWork, type LifeArea, type LifeDecade, type LifeFacts } from './life-areas.js';
 import { reportCss } from './style.js';
 
@@ -139,9 +141,10 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const seatName = (k: string): string => ({ year: '태어난 해', month: '태어난 달', day: '태어난 날', hour: '태어난 시간' } as Record<string, string>)[k] ?? k;
 
   const annual = new AnnualMonthlyDailyEngine();
-  const verdictOf = (s: string, b: string): 'good' | 'steady' | 'caution' => readLuck(
+  const luckOf = (s: string, b: string) => readLuck(
     y, s as HeavenlyStem, b as EarthlyBranch, seats.map(x => [({ year: '년지', month: '월지', day: '일지', hour: '시지' } as const)[x.k], x.branch]),
-  ).outlook;
+  );
+  const verdictOf = (s: string, b: string): 'good' | 'steady' | 'caution' => luckOf(s, b).outlook;
   const TRIPLE: Array<[string, string, El]> = [['신자진', '삼합', '수'], ['인오술', '삼합', '화'], ['사유축', '삼합', '금'], ['해묘미', '삼합', '목'], ['인묘진', '방합', '목'], ['사오미', '방합', '화'], ['신유술', '방합', '금'], ['해자축', '방합', '수']];
   /** 들어온 땅 글자가 타고난 두 글자와 세 글자 모임을 이루는가 */
   const completes = (b: string) => TRIPLE.filter(([set]) => set.includes(b) && !seats.some(s => s.branch === b) && [...set].filter(c => c !== b).every(c => seats.some(s => s.branch === c)));
@@ -207,7 +210,11 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const hour = at('hour');
   const natal = natalRelations(P);
   const groupOfEl = (e: El): X.Group => X.GROUP_OF[stemGod(me, T.S.find(c => elOf(c) === e) as HeavenlyStem)]!;
-  const domGroup = (Object.keys(X.GROUP) as X.Group[]).map(g => [g, groupCount(g)] as const).sort((a, b) => b[1] - a[1] || (groupOfEl(y.dominant) === a[0] ? -1 : groupOfEl(y.dominant) === b[0] ? 1 : 0))[0]![0];
+  /** 막는 힘과 푸는 힘. 총운, 신년운과 같은 것을 쓴다 (기준서 3장 "핵심 하나") */
+  const signFact = { ...fact, four_pillars: P } as unknown as YearSignsFact;
+  const over = readYearSigns(signFact, YEAR).powers[0];
+  const core = readCore(signFact, over);
+  const domGroup = ({ endure: '비겁', nurture: '식상', build: '재성', guard: '관성', learn: '인성' } as Record<PowerType, X.Group>)[over];
   const zeroEl = ELS.filter(e => elCount[e] === 0);
   const topEl = ELS.slice().sort((a, b) => elCount[b] - elCount[a] || (a === y.dominant ? -1 : b === y.dominant ? 1 : 0))[0]!;
   const yong = X.YONG[y.yongshin]!;
@@ -237,7 +244,7 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   const lines = [
     `<b>타고난 바탕</b> ${X.SEASON_NAME[month.branch]}에 태어난 ${S.image}입니다. ${S.good.split(', ').slice(0, 2).join('과 ').replace('힘과', '힘,')}${jong(S.good.split(', ')[1]!) ? '이' : '가'} 돋보입니다.`,
     `<b>일</b> ${geokText.work}`,
-    `<b>돈</b> ${X.WEALTH.source[groupCount('식상') ? 'yes' : 'no'].split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.')}`,
+    `<b>돈</b> ${groupCount('식상') ? '솜씨와 결과물이 돈을 부르는 사주입니다.' : '실력을 밖으로 알리는 만큼 돈이 들어오는 사주입니다.'}`,
     `<b>사람</b> ${X.LOVE.seat[branchGod(me, seat.branch)]!.split('. ')[0]!.replace(/\.?$/, '.')}`,
     `<b>때</b> ${comeGood ? `앞으로 ${comeGood.startAge}~${comeGood.endAge}세 ${gz(comeGood.stem, comeGood.branch)} 대운이 호운입니다. 그때 쓸 것을 지금부터 만들어 두세요.` : nowD ? `지금 ${nowD.startAge}~${nowD.endAge}세 대운은 ${X.VERDICT[verdictOf(nowD.stem, nowD.branch)]!.decade}` : ''}`,
   ];
@@ -453,6 +460,8 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   sec('17', '대운 — 열 해마다 바뀌는 운', `${dw.daewoonNumber}세부터 열 해마다 두 글자가 바뀝니다. 글자가 ${dw.direction === '역행' ? '거꾸로 가는 역행' : '차례대로 가는 순행'} 대운이며, 나이는 만 나이에 가깝습니다.`);
   add(`<div class="dw">${decades.map(d => { const v = verdictOf(d.stem, d.branch); return `<div class="${d === nowD ? 'now' : ''}"><small>${d.startAge}세</small><span class="mini bg-${elOf(d.stem)}">${T.SH[d.stem]}</span><span class="mini bg-${elOfB(d.branch)}">${T.BH[d.branch]}</span><b>${d.stem}${d.branch}</b><small>${stemGod(me, d.stem)}<br>${branchGod(me, d.branch)}</small>${tag(v)}<small>${d.startYear}</small></div>`; }).join('')}</div>`);
   p('<small>호운은 필요한 기운이 들어오는 때, 평운은 준비한 만큼 남는 때, 주의는 지키고 다지는 때입니다. 강약과 태어난 철로 보아 들어오는 두 글자가 얼마나 반가운지로 정했습니다.</small>');
+  if (core) p(`${NAME}님의 운에서 먼저 볼 것은 두 가지입니다. 여덟 글자에 가장 많이 모여 도리어 막는 힘과, 그것을 푸는 힘입니다. ${CORE_OVER[core.over]} 막힌 것은 <b>${coreLine(core)}</b> 아래에서는 이 두 힘이 언제 들어오는지도 함께 짚습니다.`);
+  const writeDecade = createDecadeWriter({ name: NAME, core, element: EL, josa: J });
   const timeLines = (s: string, b: string, max: number): string => {
     const done = completes(b); const t: string[] = [];
     for (const [set, kind, el] of done) { const more = el === topEl || el === y.gishin; t.push(`타고난 두 글자에 ${J(`${b}(${T.BH[b]})`, '이가')} 더해져 ${set} ${kind}이 이루어집니다. ${EL(el)}의 기운이 크게 모이니 ${more ? ({ 비겁: '사람도 나눌 몫도 함께 늘어납니다. 함께할 일과 셈을 처음부터 나누어 두세요.', 식상: '벌이는 일이 함께 늘어납니다. 끝낼 것부터 정하세요.', 재성: '다룰 돈과 일이 함께 늘어납니다. 감당할 크기를 먼저 정하세요.', 관성: '맡을 책임이 함께 늘어납니다. 거절할 것도 정해 두세요.', 인성: '생각과 배움, 도움이 함께 늘어납니다. 준비만 길어지지 않게 내놓을 날을 정하세요.' } as Record<X.Group, string>)[groupOfEl(el)] : '한 가지 일에 힘을 모으면 크게 이룰 수 있습니다.'}`); }
@@ -465,16 +474,22 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   for (const d of decades) {
     const v = verdictOf(d.stem, d.branch); const past = d.endYear <= YEAR; const marks = starMarks(d.branch);
     add(`<div class="decade ${d === nowD ? 'now' : ''}"><h4>${d.startAge}~${d.endAge}세 ${gz(d.stem, d.branch)} ${tag(v)}<small>${d.startYear}~${d.endYear}년${d === nowD ? ' · 지금' : past ? ' · 지나온 때' : ''}${marks.length ? ` · ${marks.join(', ')}` : ''}</small></h4>`);
-    const g1 = stemGod(me, d.stem), g2 = branchGod(me, d.branch);
-    if (past) p(`하늘에는 ${g1}(${X.GOD[g1]!.good}), 땅에는 ${g2}(${X.GOD[g2]!.good})의 기운이 들었던 때입니다. ${{ good: '필요한 기운이 함께한 열 해였습니다. 이때 잘된 방식을 떠올려 다시 써 보세요.', steady: '준비한 만큼 남은 열 해였습니다.', caution: '지키고 다지는 일이 많았던 열 해입니다. 이때 쌓은 실력과 신용이 지금의 밑천입니다.' }[v]}`);
-    else p(`${X.DECADE_SKY[g1]} ${X.DECADE_GROUND[g2]} ${v === 'caution' && d.startAge >= 70 ? '벌이기보다 지키고 아끼는 열 해입니다. 몸과 가까운 사람을 먼저 챙기세요.' : X.VERDICT[v]!.decade}`);
-    if (!past) { const tl = timeLines(d.stem, d.branch, 2); if (tl) p(tl); }
+    const roleOf = (e: El): string => e === y.yongshin ? ' · 용신' : e === y.heeshin ? ' · 희신' : e === y.gishin ? ' · 기신' : '';
+    const skyGod = stemGod(me, d.stem), groundGod = branchGod(me, d.branch);
+    p(`<small>하늘 ${d.stem}(${T.SH[d.stem]}) ${skyGod} · ${EL(elOf(d.stem))}${roleOf(elOf(d.stem))} / 땅 ${d.branch}(${T.BH[d.branch]}) ${groundGod} · ${EL(elOfB(d.branch))}${roleOf(elOfB(d.branch))}</small>`);
+    writeDecade({
+      stem: d.stem, branch: d.branch, startAge: d.startAge, past, skyGod, groundGod, luck: luckOf(d.stem, d.branch), stars: marks,
+      meets: relOf(d.stem, d.branch).map(r => { const natalLetter = r.letters.split('·')[1]!; return { kind: r.kind, position: r.position, letter: `${natalLetter}(${r.kind.startsWith('천간') ? T.SH[natalLetter] : T.BH[natalLetter]})` }; }),
+      triples: completes(d.branch).map(([set, kind, el]) => ({ name: set, kind, element: el, group: groupOfEl(el), full: el === topEl || el === y.gishin, letter: `${d.branch}(${T.BH[d.branch]})` })),
+    }).forEach(p);
     add('</div>');
   }
 
   // 18. 앞으로 열 해
+  const groundSeen = new Set<string>();
+  const yearGround = (god: string): string => { const again = groundSeen.has(god); groundSeen.add(god); return (again ? X.YEAR_GROUND_AGAIN : X.YEAR_GROUND)[god]!; };
   sec('18', '세운 — 앞으로 열 해', '한 해씩 보는 운입니다. 태어나서 100세까지의 표는 부록에 있습니다.', false);
-  table(['해', '간지', '판정', '하늘 / 땅', '타고난 글자와', '풀이'], Array.from({ length: 10 }, (_, i) => { const yr = YEAR + i; const { s, b } = nameOfYear(yr); const v = verdictOf(s, b); const sj = getSamjae(P.year.branch, yr); return [`${yr}`, gz(s, b), tag(v), `${stemGod(me, s as HeavenlyStem)} / ${branchGod(me, b as EarthlyBranch)}`, [relShort(s, b), ...starMarks(b), sj ? SAMJAE_PHASE_NAME[sj.phase] : ''].filter(x => x && x !== '—').join(' · ') || '—', `${X.YEAR_SKY[stemGod(me, s as HeavenlyStem)]}. ${X.YEAR_GROUND[branchGod(me, b as EarthlyBranch)]}.`]; }), 'years');
+  table(['해', '간지', '판정', '하늘 / 땅', '타고난 글자와', '풀이'], Array.from({ length: 10 }, (_, i) => { const yr = YEAR + i; const { s, b } = nameOfYear(yr); const v = verdictOf(s, b); const sj = getSamjae(P.year.branch, yr); return [`${yr}`, gz(s, b), tag(v), `${stemGod(me, s as HeavenlyStem)} / ${branchGod(me, b as EarthlyBranch)}`, [relShort(s, b), ...starMarks(b), sj ? SAMJAE_PHASE_NAME[sj.phase] : ''].filter(x => x && x !== '—').join(' · ') || '—', `${X.YEAR_SKY[stemGod(me, s as HeavenlyStem)]}. ${yearGround(branchGod(me, b as EarthlyBranch))}.`]; }), 'years');
   p('<small>관계의 앞 글자는 만나는 자리입니다. 년은 태어난 해, 월은 태어난 달, 일은 태어난 날, 시는 태어난 시간입니다.</small>');
 
   // 19. 새해
@@ -489,17 +504,19 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
   table(['분야', `${YEAR}년 풀이`], [['일', X.YEAR_AREA[yg].work], ['돈', X.YEAR_AREA[yb].money], ['사람', X.YEAR_AREA[yg].people], ['가족', yb === yg ? '가까운 사람과 쉬는 날을 미리 정해 두세요.' : X.YEAR_AREA[yb].people], ['몸', X.BODY[elOf(Y.s)]!.many]], 'kv');
   sub('열두 달');
   const HIT: Record<string, string> = { clash: '충', gwimun: '귀문', wonjin: '원진', punishment: '형', harm: '해' };
-  const MONTH_WHY: Record<string, string> = { clash: '큰 결정과 계약은 하루 두고 다시 보세요', gwimun: '걱정이 길어지면 글로 적어 내려놓으세요', wonjin: '괜한 서운함은 짧게 말하고 넘기세요', punishment: '서류와 규정을 한 번 더 살피세요', harm: '짐작하지 말고 물어보세요' };
-  const CAUSE: Record<MonthCause['type'], [string, string]> = {
-    need: ['용신이 드는 달', '미뤄 둔 일을 앞으로 당겨 보세요'], help: ['돕는 기운이 드는 달', '하던 일을 한 걸음 더 내밀어 보세요'],
-    full: ['힘이 넘치기 쉬운 달', '더하기보다 덜어 내세요'], drain: ['힘이 부치기 쉬운 달', '쉬는 날을 먼저 정해 두세요'], thin: ['미는 기운이 적은 달', '새로 벌이기보다 하던 일을 이어 가세요'],
+  const CAUSE: Record<MonthCause['type'], [string, readonly string[]]> = {
+    need: ['용신이 드는 달', X.MONTH_CAUSE.need], help: ['돕는 기운이 드는 달', X.MONTH_CAUSE.help],
+    full: ['힘이 넘치기 쉬운 달', X.MONTH_CAUSE.full], drain: ['힘이 부치기 쉬운 달', X.MONTH_CAUSE.drain], thin: ['미는 기운이 적은 달', X.MONTH_CAUSE.thin],
   };
+  /** 같은 까닭이 여러 달에 들면 달마다 다른 말을 쓴다 */
+  const saidMonth = new Map<string, number>();
+  const nextOf = (key: string, list: readonly string[]): string => { const n = saidMonth.get(key) ?? 0; saidMonth.set(key, n + 1); return list[n % list.length]!; };
   const why1 = (k: MonthKindResult): string => {
     const hit = k.hits.find(h => h.type !== 'punishment' && h.type !== 'harm') ?? (k.kind === 'magi' ? k.hits[0] : undefined);
     return [
-      k.cause && `<b>${CAUSE[k.cause.type][0]}</b> ${CAUSE[k.cause.type][1]}. `,
-      k.helps.some(h => h.type === 'noble') && '<b>천을귀인이 드는 달</b> 혼자 풀리지 않는 일은 먼저 물어보세요. ',
-      hit && `<b>${J(seatName(hit.positions[0]!), '과와')} ${HIT[hit.type]}</b> ${MONTH_WHY[hit.type]}. `,
+      k.cause && `<b>${CAUSE[k.cause.type][0]}</b> ${nextOf(k.cause.type, CAUSE[k.cause.type][1])}. `,
+      k.helps.some(h => h.type === 'noble') && `<b>천을귀인이 드는 달</b> ${nextOf('noble', X.MONTH_CAUSE.noble)}. `,
+      hit && `<b>${J(seatName(hit.positions[0]!), '과와')} ${HIT[hit.type]}</b> ${nextOf(`hit/${hit.type}`, X.MONTH_HIT[hit.type]!)}. `,
     ].filter(Boolean).join('');
   };
   table(['때', '월운', '구분', '하늘 / 땅', '타고난 글자와', '풀이'], sched.map((m, i) => { const k = kinds.months.find(x => x.branch === m.branch)!.kind; return [getSolarPeriodLabel(YEAR, i + 1).replace('양력 ', '').replaceAll(NEXT, '').replace('~', ' ~<br>'), gz(m.stem, m.branch), `<i class="v ${k === 'lucky' ? 'good' : k === 'magi' ? 'caution' : 'steady'}">${X.KIND[k]!.label}</i>`, `${stemGod(me, m.stem as HeavenlyStem)} / ${branchGod(me, m.branch as EarthlyBranch)}`, relShort(m.stem, m.branch), `${why1(kinds.months.find(x => x.branch === m.branch)!)}${X.MONTH_SKY[stemGod(me, m.stem as HeavenlyStem)]}. ${X.MONTH_GROUND[branchGod(me, m.branch as EarthlyBranch)]}.`]; }), 'years months');
@@ -531,13 +548,14 @@ export function buildSajuReport(input: SajuReportInput): SajuReport {
 
   // 22. 총평
   sec('22', '총평', '', false);
-  p(`${NAME}님은 ${X.SEASON_NAME[month.branch]}에 태어난 ${S.image}입니다. ${X.STRENGTH[strength]!.what} ${geokText.what}`);
+  p(`${NAME}님은 ${X.SEASON_NAME[month.branch]}에 태어난 ${S.image}입니다. ${core ? `${CORE_OVER[core.over]} 막힌 것은 <b>${coreLine(core)}</b> 이 감정서에서 하나만 기억한다면 이것입니다.` : geokText.what}`);
   p(`가장 필요한 것은 ${EL(y.yongshin)}, ${yong.what}입니다. ${strength === 'strong' ? '이미 가진 것이 많으니 더 채우는 일보다 꺼내 쓰는 일이 먼저입니다.' : strength === 'weak' ? '혼자 버티는 일보다 힘을 채우는 일이 먼저입니다.' : '치우친 곳을 고르게 하는 일이 먼저입니다.'}`);
-  if (nowD) p(`지금은 ${nowD.startAge}~${nowD.endAge}세 ${gz(nowD.stem, nowD.branch)} 대운입니다. ${X.VERDICT[verdictOf(nowD.stem, nowD.branch)]!.decade} ${comeGood ? `${comeGood.startAge}세부터는 ${gz(comeGood.stem, comeGood.branch)} 대운이 열립니다. ${X.VERDICT.good!.decade}` : ''}`);
+  const themeOf = (d: { stem: HeavenlyStem; branch: EarthlyBranch }): string => `${X.DECADE_THEME[stemGod(me, d.stem)]} ${X.DECADE_USE[verdictOf(d.stem, d.branch)]}`;
+  if (nowD) p(`지금은 ${nowD.startAge}~${nowD.endAge}세 ${gz(nowD.stem, nowD.branch)} 대운입니다. ${themeOf(nowD)}${comeGood ? ` 다음에 올 호운은 ${comeGood.startAge}세부터의 ${gz(comeGood.stem, comeGood.branch)} 대운입니다. ${X.DECADE_THEME[stemGod(me, comeGood.stem)]}` : ''}`);
   p(`일에서는 ${geokText.work.replace(/\.$/, '')}. 돈은 ${groupCount('식상') ? '솜씨와 결과물에서 나오고' : '실력을 밖으로 알리는 만큼 들어오고'}, ${{ 비겁: '사람과 셈을 분명히 할 때', 식상: '벌이는 일을 줄일 때', 재성: '한 번에 하나만 할 때', 관성: '떠안는 책임을 줄일 때', 인성: '준비를 끝내고 내놓을 때' }[domGroup]} 남습니다. 사람 사이에서는 ${dayRel.some(k => ['원진', '귀문', '해', '충', '형'].includes(k)) ? '가까울수록 바라는 것을 말로 꺼내는 일이 약입니다' : '고마운 마음을 자주 말하는 일이 복을 부릅니다'}.`);
   p(`${YEAR}년은 ${X.YEAR_SKY[stemGod(me, Y.s as HeavenlyStem)]}입니다. ${X.YEAR_AREA[yg].work.split('. ').slice(-2).join('. ')}`);
   sub('오늘부터 할 세 가지');
-  add(`<ol class="todo"><li><b>${yong.act}</b> 용신의 기운을 쓰는 가장 빠른 길입니다. 하루에 하나씩 작게 시작하세요.</li><li><b>${{ 비겁: '몫과 약속을 글로 남기기', 식상: '벌인 일 가운데 하나를 끝내기', 재성: '한 번에 한 가지만 크게 하기', 관성: '맡지 않을 일을 정하기', 인성: '준비를 마칠 날짜를 정하기' }[domGroup]}</b> ${{ 비겁: '가까운 사이일수록 돈과 역할을 처음에 적어 두면 정도 지키고 돈도 지킵니다.', 식상: '새로 시작하기 전에 하나를 끝내면, 재주가 이름으로 남습니다.', 재성: '기회가 많은 사주일수록 고르는 힘이 재산입니다.', 관성: '거절할 일의 목록을 만들면 맡은 일의 질이 올라갑니다.', 인성: '다 알고 시작하려 하지 말고, 날짜가 되면 내놓으세요.' }[domGroup]}</li><li><b>${{ 목: '몸을 늘이고 걷기', 화: '늦은 밤을 줄이고 햇볕 쬐기', 토: '정해진 시간에 먹기', 금: '숨을 고르고 물을 마시기', 수: '잠을 먼저 채우기' }[least]}</b> ${X.BODY[least]!.few}</li></ol>`);
+  add(`<ol class="todo"><li><b>${yong.act}</b> 용신의 기운을 쓰는 가장 빠른 길입니다. 하루에 하나씩 작게 시작하세요.</li><li><b>${{ 비겁: '몫과 약속을 글로 남기기', 식상: '벌인 일 가운데 하나를 끝내기', 재성: '한 번에 한 가지만 크게 하기', 관성: '맡지 않을 일을 정하기', 인성: '준비를 마칠 날짜를 정하기' }[domGroup]}</b> ${{ 비겁: '가까운 사이일수록 돈과 역할을 처음에 적어 두면 정도 지키고 돈도 지킵니다.', 식상: '새로 시작하기 전에 하나를 끝내면, 재주가 이름으로 남습니다.', 재성: '기회가 많은 사주일수록 고르는 힘이 재산입니다.', 관성: '거절할 일의 목록을 만들면 맡은 일의 질이 올라갑니다.', 인성: '다 알고 시작하려 하지 말고, 날짜가 되면 내놓으세요.' }[domGroup]}</li><li><b>${{ 목: '몸을 늘이고 걷기', 화: '늦은 밤을 줄이고 햇볕 쬐기', 토: '정해진 시간에 먹기', 금: '숨을 고르고 물을 마시기', 수: '잠을 먼저 채우기' }[least]}</b> ${{ 목: '굳은 몸이 풀리면 마음도 움직입니다. 하루 십 분이면 됩니다.', 화: '아침 볕을 쬐며 하루를 열면 기운이 오래갑니다.', 토: '거르지 않는 한 끼가 하루의 차례를 잡아 줍니다.', 금: '서두르고 싶을 때 숨을 세 번 고르고 움직이세요.', 수: '하루를 덜 하는 날을 정해 두면 나머지 날이 가벼워집니다.' }[least]}</li></ol>`);
   p('<small>사주는 앞날을 보장하지 않습니다. 건강, 법, 큰돈이 걸린 일은 전문가와 먼저 의논해 주세요.</small>');
   add('<p class="seal">마보살</p>');
 

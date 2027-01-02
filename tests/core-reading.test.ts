@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { readDaewoonRecords } from '../src/frontend/components/tier-templates.js';
 import { buildLifeStory } from '../src/frontend/modules/life-story/index.js';
-import { coreLine } from '../src/frontend/modules/text/core-line.js';
+import { coreLine } from '../src/modules/year-signs/core-line.js';
 import { buildYearStory, pickDecades } from '../src/frontend/modules/year-story/index.js';
 import type { AppStateData } from '../src/frontend/state/app-state.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';

@@ -1,9 +1,10 @@
 /**
- * 핵심 한 줄. 총운과 신년운이 같은 말을 쓴다 (고르는 법: src/modules/year-signs/core-reading.ts)
+ * 핵심 한 줄. 총운, 신년운, 감정서가 같은 말을 쓴다 (고르는 법: src/modules/year-signs/core-reading.ts)
  * - 막는 것과 푸는 것을 한 줄로 말한다. 막는 힘과 푸는 힘이 같은 사람은 없다
  */
 
-import type { CoreReading, PowerType } from '../../../modules/year-signs/index.js';
+import type { CoreReading } from './core-reading.js';
+import type { PowerType } from './year-signs-engine.js';
 
 /** 넘칠 때 생기는 일 */
 export const CORE_OVER: Record<PowerType, string> = {

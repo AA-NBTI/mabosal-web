@@ -15,7 +15,7 @@ import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { BORN_SEASON, fillPlaces, readMa } from '../main-story/index.js';
 import { buildIncomingLedger, buildNatalLedger, incomingRelations, natalRelations, HARD_KINDS, NOBLE_BRANCHES, POSITION_NAME, type LedgerRow, type LedgerSection, type RelationKind } from '../../../modules/saju-ledger/index.js';
 import { openingOf, SEASON_OF } from './openings.js';
-import { CORE_OVER, coreLine } from '../text/core-line.js';
+import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
 import { pickJosa } from '../text/josa.js';
 import type { YearStoryInput } from '../year-story/index.js';
 import { needWhy, POWER_ORDER, POWER_PAIR, PRESSED_BY, STEM_TEXT, TREASURE_TEXT } from '../year-story/texts-2027.js';
