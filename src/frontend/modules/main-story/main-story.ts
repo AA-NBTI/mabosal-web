@@ -16,6 +16,7 @@ import { openingOf } from '../life-story/openings.js';
 import type { SelfIntroFact } from '../month-flow/self-intro.js';
 import { readGwimunFacts } from '../sal-story/gwimun-facts.js';
 import { pickJosa } from '../text/josa.js';
+import { withNatalHanja } from '../text/natal-hanja.js';
 import { POWER_ORDER, STEM_TEXT, type OpeningFear } from '../year-story/texts-2027.js';
 import type { YearStoryInput } from '../year-story/index.js';
 import { FEAR_LINE, PAIR_LINE, POWER_MA, SAL_MA, STEM_ME, type MaText } from './texts.js';
@@ -104,7 +105,7 @@ export function buildMainStory(saved: YearSignsFact, name: string, input: YearSt
 
   const opening = openingOf(day.stem, month.branch, true);
 
-  return {
+  return withNatalHanja(fact, {
     question: opening.question,
     ask: '그 벽이 2027년에 언제 낮아지는지, 이어서 볼까요?',
     hasGwimun: offersGwimun(fact),
@@ -139,5 +140,5 @@ export function buildMainStory(saved: YearSignsFact, name: string, input: YearSt
         (sal ?? POWER_MA[over]).todo,
       ]),
     ],
-  };
+  });
 }

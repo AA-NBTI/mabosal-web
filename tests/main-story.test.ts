@@ -26,7 +26,7 @@ describe('첫 화면 무료 글', () => {
     expect(textOf(sky, '태어난 이야기')).toContain(sky.question);
     expect(textOf(sky, '벽을 넘는 길')).toContain(sky.question); // 처음 물음에 답하며 맺는다
     expect(textOf(sky, '나를 막는 벽')).toContain('알면서도 내놓지 못하는 것');
-    expect(textOf(sky, '벽의 옛 이름')).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
+    expect(textOf(sky, '벽의 옛 이름')).toContain('태어난 해의 토끼(卯)와 태어난 날의 원숭이(申)');
     expect(textOf(haru, '나를 막는 벽')).toContain('남에게 다 쓰고 내 것은 비는 것');
     expect(textOf(haru, '2027년')).toContain('복음');
     expect([sky.hasGwimun, haru.hasGwimun]).toEqual([true, false]);

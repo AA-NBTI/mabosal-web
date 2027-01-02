@@ -11,6 +11,7 @@ import type { EarthlyBranch, FiveElement, HeavenlyStem } from '../../../core/typ
 import { BRANCH_ANIMAL } from '../../../modules/luck/month-kind-engine.js';
 import { ELEMENT_WORD, type SelfIntroFact } from '../month-flow/self-intro.js';
 import { pickJosa } from '../text/josa.js';
+import { withNatalHanja, writesHanja } from '../text/natal-hanja.js';
 import { readGwimunFacts, type DoorMonth, type DoorPosition, type GwimunFacts, type NeedRelation } from './gwimun-facts.js';
 
 export const GWIMUN_STORY_YEAR = 2027;
@@ -35,7 +36,7 @@ const gwaWa = (w: string): string => w + pickJosa(w, '과', '와');
 const eulReul = (w: string): string => w + pickJosa(w, '을', '를');
 
 /** 태어난 날의 윗글자를 부르는 짧은 말 */
-const SELF: Record<HeavenlyStem, string> = {
+export const SELF: Record<HeavenlyStem, string> = {
   갑: '큰 나무', 을: '덩굴', 병: '한낮의 해', 정: '등불', 무: '큰 산',
   기: '너른 밭', 경: '무쇠', 신: '보석', 임: '바다', 계: '봄비',
 };
@@ -204,6 +205,13 @@ function yearText(name: string, f: GwimunFacts): string {
   return `2027년은 정미년입니다. 정(丁)은 불이고 미(未)는 흙입니다. ${name}님에게 필요한 ${eunNeun(need)} 한 해의 이름에 없습니다. **대신 달을 따라 들어옵니다.** 그러니 올해는 그 달을 미리 알고 맞이하면 됩니다.`;
 }
 
+/** 문이 난 두 자리. 마음이 어디와 어디를 오가는가 */
+const DOOR_BETWEEN: Record<'year-month' | 'year-day' | 'month-day', string> = {
+  'year-day': '태어난 해는 집안의 자리이고, 태어난 날은 나의 자리입니다. **집안과 나 사이에 문이 난 셈입니다.** 그래서 내 일을 정하면서도 식구들 얼굴이 먼저 떠오르기 쉽습니다. 내가 하고 싶은 일인지, 식구들이 바라는 일인지 헷갈립니다. 이쪽으로 정하면 저쪽이 걸리고, 저쪽으로 정하면 내가 섭섭합니다.',
+  'year-month': '태어난 해는 집안의 자리이고, 태어난 달은 일터와 형제의 자리입니다. **집안과 일터 사이에 문이 난 셈입니다.** 그래서 일을 하다가도 집안일이 떠오르고, 집에 와서도 일터의 말이 따라 들어오기 쉽습니다. 한쪽에 잘하면 다른 쪽에 미안해지니, 어디에 있어도 마음 한쪽은 저쪽에 가 있습니다.',
+  'month-day': '태어난 달은 일터와 형제의 자리이고, 태어난 날은 나의 자리입니다. **일터와 나 사이에 문이 난 셈입니다.** 그래서 일터에서 들은 말이 집까지 따라 들어오기 쉽습니다. 내 생각인지, 그 사람들이 바라는 것인지 헷갈립니다. 맞추어 주면 내가 섭섭하고, 내 뜻대로 하면 그 얼굴이 걸립니다.',
+};
+
 const DOOR_SCENE: Record<DoorPosition, string> = {
   day: '분명히 정했던 일이 낯설어 보입니다. 이 길이 맞나 싶고, 남들은 다 잘 가는 것 같습니다.',
   month: '일터에서 들은 한마디, 스치듯 본 표정이 집까지 따라옵니다. 별 뜻 없는 말이었을 텐데 자리에 누우면 다시 들립니다.',
@@ -280,6 +288,11 @@ export function buildGwimunStory(fact: SelfIntroFact, name: string, year: number
     : '둘은 만나면 서로 신경을 건드리는 사이로 봅니다. 모른 척하지도 못하고 편하지도 않으니, 마음이 그 사이를 자꾸 오갑니다.';
   const lacked = f.needState === 'enough' ? '필요했던 것은 재주가 아니라 더 많은' : '모자랐던 것은 재주가 아니라 이';
 
+  // 다섯째 기준까지 산 글은 문과 살이 짧은 그때의 글 그대로 연다
+  const full = writesHanja(fact);
+  const sides = (['year', 'month', 'day'] as const).filter(p => p === a.position || p === b.position);
+  const doorway = DOOR_BETWEEN[sides.join('-') as keyof typeof DOOR_BETWEEN];
+
   const chapters: SalStoryChapter[] = [
     {
       title: '장', hanja: '墻',
@@ -299,14 +312,23 @@ export function buildGwimunStory(fact: SelfIntroFact, name: string, year: number
       paragraphs: [
         '옛사람들은 귀신이 드나드는 문이 있다고 믿었습니다. 그 문을 **귀문관**이라 불렀습니다.',
         `사주에서는 두 글자가 만나 이 문이 생깁니다. ${name}님은 ${BORN_AT[a.position]}에 ${animalA}, ${BORN_AT[b.position]}에 ${iGa(animalB)} 있습니다. ${between}`,
-        `문 자체는 나쁜 것이 아닙니다. 남이 못 보고 지나친 것이 ${name}님 눈에는 보입니다. 말하지 않은 기분을 먼저 알아채고, 일이 틀어질 낌새도 먼저 느낍니다.`,
+        ...(full ? [
+          doorway,
+          '문 자체는 나쁜 것이 아닙니다. 늘 오가는 사람은 많은 것을 봅니다. 다들 좋다고 하는 자리에서 한 사람의 웃음이 늦은 것을 봅니다. 숫자는 맞는데 어딘가 이상해서 다시 펴 보면, 정말 어긋난 데가 나옵니다. 까닭을 대기는 어려운데 지나고 보면 그 느낌이 맞았던 일, 그것이 이 문으로 들어온 것입니다.',
+          `이 문은 ${name}님을 여러 번 도왔을 것입니다. 다만 도운 날에는 운이 좋았다고 넘기고, 힘든 날에만 내가 예민해서라고 했을지 모릅니다.`,
+          '그러니 이 문(門)은 잘못 난 구멍이 아닙니다. **담으로 둘러싸인 집에서, 바깥을 가장 먼저 알아보는 자리입니다.**',
+        ] : [`문 자체는 나쁜 것이 아닙니다. 남이 못 보고 지나친 것이 ${name}님 눈에는 보입니다. 말하지 않은 기분을 먼저 알아채고, 일이 틀어질 낌새도 먼저 느낍니다.`]),
       ],
     },
     {
       title: '살', hanja: '煞',
       paragraphs: [
         '문은 열리고 닫혀야 합니다. **닫히지 않을 때, 귀문관은 살이 됩니다.**',
-        '낮에 정한 일이 밤에 다시 열립니다. 상대의 짧은 답장에서 없는 뜻까지 읽습니다. 다 준비해 놓고도 하나만 더 확인하려다 때를 넘깁니다.',
+        ...(full ? [
+          '낮에는 괜찮습니다. 할 일이 있고 사람이 있으니, 무엇이 들어와도 금세 지나갑니다. 밤이 되어 둘레가 조용해지면 낮에 들어온 것들이 하나씩 말을 겁니다. 정한 일이 다시 열립니다. 상대의 짧은 답장에서 없는 뜻까지 읽습니다. 다 준비해 놓고도 하나만 더 확인하려다 때를 넘깁니다.',
+          '닫으면 될 일인데 닫지 못합니다. 이 문 덕을 본 적이 있기 때문입니다. 한 번 더 살펴서 실수를 막은 날이 있었고, 미리 걱정해 두어 덜 다친 날이 있었습니다. 그러니 닫으려고 하면 불안합니다. **나를 지켜 주던 문이라 닫지 못하는 것입니다.**',
+          '그런데 밤에는 살필 사람이 없습니다. 그러면 그 눈이 나를 향합니다. 남의 낌새를 읽던 눈으로 내가 한 말, 내가 정한 일을 읽습니다. 흠을 찾으려고 보면 흠은 나옵니다. **남을 살피던 재주가 나를 다치게 하는 것, 그것이 귀문관살(鬼門關煞)입니다.**',
+        ] : ['낮에 정한 일이 밤에 다시 열립니다. 상대의 짧은 답장에서 없는 뜻까지 읽습니다. 다 준비해 놓고도 하나만 더 확인하려다 때를 넘깁니다.']),
         '혹시 이런 말을 들어 보셨나요? "뭘 그렇게까지 생각해."',
         `게을러서도, 겁이 많아서도 아닙니다. 남들은 닫고 자는 문을 ${name}님은 밤새 지키고 있었던 것입니다. 그리고 오래 열린 문으로는, 무언가 들어오기 마련입니다.`,
       ],
@@ -378,7 +400,7 @@ export function buildGwimunStory(fact: SelfIntroFact, name: string, year: number
     ...f.helps.map(h => ({ at: h.first.index - 0.5, period: `${h.first.from} ~ ${h.last.to}`, text: `${iGa(need)} 들어온다` })),
   ].sort((x, y) => x.at - y.at).map(({ period, text: label }) => ({ period, text: label }));
 
-  return { title: '정미년 귀문관살', subtitle: `${name}님의 2027년 이야기`, chapters, calendar };
+  return withNatalHanja(fact, { title: '정미년 귀문관살', subtitle: `${name}님의 2027년 이야기`, chapters, calendar });
 }
 
 /** 본보기 문서와 견주거나 원고로 읽을 때 쓴다 */

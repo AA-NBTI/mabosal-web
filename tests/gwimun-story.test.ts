@@ -22,6 +22,26 @@ describe('귀문관살 이야기 엔진', () => {
     expect(toMarkdown(buildGwimunStory(factOf('1975-12-04', '23:40'), '스카이')!)).toBe(doc);
   });
 
+  it('다섯째 기준까지 산 글은 산 날의 글 그대로 열린다', () => {
+    const before = readFileSync('tests/locked/gwimun-2027-sky-before-6.txt', 'utf-8').replace(/\r\n/g, '\n');
+    for (const saju_standard of [1, 2, 3, 4, 5] as const) {
+      expect(toMarkdown(buildGwimunStory({ ...factOf('1975-12-04', '23:40'), saju_standard } as never, '스카이')!)).toBe(before);
+    }
+  });
+
+  it('문이 난 두 자리를 그 사람의 자리로 말한다', () => {
+    const between = { 'year-day': '집안과 나 사이', 'year-month': '집안과 일터 사이', 'month-day': '일터와 나 사이' };
+    const seen = new Set<string>();
+    for (const fact of people) {
+      const f = readGwimunFacts(fact, YEAR);
+      if (!f) continue;
+      const key = (['year', 'month', 'day'] as const).filter(p => f.pair.some(x => x.position === p)).join('-') as keyof typeof between;
+      seen.add(key);
+      expect(buildGwimunStory(fact, '손님')!.chapters[1].paragraphs.join()).toContain(between[key]);
+    }
+    expect(seen.size).toBe(3);
+  });
+
   it('해, 달, 날에 귀문관 짝이 있을 때만 나온다. 태어난 시간에서만 생기면 내지 않는다', () => {
     let made = 0;
     for (const fact of people) {

@@ -38,7 +38,7 @@ describe('평생 총운', () => {
     expect(life.decades.every(d => d.steps.length === 3 && d.ledger.length > 4)).toBe(true);
     const doc = readFileSync('docs/stories/chongun-sky.md', 'utf8').replace(/\r\n/g, '\n');
     [...life.chapters, ...life.extras].forEach(c => c.paragraphs.forEach(p => expect(doc).toContain(p)));
-    expect(text).toContain('태어난 해의 토끼와 태어난 날의 원숭이');
+    expect(text).toContain('태어난 해의 토끼(卯)와 태어난 날의 원숭이(申)');
     expect(text).toContain('2034년');
     expect(life.decades.find(d => d.tag === '지금')?.years).toContain('2024');
   });

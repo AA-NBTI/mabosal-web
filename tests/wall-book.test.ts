@@ -8,6 +8,7 @@ import { bookKeyOf, buildWallBook, WALL_BOOKS } from '../src/frontend/modules/wa
 import { WAY } from '../src/frontend/modules/wall-book/ways.js';
 import { MabosalSessionEngine } from '../src/modules/phase13/mabosal-session.js';
 import { BRANCH_ANIMAL } from '../src/modules/luck/month-kind-engine.js';
+import { BRANCH_HANJA, STEM_HANJA } from '../src/modules/saju-ledger/index.js';
 import type { SajuStandard } from '../src/modules/saju-core/saju-standard.js';
 import { readWall, readYearSigns, WALL_SALS, WALL_SAL_NAME, type PowerType, type YearSignsFact } from '../src/modules/year-signs/index.js';
 
@@ -79,7 +80,18 @@ describe('벽의 해법서', () => {
       expect(book.chapters[6][2].join(), key).toContain('지금 종이 한 장을 꺼내 주세요');
       expect(book.chapters[6][2].join(), key).toContain('오늘');
       // 장의 첫 문장에서 한자의 뜻을 먼저 알려 준다
-      for (const [title, hanja, [first]] of book.chapters) if (!first.startsWith('@')) expect(first, `${key} ${hanja}`).toContain(`${title}(${hanja})`);
+      // 그리고 같은 한자로 돌아와 닫는다. 사주로 채우는 대목이나 달 이야기로 장을 끝내지 않는다 (기준서 5장 "장마다 수미상관")
+      for (const [i, [title, hanja, paragraphs]] of book.chapters.entries()) {
+        expect(paragraphs[0], `${key} ${hanja}`).toContain(`${title}(${hanja})`);
+        const closing = paragraphs.slice(i === 7 ? -3 : -2);
+        expect(closing.join(), `${key} ${hanja} 맺음`).toContain(`${title}(${hanja})`);
+        expect(closing.join(), `${key} ${hanja} 맺음`).toContain('**');
+        expect(closing.some(p => p.startsWith('@')) && i !== 3 && i !== 5, `${key} ${hanja} 맺음`).toBe(false);
+        expect(paragraphs.at(-1), `${key} ${hanja}`).not.toMatch(/^@/);
+      }
+      // 맺음의 말투가 겹치면 읽는 사람이 먼저 안다
+      const sameTone = book.chapters.filter(([, , p], i) => p.slice(i === 7 ? -3 : -1).join().includes('아니라')).length;
+      expect(sameTone, `${key} "아니라"로 닫는 장`).toBeLessThanOrEqual(key === 'build/none' ? 6 : 5);
       expect(text, key).not.toMatch(/반드시|무조건|악마|용신|희신|기신|신강|신약|일간|십신|해야 합니다\?/);
       expect(book.low, key).toMatch(/오늘/);
       openings.add(all[1]);
@@ -93,15 +105,33 @@ describe('벽의 해법서', () => {
   it('사람마다 글자, 자리, 달이 사주와 맞고 문장이 깨지지 않는다', () => {
     for (const { date, fact, wall, story } of PEOPLE) {
       const text = toMarkdown(story);
-      expect(text, date).not.toMatch(/undefined|NaN|@[A-Z]|\{[A-Z]+\}| {2}|\.\.|태어난 시간의 /);
+      expect(text, date).not.toMatch(/undefined|NaN|@[A-Z]|\{[A-Z]+\}| {2}|\.\.|태어난 시간의 (쥐|소|호랑이|토끼|용|뱀|말|양|원숭이|닭|개|돼지)/);
       for (const c of story.chapters) for (const p of c.paragraphs) expect((p.match(/\*\*/g) ?? []).length % 2, p).toBe(0);
       if (wall.wall === 'learn' && wall.sal === 'gwi_mun') continue;
       expect(story.title, date).toContain(wall.sal ? WALL_SAL_NAME[wall.sal] : '사람의 해법서');
       if (wall.sal && wall.at && !text.includes('의 글자가 있습니다') && !['goe_gang', 'baek_ho'].includes(wall.sal)) {
-        expect(text, date).toContain(`의 ${BRANCH_ANIMAL[fact.four_pillars[wall.at]!.branch]}`);
+        expect(text, date).toContain(`의 ${BRANCH_ANIMAL[fact.four_pillars[wall.at]!.branch]}(${BRANCH_HANJA[fact.four_pillars[wall.at]!.branch]})`);
       }
       if (!fact.four_pillars.hour) expect(text, date).not.toContain('태어난 시간');
       expect(story.calendar.length, date).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('원국의 글자를 부를 때마다 그 자리에 있는 한자를 함께 적고, 글자 수를 바르게 센다', () => {
+    const SEAT = { 해: 'year', 달: 'month', 날: 'day', 시간: 'hour' } as const;
+    const NUMBER = ['없음', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱'];
+    for (const { date, fact, wall, story } of PEOPLE) {
+      if (wall.wall === 'learn' && wall.sal === 'gwi_mun') continue;
+      const p = fact.four_pillars;
+      const text = toMarkdown(story);
+      expect(text, date).toContain(`(${STEM_HANJA[p.day.stem]}`);
+      for (const [, seat, list] of text.matchAll(/태어난 (해|달|날|시간)에 ((?:[가-힣]\([一-龥]\)[과와]? ?)+)/g)) {
+        const at = p[SEAT[seat as keyof typeof SEAT]]!;
+        const own = [`${BRANCH_ANIMAL[at.branch]}(${BRANCH_HANJA[at.branch]})`, `${at.stem}(${STEM_HANJA[at.stem]})`, `${at.branch}(${BRANCH_HANJA[at.branch]})`];
+        for (const [letter] of list.matchAll(/[가-힣]\([一-龥]\)/g)) expect(own, `${date} ${seat}`).toContain(letter);
+      }
+      const [, listed, count] = text.match(/님의 글자를 보면 (.*?), (?:이렇게 )?[가-힣]+ \*\*([가-힣]+)\*\* 있습니다/)!;
+      expect(NUMBER[listed.match(/\(/g)!.length], date).toBe(count);
     }
   });
 
@@ -121,7 +151,7 @@ describe('벽의 해법서', () => {
       expect(text).toContain('2021년');
     }
     expect(toMarkdown(buildWallBook(fact, '하루')!)).not.toContain('열 해');
-    expect(buildWallBook(factOf('1982-07-13', '19:30', 4), '하루')).toBeNull();
+    for (const standard of [1, 2, 3, 4, 5] as const) expect(buildWallBook(factOf('1982-07-13', '19:30', standard), '하루')).toBeNull();
     expect(buildWallBook(fact, '하루', {}, 2028)).toBeNull();
   });
 });

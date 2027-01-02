@@ -17,6 +17,7 @@ import { buildIncomingLedger, buildNatalLedger, incomingRelations, natalRelation
 import { openingOf, SEASON_OF } from './openings.js';
 import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
 import { pickJosa } from '../text/josa.js';
+import { withNatalHanja } from '../text/natal-hanja.js';
 import type { YearStoryInput } from '../year-story/index.js';
 import { needWhy, POWER_ORDER, POWER_PAIR, PRESSED_BY, STEM_TEXT, TREASURE_TEXT } from '../year-story/texts-2027.js';
 import {
@@ -345,7 +346,7 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
     };
   };
 
-  return {
+  return withNatalHanja(fact, {
     question: opening.question,
     ledger,
     chapters,
@@ -376,5 +377,5 @@ export function buildLifeStory(fact: YearSignsFact, name: string, input: LifeSto
     ],
     decades: records.map(decadeOf),
     hourNote: pillars.hour ? null : '태어난 시간을 몰라 여섯 글자로 풀었습니다. 시간을 알게 되면 힘과 돈, 일에 관한 풀이가 조금 달라질 수 있습니다.',
-  };
+  });
 }

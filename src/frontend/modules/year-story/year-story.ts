@@ -16,6 +16,7 @@ import { ELEMENT_WORD } from '../month-flow/self-intro.js';
 import { CORE_OVER, coreLine } from '../../../modules/year-signs/core-line.js';
 import { WALL_TEXT, wallShows } from '../main-story/walls.js';
 import { pickJosa } from '../text/josa.js';
+import { withNatalHanja } from '../text/natal-hanja.js';
 import { YEAR_MONEY_KEY } from './core-2027.js';
 import { buildMonths, type StoryMonth } from './months-2027.js';
 import { bondParagraphs, workParagraphs, type WorkBondInput } from './work-bond-2027.js';
@@ -464,7 +465,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
     return `${from} ~ ${to}`;
   };
 
-  return {
+  return withNatalHanja(fact, {
     title: '2027년 정미년 신년운',
     subtitle: `${N}의 이야기`,
     chapters,
@@ -484,7 +485,7 @@ export function buildYearStory(fact: YearSignsFact, name: string, input: YearSto
       period: periodOf(m), animal: BRANCH_ANIMAL[m.branch], kind: KIND_NAME[m.kind], todo: todoOf(m),
       goodDays: days[i].luckyDays.map(dayLabel), restDays: days[i].cautionDays.map(dayLabel),
     })),
-  };
+  });
 }
 
 /** 앞의 두 해가 어땠고, 왜 마지막 해가 복인가 */
